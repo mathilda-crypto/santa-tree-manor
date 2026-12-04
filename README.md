@@ -26,12 +26,17 @@ edge fade to black before the next place.
 | `web/index.html`, `web/app.js` | The walkthrough (garden, transitions, hall walking model with stairs and balcony, swinging doors) |
 | `web/model/hall.json`, `web/model/h_tex_*.webp` | The baked hall: compressed geometry + baked lighting textures (about 9 MB together) |
 | `web/decorate.js` | Step 1 of the game: every Santa Tree decoration stands in the cabinets; take one and hang it on the hall tree (taking it off puts it back). Hidden quote cards, quote book, the wish pedestal. Saved in the visitor's browser only |
+| `web/dove.js` | The dove globe on the wish pedestal: the glass cracks and bursts, the dove flies up into the dome (from Dove-Globe-Flight-3D.html) |
+| `web/furniture.js` | Sapphire velvet sofa and Santa sleigh glass table (drag them round the ground floor, double-click turns them), the velvet prayer book with its page viewer, balcony bouquets, walnut chest |
+| `web/bookcases.js` | The eight Swedish manor bookcases: glass door and two drawers that open; decorations on the shelves, hidden quote cards in some drawers |
+| `web/lift.js` | The lift behind the middle doors (olive cabin, slow ride) and Santa's private gift room below (photo room from thesantatree.com, `web/st/giftroom/`) |
 | `web/st/` | Reused from The Santa Tree: decoration catalogue (`deco*.js`), quote bank in 8 languages (`quotes.js`), photo cut-outs |
 | `web/lib/` | Three.js, the add-ons it uses, and the geometry decoder (`meshopt_decoder_reference.js`, plain JavaScript) |
 | `scripts/blender/helpers.py` | Building blocks used to script the hall in Blender (boxes, walls with openings, mouldings) |
 | `scripts/blender/herrgard_a.py`, `herrgard_b.py` | The Swedish manor (herrgård) restyle: sage walls with white panels and gold lines, blue frieze, one-piece walls/floor/balcony (no seams), front wall with eight windows and gold curtains, green cabinets, stair spandrels, crystal chandelier with candles, ceiling rose, sconces, mirrors, consoles, benches |
 | `scripts/blender/herrgard_c.py` | Review changes: plain walls (panels removed), grey-blue doors |
 | `scripts/blender/herrgard_d.py` | Even light in every cabinet (a soft light per compartment) |
+| `scripts/blender/herrgard_e.py` | The old cabinets and the glass cloche leave the baked room (the bookcases and the dove globe live in the page) |
 | `scripts/blender/bake_web.py` | Merges the hall per material, removes faces nobody can see, unwraps, bakes the light and exports `hall.glb` |
 | `scripts/tools/pack.mjs` | Cleans the baked textures, compresses geometry (meshopt) and textures (WebP) and writes `web/model` |
 

@@ -1,0 +1,481 @@
+// Furniture in the Santa Tree hall: the sapphire velvet sofa and the Santa sleigh glass table (both can be dragged
+// around the ground floor; double-click turns them), the blue velvet prayer book on the table, two bouquets on the
+// balcony and a walnut chest. Sofa and table shapes are ported from Sapphire-Velvet-Sofa-3D.html and
+// Santa-Sleigh-Glass-Table-3D.html; the book's pages from Blue-Velvet-Prayer-Book.html.
+import * as THREE from 'three';
+
+const KEY = 'stm-manor-furniture';
+const toLin = c => Math.pow(c, 2.2);            // the original viewers used colours as screen values
+
+// ------------------------------------------------------------------ shared shape helpers (as in the originals)
+function shapeKit() {
+  const V = [];
+  const add = (a, b) => a.map((v, i) => v + b[i]), mul = (a, k) => a.map(v => v * k), sub = (a, b) => add(a, mul(b, -1));
+  const cross = ([x, y, z], [u, v, w]) => [y * w - z * v, z * u - x * w, x * v - y * u];
+  const unit = a => mul(a, 1 / Math.hypot(...a));
+  function surface(rows, columns, point, material) {
+    for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) {
+      const a = point(r / rows, c / columns), b = point((r + 1) / rows, c / columns), cc = point((r + 1) / rows, (c + 1) / columns), d = point(r / rows, (c + 1) / columns);
+      for (const [p, n, color] of [a, b, cc, a, cc, d]) V.push(...p, ...n, ...color, material);
+    }
+  }
+  function ellipsoid(center, radii, color, o = {}) {
+    const axis = o.axis || [0, 1, 0];
+    const x = unit(cross(axis, Math.abs(axis[2]) > 0.94 ? [0, 1, 0] : [0, 0, 1])), z = cross(x, axis);
+    const orient = ([a, b, c]) => add(add(mul(x, a), mul(axis, b)), mul(z, c));
+    surface(o.rows || 10, o.columns || 16, (v, u) => {
+      const lat = v * Math.PI, lon = u * 2 * Math.PI;
+      const nn = [Math.sin(lat) * Math.cos(lon), Math.cos(lat), Math.sin(lat) * Math.sin(lon)];
+      return [add(center, orient(nn.map((n, i) => n * radii[i]))), unit(orient(nn.map((q, i) => q / radii[i]))), color];
+    }, o.material || 0);
+  }
+  return { V, add, mul, sub, cross, unit, surface, ellipsoid };
+}
+
+function sofaVertices() {
+  const K = shapeKit(), { V, add, mul, sub, cross, unit, surface, ellipsoid } = K;
+  const blue = [.076, .233, .445], wood = [.31, .155, .086], brass = [.73, .51, .24], tau = Math.PI * 2;
+  const signedPower = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p);
+  function mesh(rows, cols, point, color, material = 0) {
+    surface(rows, cols, (u, v) => {
+      const p = point(u, v), du = sub(point(u + .0001, v), point(u - .0001, v)), dv = sub(point(u, v + .0001), point(u, v - .0001)), raw = cross(du, dv);
+      return [p, Math.hypot(...raw) > 1e-12 ? unit(raw) : [0, 1, 0], color];
+    }, material);
+  }
+  function upholstery(center, radii, power, color = blue, material = 0) {
+    mesh(24, 48, (u, v) => {
+      const a = Math.PI * (u - .5), b = tau * v, w = signedPower(Math.cos(a), power);
+      return add(center, [radii[0] * w * signedPower(Math.cos(b), power), radii[1] * signedPower(Math.sin(a), power), radii[2] * w * signedPower(Math.sin(b), power)]);
+    }, color, material);
+  }
+  function moulding(path, vr, dr, color, material = 0) {
+    mesh(80, 12, (u, v) => {
+      const c = path(u), slope = unit(sub(path(u + .0001), path(u - .0001))), a = unit(cross([0, 0, 1], slope)), b = cross(a, slope);
+      return add(c, add(mul(a, vr * Math.cos(tau * v)), mul(b, dr * Math.sin(tau * v))));
+    }, color, material);
+  }
+  const studLine = (path, count) => { for (let i = 0; i < count; i++) ellipsoid(path(i / (count - 1)), [.009, .009, .009], brass, { rows: 4, columns: 6, material: 1 }); };
+  upholstery([0, -.335, 0], [1.27, .13, .53], .29, wood, .35);
+  upholstery([0, -.253, 0], [1.23, .135, .51], .31);
+  upholstery([0, -.102, .106], [1.045, .159, .468], .31);
+  const rail = u => { const x = (2 * u - 1) * 1.24; return [x, -.385 - .049 * Math.exp(-x * x * 10) + .075 * Math.pow(x / 1.24, 8), .485]; };
+  moulding(rail, .065, .044, wood, .4);
+  moulding(u => add(rail(u), [0, -.028, .032]), .012, .013, [.38, .22, .13], .45);
+  studLine(u => add(rail(u), [0, .09, .021]), 113);
+  for (const side of [-1, 1]) for (const end of [-1, 1]) {
+    const x = side * 1.133, z = end * .431;
+    const profile = [[-.685, .038], [-.673, .044], [-.65, .048], [-.631, .065], [-.602, .072], [-.568, .049], [-.516, .044], [-.469, .057], [-.401, .092], [-.348, .08]];
+    for (let i = 0; i < profile.length - 1; i++) {
+      const [y0, r0] = profile[i], [y1, r1] = profile[i + 1];
+      mesh(2, 24, (u, v) => { const y = y0 + (y1 - y0) * u, r = r0 + (r1 - r0) * u; return [x + side * (y + .348) * .17 + r * Math.cos(tau * v), y, z + r * Math.sin(tau * v)]; }, wood, .45);
+    }
+    upholstery([x - side * .057, -.683, z], [.039, .009, .039], .8, wood, .4);
+  }
+  const crest = x => .51 + .23 * Math.exp(-x * x * 8) + .055 * Math.exp(-Math.pow((Math.abs(x) - .93) / .22, 2)) - .13 * Math.pow(Math.abs(x) / 1.23, 10);
+  const rows = [.24, .47, .70, .9];
+  const buttons = rows.flatMap((f, j) => Array.from({ length: j % 2 ? 7 : 8 }, (_, i) => [-.91 + i * .26 + (j % 2 ? .13 : 0), f]));
+  function faceZ(x, f) {
+    let z = -.265 - .129 * f + .039 * Math.cos(x * 2.7);
+    for (const [bx, bf] of buttons) { const dx = x - bx, dy = f - bf; if (dx * dx + dy * dy < .016) z -= .056 * Math.exp(-(dx * dx / .00095 + dy * dy / .0019)); }
+    const fade = Math.sin(Math.PI * f) * Math.max(0, 1 - Math.pow(x / 1.19, 8));
+    return z + .028 * fade * Math.pow(Math.abs(Math.cos((x / .26 + f / .46) * Math.PI) * Math.cos((x / .26 - f / .46) * Math.PI)), .5);
+  }
+  const backPoint = (u, v) => {
+    const x = (u * 2 - 1) * 1.204, a = tau * v, f = (1 - Math.cos(a)) * .5, top = crest(x);
+    const edge = Math.max(.15, Math.sqrt(Math.max(0, 1 - Math.pow(x / 1.224, 20))));
+    const front = faceZ(x, f), rear = -.631 - .075 * f + .055 * Math.pow(x / 1.22, 2);
+    return [x, -.222 + (top + .222) * f, (front + rear) / 2 + edge * (front - rear) / 2 * signedPower(Math.sin(a), .24)];
+  };
+  mesh(180, 120, backPoint, blue);
+  for (const side of [-1, 1]) upholstery([side * 1.202, .129, -.486], [.045, .336, .116], .52);
+  for (const [x, f] of buttons) {
+    const p = backPoint((x / 1.204 + 1) / 2, Math.acos(1 - 2 * f) / tau);
+    ellipsoid(add(p, [0, 0, .006]), [.015, .014, .009], [.047, .139, .275], { rows: 6, columns: 10 });
+  }
+  const crown = u => { const x = (2 * u - 1) * 1.225; return [x, crest(x) + .008, -.53 + .03 * x * x]; };
+  moulding(crown, .062, .105, wood, .45);
+  moulding(u => add(crown(u), [0, .027, .077]), .017, .024, [.38, .20, .108], .5);
+  studLine(u => add(crown(u), [0, -.013, .103]), 116);
+  for (const side of [-1, 1]) for (let i = 0; i < 5; i++) {
+    const d = i * .042;
+    moulding(u => [side * (.015 + d + u * .124), .827 - d * .30 + (.105 - d * .21) * Math.sin(Math.PI * (.22 + .78 * u)) - .031 * u, -.514 + .088 * u], .012, .02, [.39, .214, .127], .5);
+  }
+  ellipsoid([0, .863, -.488], [.041, .062, .034], wood, { material: .5 });
+  for (const side of [-1, 1]) {
+    upholstery([side * 1.155, -.074, .0], [.151, .285, .503], .31);
+    upholstery([side * 1.174, .21, -.024], [.221, .176, .584], .55);
+    upholstery([side * 1.197, .205, .474], [.229, .201, .174], .81);
+    const scroll = u => { const a = -1.05 + u * tau * .94, r = .171 - .102 * u; return [side * (1.191 + r * Math.cos(a)), .203 + r * Math.sin(a), .48 + .165 * Math.sqrt(1 - (r / .225) ** 2)]; };
+    studLine(scroll, 37);
+    studLine(u => [side * (1.151 + .105 * u), -.266 + .3 * u, .529 + .044 * u], 19);
+    const sideRail = u => [side * 1.25, -.367 + .022 * Math.sin(u * Math.PI), -.488 + u * .971];
+    mesh(50, 14, (u, v) => add(sideRail(u), [.044 * Math.cos(tau * v), -.057 * Math.sin(tau * v), 0]), wood, .38);
+  }
+  return V;
+}
+
+function tableVertices() {
+  const K = shapeKit(), { V, add, mul, sub, cross, unit, surface, ellipsoid } = K;
+  const brass = [.52, .32, .13], gold = [.72, .49, .25], trim = [.85, .64, .36], pale = [.86, .70, .48], dark = [.23, .12, .06];
+  const sculpt = (center, radii, color, axis) => ellipsoid(center, radii, color, { axis, material: 1, rows: 18, columns: 26 });
+  function tube(points, radius, color, depth = 1, material = 1, steps = 40) {
+    const path = t => {
+      const index = Math.min(points.length - 2, Math.floor(t * (points.length - 1))), u = t * (points.length - 1) - index;
+      const a = points[Math.max(0, index - 1)], b = points[index], c = points[index + 1], d = points[Math.min(points.length - 1, index + 2)];
+      return b.map((v, j) => .5 * (2 * v + (-a[j] + c[j]) * u + (2 * a[j] - 5 * v + 4 * c[j] - d[j]) * u * u + (-a[j] + 3 * v - 3 * c[j] + d[j]) * u * u * u));
+    };
+    surface(steps, 12, (v, u) => {
+      const tangent = unit(sub(path(Math.min(1, v + .001)), path(Math.max(0, v - .001))));
+      const right = unit(cross(tangent, Math.abs(tangent[2]) > .94 ? [0, 1, 0] : [0, 0, 1])), across = cross(tangent, right);
+      const n = add(mul(right, Math.cos(u * 2 * Math.PI)), mul(across, Math.sin(u * 2 * Math.PI)));
+      return [add(path(v), mul(n.map((x, i) => i === 2 ? x * depth : x), radius)), n, color];
+    }, material);
+  }
+  for (const z of [-.47, .47]) {
+    const runner = [[-1.39, -.10, z], [-1.50, -.22, z], [-1.40, -.43, z], [-.9, -.51, z], [.70, -.51, z], [1.37, -.43, z], [1.57, -.16, z], [1.50, .01, z], [1.35, .04, z], [1.28, -.055, z]];
+    tube(runner, .049, brass, 1.35);
+    tube(runner.map(([x, y, a]) => [x, y + .035, a + Math.sign(z) * .041]), .016, trim);
+    tube([[-1.28, -.44, z], [-1.08, -.16, z], [-.92, .08, z], [-.74, .01, z]], .068, gold);
+    tube([[.35, -.48, z], [.81, -.36, z], [1.11, -.16, z], [1.18, -.045, z]], .055, gold);
+  }
+  sculpt([-.23, -.33, 0], [1.10, .105, .52], gold);
+  sculpt([-.78, -.08, 0], [.17, .37, .45], brass, unit([-.45, 1, 0]));
+  for (const x of [-1.12, 1.12]) for (const z of [-.38, .38]) { tube([[x, -.45, z], [x, .48, z]], .038, brass, 1, 1, 2); sculpt([x, .461, z], [.082, .027, .082], trim); }
+  surface(36, 64, (v, u) => {
+    const a = 2 * Math.PI * u, fold = (.010 + .018 * v) * Math.cos(11 * a + v * 2), x = -.54 + .62 * v * v, y = .21 - .53 * v;
+    const rx = .14 + .36 * v + fold, rz = .245 + .075 * v + fold;
+    return [[x + rx * Math.cos(a), y, rz * Math.sin(a)], unit([Math.cos(a), .30, Math.sin(a)]), gold];
+  }, 1);
+  tube([[.26, -.304, -.30], [.48, -.308, -.17], [.57, -.31, 0], [.48, -.308, .17], [.26, -.304, .30]], .021, trim);
+  for (const z of [-.15, .15]) sculpt([.47, -.327, z], [.17, .045, .086], brass);
+  sculpt([-.52, .075, 0], [.24, .23, .275], gold);
+  sculpt([-.59, .317, 0], [.165, .164, .16], brass, unit([-.2, 1, 0]));
+  sculpt([-.50, .294, 0], [.103, .116, .116], pale);
+  tube([[-.515, .228, -.113], [-.493, .32, -.129], [-.511, .423, -.077], [-.53, .447, 0], [-.511, .423, .077], [-.493, .32, .129], [-.515, .228, .113]], .022, trim);
+  sculpt([-.392, .29, 0], [.033, .036, .034], trim);
+  for (const s of [-1, 1]) {
+    sculpt([-.415, .324, s * .052], [.012, .008, .020], dark);
+    tube([[-.416, .342, s * .029], [-.424, .350, s * .054], [-.436, .343, s * .079]], .008, pale);
+    tube([[-.392, .264, s * .015], [-.387, .252, s * .047], [-.419, .242, s * .091]], .014, pale);
+    tube([[-.61, .14, s * .20], [-.46, -.019, s * .30], [-.22, -.045, s * .29]], .072, gold);
+    sculpt([-.232, -.044, s * .29], [.053, .066, .075], trim);
+    sculpt([-.158, -.074, s * .29], [.066, .045, .051], pale);
+  }
+  sculpt([-.438, .189, 0], [.082, .119, .099], pale, unit([-.30, 1, 0]));
+  for (let i = -5; i <= 5; i++) { const z = i * .016; tube([[-.399, .246, z], [-.375, .195, z + .009], [-.41, .138, z - .009], [-.457, .093 + Math.abs(z) * .64, z * .63]], .010, i % 2 ? trim : pale, .85, 1, 12); }
+  for (const [x, z, sign] of [[-.73, .49, 1], [-.4, -.50, -1], [.72, .48, 1]]) {
+    const green = [.105, .22, .115], start = [x, -.426, z], end = [x + .31 * sign, -.33, z + .06 * sign];
+    tube([start, end], .009, brass, 1, 1, 3);
+    for (let i = 1; i < 13; i++) for (const side of [-1, 1]) { const p = add(start, mul(sub(end, start), i / 14)); tube([p, add(p, [.071 * sign, .022 + (i % 3) * .008, side * (.10 - i * .005)])], .005, green, 1, 0, 2); }
+  }
+  const w = 1.79, d = .81, y = .50;
+  const pane = (a, b, c, e, n, color, material) => { for (const p of [a, b, c, a, c, e]) V.push(...p, ...n, ...color, material); };
+  const corners = [[-w, -d], [w, -d], [w, d], [-w, d]];
+  for (let k = 0; k < 4; k++) { const [x, z] = corners[k], [a, b] = corners[(k + 1) % 4]; pane([x, y, z], [a, y, b], [a, y - .028, b], [x, y - .028, z], unit([b - z, 0, x - a]), [.44, .67, .64], 4); }
+  pane([-w, y, -d], [w, y, -d], [w, y, d], [-w, y, d], [0, 1, 0], [.83, .93, .95], 3);
+  pane([-w, y - .028, d], [w, y - .028, d], [w, y - .028, -d], [-w, y - .028, -d], [0, -1, 0], [.83, .93, .95], 3);
+  return V;
+}
+
+// split a vertex list into meshes by material band
+function meshesFrom(V, bands) {
+  const out = [];
+  for (const { test, mat } of bands) {
+    const pos = [], nor = [], col = [];
+    for (let o = 0; o < V.length; o += 10) {
+      if (!test(V[o + 9])) continue;
+      pos.push(V[o], V[o + 1], V[o + 2]); nor.push(V[o + 3], V[o + 4], V[o + 5]); col.push(toLin(V[o + 6]), toLin(V[o + 7]), toLin(V[o + 8]));
+    }
+    if (!pos.length) continue;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeBoundingSphere(); out.push(new THREE.Mesh(g, mat));
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ small canvas textures
+function grainTexture(base, dark, w = 512, h = 128) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) {
+    g.strokeStyle = dark; g.globalAlpha = 0.05 + Math.random() * 0.12; g.lineWidth = 0.6 + Math.random() * 2.4;
+    const y0 = Math.random() * h; g.beginPath(); g.moveTo(0, y0);
+    for (let x = 0; x <= w; x += 16) g.lineTo(x, y0 + Math.sin(x / 47 + i) * 5 + Math.sin(x / 13 + i * 3) * 1.5);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function velvetTexture(base) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+  const im = g.getImageData(0, 0, 128, 128);
+  for (let i = 0; i < im.data.length; i += 4) { const n = (Math.random() - 0.5) * 18; im.data[i] += n; im.data[i + 1] += n; im.data[i + 2] += n; }
+  g.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+// ------------------------------------------------------------------ state
+let ctx = null;
+const movable = [];              // { name, group, hx, hz, oz, level, pickables }
+const blockers = [];             // fixed things (bouquets, chest): { x, z, r, level }
+let S = {};
+try { S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { S = {}; }
+const save = () => { try { const o = {}; movable.forEach(m => o[m.name] = { x: +m.group.position.x.toFixed(3), z: +m.group.position.z.toFixed(3), r: +m.group.rotation.y.toFixed(4) }); localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } };
+let billboards = [], bookMesh = null;
+
+export function hallReady(c) {
+  ctx = c;
+  const env = c.env;
+  // ---- sofa
+  const velvet = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(0.35, 0.5, 0.95), emissive: 0x05101f, envMap: env, envMapIntensity: 0.3 });
+  const woodM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.05, envMap: env, envMapIntensity: 0.5 });
+  const brassM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.9, envMap: env, envMapIntensity: 1.1, emissive: 0x241505 });
+  const sofa = new THREE.Group(), sofaIn = new THREE.Group(); sofaIn.scale.setScalar(0.78); sofaIn.position.y = 0.685 * 0.78; sofa.add(sofaIn);
+  meshesFrom(sofaVertices(), [{ test: m => m < 0.2, mat: velvet }, { test: m => m >= 0.2 && m < 0.9, mat: woodM }, { test: m => m >= 0.9, mat: brassM }]).forEach(m => sofaIn.add(m));
+  // ---- sleigh table, with the prayer book on the glass
+  const goldM = new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1.0, 0.82, 0.55), roughness: 0.32, metalness: 0.7, envMap: env, envMapIntensity: 0.9, emissive: 0x2a1806 });
+  const greenM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+  const glassTop = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, envMap: env, envMapIntensity: 1, depthWrite: false, side: THREE.DoubleSide });
+  const glassEdge = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, transparent: true, opacity: 0.67, envMap: env });
+  const table = new THREE.Group(), tableIn = new THREE.Group(); tableIn.scale.setScalar(0.48); tableIn.position.y = 0.56 * 0.48; table.add(tableIn);
+  meshesFrom(tableVertices(), [{ test: m => m > 0.5 && m < 1.5, mat: goldM }, { test: m => m < 0.5, mat: greenM }, { test: m => m > 3.5, mat: glassEdge }, { test: m => m > 2.5 && m < 3.5, mat: glassTop }])
+    .forEach(m => { if (m.material.transparent) m.renderOrder = 2; tableIn.add(m); });
+  const topY = 0.56 * 0.48 + 0.5 * 0.48;
+  bookMesh = buildBook(env); bookMesh.position.set(0.18, topY + 0.004, 0.06); bookMesh.rotation.y = 0.35; table.add(bookMesh);
+
+  const place = (g, name, def, hx, hz, oz) => {
+    const p = S[name] || def; g.position.set(p.x, 0, p.z); g.rotation.y = p.r;
+    c.scene.add(g); const m = { name, group: g, hx, hz, oz, level: 0 };
+    g.traverse(o => { if (o.isMesh) o.userData.furniture = m; }); movable.push(m); return m;
+  };
+  // the sofa stands beside the left staircase facing the hall, the table in front of it
+  place(sofa, 'sofa', { x: -5.2, z: -3.6, r: Math.PI / 2 }, 0.99, 0.46, -0.04);
+  place(table, 'table', { x: -3.85, z: -3.6, r: Math.PI / 2 }, 0.86, 0.39, 0);
+  // ---- two bouquets at the front of the balcony and the walnut chest against the gallery wall
+  new THREE.TextureLoader().load('st/hall/bouquet.webp', t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const h = 1.5, w = h * t.image.width / t.image.height;
+    for (const x of [-2.7, 2.7]) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.35, side: THREE.DoubleSide, color: new THREE.Color(0.92, 0.9, 0.88) }));
+      m.position.set(x, 3.6, -6.05); c.scene.add(m); billboards.push(m); blockers.push({ x, z: -6.05, r: 0.42, level: 1 });
+    }
+  });
+  const chest = buildChest(env); chest.position.set(-6.2, 3.6, -12.12); c.scene.add(chest);
+  blockers.push({ x: -6.2, z: -12.12, r: 0.65, level: 1 });
+}
+
+// ------------------------------------------------------------------ the blue velvet prayer book (3D)
+function buildBook(env) {
+  const g = new THREE.Group(), W = 0.2, D = 0.145, H = 0.04;
+  const vel = new THREE.MeshPhysicalMaterial({ map: velvetTexture('#1b2a5c'), roughness: 0.85, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color(0.4, 0.55, 1) });
+  const gilt = new THREE.MeshStandardMaterial({ color: 0xd8a64e, metalness: 0.9, roughness: 0.3, envMap: env, emissive: 0x2a1a05 });
+  const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
+  box(W, 0.006, D, vel, 0, 0.003, 0); box(W, 0.006, D, vel, 0, H - 0.003, 0); box(0.008, H, D, vel, -W / 2 + 0.004, H / 2, 0);   // covers and spine
+  box(W - 0.012, H - 0.012, D - 0.008, gilt, 0.004, H / 2, 0);                                                           // gilt page edges
+  box(W * 0.55, 0.0015, D * 0.55, gilt, 0.01, H + 0.0008, 0);                                                            // gold panel on the cover
+  const rib = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.002, 0.09), new THREE.MeshStandardMaterial({ color: 0x8e1b22, roughness: 0.6 }));
+  rib.position.set(0.03, 0.001, D / 2 + 0.04); g.add(rib);                                                                // ribbon marker
+  g.traverse(o => { if (o.isMesh) o.userData.book = true; });
+  return g;
+}
+
+// ------------------------------------------------------------------ the walnut chest (lid open, navy velvet inside)
+function buildChest(env) {
+  const g = new THREE.Group(), L = 1.2, D = 0.46, H = 0.44, base = 0.07, t = 0.03;
+  const walnut = new THREE.MeshStandardMaterial({ map: grainTexture('#6e3417', '#2a1006'), roughness: 0.45, envMap: env, envMapIntensity: 0.35 });
+  const velvet = new THREE.MeshStandardMaterial({ map: velvetTexture('#14234f'), roughness: 0.95 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xc99a48, metalness: 0.9, roughness: 0.3, envMap: env, emissive: 0x241505 });
+  const leather = new THREE.MeshStandardMaterial({ color: 0x7a3a1e, roughness: 0.6 });
+  const box = (w, h, d, m, x, y, z, parent = g) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); parent.add(b); return b; };
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.08, 0.035, 0.06, walnut, sx * (L / 2 - 0.05), 0.0175, sz * (D / 2 - 0.035));   // feet
+  box(L + 0.04, base - 0.035, D + 0.04, walnut, 0, 0.035 + (base - 0.035) / 2, 0);                                            // plinth
+  const y0 = base, yc = y0 + H / 2;
+  box(L, H, t, walnut, 0, yc, D / 2 - t / 2); box(L, H, t, walnut, 0, yc, -D / 2 + t / 2);                                    // front, back
+  box(t, H, D - 2 * t, walnut, -L / 2 + t / 2, yc, 0); box(t, H, D - 2 * t, walnut, L / 2 - t / 2, yc, 0);                    // ends
+  box(L - 2 * t, 0.02, D - 2 * t, velvet, 0, y0 + 0.03, 0);                                                                    // velvet floor
+  box(L - 2 * t, H - 0.03, 0.004, velvet, 0, yc + 0.015, D / 2 - t - 0.002); box(L - 2 * t, H - 0.03, 0.004, velvet, 0, yc + 0.015, -D / 2 + t + 0.002);
+  box(0.004, H - 0.03, D - 2 * t, velvet, -L / 2 + t + 0.002, yc + 0.015, 0); box(0.004, H - 0.03, D - 2 * t, velvet, L / 2 - t - 0.002, yc + 0.015, 0);
+  for (const x of [-L * 0.3, L * 0.3]) { box(0.035, H, 0.006, brass, x, yc, D / 2 + 0.003); for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 6), brass); s.position.set(x, y0 + 0.06 + i * 0.1, D / 2 + 0.007); g.add(s); } }
+  for (const sx of [-1, 1]) for (const yy of [y0 + 0.035, y0 + H - 0.035]) box(0.06, 0.06, 0.008, brass, sx * (L / 2 - 0.03), yy, D / 2 + 0.004);   // corner plates
+  const esc = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.006, 20), brass); esc.rotation.x = Math.PI / 2; esc.scale.set(1.5, 1, 1); esc.position.set(0, y0 + H - 0.08, D / 2 + 0.004); g.add(esc);
+  for (const sx of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.007, 8, 20, Math.PI), brass); h.rotation.set(0, sx * Math.PI / 2, Math.PI); h.position.set(sx * (L / 2 + 0.012), y0 + H - 0.1, 0); g.add(h); }
+  // lid, hinged at the back top edge and open to stand almost upright
+  const hinge = new THREE.Group(); hinge.position.set(0, y0 + H, -D / 2); hinge.rotation.x = -1.48; g.add(hinge);
+  const LD = D + 0.01, LT = 0.04;
+  box(L + 0.01, LT, LD, walnut, 0, LT / 2, LD / 2, hinge);
+  box(L - 0.05, 0.004, LD - 0.05, velvet, 0, -0.002, LD / 2, hinge);
+  for (const x of [-L * 0.33, L * 0.33]) { box(0.05, 0.006, 0.22, leather, x, -0.006, 0.12, hinge); const s = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), brass); s.position.set(x, -0.01, 0.2); hinge.add(s); }
+  for (const sx of [-1, 1]) box(0.06, 0.008, 0.06, brass, sx * (L / 2 - 0.025), LT + 0.003, LD - 0.03, hinge);
+  return g;
+}
+
+// ------------------------------------------------------------------ dragging
+const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
+let dragging = null;
+function corners(m, x, z, r) {
+  const c = Math.cos(r), s = Math.sin(r), out = [];
+  for (const [lx, lz] of [[-m.hx, -m.hz + m.oz], [m.hx, -m.hz + m.oz], [m.hx, m.hz + m.oz], [-m.hx, m.hz + m.oz], [0, m.oz], [-m.hx, m.oz], [m.hx, m.oz], [0, -m.hz + m.oz], [0, m.hz + m.oz]])
+    out.push([x + lx * c + lz * s, z - lx * s + lz * c]);
+  return out;
+}
+function inRect(m, px, pz, pad = 0) {
+  const x = px - m.group.position.x, z = pz - m.group.position.z, r = m.group.rotation.y, c = Math.cos(r), s = Math.sin(r);
+  const lx = x * c - z * s, lz = x * s + z * c - m.oz;
+  return Math.abs(lx) < m.hx + pad && Math.abs(lz) < m.hz + pad;
+}
+function floorFree(x, z) {
+  if (Math.abs(x) > 8.7 || z > 5.3 || z < -9.5) return false;                         // walls and cabinets
+  if (Math.abs(x) > 6.0 && z < -1.5 && z > -7.1) return false;                       // stairs and the cellar stairwells
+  if (Math.hypot(x, z + 2.125) < 0.8) return false;                                  // wish pedestal
+  if (Math.hypot(x - 6.12, z - 2.68) < 1.5) return false;                            // the Santa Tree
+  if (z > 4.2 && Math.abs(x) < 2.3) return false;                                    // keep the front doors clear
+  return true;
+}
+function fits(m, x, z, r) {
+  for (const [cx, cz] of corners(m, x, z, r)) {
+    if (!floorFree(cx, cz)) return false;
+    for (const o of movable) if (o !== m && inRect(o, cx, cz, 0.05)) return false;
+  }
+  for (const o of movable) if (o !== m) for (const [cx, cz] of corners(o, o.group.position.x, o.group.position.z, o.group.rotation.y)) {
+    const save = [m.group.position.x, m.group.position.z, m.group.rotation.y];
+    m.group.position.x = x; m.group.position.z = z; m.group.rotation.y = r;
+    const hit = inRect(m, cx, cz, 0.05);
+    m.group.position.x = save[0]; m.group.position.z = save[1]; m.group.rotation.y = save[2];
+    if (hit) return false;
+  }
+  return true;
+}
+function pick(ray) {
+  const all = []; movable.forEach(m => m.group.traverse(o => { if (o.isMesh) all.push(o); }));
+  const h = ray.intersectObjects(all, false)[0];
+  return h && h.distance < 12 ? h : null;
+}
+// pointer down: start dragging a piece of furniture (not the book, which is clicked)
+export function grab(ray, level) {
+  if (!ctx || level !== 0) return false;
+  const h = pick(ray); if (!h || h.object.userData.book) return false;
+  const m = h.object.userData.furniture; if (!ray.ray.intersectPlane(floor, hitP)) return false;
+  dragging = { m, dx: m.group.position.x - hitP.x, dz: m.group.position.z - hitP.z, moved: false };
+  ctx.setHint('Drag to move the ' + m.name + ' · double-click to turn it');
+  return true;
+}
+export function move(ray) {
+  if (!dragging || !ray.ray.intersectPlane(floor, hitP)) return;
+  const m = dragging.m, x = hitP.x + dragging.dx, z = hitP.z + dragging.dz;
+  if (fits(m, x, z, m.group.rotation.y)) { m.group.position.x = x; m.group.position.z = z; dragging.moved = true; }
+  else if (fits(m, x, m.group.position.z, m.group.rotation.y)) { m.group.position.x = x; dragging.moved = true; }    // slide along whatever is in the way
+  else if (fits(m, m.group.position.x, z, m.group.rotation.y)) { m.group.position.z = z; dragging.moved = true; }
+}
+export function drop() { if (!dragging) return false; const moved = dragging.moved; dragging = null; if (moved) save(); return moved; }
+export const isDragging = () => !!dragging;
+export function turn(ray, level) {
+  if (!ctx || level !== 0) return false;
+  const h = pick(ray); if (!h || h.object.userData.book) return false;
+  const m = h.object.userData.furniture, r = m.group.rotation.y + Math.PI / 4;
+  if (fits(m, m.group.position.x, m.group.position.z, r)) { m.group.rotation.y = r; save(); } else ctx.setHint('There is not enough room to turn it here');
+  return true;
+}
+export function handleClick(ray) {
+  if (!ctx) return false;
+  const h = pick(ray); if (!h) return false;
+  if (h.object.userData.book) { openBook(); return true; }
+  return false;
+}
+// walking: furniture and the balcony pieces block the way
+export function blocks(x, z, level) {
+  if (level === 0) for (const m of movable) if (inRect(m, x, z, 0.28)) return true;
+  for (const b of blockers) if (b.level === level && Math.hypot(x - b.x, z - b.z) < b.r + 0.28) return true;
+  return false;
+}
+export function tick(camera) {
+  for (const b of billboards) b.rotation.y = Math.atan2(camera.position.x - b.position.x, camera.position.z - b.position.z);
+}
+
+// ------------------------------------------------------------------ the prayer book viewer
+const PRAYERS = [
+  'God, give us light for the next small step.', 'God, help us speak more gently today.', 'God, be near to those who feel alone tonight.',
+  'God, give the weary a safe place to rest.', 'God, show us where our hands can help.', 'God, help us notice the good we usually hurry past.',
+  'God, give us patience with what takes time.', 'God, help us ask for help when we need it.', 'God, give those who grieve a gentle moment today.',
+  'God, help us listen before we answer.', 'God, let our homes make room for a stranger.', 'God, help us put down what we cannot carry tonight.',
+  'God, give us the courage to say we were wrong.', 'God, help us begin again with a little more kindness.', 'God, bring comfort to those far from home.',
+  'God, help us see when someone needs a friend.', 'God, give those who care for others a moment of rest.', 'God, help us share what we can spare.',
+  'God, give us a little hope while we wait.', 'God, help us be patient with ourselves today.', 'God, give us the wisdom to know when to pause.',
+  'God, help us make peace where we can.', 'God, keep watch with those facing a difficult night.', 'God, help us say thank you while there is time.',
+  'God, let tomorrow find us ready to be kind.'
+];
+const css = document.createElement('style');
+css.textContent = `
+.pb-wrap{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:#0b0e18cc;font-family:Georgia,serif}
+.pb-wrap[hidden]{display:none}
+.pb-main{width:min(96vw,62rem);text-align:center;position:relative}
+.pb-x{position:absolute;top:-6px;right:4px;z-index:5;background:#fbf0d9;border:1px solid #ac8b59;border-radius:99px;width:44px;height:44px;font-size:20px;cursor:pointer;color:#15233d}
+.pb-book{position:relative;container-type:inline-size;width:100%;isolation:isolate;perspective:1300px;margin:auto}
+.pb-book.closed{width:min(100%,42rem)}
+.pb-book img{display:block;width:100%;height:auto;pointer-events:none}
+.pb-book [hidden]{display:none}
+.pb-wrap .pb-hot{position:absolute;inset:0;z-index:3;cursor:pointer;background:transparent;border:0;border-radius:.5rem;min-height:0;padding:0}.pb-wrap .pb-hot:hover{background:transparent}
+.pb-hot:focus-visible{outline:2px solid #f4d68b;outline-offset:3px}
+.pb-paper{position:absolute;left:54%;right:9%;top:10%;bottom:20%;display:grid;place-items:center;color:#39271e;transform-origin:left center}
+.pb-prayer{margin:0;padding:0 4%;font-family:"Snell Roundhand","Apple Chancery","Segoe Script","Bradley Hand",cursive;font-size:clamp(1rem,3.8cqw,2.65rem);font-weight:500;line-height:1.2;color:#49332a;text-wrap:balance;transform:rotate(-1.25deg)}
+.pb-orn{display:block;color:#9e7242;font-size:clamp(.8rem,2cqw,1.35rem);margin-bottom:.55em}
+.pb-folio{position:absolute;bottom:2%;font-size:clamp(.66rem,1.5cqw,.95rem);color:#674d37}
+.pb-turning{z-index:2;backface-visibility:hidden;border-radius:0 3% 3% 0;background:radial-gradient(ellipse at 32% 35%,#fff4dd 10%,transparent 69%),linear-gradient(95deg,#aa8356,#ecdbb8 12%,#f2dfbe 88%,#c19761);box-shadow:3px 4px 12px #3a291d55;animation:pbturn .46s ease-in-out both;pointer-events:none}
+.pb-turning.reverse{animation-name:pbrev}
+.pb-appear{animation:pbapp .38s ease-out both}
+@keyframes pbturn{to{transform:rotateY(-104deg);opacity:.2}}
+@keyframes pbrev{from{transform:rotateY(-94deg);opacity:.3}to{transform:rotateY(0)}}
+@keyframes pbapp{from{opacity:0}}
+.pb-nav{display:flex;justify-content:center;flex-wrap:wrap;gap:.65rem;margin-top:.85rem}
+.pb-nav button{background:#fbf0d9;color:#15233d;border:1px solid #ac8b59;border-radius:99px;font:inherit;padding:.65rem 1rem;min-height:44px;cursor:pointer}
+.pb-nav button:disabled{opacity:.5;cursor:default}
+@media(prefers-reduced-motion:reduce){.pb-turning,.pb-appear{animation-duration:1ms}}`;
+document.head.appendChild(css);
+const wrap = document.createElement('div'); wrap.className = 'pb-wrap'; wrap.hidden = true;
+wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'Blue velvet prayer book');
+wrap.innerHTML = `<div class="pb-main"><button class="pb-x" aria-label="Put the book down">×</button>
+  <div class="pb-book closed"><img class="pb-cover" alt="Closed midnight blue velvet prayer book with gold-edged pages">
+  <img class="pb-spread" alt="" hidden><div class="pb-paper" hidden><div><span class="pb-orn" aria-hidden="true">✦</span><p class="pb-prayer" aria-live="polite" aria-atomic="true"></p></div><span class="pb-folio" aria-hidden="true"></span></div>
+  <button class="pb-hot" type="button" aria-label="Open book"></button></div>
+  <nav class="pb-nav" aria-label="Book controls"><button class="pb-prev" disabled>Previous</button><button class="pb-next">Open book</button><button class="pb-close" disabled>Close book</button></nav></div>`;
+document.body.appendChild(wrap);
+const q = s => wrap.querySelector(s);
+const bk = q('.pb-book'), cover = q('.pb-cover'), spread = q('.pb-spread'), paper = q('.pb-paper'), prayer = q('.pb-prayer'), folio = q('.pb-folio');
+const hot = q('.pb-hot'), prevB = q('.pb-prev'), nextB = q('.pb-next'), closeB = q('.pb-close');
+const rm = matchMedia('(prefers-reduced-motion: reduce)');
+let page = 0, moving = false;
+function render() {
+  const closed = page === 0;
+  bk.classList.toggle('closed', closed); cover.hidden = !closed; spread.hidden = closed; paper.hidden = closed;
+  prayer.textContent = closed ? '' : PRAYERS[page - 1]; folio.textContent = closed ? '' : page + ' / ' + PRAYERS.length;
+  prevB.disabled = page <= 1; nextB.disabled = page === PRAYERS.length; closeB.disabled = closed;
+  nextB.textContent = closed ? 'Open book' : 'Next page'; hot.disabled = page === PRAYERS.length; hot.setAttribute('aria-label', nextB.textContent);
+}
+function turnPage(dest) {
+  if (moving || dest === page || dest < 0 || dest > PRAYERS.length) return;
+  let out;
+  if (page && dest && !rm.matches) {
+    out = paper.cloneNode(true); out.querySelector('[aria-live]').removeAttribute('aria-live'); out.setAttribute('aria-hidden', 'true');
+    out.classList.add('pb-turning'); if (dest < page) out.classList.add('reverse'); paper.after(out);
+  }
+  page = dest; render();
+  if (rm.matches) return;
+  moving = true; if (!out) (page ? spread : cover).classList.add('pb-appear');
+  setTimeout(() => { out && out.remove(); spread.classList.remove('pb-appear'); cover.classList.remove('pb-appear'); moving = false; }, 470);
+}
+nextB.onclick = () => turnPage(page + 1); hot.onclick = () => turnPage(page + 1);
+prevB.onclick = () => { if (page > 1) turnPage(page - 1); };
+closeB.onclick = () => { turnPage(0); if (!page) nextB.focus(); };
+q('.pb-x').onclick = () => closeViewer();
+wrap.addEventListener('click', e => { if (e.target === wrap) closeViewer(); });
+document.addEventListener('keydown', e => {
+  if (wrap.hidden) return;
+  if (e.key === 'ArrowRight') turnPage(page + 1);
+  if (e.key === 'ArrowLeft' && page > 1) turnPage(page - 1);
+  if (e.key === 'Escape') closeViewer();
+});
+let lastFocus = null;
+function openBook() {
+  if (!cover.src) { cover.src = 'st/hall/book_cover.webp'; spread.src = 'st/hall/book_spread.webp'; }
+  page = 0; render(); lastFocus = document.activeElement; wrap.hidden = false; ctx.onModal(true); nextB.focus();
+}
+function closeViewer() { wrap.hidden = true; ctx && ctx.onModal(false); lastFocus && lastFocus.focus && lastFocus.focus(); }

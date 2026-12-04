@@ -3,6 +3,8 @@
 // the same drawn and photo decorations, and the same quote bank in 8 languages.
 // Everything is saved only in this browser (localStorage).
 import * as THREE from 'three';
+import { createDoveGlobe } from './dove.js';
+import * as Books from './bookcases.js';
 
 const W = window;
 const LANGS = ['en', 'sv', 'de', 'fi', 'nb', 'da', 'es', 'pt'];
@@ -30,7 +32,56 @@ let viewDay = today();
 // ------------------------------------------------------------------ catalogue
 const D = W.DECO, QB = W.QUOTE_BANK || [];
 const OK_KINDS = new Set(['hang', 'floor', 'stove']);
-function itemOf(k) { try { const it = D.item(k); return OK_KINDS.has(it.kind) ? it : null; } catch (e) { return null; } }
+// the hall collection: new jewel-like ornaments and figurines (pictures in st/hall/deco/)
+const HALL_DECO = [
+  ['amber-marbled-bauble', 'Amber Marbled Bauble'],
+  ['aubergine-quilted-bauble', 'Aubergine Quilted Bauble'],
+  ['blush-fern-bauble', 'Blush Fern Bauble'],
+  ['cobalt-moon-phase-bauble', 'Cobalt Moon Phase Bauble'],
+  ['emerald-ribbed-onion', 'Emerald Ribbed Onion'],
+  ['midnight-celestial-finial', 'Midnight Celestial Finial'],
+  ['mint-gold-spiral', 'Mint Gold Spiral'],
+  ['oxblood-ginkgo-bauble', 'Oxblood Ginkgo Bauble'],
+  ['pearl-fluted-teardrop', 'Pearl Fluted Teardrop'],
+  ['smoky-topaz-orb', 'Smoky Topaz Orb'],
+  ['brushed-gold-starburst', 'Brushed Gold Starburst'],
+  ['burgundy-velvet-bow', 'Burgundy Velvet Bow'],
+  ['champagne-satin-bow', 'Champagne Satin Bow'],
+  ['crystal-star', 'Crystal Star'],
+  ['emerald-velvet-bow', 'Emerald Velvet Bow'],
+  ['frosted-gold-pinecone', 'Frosted Gold Pinecone'],
+  ['gilded-ginkgo-tree', 'Gilded Ginkgo Tree'],
+  ['midnight-tartan-bow', 'Midnight Tartan Bow'],
+  ['pearl-mistletoe', 'Pearl Mistletoe'],
+  ['rose-gold-crescent', 'Rose Gold Crescent'],
+  ['christmas-tiered-cake', 'Christmas Tiered Cake'],
+  ['emerald-perfume-bottle', 'Emerald Perfume Bottle'],
+  ['gold-filigree-lantern', 'Gold Filigree Lantern'],
+  ['golden-pheasant', 'Golden Pheasant'],
+  ['iridescent-butterfly', 'Iridescent Butterfly'],
+  ['ivory-carousel', 'Ivory Carousel'],
+  ['pink-wrapped-gift', 'Pink Wrapped Gift'],
+  ['ruby-pomegranate', 'Ruby Pomegranate'],
+  ['snowy-fir-globe', 'Snowy Fir Globe'],
+  ['teal-hummingbird', 'Teal Hummingbird'],
+  ['alpine-chalet', 'Alpine Chalet'],
+  ['burgundy-ski-boot', 'Burgundy Ski Boot'],
+  ['champagne-snowflake', 'Champagne Snowflake'],
+  ['emerald-sled', 'Emerald Sled'],
+  ['ivory-fox', 'Ivory Fox'],
+  ['ivory-ice-skate', 'Ivory Ice Skate'],
+  ['midnight-blue-santa', 'Midnight Blue Santa'],
+  ['porcelain-snow-owl', 'Porcelain Snow Owl'],
+  ['ruby-velvet-stocking', 'Ruby Velvet Stocking'],
+  ['silver-reindeer', 'Silver Reindeer']
+];
+const HALL_ITEMS = new Map(HALL_DECO.map(([slug, name]) => ['h:' + slug, { key: 'h:' + slug, kind: 'hang', name, svg: () => `<img src="hall/deco/${slug}.webp">` }]));
+function itemOf(k) {
+  if (HALL_ITEMS.has(k)) return HALL_ITEMS.get(k);
+  try { const it = D.item(k); return OK_KINDS.has(it.kind) ? it : null; } catch (e) { return null; }
+}
+// the plain drawn ornaments are left out of the hall: only photo-quality pieces stand in the cabinets
+function isPhoto(it) { try { return !pictureURL(it).startsWith('data:image/svg'); } catch (e) { return false; } }
 function nameOf(it) {
   const N = W.DECO_NAMES && W.DECO_NAMES[LANG];
   return (it.names && it.names[LANG]) || (N && N[it.key]) || it.name || it.key;
@@ -50,9 +101,10 @@ function allKeys() {
   const seen = new Set(), hang = [], floor = [];
   for (const k of [...D.PLAN.flat(), ...D.FALLBACK, ...D.EXTRA]) {
     if (seen.has(k)) continue; seen.add(k);
-    const it = itemOf(k); if (!it) continue;
+    const it = itemOf(k); if (!it || !isPhoto(it)) continue;
     (it.kind === 'hang' ? hang : floor).push(k);
   }
+  hang.unshift(...HALL_ITEMS.keys());
   const out = []; let fi = 0;                    // mix: a floor piece after every three ornaments
   hang.forEach((k, i) => { out.push(k); if (i % 3 === 2 && fi < floor.length) out.push(floor[fi++]); });
   while (fi < floor.length) out.push(floor[fi++]);
@@ -111,11 +163,7 @@ function inNiche(x, y, z) {
   }
   return false;
 }
-const slots = [];   // {x,y,z, key}
-NICHES.forEach(n => SHELF_Y.forEach(sy => { for (let j = 0; j < SLOTS; j++) {
-  const along = n.c - 0.5 + j * (1 / (SLOTS - 1)), depth = (n.f + n.b) / 2;
-  slots.push(n.axis === 'x' ? { x: along, y: sy + 0.012, z: depth } : { x: depth, y: sy + 0.012, z: along });
-} }));
+const slots = Books.shelfSlots();   // {x,y,z, key}: four places on every shelf of the eight bookcases
 // the room was baked with small props on every shelf: take them away (shelves, LED strips and niche walls stay)
 function clearShelves(meshes) {
   const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
@@ -138,13 +186,17 @@ function clearShelves(meshes) {
 let ctx = null;            // { scene, camera, ui helpers from app.js }
 const sprites = [];        // placed decorations
 const quoteCards = [];     // hidden quote cards in the hall
-let wishGlow = null;
+let wishGlow = null, globe = null;
 
 export function hallReady(c) {
   ctx = c;
+  { const ok = new Set(allKeys()); S.placed = S.placed.filter(p => ok.has(p.k)); }
   S.placed.forEach(p => spawn(p));
   fillShelves();
   buildQuoteCards();
+  removeCloche(c.hallMeshes);
+  globe = createDoveGlobe({ scene: c.scene, env: c.env, facing: -Math.PI / 2 + 0.55,
+    position: new THREE.Vector3(PEDESTAL.x, 1.16 + 1.23 * 0.3, PEDESTAL.z) });   // the globe's gilded base stands on the velvet top
   buildWishGlow();
   refreshWish();
 }
@@ -209,8 +261,32 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && carrying &
 export const isCarrying = () => !!carrying;
 export function showQuoteBook() { showBook(); }
 
+// the tree's outline: how far the branches reach at every height (10 cm bands), so ornaments hang on the outside
+let outline = null;
+function treeOutline() {
+  if (outline) return outline;
+  outline = new Float32Array(60); const v = new THREE.Vector3();
+  for (const m of ctx.treeMeshes) {
+    const pos = m.geometry.attributes.position; m.updateMatrixWorld(true);
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+      const b = Math.floor(v.y * 10); if (b < 0 || b >= 60) continue;
+      const r = Math.hypot(v.x - TREE.x, v.z - TREE.z); if (r < TREE.r && r > outline[b]) outline[b] = r;
+    }
+  }
+  for (let b = 1; b < 59; b++) outline[b] = Math.max(outline[b], (outline[b - 1] + outline[b + 1]) / 2);
+  return outline;
+}
+function onTheOutside(x, y, z) {
+  const o = treeOutline(), b = Math.max(0, Math.min(59, Math.floor((y - 0.1) * 10)));
+  let r = Math.max(o[b], o[Math.min(59, b + 1)], o[Math.min(59, b + 2)]) + 0.1;   // the sprite hangs from its top: clear the branches below it too
+  const dx = x - TREE.x, dz = z - TREE.z, d = Math.hypot(dx, dz) || 1;
+  r = Math.max(r, d);
+  return [TREE.x + dx / d * r, y, TREE.z + dz / d * r];
+}
 function spawn(p) {
   const it = itemOf(p.k); if (!it) return;
+  if (it.kind === 'hang' && ctx.treeMeshes.length) { const q = onTheOutside(...p.p); p.p = q.map(v => +v.toFixed(3)); }
   const mat = new THREE.SpriteMaterial({ transparent: true, alphaTest: 0.08, toneMapped: false, depthWrite: true });
   const sp = new THREE.Sprite(mat);
   const floor = it.kind !== 'hang';
@@ -293,7 +369,7 @@ export function handleClick(ray, level) {
     if (it.kind === 'hang') {
       const hits = ray.intersectObjects(ctx.treeMeshes, false);
       const h = hits.find(h => Math.hypot(h.point.x - TREE.x, h.point.z - TREE.z) < TREE.r && h.point.y > 0.5 && h.point.y < 5.0);
-      if (h) { const out = new THREE.Vector3(h.point.x - TREE.x, 0, h.point.z - TREE.z).normalize(); point = h.point.clone().addScaledVector(out, 0.16); }
+      if (h) point = new THREE.Vector3(...onTheOutside(h.point.x, h.point.y, h.point.z));
     } else {
       const t = -ray.ray.origin.y / ray.ray.direction.y;
       if (t > 0) { const p = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t); const r = Math.hypot(p.x - TREE.x, p.z - TREE.z); if (r < 3.0 && r > 0.55) point = p.setY(0.005); }
@@ -334,10 +410,10 @@ export function nearTree() { return false; }
 export function nearPedestal(x, z, level) { return level === 0 && Math.hypot(x - PEDESTAL.x, z - PEDESTAL.z) < 3.6; }
 
 // ------------------------------------------------------------------ hidden quote cards
-const CARD_SPOTS = [      // x, y, z, facing yaw (0 = faces +z)
-  [-2.35, 0.64, -9.72, 0], [7.3, 0.64, -9.72, 0], [-8.92, 0.64, 4.6, Math.PI / 2],
-  [8.92, 0.64, 2.95, -Math.PI / 2], [0, 4.62, -5.0, 0], [-5.575, 0.955, 5.42, Math.PI], [6.03, 1.36, -1.84, 0]
+const CARD_SPOTS = [      // x, y, z, facing yaw (0 = faces +z) – or ['drawer', bookcase, drawer]: hidden in a bookcase drawer
+  ['drawer', 1, 0], ['drawer', 3, 1], ['drawer', 4, 1], ['drawer', 7, 0], [0, 4.62, -5.0, 0], [-5.575, 0.955, 5.42, Math.PI], [6.03, 1.36, -1.84, 0]
 ];
+export const quoteMeshes = () => quoteCards;
 function cardTexture() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 176; const g = c.getContext('2d');
   g.fillStyle = '#fbf5e8'; g.fillRect(0, 0, 256, 176);
@@ -351,9 +427,12 @@ function buildQuoteCards() {
   const pool = QB.length - 25;
   CARD_SPOTS.forEach((s, i) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.235), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, side: THREE.DoubleSide }));
-    m.position.set(s[0], s[1], s[2]); m.rotation.y = s[3];
+    if (s[0] === 'drawer') {
+      const mt = Books.drawerMount(s[1], s[2]); if (!mt) return;
+      m.position.copy(mt.pos); m.rotation.x = -Math.PI / 2; m.scale.setScalar(0.85); mt.group.add(m);
+    } else { m.position.set(s[0], s[1], s[2]); m.rotation.y = s[3]; }
     m.userData.quote = 25 + ((day * CARD_SPOTS.length + i) % Math.max(1, pool));   // new notes every day, from the extra pool
-    ctx.scene.add(m); quoteCards.push(m);
+    if (!m.parent) ctx.scene.add(m); quoteCards.push(m);
   });
 }
 function quoteText(i) {
@@ -385,6 +464,24 @@ function showBook() {
 }
 
 // ------------------------------------------------------------------ the wish pedestal
+// the room was baked with a glass cloche and a gold bauble on the pedestal: take them away, the dove globe stands there now
+function removeCloche(meshes) {
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (const m of meshes) {
+    const g = m.geometry, pos = g.attributes.position, idx = g.index && g.index.array; if (!idx) continue;
+    m.updateMatrixWorld(true);
+    const keep = []; let removed = 0;
+    for (let i = 0; i < idx.length; i += 3) {
+      a.fromBufferAttribute(pos, idx[i]).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(pos, idx[i + 1]).applyMatrix4(m.matrixWorld); c.fromBufferAttribute(pos, idx[i + 2]).applyMatrix4(m.matrixWorld);
+      const x = (a.x + b.x + c.x) / 3, y = (a.y + b.y + c.y) / 3, z = (a.z + b.z + c.z) / 3;
+      if (y > 1.165 && y < 2.3 && Math.hypot(x - PEDESTAL.x, z - PEDESTAL.z) < 0.45) { removed++; continue; }
+      keep.push(idx[i], idx[i + 1], idx[i + 2]);
+    }
+    if (removed) g.setIndex(keep);
+  }
+}
+export function wishLabel() { return S.wish ? 'Visit the dove (E)' : 'Make a wish (E)'; }
+export function watchPoint() { return globe ? globe.watch() : null; }
 const isEve = () => { const d = new Date(); return (d.getMonth() === 11 && d.getDate() >= 24) || d.getMonth() === 0; };
 function buildWishGlow() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
@@ -392,36 +489,43 @@ function buildWishGlow() {
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   wishGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(1.8, 1.5, 1.1) }));
-  wishGlow.position.set(PEDESTAL.x, 1.45, PEDESTAL.z); wishGlow.scale.set(1.1, 1.1, 1); wishGlow.visible = false;
+  wishGlow.position.set(PEDESTAL.x, 1.53, PEDESTAL.z); wishGlow.scale.set(0.8, 0.8, 1); wishGlow.visible = false;
   ctx.scene.add(wishGlow);
 }
 function refreshWish() { if (wishGlow) wishGlow.visible = !!S.wish; }
-export function tick(t) { if (wishGlow && wishGlow.visible) { const k = 0.85 + 0.15 * Math.sin(t * 1.6); wishGlow.scale.set(1.1 * k, 1.1 * k, 1); wishGlow.material.opacity = 0.75 + 0.25 * k; } }
+export function tick(t) {
+  if (globe) globe.tick(t);
+  if (wishGlow) wishGlow.visible = !!S.wish && !(globe && globe.playing);
+  if (wishGlow && wishGlow.visible) { const k = 0.85 + 0.15 * Math.sin(t * 1.6); wishGlow.scale.set(0.8 * k, 0.8 * k, 1); wishGlow.material.opacity = 0.6 + 0.25 * k; }
+}
 
 export function openWish() {
+  if (globe && globe.playing) return;
   if (S.wish && isEve()) {
     openSheet(`<p class="deco-kicker">Christmas Eve</p><h2>Your wish comes back to you</h2><blockquote class="deco-wish">${esc(S.wish).replace(/\n/g, '<br>')}</blockquote><p class="deco-small">You sealed it on ${new Date(S.wishAt).toLocaleDateString()}. May it find its way.</p>`);
     return;
   }
   if (S.wish) {
-    openSheet(`<p class="deco-kicker">The wish pedestal</p><h2>Your wish is sealed</h2><p>It glows inside the glass until Christmas Eve, when it comes back to you.</p><div class="deco-row"><button class="deco-btn" id="wishRe">Rewrite my wish</button></div><p class="deco-small">Your wish stays only on this device. Nobody else can see it.</p>`,
+    openSheet(`<p class="deco-kicker">The dove globe</p><h2>Your wish is on its way</h2><p>The dove carried it off. A new dove keeps watch in the glass, and on Christmas Eve your wish comes back to you here.</p><div class="deco-row"><button class="deco-btn" id="wishRe">Rewrite my wish</button></div><p class="deco-small">Your wish stays only on this device. Nobody else can see it.</p>`,
       s => s.querySelector('#wishRe').onclick = () => writeWish());
     return;
   }
   writeWish();
 }
 function writeWish() {
-  openSheet(`<p class="deco-kicker">The wish pedestal</p><h2>A wish for yourself</h2><p>Write one wish – for you, not for the world. It will be sealed in the glass and glow there through December. On Christmas Eve it comes back to you.</p>
+  openSheet(`<p class="deco-kicker">The dove globe</p><h2>Make a wish</h2><p>Write one wish – for you, not for the world. When you let it go, the glass opens and the dove carries your wish away. On Christmas Eve it comes back to you.</p>
     <label class="deco-label" for="wishText">Your wish</label><textarea id="wishText" maxlength="400" rows="4" placeholder="This Christmas I wish myself…">${esc(S.wish || '')}</textarea>
-    <div class="deco-row"><button class="deco-btn primary" id="wishSeal">Seal my wish</button></div><p class="deco-small">Your wish stays only on this device. It is never sent anywhere.</p>`,
+    <div class="deco-row"><button class="deco-btn primary" id="wishSeal">Let the dove fly</button></div><p class="deco-small">Your wish stays only on this device. It is never sent anywhere.</p>`,
     s => {
       const ta = s.querySelector('#wishText');
       ta.addEventListener('keydown', e => e.stopPropagation());
       s.querySelector('#wishSeal').onclick = () => {
         const v = ta.value.trim(); if (!v) { ta.focus(); return; }
-        S.wish = v; S.wishAt = Date.now(); save(); refreshWish(); closeSheet();
-        ctx.sparkle && ctx.sparkle(new THREE.Vector3(PEDESTAL.x, 1.5, PEDESTAL.z));
-        setHint('Your wish is sealed in the glass. It comes back to you on Christmas Eve.');
+        S.wish = v; S.wishAt = Date.now(); save(); closeSheet();
+        setHint('Watch the dove…');
+        const done = () => { refreshWish(); setHint('The dove has carried your wish away. It comes back to you on Christmas Eve.'); };
+        if (globe) globe.release(done); else done();
+        setTimeout(() => ctx.sparkle && ctx.sparkle(new THREE.Vector3(PEDESTAL.x, 1.55, PEDESTAL.z)), 1450);
       };
     });
 }

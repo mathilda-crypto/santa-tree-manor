@@ -1,0 +1,152 @@
+// The lift behind the middle doors under the balcony (styled after Olive-Manor-Elevator-3D.html) and Santa's private
+// gift room below (the photo room from thesantatree.com, st/giftroom/*.webp). The lift comes out of the green south wall
+// of the gift room. Step in, press the button, the doors close and the cabin goes slowly down; the same way back up.
+import * as THREE from 'three';
+
+const CAB = { x0: -1.15, x1: 1.15, front: -10.34, back: -12.85, h: 2.8 };
+const DROP = 6.5;                                 // metres the cabin travels
+let app = null, cabin = null, slideL = null, slideR = null;
+let state = 'idle', t = 0, dy = 0, slide = 0, slideTarget = 0;   // slide: 0 = cabin doors open, 1 = closed
+let gift = null, giftLeaves = null, giftOpen = 0, giftOpenTarget = 0;
+
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+// olive panel with a double brass border, as in the elevator drawing
+const olivePanel = (w = 512, h = 512) => canvasTex(w, h, (g, W, H) => {
+  const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#716747'); gr.addColorStop(0.46, '#4e492d'); gr.addColorStop(1, '#3a3622');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#8e7948'; g.lineWidth = 8; g.strokeRect(4, 4, W - 8, H - 8);
+  const ix = W * 0.11, iy = H * 0.1;
+  g.strokeStyle = '#ab8a48'; g.lineWidth = 5; g.strokeRect(ix, iy, W - 2 * ix, H - 2 * iy);
+  g.lineWidth = 2; g.strokeRect(ix + 9, iy + 9, W - 2 * ix - 18, H - 2 * iy - 18);
+  const r = g.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, W * 0.6); r.addColorStop(0, 'rgba(255,240,200,.06)'); r.addColorStop(1, 'rgba(0,0,0,.18)');
+  g.fillStyle = r; g.fillRect(0, 0, W, H);
+});
+const parquet = () => canvasTex(512, 512, (g, W) => {
+  for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) {
+    const odd = (i + j) % 2, tone = 96 + ((i * 7 + j * 13) % 5) * 7;
+    g.fillStyle = `rgb(${tone + 14},${tone - 30},${tone - 62})`; g.fillRect(i * 32, j * 32, 32, 32);
+    g.strokeStyle = 'rgba(40,24,12,.5)'; g.lineWidth = 1.2;
+    for (let k = 1; k < 4; k++) { g.beginPath(); if (odd) { g.moveTo(i * 32 + k * 8, j * 32); g.lineTo(i * 32 + k * 8, j * 32 + 32); } else { g.moveTo(i * 32, j * 32 + k * 8); g.lineTo(i * 32 + 32, j * 32 + k * 8); } g.stroke(); }
+  }
+});
+
+export function hallReady(a) {
+  app = a; const env = a.env;
+  cabin = new THREE.Group(); a.scene.add(cabin);
+  const wall = new THREE.MeshStandardMaterial({ map: olivePanel(), roughness: 0.6, emissive: 0x2a2614, emissiveMap: null });
+  const plain = new THREE.MeshStandardMaterial({ color: 0x4e492d, roughness: 0.6, emissive: 0x1d1b0f });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xd4ad5c, metalness: 0.9, roughness: 0.28, envMap: env, emissive: 0x2a1a06 });
+  const velvet = new THREE.MeshPhysicalMaterial({ color: 0x82713f, roughness: 0.8, sheen: 1, sheenColor: new THREE.Color(0.9, 0.8, 0.45), emissive: 0x1f1b0c });
+  const floorM = new THREE.MeshStandardMaterial({ map: parquet(), roughness: 0.5, emissive: 0x1e1208 });
+  const W = CAB.x1 - CAB.x0, D = CAB.front - CAB.back, cz = (CAB.front + CAB.back) / 2;
+  const plane = (w, h, m, x, y, z, ry = 0, rx = 0) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.set(rx, ry, 0); cabin.add(p); return p; };
+  plane(W, CAB.h, wall, 0, CAB.h / 2, CAB.back);                                   // back wall
+  plane(D, CAB.h, wall, CAB.x0, CAB.h / 2, cz, Math.PI / 2);                       // left
+  plane(D, CAB.h, wall, CAB.x1, CAB.h / 2, cz, -Math.PI / 2);                      // right
+  plane(W, D, floorM, 0, 0.003, cz, 0, -Math.PI / 2);                               // floor
+  plane(W, D, plain, 0, CAB.h, cz, 0, Math.PI / 2);                                 // ceiling
+  const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.42, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.1, 1.5), toneMapped: false }));
+  lamp.rotation.x = Math.PI / 2; lamp.position.set(0, CAB.h - 0.01, cz + 0.2); lamp.scale.set(1, 0.75, 1); cabin.add(lamp);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.025, 8, 40), brass); ring.rotation.x = Math.PI / 2; ring.scale.set(1, 0.75, 1); ring.position.copy(lamp.position); cabin.add(ring);
+  const light = new THREE.PointLight(0xffe2b0, 3.2, 5, 1.6); light.position.set(0, CAB.h - 0.4, cz); cabin.add(light);
+  // velvet bench along the back and brass handrails
+  const bx = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); cabin.add(b); return b; };
+  bx(W - 0.3, 0.12, 0.5, velvet, 0, 0.5, CAB.back + 0.3); bx(W - 0.3, 0.5, 0.1, velvet, 0, 0.82, CAB.back + 0.06);
+  bx(W - 0.3, 0.44, 0.44, plain, 0, 0.22, CAB.back + 0.27);
+  for (const s of [-1, 1]) { bx(0.04, 0.05, D - 0.6, brass, s * (W / 2 - 0.08), 1.0, cz); bx(W - 0.1, 0.06, 0.04, brass, 0, CAB.h - 0.06, CAB.front - 0.06); }
+  // the cabin's own sliding doors (olive, brass edges), just behind the hall doorway
+  const leaf = new THREE.MeshStandardMaterial({ map: olivePanel(256, 512), roughness: 0.55, emissive: 0x24200f });
+  const mkLeaf = () => { const g = new THREE.Group(); const p = new THREE.Mesh(new THREE.BoxGeometry(1.16, 2.74, 0.04), leaf); p.position.y = 1.37; g.add(p);
+    for (const e of [-0.57, 0.57]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.02, 2.74, 0.05), brass); b.position.set(e, 1.37, 0); g.add(b); } cabin.add(g); return g; };
+  slideL = mkLeaf(); slideR = mkLeaf(); slideL.position.z = slideR.position.z = CAB.front - 0.05;
+  setSlide(0);
+  buildGiftRoom();
+}
+function setSlide(v) { if (!slideL) return; slideL.position.x = -0.58 - 1.12 * (1 - v); slideR.position.x = 0.58 + 1.12 * (1 - v); }
+
+// ------------------------------------------------------------------ Santa's private gift room (photo room)
+function buildGiftRoom() {
+  gift = new THREE.Scene(); gift.background = new THREE.Color(0x151a12);
+  const R = 2, PW = 2 * R, PH = PW * 941 / 1672, loader = new THREE.TextureLoader();
+  const wall = (file, rotY) => {
+    const m = new THREE.MeshBasicMaterial({ toneMapped: false, color: 0xffffff });
+    loader.load('st/giftroom/' + file, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.map = t; m.needsUpdate = true; });
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), m);
+    p.position.set(Math.sin(rotY) * -R, 0, Math.cos(rotY) * -R); p.rotation.y = rotY; gift.add(p); return p;
+  };
+  wall('north.webp', 0); wall('west.webp', Math.PI / 2); const south = wall('south_lift.webp', Math.PI); wall('east.webp', -Math.PI / 2);
+  // fill above and below the photos: green panelled ceiling, warm carpet
+  const cap = (c, y, rx) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(PW, PW), new THREE.MeshBasicMaterial({ color: c, toneMapped: false })); p.rotation.x = rx; p.position.y = y; gift.add(p); };
+  cap(0x252c1b, PH / 2, Math.PI / 2); cap(0xc2ad8a, -PH / 2, -Math.PI / 2);
+  // the lift doors in the green south wall (photo pixels 668–1004 × 330–742 of 1672 × 941)
+  const px = (x, y) => new THREE.Vector3((x / 1672 - 0.5) * PW, (0.5 - y / 941) * PH, 0.004);
+  const a = px(668, 330), b = px(1004, 742), lw = (b.x - a.x) / 2, lh = a.y - b.y;
+  const leafTex = olivePanel(256, 512);
+  giftLeaves = [0, 1].map(k => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(lw, lh), new THREE.MeshBasicMaterial({ map: leafTex, toneMapped: false, color: new THREE.Color(0.86, 0.84, 0.8) }));
+    m.position.set(a.x + lw / 2 + k * lw, (a.y + b.y) / 2, 0.004); south.add(m); m.userData.home = m.position.x; m.userData.dir = k ? 1 : -1;
+    const edge = new THREE.Mesh(new THREE.PlaneGeometry(0.012, lh), new THREE.MeshBasicMaterial({ color: 0xc9a456, toneMapped: false })); edge.position.set(k ? -lw / 2 + 0.006 : lw / 2 - 0.006, 0, 0.001); m.add(edge);
+    return m;
+  });
+}
+export const giftScene = () => gift;
+
+// ------------------------------------------------------------------ walking in and out
+// can the visitor stand here? (inside the cabin, or in the doorway while the hall doors are open)
+export function allows(x, z, doorOpen) {
+  if (state !== 'idle' && state !== 'in') return null;
+  if (Math.abs(x) > 0.85) return null;
+  if (z < CAB.front - 0.05 && z > CAB.back + 0.75) return true;                  // in the cabin (in front of the bench)
+  if (z <= -9.4 && z >= CAB.front - 0.05) return doorOpen > 0.6 && slide < 0.1;     // the doorway
+  return null;
+}
+export const inCabin = (x, z) => Math.abs(x) < 1.0 && z < CAB.front - 0.1 && z > CAB.back;
+export const away = () => state === 'down' || state === 'gift' || state === 'up';
+export const riding = () => state === 'down' || state === 'up';
+export const dY = () => dy;
+
+// press the button inside: doors close, the cabin goes down, the gift room
+export function goDown() {
+  if (state === 'down' || state === 'up') return;
+  state = 'down'; t = 0; app.setBusy(true); app.setHint('Going down to Santa’s private gift room…');
+}
+export function goUp() {
+  if (state !== 'gift') return;
+  state = 'opening-gift'; t = 0; giftOpenTarget = 1; app.setBusy(true); app.setHint('The lift doors open…');
+}
+export function stepIn() { app.walkTo(0, -11.3, Math.PI); }
+// leave everything as it was (used by Jump to)
+export function leave() { state = 'idle'; dy = 0; slide = 0; slideTarget = 0; giftOpen = 0; giftOpenTarget = 0; if (cabin) cabin.position.y = 0; setSlide(0); if (giftLeaves) poseGift(); }
+function poseGift() {   // the leaves fold back into the frame, each towards its own side
+  giftLeaves.forEach(l => { const w = l.geometry.parameters.width, k = 0.94 * giftOpen; l.scale.x = 1 - k; l.position.x = l.userData.home + l.userData.dir * w * k / 2; });
+}
+
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+export function tick(dt) {
+  if (!cabin) return;
+  t += dt;
+  if (state === 'down') {
+    // turn to face the doors, doors close (hall doors too), then a slow ride down with a little sway
+    if (t < 1.2) app.faceDoors(dt);
+    if (t > 0.9) { slideTarget = 1; app.closeHallDoor(); }
+    const r = ease((t - 2.6) / 7.0); dy = -DROP * r + Math.sin(r * Math.PI) * Math.sin(t * 9) * 0.012;
+    if (t > 9.8 && t < 99) { t = 100; app.arriveGift(); }
+  } else if (state === 'up') {
+    const r = ease(t / 7.0); dy = -DROP * (1 - r) + Math.sin(r * Math.PI) * Math.sin(t * 9) * 0.012;
+    if (t > 7.4) { slideTarget = 0; app.openHallDoor(); }
+    if (t > 8.6) { state = 'in'; dy = 0; app.setBusy(false); app.setHint('Back in the hall · walk out through the doors'); }
+  } else if (state === 'opening-gift') {
+    if (t > 1.6) { state = 'up-fade'; app.leaveGift(); }
+  }
+  slide += (slideTarget - slide) * Math.min(1, dt * 2.2); setSlide(slide);
+  cabin.position.y = dy;
+  giftOpen += (giftOpenTarget - giftOpen) * Math.min(1, dt * 2.4); if (giftLeaves) poseGift();
+}
+// called by app when the fade into the gift room is done / back in the cabin at the bottom
+export function inGift() { state = 'gift'; dy = -DROP; giftOpen = 0; giftOpenTarget = 0; }
+export function startUp() { state = 'up'; t = 0; dy = -DROP; slide = 1; slideTarget = 1; giftOpenTarget = 0; }
+export function nowIn() { if (state === 'idle') state = 'in'; }
+export function nowOut() { if (state === 'in') state = 'idle'; }
