@@ -31,6 +31,7 @@ edge fade to black before the next place.
 | `scripts/blender/helpers.py` | Building blocks used to script the hall in Blender (boxes, walls with openings, mouldings) |
 | `scripts/blender/herrgard_a.py`, `herrgard_b.py` | The Swedish manor (herrgård) restyle: sage walls with white panels and gold lines, blue frieze, one-piece walls/floor/balcony (no seams), front wall with eight windows and gold curtains, green cabinets, stair spandrels, crystal chandelier with candles, ceiling rose, sconces, mirrors, consoles, benches |
 | `scripts/blender/herrgard_c.py` | Review changes: plain walls (panels removed), grey-blue doors |
+| `scripts/blender/herrgard_d.py` | Even light in every cabinet (a soft light per compartment) |
 | `scripts/blender/bake_web.py` | Merges the hall per material, removes faces nobody can see, unwraps, bakes the light and exports `hall.glb` |
 | `scripts/tools/pack.mjs` | Cleans the baked textures, compresses geometry (meshopt) and textures (WebP) and writes `web/model` |
 
