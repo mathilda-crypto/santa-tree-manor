@@ -5,6 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import * as Deco from './decorate.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), hint = $('#hint'), actionBtn = $('#action'), fadeEl = $('#fade');
@@ -254,11 +255,13 @@ function toGLB(json) {
     const glb = toGLB(JSON.parse(text));
     new GLTFLoader().parse(glb, 'model/', gltf => {
   const root = gltf.scene; boutique.add(root);
-  const metals = [], reflect = [];
+  const metals = [], reflect = [], treeMeshes = [], ornamentMeshes = [];
   root.traverse(o => {
     if (!o.isMesh) return;
     const name = (o.material && o.material.name || '').replace(/\.\d+$/, '');
     const m = o.material;
+    if (/^Fir_Green/.test(name)) treeMeshes.push(o);
+    if (/^Ornament_(Red|Gold|Pearl)$/.test(name)) ornamentMeshes.push(o);
     if (BAKED.has(name) && m.map) {
       m.map.colorSpace = THREE.SRGBColorSpace;
       if (REFLECT[name] !== undefined) {
@@ -292,6 +295,12 @@ function toGLB(json) {
   handleMat.envMap = env; handleMat.needsUpdate = true;
   reflect.forEach(m => { m.envMap = env; m.envMapIntensity = 0.55; m.needsUpdate = true; });
   boutiqueReady = true; boutiqueProgress = 1;
+  // step 1: decorate the tree, hidden quotes, wish pedestal
+  const pedestalHit = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 2.1, 16), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+  pedestalHit.position.set(0, 1.05, -2.125); boutique.add(pedestalHit);
+  Deco.hallReady({ scene: boutique, camera, treeMeshes, ornamentMeshes, pedestalHit,
+    setHint: t => hint.textContent = t, defaultHint: () => 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors',
+    onModal: on => { modal = on; keys.clear(); held.clear(); }, sparkle });
 }, err => fail('The boutique could not be loaded: ' + (err && err.message || err)));
   } catch (err) { fail('The boutique could not be loaded: ' + (err && err.message || err)); }
 })();
@@ -350,7 +359,7 @@ const SCENES = {
   garden: { scene: garden, exposure: 1.05, bloom: 0.6, eye: 1.7, speed: 4.2,
     jumps: { 'Garden gate': [0, 34, 0], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6] } },
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
-    jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.6, 2.6, Math.PI / 2, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
+    jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.3, 3.2, 1.43, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
 };
 let active = 'garden';
 const player = { x: 0, z: 34, yaw: 0, pitch: -0.02 };
@@ -473,7 +482,17 @@ const BASEMENT_DOORS = [-1, 1].map(sg => ({ x: sg * 7.9, z: -1.02, out: [0, 1], 
 const gardenDoorHit = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.7, 0.5), hitMat);
 gardenDoorHit.position.set(0, 0.8 + 1.85, 0.3); garden.add(gardenDoorHit);
 
-let nearDoor = null, inVoid = null;
+let nearDoor = null, inVoid = null, modal = false;
+// a small burst of golden sparks where something was placed
+const sparks = [];
+const sparkTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,240,200,1)'); gr.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+function sparkle(p) {
+  const n = 26, pos = new Float32Array(n * 3), vel = [];
+  for (let i = 0; i < n; i++) { pos.set([p.x, p.y, p.z], i * 3); vel.push(new THREE.Vector3((Math.random() - 0.5) * 1.6, Math.random() * 1.4 + 0.2, (Math.random() - 0.5) * 1.6)); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ map: sparkTex, size: 0.09, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(2, 1.7, 1.1), toneMapped: false }));
+  boutique.add(pts); sparks.push({ pts, vel, life: 1 });
+}
 function toggleDoor(d) { d.target = d.target ? 0 : 1; }
 function wallDist(d) { return d.axis === 'x' ? Math.abs(player.z - d.z) : Math.abs(player.x - d.x); }
 function alongDist(d) { return d.axis === 'x' ? Math.abs(player.x - d.x) : Math.abs(player.z - d.z); }
@@ -506,6 +525,8 @@ function doAction() {
   else if (k === 'enter') enterBoutique();
   else if (k === 'open' && nearDoor) toggleDoor(nearDoor);
   else if (k === 'through' && nearDoor) intoVoid(nearDoor);
+  else if (k === 'tree') { if (Deco.trayOpen()) Deco.closeTray(); else Deco.openTray(); }
+  else if (k === 'wish') Deco.openWish();
 }
 actionBtn.addEventListener('click', doAction);
 
@@ -513,6 +534,7 @@ actionBtn.addEventListener('click', doAction);
 const keys = new Set(), held = new Set();
 const KEYMAP = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
 addEventListener('keydown', e => {
+  if (modal) return;
   if (e.target === jumpSel && /Arrow|Enter|Space/.test(e.code)) return;
   if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); e.preventDefault(); }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.add('fast');
@@ -542,7 +564,7 @@ let downAt = null;
 canvas.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 canvas.addEventListener('pointerup', e => {
-  if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6 || busy || inVoid) return;
+  if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6 || busy || inVoid || modal) return;
   const r = canvas.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
@@ -551,6 +573,7 @@ canvas.addEventListener('pointerup', e => {
     if (hit && hit.distance < 14) { if (!doorTarget) doorTarget = 1; else if (Math.hypot(player.x, player.z - 1) < 4) enterBoutique(); }
     return;
   }
+  if (Deco.handleClick(ray, hall.level)) return;
   const hit = ray.intersectObjects(clickable, false)[0];
   if (!hit) return;
   const d = hit.object.userData.door;
@@ -597,7 +620,7 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   const S = SCENES[active];
   // movement
-  if (!busy && !inVoid) {
+  if (!busy && !inVoid && !modal) {
     const want = new Set([...keys, ...held]);
     let f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0), s = (want.has('right') ? 1 : 0) - (want.has('left') ? 1 : 0);
     if (f || s) {
@@ -629,6 +652,8 @@ function frame() {
       if (d.level !== hall.level || alongDist(d) > d.w / 2 + 0.6) continue;
       const w = wallDist(d); if (w < bd) { bd = w; best = d; }
     }
+    if (!best && boutiqueReady && Deco.nearTree(player.x, player.z, hall.level)) { kind = 'tree'; label = Deco.trayOpen() ? 'Close the decorations (E)' : 'Decorate the tree (E)'; }
+    else if (!best && boutiqueReady && Deco.nearPedestal(player.x, player.z, hall.level)) { kind = 'wish'; label = 'Make a wish (E)'; }
     if (best) {
       nearDoor = best;
       if (best.open < 0.6) { kind = 'open'; label = best.exit ? 'Open the front doors (E)' : 'Open the door (E)'; }
@@ -637,6 +662,7 @@ function frame() {
       if (!busy && best.open > 0.85 && wallDist(best) < 0.75 && alongDist(best) < best.w / 2 - 0.15) intoVoid(best);
     }
   }
+  if (kind === 'tree' && Deco.trayOpen()) kind = '';
   if (kind && (!busy || inVoid)) { actionBtn.hidden = false; actionBtn.dataset.kind = kind; actionBtn.textContent = label; }
   else actionBtn.hidden = true;
 
@@ -658,6 +684,14 @@ function frame() {
     const k = 0.75 + 0.25 * Math.sin(t * 2.3);
     tw.forEach(m => m.color.setRGB(3 * k, 1.86 * k, 0.9 * k));
   }
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i], a = s.pts.geometry.attributes.position.array; s.life -= dt * 1.1;
+    for (let k = 0; k < s.vel.length; k++) { s.vel[k].y -= 2.2 * dt; a[k * 3] += s.vel[k].x * dt; a[k * 3 + 1] += s.vel[k].y * dt; a[k * 3 + 2] += s.vel[k].z * dt; }
+    s.pts.geometry.attributes.position.needsUpdate = true; s.pts.material.opacity = Math.max(0, s.life);
+    if (s.life <= 0) { boutique.remove(s.pts); s.pts.geometry.dispose(); sparks.splice(i, 1); }
+  }
+  Deco.tick(t);
+  if (active !== 'boutique' && Deco.trayOpen()) Deco.closeTray();
   for (const d of hallDoors) {
     d.open += (d.target - d.open) * Math.min(1, dt * 3.2);
     d.leaves.forEach(g => g.rotation.y = g.userData.openAngle * d.open);

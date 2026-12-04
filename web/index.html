@@ -31,6 +31,37 @@ button:focus-visible,select:focus-visible{outline:2px solid #695541;outline-offs
 #loader p{font-size:13px;color:#c9b49e;margin:10px 0 0}
 #err{position:fixed;left:5%;top:40%;max-width:90%;padding:14px;z-index:6}
 @media(max-width:650px){nav.panel{left:10px;right:10px;bottom:10px}header.panel{left:10px;top:10px}#action{bottom:190px}h1{font-size:20px}}
+
+/* step 1: decorate the tree, quotes, wish */
+.deco-tray{left:14px;bottom:86px;width:min(560px,calc(100vw - 28px));padding:10px 12px 12px;z-index:3}
+.deco-head{display:flex;align-items:center;gap:8px}
+.deco-title{flex:1;display:flex;flex-direction:column;line-height:1.2}.deco-title b{font:600 18px Didot,"Bodoni 72",Georgia,serif}.deco-title span{font-size:12px;color:#5d5045}
+.deco-arrow,.deco-close{min-width:44px;padding:0;font-size:20px}
+.deco-cards{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:10px 0 8px}
+.deco-card{height:74px;padding:4px;background:#fbf5e8;border:1px solid #cbbfac;display:grid;place-items:center}
+.deco-card img{max-width:100%;max-height:64px;object-fit:contain;pointer-events:none}
+.deco-card.sel{outline:3px solid #b8892f;background:#fff3d6}
+.deco-card.used{opacity:.35}
+.deco-card:disabled{cursor:default}
+.deco-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.deco-btn{min-height:40px;font-size:13px}
+.deco-btn.primary{background:#a3142a;color:#fbf5e8;border-color:#7a0f20}
+.deco-note{font-size:11.5px;color:#6b5a4c}
+.deco-sheet{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:rgba(10,8,12,.55);padding:16px}
+.deco-sheet[hidden]{display:none}
+.deco-sheet-card{position:relative;background:#fbf5e8;color:#2a1d16;border:1px solid #c99a3e;border-radius:12px;box-shadow:0 20px 60px #000a;padding:26px 26px 22px;width:min(520px,100%);max-height:86vh;overflow:auto}
+.deco-sheet-card h2{font:600 26px/1.15 Didot,"Bodoni 72",Georgia,serif;margin:4px 0 10px}
+.deco-kicker{margin:0;font-size:12px;letter-spacing:.02em;color:#8a6424}
+.deco-sheet-card blockquote{font:500 21px/1.4 Didot,"Bodoni 72",Georgia,serif;margin:12px 0 10px;color:#2a1d16}
+.deco-author{margin:0;color:#7a5a1c;font-style:italic}
+.deco-x{position:absolute;top:8px;right:8px;min-width:44px;padding:0;background:transparent;border:0;font-size:18px}
+.deco-label{display:block;font-size:13px;margin:14px 0 6px;color:#5d5045}
+.deco-sheet textarea{width:100%;font:16px/1.4 Georgia,serif;padding:10px;border:1px solid #cbbfac;border-radius:8px;background:#fffdf8;resize:vertical}
+.deco-row{display:flex;gap:8px;margin-top:12px}
+.deco-small{font-size:12px;color:#6b5a4c;margin:10px 0 0}
+.deco-wish{border-left:3px solid #c99a3e;padding-left:12px}
+.deco-book{padding-left:20px;margin:6px 0 0}.deco-book li{margin:0 0 10px}.deco-book em{display:block;font-size:12.5px;color:#7a5a1c}
+@media(max-width:650px){.deco-tray{left:10px;right:10px;width:auto;bottom:168px}.deco-card{height:58px}.deco-card img{max-height:50px}.deco-cards{gap:4px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">
@@ -56,6 +87,13 @@ button:focus-visible,select:focus-visible{outline:2px solid #695541;outline-offs
 <div id="caption" role="status" aria-live="polite"></div>
 <div id="loader"><div class="box"><h2>The Santa Tree</h2><div id="bar"><i></i></div><p id="ltxt">Opening the gates…</p></div></div>
 <p id="err" class="panel" role="alert" hidden></p>
+<script src="st/config.js"></script>
+<script src="st/deco-img.js"></script>
+<script src="st/deco-premium.js"></script>
+<script src="st/deco-photo.js"></script>
+<script src="st/deco.js"></script>
+<script src="st/deco-names.js"></script>
+<script src="st/quotes.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

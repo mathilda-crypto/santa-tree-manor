@@ -25,6 +25,8 @@ edge fade to black before the next place.
 |---|---|
 | `web/index.html`, `web/app.js` | The walkthrough (garden, transitions, hall walking model with stairs and balcony) |
 | `web/model/hall.json`, `web/model/h_tex_*.jpg` | The baked hall (geometry + baked lighting textures) |
+| `web/decorate.js` | Step 1 of the game: decorate the hall tree (7 choices, pick 5 a day), hidden quote cards, quote book, Santa's letter, the wish pedestal. Saved in the visitor's browser only |
+| `web/st/` | Reused from The Santa Tree: decoration catalogue and day plan (`deco*.js`), quote bank in 8 languages (`quotes.js`), photo cut-outs |
 | `web/lib/` | Three.js and the add-ons it uses |
 | `scripts/blender/helpers.py` | Building blocks used to script the hall in Blender (walls with openings, doors, mouldings) |
 | `scripts/tools/glb_to_json.py` | Converts an exported .glb into the .json + .jpg form the page loads |
