@@ -267,7 +267,7 @@ function toGLB(json) {
       o.material = new THREE.MeshPhysicalMaterial({ color: c, roughness: 0, metalness: 0, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
       metals.push(o.material); o.renderOrder = 2;
     } else if (name === 'Night_Glass') {
-      o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.035, 0.06, 0.15) });
+      o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.012, 0.022, 0.055) });
     } else if (name === 'Basement_Dark') {
       o.material = new THREE.MeshBasicMaterial({ color: 0x000000 });
     } else if (/LED|Fairy/.test(name)) {
@@ -376,31 +376,92 @@ function fadeTo(fn, caption = '', hold = 0) {
   }, 750);
 }
 let doorOpen = 0, doorTarget = 0;
+// ---------------------------------------------------------------- garden front doors
 function enterBoutique() {
-  if (!boutiqueReady) { actionBtn.textContent = `The boutique is being decorated… ${Math.round(boutiqueProgress * 100)}%`; return; }
-  doorTarget = 1; busy = true;
-  setTimeout(() => fadeTo(() => (hall.level = 0, hall.onStair = false, setScene('boutique', 0, 4.6, 0)), 'The Santa Tree Hall'), 900);
+  if (!boutiqueReady) { actionBtn.textContent = `The hall is being decorated… ${Math.round(boutiqueProgress * 100)}%`; return; }
+  fadeTo(() => { hall.level = 0; hall.onStair = false; setScene('boutique', 0, 4.6, 0); hallDoors.forEach(d => { d.target = 0; d.open = 0; }); }, 'The Santa Tree Hall');
 }
-function exitBoutique() { fadeTo(() => { setScene('garden', 0, 5.4, Math.PI); doorTarget = 0; doorOpen = 0; }, 'Back out into the snow'); }
-// ---- interior doors (three coords). Rooms behind them are not built yet: fade to black, then turn back into the hall.
+function exitBoutique() { fadeTo(() => { setScene('garden', 0, 5.4, Math.PI); doorTarget = 0; doorOpen = 1; }, 'Back out into the snow'); }
+
+// ---------------------------------------------------------------- hall doors that swing open onto black
+// three coords: x, z = -blender_y. axis = the direction the door's width runs along. out = away from the hall.
+const leafMat = new THREE.MeshLambertMaterial({ color: 0xe6dccb }), panelMat = new THREE.MeshLambertMaterial({ color: 0xf1e9dc });
+const doorGlassMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.02, 0.035, 0.09) });
+const handleMat = new THREE.MeshStandardMaterial({ color: 0xd9a95c, metalness: 1, roughness: 0.25 });
+boutique.add(new THREE.HemisphereLight(0xfff6e8, 0xb8ab98, 2.4));
 const HALL_DOORS = [
-  { x: 0, z: -10.05, level: 0, out: [0, 1], name: 'the middle room' },
-  { x: -4.69, z: -10.05, level: 0, out: [0, 1], name: 'the west room' },
-  { x: 4.69, z: -10.05, level: 0, out: [0, 1], name: 'the east room' },
-  { x: -9.25, z: 0.38, level: 0, out: [1, 0], name: 'the west wing' },
-  { x: 9.25, z: 0.38, level: 0, out: [-1, 0], name: 'the east wing' },
-  { x: -9.25, z: -7.97, level: 0, out: [1, 0], name: 'the room under the west stairs' },
-  { x: 9.25, z: -7.97, level: 0, out: [-1, 0], name: 'the room under the east stairs' },
-  { x: -9.25, z: -9.3, level: 1, out: [1, 0], name: 'the west balcony room' },
-  { x: 9.25, z: -9.3, level: 1, out: [-1, 0], name: 'the east balcony room' },
-  { x: 0, z: -12.43, level: 1, out: [0, 1], name: 'the upper gallery' }
+  { x: 0, z: 5.925, axis: 'x', w: 3.528, h: 3.679, y0: 0, out: [0, 1], level: 0, glazed: true, exit: true, name: 'the garden' },
+  { x: 0, z: -10.175, axis: 'x', w: 2.36, h: 2.8, y0: 0, out: [0, -1], level: 0, name: 'the middle room' },
+  { x: -4.69, z: -10.175, axis: 'x', w: 2.36, h: 2.8, y0: 0, out: [0, -1], level: 0, name: 'the west room' },
+  { x: 4.69, z: -10.175, axis: 'x', w: 2.36, h: 2.8, y0: 0, out: [0, -1], level: 0, name: 'the east room' },
+  { x: -9.375, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 0, out: [-1, 0], level: 0, name: 'the west wing' },
+  { x: 9.375, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 0, out: [1, 0], level: 0, name: 'the east wing' },
+  { x: -9.375, z: -7.97, axis: 'z', w: 2.14, h: 2.72, y0: 0, out: [-1, 0], level: 0, name: 'the room under the west stairs' },
+  { x: 9.375, z: -7.97, axis: 'z', w: 2.14, h: 2.72, y0: 0, out: [1, 0], level: 0, name: 'the room under the east stairs' },
+  { x: -9.375, z: -9.3, axis: 'z', w: 2.38, h: 2.72, y0: 3.6, out: [-1, 0], level: 1, name: 'the west balcony room' },
+  { x: 9.375, z: -9.3, axis: 'z', w: 2.38, h: 2.72, y0: 3.6, out: [1, 0], level: 1, name: 'the east balcony room' },
+  { x: 0, z: -12.555, axis: 'x', w: 2.36, h: 2.72, y0: 3.6, out: [0, -1], level: 1, name: 'the upper gallery' }
 ];
-let nearDoor = null;
-function throughDoor(d) {
+const clickable = [];            // meshes a click can open
+function buildLeaf(d, side) {    // side -1 = hinge at the low end, +1 = hinge at the high end
+  const lw = d.w / 2 - 0.012, th = 0.07, g = new THREE.Group();
+  const along = (m, u, y, depth, sx, sy, sz) => {          // place a box along the leaf: u from hinge
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m);
+    if (d.axis === 'x') { mesh.position.set(-side * u, y, depth); mesh.scale.set(1, 1, 1); }
+    else { mesh.geometry = new THREE.BoxGeometry(sz, sy, sx); mesh.position.set(depth, y, -side * u); }
+    mesh.userData.door = d; clickable.push(mesh); g.add(mesh); return mesh;
+  };
+  if (!d.glazed) {
+    along(leafMat, lw / 2, d.h / 2, 0, lw, d.h, th);
+    for (const [y0, y1] of [[0.25, d.h * 0.42], [d.h * 0.5, d.h - 0.25]])
+      for (const sgn of [-1, 1]) {
+        along(panelMat, lw / 2, (y0 + y1) / 2, sgn * (th / 2 + 0.008), lw - 0.28, y1 - y0, 0.016);
+        along(leafMat, lw / 2, (y0 + y1) / 2, sgn * (th / 2 + 0.018), lw - 0.4, y1 - y0 - 0.1, 0.012);
+      }
+  } else {
+    const gb = d.h * 0.36;
+    along(leafMat, lw / 2, gb / 2, 0, lw, gb, th);
+    along(doorGlassMat, lw / 2, (gb + d.h) / 2, 0, lw - 0.2, d.h - gb - 0.1, 0.03);
+    for (const y of [gb, gb + (d.h - gb) / 3, gb + 2 * (d.h - gb) / 3, d.h - 0.05]) along(leafMat, lw / 2, y, 0, lw, 0.07, th + 0.01);
+    for (const u of [0.05, lw / 2, lw - 0.05]) along(leafMat, u, (gb + d.h) / 2, 0, 0.08, d.h - gb, th + 0.01);
+  }
+  for (const sgn of [-1, 1]) along(handleMat, lw - 0.12, 1.05, sgn * (th / 2 + 0.04), 0.04, 0.5, 0.03);
+  const hinge = (d.axis === 'x') ? new THREE.Vector3(d.x + side * d.w / 2, d.y0, d.z) : new THREE.Vector3(d.x, d.y0, d.z + side * d.w / 2);
+  g.position.copy(hinge); boutique.add(g);
+  // angle that swings this leaf away from the hall
+  const o = d.axis === 'x' ? d.out[1] : d.out[0];
+  g.userData.openAngle = d.axis === 'x' ? (side < 0 ? -o : o) * 1.5 : (side < 0 ? o : -o) * 1.5;
+  return g;
+}
+const hallDoors = HALL_DOORS.map(d => Object.assign(d, { leaves: [buildLeaf(d, -1), buildLeaf(d, 1)], open: 0, target: 0 }));
+// invisible click areas covering each whole doorway (so the seam between leaves still counts)
+const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
+for (const d of hallDoors) {
+  const m = new THREE.Mesh(d.axis === 'x' ? new THREE.BoxGeometry(d.w, d.h, 0.4) : new THREE.BoxGeometry(0.4, d.h, d.w), hitMat);
+  m.position.set(d.x, d.y0 + d.h / 2, d.z); m.userData.door = d; clickable.push(m); boutique.add(m);
+}
+const gardenDoorHit = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.7, 0.5), hitMat);
+gardenDoorHit.position.set(0, 0.8 + 1.85, 0.3); garden.add(gardenDoorHit);
+
+let nearDoor = null, inVoid = null;
+function toggleDoor(d) { d.target = d.target ? 0 : 1; }
+function wallDist(d) { return d.axis === 'x' ? Math.abs(player.z - d.z) : Math.abs(player.x - d.x); }
+function alongDist(d) { return d.axis === 'x' ? Math.abs(player.x - d.x) : Math.abs(player.z - d.z); }
+function intoVoid(d) {
+  if (d.exit) { exitBoutique(); return; }
+  busy = true; keys.clear(); held.clear(); inVoid = d;
+  captionEl.textContent = 'Behind this door: ' + d.name + ' · coming soon'; captionEl.style.opacity = 0;
+  fadeEl.style.opacity = 1;
+  setTimeout(() => { captionEl.style.opacity = 1; busy = false; }, 750);
+}
+function backFromVoid() {
+  const d = inVoid; if (!d) return;
+  inVoid = null; captionEl.style.opacity = 0;
   fadeTo(() => {
-    player.x = d.x + d.out[0] * 1.6; player.z = d.z + d.out[1] * 1.6;
-    player.yaw = Math.atan2(d.out[0], -d.out[1]); hall.level = d.level; hall.onStair = false;
-  }, 'Behind this door: ' + d.name + ' · coming soon', 600);
+    player.x = d.x - d.out[0] * 1.9; player.z = d.z - d.out[1] * 1.9;
+    player.yaw = Math.atan2(-d.out[0], d.out[1]); hall.level = d.level; hall.onStair = false;
+    d.target = 0; d.open = 0;
+  });
 }
 // ---- the forest around the garden
 const FOREST_R = 40.5;
@@ -408,10 +469,13 @@ function intoForest() {
   fadeTo(() => { player.x = 0; player.z = 34; player.yaw = 0; player.pitch = -0.02; }, 'You wander into the snowy forest… and find your way back to the gate', 300);
 }
 function doAction() {
+  if (inVoid) { backFromVoid(); return; }
   if (busy) return;
-  if (actionBtn.dataset.kind === 'enter') enterBoutique();
-  else if (actionBtn.dataset.kind === 'exit') exitBoutique();
-  else if (actionBtn.dataset.kind === 'door' && nearDoor) throughDoor(nearDoor);
+  const k = actionBtn.dataset.kind;
+  if (k === 'open-garden') doorTarget = 1;
+  else if (k === 'enter') enterBoutique();
+  else if (k === 'open' && nearDoor) toggleDoor(nearDoor);
+  else if (k === 'through' && nearDoor) intoVoid(nearDoor);
 }
 actionBtn.addEventListener('click', doAction);
 
@@ -443,6 +507,25 @@ canvas.addEventListener('pointermove', e => {
   if (!drag || drag.id !== e.pointerId) return;
   player.yaw += (e.clientX - drag.x) * 0.0045; player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch + (e.clientY - drag.y) * 0.0035));
   drag.x = e.clientX; drag.y = e.clientY;
+});
+let downAt = null;
+canvas.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+canvas.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6 || busy || inVoid) return;
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  if (active === 'garden') {
+    const hit = ray.intersectObjects([...doors, gardenDoorHit], true)[0];
+    if (hit && hit.distance < 14) { if (!doorTarget) doorTarget = 1; else if (Math.hypot(player.x, player.z - 1) < 4) enterBoutique(); }
+    return;
+  }
+  const hit = ray.intersectObjects(clickable, false)[0];
+  if (!hit) return;
+  const d = hit.object.userData.door;
+  if (hit.distance > 9 || d.level !== hall.level) { hint.textContent = 'Walk a little closer to open that door'; return; }
+  if (d.open > 0.6 && wallDist(d) < 2.2) intoVoid(d); else toggleDoor(d);
 });
 ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => drag = null));
 
@@ -484,7 +567,7 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   const S = SCENES[active];
   // movement
-  if (!busy) {
+  if (!busy && !inVoid) {
     const want = new Set([...keys, ...held]);
     let f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0), s = (want.has('right') ? 1 : 0) - (want.has('left') ? 1 : 0);
     if (f || s) {
@@ -499,22 +582,31 @@ function frame() {
   camera.rotation.set(player.pitch, -player.yaw, 0);
 
   // contextual action
-  let kind = ''; nearDoor = null;
-  if (active === 'garden') {
+  let kind = '', label = ''; nearDoor = null;
+  if (inVoid) { kind = 'back'; label = 'Walk back into the hall (E)'; }
+  else if (active === 'garden') {
     if (!busy && Math.hypot(player.x, player.z + 6) > FOREST_R) intoForest();
-    if (Math.hypot(player.x, player.z - 2.2) < 5 && player.z > 0.6) kind = 'enter';
-  } else if (hall.level === 0 && !hall.onStair && player.z > 4.85 && Math.abs(player.x) < 2.2) kind = 'exit';
-  else if (!hall.onStair) {
-    for (const d of HALL_DOORS) if (d.level === hall.level && Math.hypot(player.x - d.x, player.z - d.z) < 1.9) { nearDoor = d; kind = 'door'; break; }
+    const nearFront = Math.hypot(player.x, player.z - 2.2) < 5 && player.z > 0.6;
+    if (nearFront && doorOpen < 0.5 && !doorTarget) { kind = 'open-garden'; label = 'Open the doors (E)'; }
+    else if (nearFront) { kind = 'enter'; label = boutiqueReady ? 'Step inside (E)' : `The hall is being decorated… ${Math.round(boutiqueProgress * 100)}%`; }
+    // walking through the open doorway also takes you in
+    if (!busy && boutiqueReady && doorOpen > 0.7 && player.z < 1.15 && Math.abs(player.x) < 1.7) enterBoutique();
+  } else if (!hall.onStair) {
+    let best = null, bd = 2.4;
+    for (const d of hallDoors) {
+      if (d.level !== hall.level || alongDist(d) > d.w / 2 + 0.6) continue;
+      const w = wallDist(d); if (w < bd) { bd = w; best = d; }
+    }
+    if (best) {
+      nearDoor = best;
+      if (best.open < 0.6) { kind = 'open'; label = best.exit ? 'Open the front doors (E)' : 'Open the door (E)'; }
+      else { kind = 'through'; label = best.exit ? 'Walk out into the garden (E)' : 'Walk through (E)'; }
+      // stepping into an open doorway goes through it
+      if (!busy && best.open > 0.85 && wallDist(best) < 0.75 && alongDist(best) < best.w / 2 - 0.15) intoVoid(best);
+    }
   }
-  if (!busy && kind) {
-    actionBtn.hidden = false; actionBtn.dataset.kind = kind;
-    if (kind === 'enter' && boutiqueReady) actionBtn.textContent = 'Open the doors (E)';
-    else if (kind === 'enter') actionBtn.textContent = `The boutique is being decorated… ${Math.round(boutiqueProgress * 100)}%`;
-    else if (kind === 'door') actionBtn.textContent = 'Open the door (E)';
-    else actionBtn.textContent = 'Walk back to the garden (E)';
-  } else if (!busy) actionBtn.hidden = true;
-  if (busy) actionBtn.hidden = true;
+  if (kind && (!busy || inVoid)) { actionBtn.hidden = false; actionBtn.dataset.kind = kind; actionBtn.textContent = label; }
+  else actionBtn.hidden = true;
 
   // garden animation
   if (active === 'garden') {
@@ -534,10 +626,15 @@ function frame() {
     const k = 0.75 + 0.25 * Math.sin(t * 2.3);
     tw.forEach(m => m.color.setRGB(3 * k, 1.86 * k, 0.9 * k));
   }
+  for (const d of hallDoors) {
+    d.open += (d.target - d.open) * Math.min(1, dt * 3.2);
+    d.leaves.forEach(g => g.rotation.y = g.userData.openAngle * d.open);
+  }
+  if (inVoid && (keys.has('back') || held.has('back'))) backFromVoid();
   composer.render(dt);
   if (!started) { started = true; loaderEl.style.opacity = 0; setTimeout(() => loaderEl.remove(), 650); }
   requestAnimationFrame(frame);
 }
 barEl.style.width = '100%'; ltxt.textContent = 'Lighting the lanterns…';
 requestAnimationFrame(frame);
-window.__manor = { player, hall, get active() { return active; } };   // debug hook for automated tests
+window.__manor = { player, hall, camera, doors, clickable, get doorTarget() { return doorTarget; }, get active() { return active; } };
