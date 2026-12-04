@@ -45,6 +45,19 @@ function choicesFor(day) {
   return keys;
 }
 const placedOn = day => S.placed.filter(p => p.d === day);
+// every decoration in the catalogue, once each (no days: everything is on the shelves from the start)
+function allKeys() {
+  const seen = new Set(), hang = [], floor = [];
+  for (const k of [...D.PLAN.flat(), ...D.FALLBACK, ...D.EXTRA]) {
+    if (seen.has(k)) continue; seen.add(k);
+    const it = itemOf(k); if (!it) continue;
+    (it.kind === 'hang' ? hang : floor).push(k);
+  }
+  const out = []; let fi = 0;                    // mix: a floor piece after every three ornaments
+  hang.forEach((k, i) => { out.push(k); if (i % 3 === 2 && fi < floor.length) out.push(floor[fi++]); });
+  while (fi < floor.length) out.push(floor[fi++]);
+  return out;
+}
 
 // ------------------------------------------------------------------ pictures: SVG / photo -> texture
 const texCache = new Map();
@@ -80,6 +93,47 @@ function loadPicture(it) {
   texCache.set(it.key, p); return p;
 }
 
+// ------------------------------------------------------------------ the niche shelves
+const SHELF_Y = [1.15, 1.75, 2.35], SLOTS = 4;
+const NICHES = [   // axis: 'x' = niche faces +z (rear wall), 'z' = niche on a side wall; c = centre along the wall; f = front face; b = back
+  { axis: 'x', c: -2.35, f: -9.63, b: -10.04 }, { axis: 'x', c: 2.35, f: -9.63, b: -10.04 },
+  { axis: 'z', c: 4.6, f: -8.83, b: -9.24 }, { axis: 'z', c: 4.6, f: 8.83, b: 9.24 },
+  { axis: 'z', c: 2.95, f: -8.83, b: -9.24 }, { axis: 'z', c: 2.95, f: 8.83, b: 9.24 },
+  { axis: 'x', c: -7.3, f: -9.63, b: -10.04 }, { axis: 'x', c: 7.3, f: -9.63, b: -10.04 }
+];
+function inNiche(x, y, z) {
+  for (const n of NICHES) {
+    const along = n.axis === 'x' ? x : z, depth = n.axis === 'x' ? z : x;
+    if (Math.abs(along - n.c) > 0.66) continue;
+    const lo = Math.min(n.f, n.b) + 0.02, hi = Math.max(n.f, n.b) - 0.02;
+    if (depth < lo || depth > hi) continue;
+    for (const sy of SHELF_Y) if (y > sy + 0.004 && y < sy + 0.42) return true;
+  }
+  return false;
+}
+const slots = [];   // {x,y,z, key}
+NICHES.forEach(n => SHELF_Y.forEach(sy => { for (let j = 0; j < SLOTS; j++) {
+  const along = n.c - 0.5 + j * (1 / (SLOTS - 1)), depth = (n.f + n.b) / 2;
+  slots.push(n.axis === 'x' ? { x: along, y: sy + 0.012, z: depth } : { x: depth, y: sy + 0.012, z: along });
+} }));
+// the room was baked with small props on every shelf: take them away (shelves, LED strips and niche walls stay)
+function clearShelves(meshes) {
+  const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (const m of meshes) {
+    const g = m.geometry, pos = g.attributes.position, idx = g.index && g.index.array; if (!idx) continue;
+    m.updateMatrixWorld(true);
+    const keep = []; let removed = 0;
+    for (let i = 0; i < idx.length; i += 3) {
+      a.fromBufferAttribute(pos, idx[i]).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(pos, idx[i + 1]).applyMatrix4(m.matrixWorld); c.fromBufferAttribute(pos, idx[i + 2]).applyMatrix4(m.matrixWorld);
+      v.copy(a).add(b).add(c).multiplyScalar(1 / 3);
+      const big = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) > 0.5;      // shelf boards and walls are big; props are small
+      if (!big && inNiche(v.x, v.y, v.z)) { removed++; continue; }
+      keep.push(idx[i], idx[i + 1], idx[i + 2]);
+    }
+    if (removed) g.setIndex(keep);
+  }
+}
+
 // ------------------------------------------------------------------ setup (called when the hall has loaded)
 let ctx = null;            // { scene, camera, ui helpers from app.js }
 const sprites = [];        // placed decorations
@@ -89,7 +143,9 @@ let wishGlow = null;
 export function hallReady(c) {
   ctx = c;
   bareTheTree(c.ornamentMeshes);
+  clearShelves(c.hallMeshes);
   S.placed.forEach(p => spawn(p));
+  fillShelves();
   buildQuoteCards();
   buildWishGlow();
   refreshWish();
@@ -112,6 +168,48 @@ function bareTheTree(meshes) {
     g.setIndex(keep);
   }
 }
+
+const shelfSprites = [];
+function fillShelves() {
+  const onTree = new Set(S.placed.map(p => p.k));
+  allKeys().forEach((k, i) => {
+    const sl = slots[i]; if (!sl) return;
+    sl.key = k;
+    if (onTree.has(k)) return;
+    shelfSprite(sl);
+  });
+}
+function shelfSprite(sl) {
+  const it = itemOf(sl.key); if (!it) return;
+  const mat = new THREE.SpriteMaterial({ transparent: true, alphaTest: 0.08, toneMapped: false });
+  const sp = new THREE.Sprite(mat); sp.center.set(0.5, 0); sp.position.set(sl.x, sl.y, sl.z); sp.visible = false;
+  sp.userData.slot = sl; sl.sprite = sp; ctx.scene.add(sp); shelfSprites.push(sp);
+  loadPicture(it).then(({ tex, aspect }) => {
+    mat.map = tex; mat.needsUpdate = true;
+    let w = 0.3, h = w * aspect; if (h > 0.4) { h = 0.4; w = h / aspect; }
+    sp.scale.set(w, h, 1); sp.visible = true;
+  }).catch(() => { });
+}
+function takeFromShelf(sp) {
+  const sl = sp.userData.slot; ctx.scene.remove(sp); shelfSprites.splice(shelfSprites.indexOf(sp), 1); sl.sprite = null;
+  carry(sl.key);
+}
+function putBack(k) { const sl = slots.find(s => s.key === k); if (sl && !sl.sprite) shelfSprite(sl); }
+
+// ------------------------------------------------------------------ carrying a decoration
+const hand = document.createElement('div'); hand.className = 'panel deco-hand'; hand.hidden = true; document.body.appendChild(hand);
+let carrying = null;
+function carry(k) {
+  carrying = k; const it = itemOf(k);
+  hand.innerHTML = `<img alt=""><div><b>${esc(nameOf(it))}</b><span>${it.kind === 'hang' ? 'Click on the Santa Tree to hang it' : 'Click on the floor around the tree to place it'}</span></div><button class="deco-btn">Put back</button>`;
+  loadPicture(it).then(r => hand.querySelector('img').src = r.url).catch(() => { });
+  hand.querySelector('button').onclick = () => drop();
+  hand.hidden = false;
+}
+function drop() { if (carrying) putBack(carrying); carrying = null; hand.hidden = true; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && carrying && sheet.hidden) drop(); });
+export const isCarrying = () => !!carrying;
+export function showQuoteBook() { showBook(); }
 
 function spawn(p) {
   const it = itemOf(p.k); if (!it) return;
@@ -142,7 +240,7 @@ document.body.appendChild(sheet);
 let selected = null;      // key of the decoration in hand
 
 export const isModal = () => !sheet.hidden;
-export const trayOpen = () => !tray.hidden;
+export const trayOpen = () => false;
 
 export function openTray() { tray.hidden = false; renderTray(); }
 export function closeTray() { tray.hidden = true; selected = null; setHint(''); }
@@ -191,8 +289,8 @@ function renderTray() {
 export function handleClick(ray, level) {
   if (!ctx) return false;
   // 1) a decoration in hand: hang it on the tree or stand it on the floor
-  if (selected && !tray.hidden) {
-    const it = itemOf(selected);
+  if (carrying) {
+    const it = itemOf(carrying);
     let point = null;
     if (it.kind === 'hang') {
       const hits = ray.intersectObjects(ctx.treeMeshes, false);
@@ -202,21 +300,26 @@ export function handleClick(ray, level) {
       const t = -ray.ray.origin.y / ray.ray.direction.y;
       if (t > 0) { const p = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t); const r = Math.hypot(p.x - TREE.x, p.z - TREE.z); if (r < 3.0 && r > 0.55) point = p.setY(0.005); }
     }
-    if (!point) { setHint(it.kind === 'hang' ? 'Aim at the branches of the Santa Tree' : 'Aim at the floor around the tree'); return true; }
-    const p = { k: selected, d: viewDay, p: [+point.x.toFixed(3), +point.y.toFixed(3), +point.z.toFixed(3)] };
+    if (!point) {
+      // clicking another shelf piece swaps what you carry
+      const sh = ray.intersectObjects(shelfSprites, false)[0];
+      if (sh && sh.distance < 9) { const was = carrying; carrying = null; putBack(was); takeFromShelf(sh.object); return true; }
+      setHint(it.kind === 'hang' ? 'Aim at the branches of the Santa Tree' : 'Aim at the floor around the tree'); return true;
+    }
+    const p = { k: carrying, p: [+point.x.toFixed(3), +point.y.toFixed(3), +point.z.toFixed(3)] };
     S.placed.push(p); save(); spawn(p); ctx.sparkle && ctx.sparkle(point);
-    selected = null; renderTray(); setHint('');
+    carrying = null; hand.hidden = true; setHint('');
     return true;
   }
-  // 2) take a decoration off (only while the tray is open)
-  if (!tray.hidden) {
-    const h = ray.intersectObjects(sprites, false)[0];
-    if (h && h.distance < 12) {
-      const sp = h.object, p = sp.userData.placed;
-      S.placed = S.placed.filter(q => q !== p); save();
-      ctx.scene.remove(sp); sprites.splice(sprites.indexOf(sp), 1);
-      viewDay = p.d <= today() ? p.d : viewDay; renderTray(); return true;
-    }
+  // 2) take a decoration from a shelf, or off the tree (it goes back to its shelf)
+  const sh = ray.intersectObjects(shelfSprites, false)[0];
+  const th = ray.intersectObjects(sprites, false)[0];
+  if (sh && sh.distance < 9 && (!th || sh.distance < th.distance)) { takeFromShelf(sh.object); return true; }
+  if (th && th.distance < 9) {
+    const sp = th.object, p = sp.userData.placed;
+    S.placed = S.placed.filter(q => q !== p); save();
+    ctx.scene.remove(sp); sprites.splice(sprites.indexOf(sp), 1);
+    putBack(p.k); setHint('Back on its shelf'); return true;
   }
   // 3) a hidden quote card
   const qh = ray.intersectObjects(quoteCards, false)[0];
@@ -229,13 +332,13 @@ export function handleClick(ray, level) {
   return false;
 }
 
-export function nearTree(x, z, level) { return level === 0 && Math.hypot(x - TREE.x, z - TREE.z) < 4.2; }
+export function nearTree() { return false; }
 export function nearPedestal(x, z, level) { return level === 0 && Math.hypot(x - PEDESTAL.x, z - PEDESTAL.z) < 3.6; }
 
 // ------------------------------------------------------------------ hidden quote cards
 const CARD_SPOTS = [      // x, y, z, facing yaw (0 = faces +z)
-  [-2.35, 1.97, -9.66, 0], [7.3, 1.37, -9.66, 0], [-8.86, 1.37, 4.6, Math.PI / 2],
-  [8.86, 2.57, 2.95, -Math.PI / 2], [0, 4.62, -5.0, 0], [-4.6, 1.25, 5.74, Math.PI], [6.03, 1.36, -1.84, 0]
+  [-2.35, 0.64, -9.72, 0], [7.3, 0.64, -9.72, 0], [-8.92, 0.64, 4.6, Math.PI / 2],
+  [8.92, 0.64, 2.95, -Math.PI / 2], [0, 4.62, -5.0, 0], [-4.6, 1.25, 5.74, Math.PI], [6.03, 1.36, -1.84, 0]
 ];
 function cardTexture() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 176; const g = c.getContext('2d');

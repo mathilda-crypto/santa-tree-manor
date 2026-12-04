@@ -255,11 +255,12 @@ function toGLB(json) {
     const glb = toGLB(JSON.parse(text));
     new GLTFLoader().parse(glb, 'model/', gltf => {
   const root = gltf.scene; boutique.add(root);
-  const metals = [], reflect = [], treeMeshes = [], ornamentMeshes = [];
+  const metals = [], reflect = [], treeMeshes = [], ornamentMeshes = [], hallMeshes = [];
   root.traverse(o => {
     if (!o.isMesh) return;
     const name = (o.material && o.material.name || '').replace(/\.\d+$/, '');
     const m = o.material;
+    hallMeshes.push(o);
     if (/^Fir_Green/.test(name)) treeMeshes.push(o);
     if (/^Ornament_(Red|Gold|Pearl)$/.test(name)) ornamentMeshes.push(o);
     if (BAKED.has(name) && m.map) {
@@ -298,7 +299,7 @@ function toGLB(json) {
   // step 1: decorate the tree, hidden quotes, wish pedestal
   const pedestalHit = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 2.1, 16), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
   pedestalHit.position.set(0, 1.05, -2.125); boutique.add(pedestalHit);
-  Deco.hallReady({ scene: boutique, camera, treeMeshes, ornamentMeshes, pedestalHit,
+  Deco.hallReady({ scene: boutique, camera, treeMeshes, ornamentMeshes, hallMeshes, pedestalHit,
     setHint: t => hint.textContent = t, defaultHint: () => 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors',
     onModal: on => { modal = on; keys.clear(); held.clear(); }, sparkle });
 }, err => fail('The boutique could not be loaded: ' + (err && err.message || err)));
@@ -381,6 +382,7 @@ function setScene(name, x, z, yaw, keepPitch) {
   player.x = x; player.z = z; player.yaw = yaw; if (!keepPitch) player.pitch = name === 'boutique' ? 0.1 : -0.02;
   hint.textContent = name === 'garden' ? 'Drag to look · WASD or arrow keys to walk · Shift to go faster' : 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors';
   fillJumps();
+  const bb = document.getElementById('book'); if (bb) bb.hidden = name !== 'boutique';
 }
 jumpSel.addEventListener('change', () => { const j = SCENES[active].jumps[jumpSel.value]; if (j) { player.x = j[0]; player.z = j[1]; player.yaw = j[2]; hall.level = j[3] || 0; hall.onStair = false; } jumpSel.value = ''; canvas.focus(); });
 
@@ -549,6 +551,7 @@ document.querySelectorAll('[data-step]').forEach(b => {
 });
 let fast = false;
 fastBtn.addEventListener('click', () => { fast = !fast; fastBtn.setAttribute('aria-pressed', fast); });
+const bookBtn = document.getElementById('book'); bookBtn.addEventListener('click', () => Deco.showQuoteBook());
 fullBtn.addEventListener('click', async () => {
   try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); } catch (e) { }
 });
