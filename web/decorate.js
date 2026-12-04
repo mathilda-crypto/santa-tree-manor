@@ -506,7 +506,7 @@ export function openWish() {
   wishing = true;
   const el = document.createElement('div');
   el.className = 'wish-ask'; el.setAttribute('role', 'status');
-  el.innerHTML = '<span>Make a wish</span><small>close your eyes…</small>';
+  el.innerHTML = '<span>Make a wish</span><small>Think of what you wish for…</small>';
   if (!document.getElementById('wishAskCss')) {
     const st = document.createElement('style'); st.id = 'wishAskCss';
     st.textContent = `.wish-ask{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;text-align:center;color:#fff6e2;
