@@ -204,17 +204,17 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
     windowAt(s * x, 6.25, 1.35, 2.5, 0.02, true, false, true);      // upper floor: stars and window boxes
   }
   // pavilion: upper French doors onto the balcony, ground-floor side lights by the entrance
-  windowAt(0, 6.0, 2.6, 3.1, 0.62, true, false, false);
+  for (const s of [-1, 1]) windowAt(s * 4.15, 5.62, 1.2, 2.75, 0.62, true, false, false);   // two balcony doors, where the upper windows are inside the hall
   for (const s of [-1, 1]) windowAt(s * 3.6, 1.6, 1.0, 2.8, 0.62, false, false, false);
   // balcony with stone balustrade, snow, wreath and red bow
-  K.box(M.white, 8.2, 0.35, 2.0, 0, 5.15, 1.1); K.box(M.snow, 8.0, 0.08, 1.9, 0, 5.5, 1.1);
-  for (let i = 0; i <= 26; i++) { const x = -3.9 + i * 0.3; K.put(M.white, new THREE.CylinderGeometry(0.07, 0.1, 0.75, 8), x, 5.95, 2.0); K.put(M.white, new THREE.SphereGeometry(0.1, 8, 6), x, 5.9, 2.0); }
-  K.box(M.white, 8.2, 0.16, 0.36, 0, 6.32, 2.0); K.box(M.snow, 8.2, 0.07, 0.34, 0, 6.48, 2.0);
-  for (const x of [-4, 4]) { K.box(M.white, 0.45, 1.25, 0.45, x, 5.5, 2.0); K.box(M.snow, 0.5, 0.08, 0.5, x, 6.75, 2.0); }
-  for (const x of [-4.1, 4.1]) K.box(M.white, 0.35, 0.5, 1.8, x, 4.7, 1.05);     // brackets under the balcony
-  K.put(M.green, new THREE.TorusGeometry(0.55, 0.17, 10, 30), 0, 6.15, 2.25);
-  K.box(M.red, 0.5, 0.22, 0.1, 0, 5.62, 2.38); K.box(M.red, 0.12, 0.9, 0.06, -0.1, 4.75, 2.38); K.box(M.red, 0.12, 0.9, 0.06, 0.1, 4.75, 2.38);
-  for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; lights.push([Math.cos(a) * 0.55, 6.15 + Math.sin(a) * 0.55, 2.45]); }
+  K.box(M.white, 10.2, 0.35, 2.0, 0, 5.15, 1.1); K.box(M.snow, 10.0, 0.08, 1.9, 0, 5.5, 1.1);
+  for (let i = 0; i <= 32; i++) { const x = -4.8 + i * 0.3; K.put(M.white, new THREE.CylinderGeometry(0.07, 0.1, 0.75, 8), x, 5.95, 2.0); K.put(M.white, new THREE.SphereGeometry(0.1, 8, 6), x, 5.9, 2.0); }
+  K.box(M.white, 10.2, 0.16, 0.36, 0, 6.32, 2.0); K.box(M.snow, 10.2, 0.07, 0.34, 0, 6.48, 2.0);
+  for (const x of [-4.95, 0, 4.95]) { K.box(M.white, 0.45, 1.25, 0.45, x, 5.5, 2.0); K.box(M.snow, 0.5, 0.08, 0.5, x, 6.75, 2.0); }
+  for (const x of [-4.8, 4.8]) K.box(M.white, 0.35, 0.5, 1.8, x, 4.7, 1.05);     // brackets under the balcony
+  K.put(M.green, new THREE.TorusGeometry(0.55, 0.17, 10, 30), 0, 7.45, 0.75);
+  K.box(M.red, 0.5, 0.22, 0.1, 0, 6.92, 0.88); K.box(M.red, 0.12, 0.8, 0.06, -0.1, 6.15, 0.88); K.box(M.red, 0.12, 0.8, 0.06, 0.1, 6.15, 0.88);
+  for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; lights.push([Math.cos(a) * 0.55, 7.45 + Math.sin(a) * 0.55, 0.95]); }
   // entrance surround and a garland of lights round it
   K.box(M.white, 5.0, 0.4, 0.3, 0, 4.4, 0.7); for (const s of [-1, 1]) K.box(M.white, 0.35, 3.6, 0.3, s * 2.1, 0.8, 0.7);
   {

@@ -11,6 +11,7 @@ import * as Furn from './furniture.js';
 import * as Books from './bookcases.js';
 import * as Lift from './lift.js';
 import { buildFacade } from './facade.js';
+import * as Paint from './paintings.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), hint = $('#hint'), actionBtn = $('#action'), fadeEl = $('#fade');
@@ -59,6 +60,7 @@ const snowTex = canvasTex(256, 256, (g, w, h) => {
   g.fillStyle = '#dfe6f5'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 2600; i++) { const v = 200 + rnd() * 55 | 0; g.fillStyle = `rgba(${v},${v + 4},255,.35)`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
 }, [40, 40]);
+const M4c = new THREE.Matrix4(), Qc = new THREE.Quaternion();
 const stoneTex = canvasTex(256, 256, (g, w, h) => {
   g.fillStyle = '#7e7b8c'; g.fillRect(0, 0, w, h);
   const rows = 8, cols = 4;
@@ -78,6 +80,36 @@ function path(x, z, w, d) { const t = stoneTex.clone(); t.needsUpdate = true; t.
 path(0, 21.2, 3.4, 37.6);          // main path z 2.4..40
 path(0, 11, 46, 2.2);              // cross path
 path(-23.1, 5.5, 2.2, 9); path(23.1, 5.5, 2.2, 9);
+// --- the road into the woods (4 Dec): from the end of the path it winds off between the spruces and into the dark
+const ROAD_Z0 = 39.6, ROAD_Z1 = 118;
+const roadX = z => z < 44 ? 0 : 5.5 * (1 - Math.cos((z - 44) / 17)) - 0.9 * Math.sin((z - 44) / 9);
+const onRoad = (x, z) => z > 36 && z < ROAD_Z1 && Math.abs(x - roadX(z)) < 2.1;
+{
+  const snowRoad = canvasTex(256, 512, (g, w, h) => {
+    g.fillStyle = '#c9cfdc'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 5000; i++) { const v = 170 + rnd() * 70 | 0; g.fillStyle = `rgba(${v},${v + 4},${v + 14},.5)`; g.fillRect(rnd() * w, rnd() * h, 2, 2 + rnd() * 5); }
+    for (const cx of [0.3, 0.7]) { const gr = g.createLinearGradient(w * (cx - 0.08), 0, w * (cx + 0.08), 0);   // two wheel ruts of trodden snow and gravel
+      gr.addColorStop(0, 'rgba(120,112,108,0)'); gr.addColorStop(0.5, 'rgba(112,104,100,.55)'); gr.addColorStop(1, 'rgba(120,112,108,0)'); g.fillStyle = gr; g.fillRect(w * (cx - 0.08), 0, w * 0.16, h);
+      for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(90,84,80,${0.2 + rnd() * 0.3})`; g.fillRect(w * cx + (rnd() - 0.5) * w * 0.1, rnd() * h, 2, 3); } }
+    for (const e of [0, 1]) { const gr = g.createLinearGradient(e ? w : 0, 0, e ? w * 0.85 : w * 0.15, 0); gr.addColorStop(0, 'rgba(238,242,252,1)'); gr.addColorStop(1, 'rgba(238,242,252,0)'); g.fillStyle = gr; g.fillRect(e ? w * 0.85 : 0, 0, w * 0.15, h); }
+  });
+  snowRoad.wrapS = snowRoad.wrapT = THREE.RepeatWrapping;
+  const N = 160, W = 4.4, pos = [], uv = [], idx = [];
+  for (let i = 0; i <= N; i++) {
+    const z = ROAD_Z0 + (ROAD_Z1 + 4 - ROAD_Z0) * i / N, x = roadX(z), dx = (roadX(z + 0.1) - x) / 0.1, l = Math.hypot(dx, 1), nx = 1 / l, nz = -dx / l;
+    pos.push(x - nx * W / 2, 0.014, z - nz * W / 2, x + nx * W / 2, 0.014, z + nz * W / 2); uv.push(0, (z - ROAD_Z0) / 6, 1, (z - ROAD_Z0) / 6);
+    if (i) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); rg.setIndex(idx); rg.computeVertexNormals();
+  garden.add(new THREE.Mesh(rg, std(0xffffff, { map: snowRoad, roughness: 0.95 })));
+  // ploughed snowbanks along both sides
+  const bank = new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), bm = std(0xe6ebf7, { roughness: 0.97 });
+  const banks = [];
+  for (let z = 41; z < ROAD_Z1 + 4; z += 1.6) for (const sd of [-1, 1]) banks.push([roadX(z) + sd * (2.6 + rnd() * 0.3), z + rnd() * 0.6, 0.9 + rnd() * 0.5, 0.35 + rnd() * 0.25]);
+  const ib = new THREE.InstancedMesh(bank, bm, banks.length);
+  banks.forEach(([x, z, r, h], i) => { M4c.compose(new THREE.Vector3(x, 0, z), Qc.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 3), new THREE.Vector3(r * 0.8, h, r * 1.3)); ib.setMatrixAt(i, M4c); });
+  garden.add(ib);
+}
 
 const colliders = [];               // {x0,x1,z0,z1} or {x,z,r}
 const rect = (x0, x1, z0, z1) => colliders.push({ x0, x1, z0, z1 });
@@ -101,6 +133,7 @@ function lantern(x, z) {
   circ(x, z, 0.25); lanterns.push(new THREE.Vector3(x, 1.45, z));
 }
 for (let z = 5; z <= 38; z += 5) { lantern(-2.3, z); lantern(2.3, z); }
+for (const z of [44, 51]) for (const sd of [-1, 1]) lantern(roadX(z) + sd * 2.45, z);
 for (const x of [-3.2, 3.2]) lantern(x, 4.7);
 const lampLights = [];
 for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xffb36b, 6, 9, 1.6); garden.add(l); lampLights.push(l); }
@@ -130,6 +163,9 @@ for (let i = 0; i < 300; i++) {
   forest.push([x, z, 5 + rnd() * 6]);
 }
 for (const [x, z] of [[-34, 30], [34, 30], [-36, 14], [36, 14], [-30, -18], [30, -18], [-40, 0], [40, 0]]) forest.push([x, z, 6 + rnd() * 3]);
+for (let i = forest.length - 1; i >= 0; i--) { const [x, z, h] = forest[i]; if (z > 34 && Math.abs(x - roadX(z)) < 3.6 + h * 0.42) forest.splice(i, 1); }   // the road runs between the trees
+for (let z = 44; z < ROAD_Z1 + 10; z += 2.6) for (const sd of [-1, 1]) { const h = 6 + rnd() * 5; forest.push([roadX(z) + sd * (3.4 + h * 0.42 + rnd() * 1.5), z + rnd() * 1.5, h]); }
+for (let i = 0; i < 160; i++) { const z = 45 + rnd() * (ROAD_Z1 - 40), sd = rnd() < 0.5 ? -1 : 1, h = 6 + rnd() * 6; forest.push([roadX(z) + sd * (4 + h * 0.42 + rnd() * 16), z, h]); }
 const deco = [[-8, 22, 4.7], [8, 22, 4.7], [-7.3, 7.2, 3.8], [7.3, 7.2, 3.8], [-26.5, 9.3, 3.2], [26.5, 9.3, 3.2], [-15, 8.4, 2.9], [15, 8.4, 2.9]];
 const allTrees = forest.concat(deco);
 const imG = new THREE.InstancedMesh(pineG, std(0x1f3b2c, { roughness: 0.9 }), allTrees.length);
@@ -212,7 +248,7 @@ function toGLB(json) {
   root.traverse(o => {
     if (!o.isMesh) return;
     const name = (o.material && o.material.name || '').replace(/\.\d+$/, '');
-    const m = o.material;
+    const m = o.material; o.userData.matName = name;
     hallMeshes.push(o);
     if (/^Fir_Green/.test(name)) treeMeshes.push(o);
     if (/^Ornament_(Red|Gold|Pearl)$/.test(name)) ornamentMeshes.push(o);
@@ -256,6 +292,7 @@ function toGLB(json) {
   const pedestalHit = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 2.1, 16), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
   pedestalHit.position.set(0, 1.05, -2.125); boutique.add(pedestalHit);
   Books.hallReady({ scene: boutique, env });
+  Paint.hallReady({ scene: boutique, hallMeshes, renderer });
   Deco.hallReady({ scene: boutique, camera, env, treeMeshes, ornamentMeshes, hallMeshes, pedestalHit,
     setHint: t => hint.textContent = t, defaultHint: () => 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors',
     onModal: on => { modal = on; keys.clear(); held.clear(); }, sparkle });
@@ -329,7 +366,7 @@ function hallFloor() {
 // ================================================================ STATE / NAV
 const SCENES = {
   garden: { scene: garden, exposure: 0.95, bloom: 0.38, eye: 1.7, speed: 4.2,
-    jumps: { 'Garden gate': [0, 34, 0], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6] } },
+    jumps: { 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6] } },
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
     jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.3, 3.2, 1.43, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
 };
@@ -504,8 +541,10 @@ function backFromVoid() {
 }
 // ---- the forest around the garden
 const FOREST_R = 40.5;
-function intoForest() {
-  fadeTo(() => { player.x = 0; player.z = 34; player.yaw = 0; player.pitch = -0.02; }, 'You wander into the snowy forest… and find your way back to the gate', 300);
+const roadDark = Object.assign(document.createElement('div'), { ariaHidden: 'true' });
+Object.assign(roadDark.style, { position: 'fixed', inset: '0', background: '#000', opacity: '0', pointerEvents: 'none', zIndex: '1' }); document.body.appendChild(roadDark);
+function intoForest(road) {
+  fadeTo(() => { player.x = 0; player.z = 34; player.yaw = 0; player.pitch = -0.02; roadDark.style.opacity = 0; }, road ? 'The road disappears into the dark woods… and you find your way back to the gate' : 'You wander into the snowy forest… and find your way back to the gate', 300);
 }
 function doAction() {
   if (inVoid) { backFromVoid(); return; }
@@ -582,6 +621,7 @@ canvas.addEventListener('pointerup', e => {
     return;
   }
   if (Furn.handleClick(ray)) return;
+  if (Paint.handleClick(ray)) return;
   if (Books.handleClick(ray, Deco.quoteMeshes())) return;
   if (Deco.handleClick(ray, hall.level)) return;
   const hit = ray.intersectObjects(clickable, false)[0];
@@ -602,7 +642,7 @@ function blocked(x, z, list, pad = 0.3) {
 }
 function tryMove(dx, dz) {
   if (active === 'garden') {
-    const ok = (x, z) => Math.hypot(x, z + 6) <= FOREST_R + 1 && !blocked(x, z, colliders);
+    const ok = (x, z) => (Math.hypot(x, z + 6) <= FOREST_R + 1 || onRoad(x, z)) && !blocked(x, z, colliders);
     if (ok(player.x + dx, player.z + dz)) { player.x += dx; player.z += dz; }
     else if (ok(player.x + dx, player.z)) player.x += dx;
     else if (ok(player.x, player.z + dz)) player.z += dz;
@@ -664,9 +704,13 @@ function frame() {
 
   // contextual action
   let kind = '', label = ''; nearDoor = null;
+  if (active !== 'garden' && roadDark.style.opacity !== '0') roadDark.style.opacity = 0;
   if (inVoid) { kind = 'back'; label = 'Walk back into the hall (E)'; }
   else if (active === 'garden') {
-    if (!busy && Math.hypot(player.x, player.z + 6) > FOREST_R) intoForest();
+    const road = onRoad(player.x, player.z);
+    if (!busy && Math.hypot(player.x, player.z + 6) > FOREST_R && !road) intoForest();
+    if (!busy && road && player.z > ROAD_Z1 - 8) intoForest(true);
+    roadDark.style.opacity = road ? Math.min(1, Math.max(0, (player.z - 48) / (ROAD_Z1 - 8 - 48))) ** 1.4 : 0;
     const nearFront = Math.hypot(player.x, player.z - 2.2) < 5 && player.z > 0.6;
     if (nearFront && doorOpen < 0.5 && !doorTarget) { kind = 'open-garden'; label = 'Open the doors (E)'; }
     else if (nearFront) { kind = 'enter'; label = boutiqueReady ? 'Step inside (E)' : `The hall is being decorated… ${Math.round(boutiqueProgress * 100)}%`; }
