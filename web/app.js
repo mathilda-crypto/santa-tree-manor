@@ -78,6 +78,7 @@ const rect = (x0, x1, z0, z1) => colliders.push({ x0, x1, z0, z1 });
 const circ = (x, z, r) => colliders.push({ x, z, r });
 
 // --- manor
+const manorStart = garden.children.length;
 const wallMat = std(P.cream, { roughness: 0.85 }), whiteMat = std(P.white), trimMat = std(P.trim, { roughness: 0.6 });
 const roofMat = std(P.roof, { roughness: 0.7 }), snowMat = std(P.snow, { roughness: 0.9 });
 const winMat = glow(P.glass, 1.25), frameMat = std(0xf3e6d2, { roughness: 0.5 }), redMat = std(P.red, { roughness: 0.5 });
@@ -136,7 +137,7 @@ const doors = [door(-1), door(1)];
 add(garden, new THREE.PlaneGeometry(3.4, 3.5), glow(0xffd29a, 1.15), 0, 0.8 + 1.75, 0.12);   // warm light behind the doors
 for (const x of [-2.6, 2.6]) { boxAt(garden, 0.7, 3.3, 0.08, winMat, x, 1.1, 0.16); }
 // steps
-for (let i = 0; i < 3; i++) boxAt(garden, 8 - i * 0.6, 0.27 * (i + 1), 0.8, std(0xa8a3b0, { roughness: 0.85 }), 0, 0, 2.0 - i * 0.8);
+for (let i = 0; i < 3; i++) boxAt(garden, 8 - i * 0.6, 0.27 * (i + 1), 0.8, std(0xa8a3b0, { roughness: 0.85 }), 0, 0, 2.0 - i * 0.8).userData.keep = true;
 // garlands over windows
 const garMat = std(P.green, { roughness: 0.95 }), bulbMat = glow(0xffc079, 1.4);
 for (const x of [-11.5, -8.5, -5.5, 5.5, 8.5, 11.5]) {
@@ -144,6 +145,8 @@ for (const x of [-11.5, -8.5, -5.5, 5.5, 8.5, 11.5]) {
     add(garden, new THREE.SphereGeometry(0.11, 8, 6), garMat, px, py, 0.3); if (i % 2 === 0) add(garden, new THREE.SphereGeometry(0.03, 6, 4), bulbMat, px, py, 0.42); }
 }
 
+// everything of the manor except the front steps; hidden when the garden is drawn behind the hall's open front doors
+const manorParts = garden.children.slice(manorStart).filter(o => !o.userData.keep && new THREE.Box3().setFromObject(o).max.z < 1.35);
 // --- lanterns
 const lanterns = [];
 const lampGlass = glow(0xffb75a, 1.6), postMat = std(P.metal, { roughness: 0.6 });
@@ -210,7 +213,7 @@ function gardenHeight(x, z) { return (Math.abs(x) < 4 && z > -0.2 && z < 2.4) ? 
 
 // ================================================================ BOUTIQUE
 const boutique = new THREE.Scene();
-boutique.background = new THREE.Color(0x120a08);
+const hallBg = new THREE.Color(0x000000); boutique.background = hallBg;
 boutique.add(new THREE.AmbientLight(0xffffff, 0.15));
 let boutiqueReady = false, boutiqueProgress = 0;
 const tw = [];   // twinkling materials
@@ -269,7 +272,7 @@ function toGLB(json) {
     } else if (name === 'Night_Glass') {
       o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.012, 0.022, 0.055) });
     } else if (name === 'Basement_Dark') {
-      o.material = new THREE.MeshBasicMaterial({ color: 0x000000 });
+      o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.97, 0.9).multiplyScalar(2.6) });
     } else if (/LED|Fairy/.test(name)) {
       const col = name === 'Fairy_Light' ? new THREE.Color(1, 0.62, 0.3).multiplyScalar(3) : new THREE.Color(1, 0.82, 0.58).multiplyScalar(name === 'LED_Soft' ? 1.6 : 2.6);
       o.material = new THREE.MeshBasicMaterial({ color: col });
@@ -286,6 +289,7 @@ function toGLB(json) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const env = pmrem.fromCubemap(cubeRT.texture).texture;
   metals.forEach(m => { m.envMap = env; m.needsUpdate = true; });
+  handleMat.envMap = env; handleMat.needsUpdate = true;
   reflect.forEach(m => { m.envMap = env; m.envMapIntensity = 0.55; m.needsUpdate = true; });
   boutiqueReady = true; boutiqueProgress = 1;
 }, err => fail('The boutique could not be loaded: ' + (err && err.message || err)));
@@ -302,10 +306,17 @@ function inStairBand(x, z) {
   return Math.abs(x) > inner && Math.abs(x) < 8.95;
 }
 const hallObstacles = [{ x: 0, z: -2.125, r: 0.85 }, { x: 6.12, z: 2.68, r: 1.45 }];
-const hall = { level: 0, onStair: false };
+const hall = { level: 0, onStair: false, basement: false };
+const BASE = { x0: 6.75, x1: 9.0, top: -6.65, bot: -3.06, depth: 2.72, end: -1.45 };
+const inBaseBand = x => Math.abs(x) > BASE.x0 && Math.abs(x) < BASE.x1;
 function hallAllowed(x, z) {
-  // returns { ok, onStair, level } for a proposed position
+  // returns { ok, onStair, level, basement } for a proposed position
   const band = inStairBand(x, z);
+  if (hall.basement) {
+    if (!inBaseBand(x) || z > BASE.end + 0.3) return { ok: false };
+    if (z < -6.95) return { ok: true, onStair: false, level: 0, basement: false };
+    return { ok: true, onStair: false, level: 0, basement: true };
+  }
   if (hall.onStair) {
     if (!band) return { ok: false };
     if (z > HALL.stBot) return { ok: Math.abs(x) < HALL.x, onStair: false, level: 0 };
@@ -321,6 +332,7 @@ function hallAllowed(x, z) {
   // ground
   if (Math.abs(x) > HALL.x || z > HALL.front || z < HALL.back) return { ok: false };
   for (const c of hallObstacles) if (Math.hypot(x - c.x, z - c.z) < c.r + 0.3) return { ok: false };
+  if (inBaseBand(x) && z > -6.95 && z < -6.4) return { ok: true, onStair: false, level: 0, basement: true };   // down to the basement
   if (Math.abs(x) > 6.2 && z < HALL.stBot && z > -6.95) {            // stairs above, basement stairwell below
     if (band && z < HALL.stBot && z > HALL.stBot - 0.6) return { ok: true, onStair: true, level: 0 };
     return { ok: false };
@@ -328,6 +340,7 @@ function hallAllowed(x, z) {
   return { ok: true, onStair: false, level: 0 };
 }
 function hallFloor() {
+  if (hall.basement) return -Math.min(1, Math.max(0, (player.z - BASE.top) / (BASE.bot - BASE.top))) * BASE.depth;
   if (hall.onStair) return stairT(player.z) * HALL.gallery;
   return hall.level ? HALL.gallery : 0;
 }
@@ -344,17 +357,19 @@ const player = { x: 0, z: 34, yaw: 0, pitch: -0.02 };
 
 const composer = new EffectComposer(renderer);
 const renderPass = new RenderPass(garden, camera);
+const gardenCam = new THREE.PerspectiveCamera(62, 1, 0.05, 400); gardenCam.rotation.order = 'YXZ';
+const gardenPass = new RenderPass(garden, gardenCam); gardenPass.enabled = false;
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.55, 0.86);
-composer.addPass(renderPass); composer.addPass(bloom); composer.addPass(new OutputPass());
+composer.addPass(gardenPass); composer.addPass(renderPass); composer.addPass(bloom); composer.addPass(new OutputPass());
 
 function fillJumps() {
   jumpSel.innerHTML = '<option value="">Jump to…</option>' + Object.keys(SCENES[active].jumps).map(k => `<option>${k}</option>`).join('');
 }
-function setScene(name, x, z, yaw) {
+function setScene(name, x, z, yaw, keepPitch) {
   active = name; const S = SCENES[name];
   renderPass.scene = S.scene; renderer.toneMappingExposure = S.exposure; bloom.strength = S.bloom;
   bloom.threshold = name === 'garden' ? 0.86 : 0.985;
-  player.x = x; player.z = z; player.yaw = yaw; player.pitch = name === 'boutique' ? 0.1 : -0.02;
+  player.x = x; player.z = z; player.yaw = yaw; if (!keepPitch) player.pitch = name === 'boutique' ? 0.1 : -0.02;
   hint.textContent = name === 'garden' ? 'Drag to look · WASD or arrow keys to walk · Shift to go faster' : 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors';
   fillJumps();
 }
@@ -362,8 +377,10 @@ jumpSel.addEventListener('change', () => { const j = SCENES[active].jumps[jumpSe
 
 let busy = false;
 const captionEl = document.getElementById('caption');
-function fadeTo(fn, caption = '', hold = 0) {
+const LIGHT = '#fffaf0';
+function fadeTo(fn, caption = '', hold = 0, color = '#000') {
   busy = true; keys.clear(); held.clear();
+  fadeEl.style.background = color; captionEl.style.color = color === '#000' ? '#f3e7d8' : '#3a2c22';
   captionEl.textContent = caption; captionEl.style.opacity = 0;
   fadeEl.style.opacity = 1;
   setTimeout(() => {
@@ -381,7 +398,12 @@ function enterBoutique() {
   if (!boutiqueReady) { actionBtn.textContent = `The hall is being decorated… ${Math.round(boutiqueProgress * 100)}%`; return; }
   fadeTo(() => { hall.level = 0; hall.onStair = false; setScene('boutique', 0, 4.6, 0); hallDoors.forEach(d => { d.target = 0; d.open = 0; }); }, 'The Santa Tree Hall');
 }
-function exitBoutique() { fadeTo(() => { setScene('garden', 0, 5.4, Math.PI); doorTarget = 0; doorOpen = 1; }, 'Back out into the snow'); }
+function exitBoutique() {            // walk straight out through the open front doors into the garden
+  const x = Math.max(-1.4, Math.min(1.4, player.x));
+  setScene('garden', x, 1.25, player.yaw, true); doorOpen = 1; doorTarget = 1;
+  hallDoors.forEach(d => { d.target = 0; d.open = 0; });
+  setTimeout(() => { doorTarget = 0; }, 2500);
+}
 
 // ---------------------------------------------------------------- hall doors that swing open onto black
 // three coords: x, z = -blender_y. axis = the direction the door's width runs along. out = away from the hall.
@@ -440,6 +462,14 @@ for (const d of hallDoors) {
   const m = new THREE.Mesh(d.axis === 'x' ? new THREE.BoxGeometry(d.w, d.h, 0.4) : new THREE.BoxGeometry(0.4, d.h, d.w), hitMat);
   m.position.set(d.x, d.y0 + d.h / 2, d.z); m.userData.door = d; clickable.push(m); boutique.add(m);
 }
+const doorLightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.97, 0.9).multiplyScalar(2.6) });
+for (const d of hallDoors) {
+  if (d.exit) continue;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(d.w + 1.6, d.h + 1.2), doorLightMat);
+  m.position.set(d.x + d.out[0] * 0.9, d.y0 + d.h / 2, d.z + d.out[1] * 0.9);
+  m.lookAt(d.x, d.y0 + d.h / 2, d.z); boutique.add(m);
+}
+const BASEMENT_DOORS = [-1, 1].map(sg => ({ x: sg * 7.9, z: -1.02, out: [0, 1], level: 0, basement: true, name: sg < 0 ? 'the west cellar' : 'the east cellar' }));
 const gardenDoorHit = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.7, 0.5), hitMat);
 gardenDoorHit.position.set(0, 0.8 + 1.85, 0.3); garden.add(gardenDoorHit);
 
@@ -450,18 +480,18 @@ function alongDist(d) { return d.axis === 'x' ? Math.abs(player.x - d.x) : Math.
 function intoVoid(d) {
   if (d.exit) { exitBoutique(); return; }
   busy = true; keys.clear(); held.clear(); inVoid = d;
-  captionEl.textContent = 'Behind this door: ' + d.name + ' · coming soon'; captionEl.style.opacity = 0;
-  fadeEl.style.opacity = 1;
+  captionEl.textContent = (d.basement ? 'Down here: ' : 'Behind this door: ') + d.name + ' · coming soon'; captionEl.style.opacity = 0;
+  fadeEl.style.background = LIGHT; captionEl.style.color = '#3a2c22'; fadeEl.style.opacity = 1;
   setTimeout(() => { captionEl.style.opacity = 1; busy = false; }, 750);
 }
 function backFromVoid() {
   const d = inVoid; if (!d) return;
   inVoid = null; captionEl.style.opacity = 0;
   fadeTo(() => {
-    player.x = d.x - d.out[0] * 1.9; player.z = d.z - d.out[1] * 1.9;
-    player.yaw = Math.atan2(-d.out[0], d.out[1]); hall.level = d.level; hall.onStair = false;
-    d.target = 0; d.open = 0;
-  });
+    if (d.basement) { player.x = d.x; player.z = -7.6; player.yaw = Math.PI; hall.basement = false; }
+    else { player.x = d.x - d.out[0] * 1.9; player.z = d.z - d.out[1] * 1.9; player.yaw = Math.atan2(-d.out[0], d.out[1]); d.target = 0; d.open = 0; }
+    hall.level = d.level; hall.onStair = false;
+  }, '', 0, LIGHT);
 }
 // ---- the forest around the garden
 const FOREST_R = 40.5;
@@ -483,7 +513,7 @@ actionBtn.addEventListener('click', doAction);
 const keys = new Set(), held = new Set();
 const KEYMAP = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
 addEventListener('keydown', e => {
-  if (e.target === jumpSel) return;
+  if (e.target === jumpSel && /Arrow|Enter|Space/.test(e.code)) return;
   if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); e.preventDefault(); }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.add('fast');
   if (e.code === 'KeyE' || e.code === 'Enter') doAction();
@@ -547,14 +577,14 @@ function tryMove(dx, dz) {
   }
   for (const [nx, nz] of [[player.x + dx, player.z + dz], [player.x + dx, player.z], [player.x, player.z + dz]]) {
     const r = hallAllowed(nx, nz);
-    if (r.ok) { player.x = nx; player.z = nz; hall.onStair = r.onStair; hall.level = r.level; return; }
+    if (r.ok) { player.x = nx; player.z = nz; hall.onStair = r.onStair; hall.level = r.level; hall.basement = !!r.basement; return; }
   }
 }
 
 // ---------------------------------------------------------------- loop
 function resize() {
   const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); gardenCam.aspect = w / h; gardenCam.updateProjectionMatrix();
   bloom.resolution.set(w * DPR / 2, h * DPR / 2);
 }
 addEventListener('resize', resize); resize();
@@ -571,7 +601,7 @@ function frame() {
     const want = new Set([...keys, ...held]);
     let f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0), s = (want.has('right') ? 1 : 0) - (want.has('left') ? 1 : 0);
     if (f || s) {
-      const sp = S.speed * (fast || want.has('fast') ? 2.2 : 1) * dt, len = Math.hypot(f, s);
+      const sp = S.speed * (fast || want.has('fast') ? 3.4 : 1) * dt, len = Math.hypot(f, s);
       f /= len; s /= len;
       const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
       tryMove((s * cos + f * sin) * sp, (s * sin - f * cos) * sp);
@@ -591,6 +621,8 @@ function frame() {
     else if (nearFront) { kind = 'enter'; label = boutiqueReady ? 'Step inside (E)' : `The hall is being decorated… ${Math.round(boutiqueProgress * 100)}%`; }
     // walking through the open doorway also takes you in
     if (!busy && boutiqueReady && doorOpen > 0.7 && player.z < 1.15 && Math.abs(player.x) < 1.7) enterBoutique();
+  } else if (hall.basement) {
+    if (!busy && player.z > BASE.end) intoVoid(BASEMENT_DOORS[player.x < 0 ? 0 : 1]);
   } else if (!hall.onStair) {
     let best = null, bd = 2.4;
     for (const d of hallDoors) {
@@ -631,10 +663,18 @@ function frame() {
     d.leaves.forEach(g => g.rotation.y = g.userData.openAngle * d.open);
   }
   if (inVoid && (keys.has('back') || held.has('back'))) backFromVoid();
+  const frontOpen = active === 'boutique' && hallDoors[0].open > 0.02;
+  gardenPass.enabled = frontOpen; renderPass.clear = !frontOpen; renderPass.clearDepth = frontOpen;
+  boutique.background = frontOpen ? null : hallBg;
+  manorParts.forEach(o => o.visible = !frontOpen);
+  if (frontOpen) {
+    gardenCam.position.set(camera.position.x, camera.position.y + 0.8, camera.position.z - 5.8);
+    gardenCam.rotation.copy(camera.rotation);
+  }
   composer.render(dt);
   if (!started) { started = true; loaderEl.style.opacity = 0; setTimeout(() => loaderEl.remove(), 650); }
   requestAnimationFrame(frame);
 }
 barEl.style.width = '100%'; ltxt.textContent = 'Lighting the lanterns…';
 requestAnimationFrame(frame);
-window.__manor = { player, hall, camera, doors, clickable, get doorTarget() { return doorTarget; }, get active() { return active; } };
+window.__manor = { player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
