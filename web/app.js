@@ -14,6 +14,7 @@ import { buildFacade } from './facade.js';
 import * as Paint from './paintings.js';
 import * as Stones from './stoneroom.js';
 import * as Cards from './cardroom.js';
+import * as Aqua from './aquarium.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), hint = $('#hint'), actionBtn = $('#action'), fadeEl = $('#fade');
@@ -375,6 +376,7 @@ function hallFloor() {
 const SCENES = {
   garden: { scene: garden, exposure: 0.95, bloom: 0.38, eye: 1.7, speed: 4.2,
     jumps: { 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6] } },
+  aquarium: { scene: Aqua.build(), exposure: 1.0, bloom: 0.55, eye: 1.6, speed: 2.6, jumps: { 'The aquarium ball pit': [0, -3.6, Math.PI] } },
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
     jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.3, 3.2, 1.43, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
 };
@@ -391,16 +393,17 @@ composer.addPass(gardenPass); composer.addPass(renderPass); composer.addPass(blo
 // one list for the whole place: the garden outside and the hall inside
 function fillJumps() {
   const group = (label, sc) => `<optgroup label="${label}">` + Object.keys(SCENES[sc].jumps).map(k => `<option value="${sc}|${k}">${k}</option>`).join('') + '</optgroup>';
-  jumpSel.innerHTML = '<option value="">Jump to…</option>' + group('Outside', 'garden') + group('Inside the hall', 'boutique') + (SCENES.giftroom ? group('Below', 'giftroom') : '');
+  jumpSel.innerHTML = '<option value="">Jump to…</option>' + group('Outside', 'garden') + group('Inside the hall', 'boutique') + (SCENES.giftroom ? group('Below', 'giftroom') : '') + group('Down the cellar stairs', 'aquarium');
 }
 function setScene(name, x, z, yaw, keepPitch) {
   active = name; const S = SCENES[name];
   renderPass.scene = S.scene; renderer.toneMappingExposure = S.exposure; bloom.strength = S.bloom;
-  bloom.threshold = name === 'garden' ? 0.92 : 0.985;
+  bloom.threshold = name === 'garden' ? 0.92 : name === 'aquarium' ? 0.55 : 0.985;
   player.x = x; player.z = z; player.yaw = yaw; if (!keepPitch) player.pitch = name === 'boutique' ? 0.1 : -0.02;
-  hint.textContent = name === 'garden' ? 'Drag to look · WASD or arrow keys to walk · Shift to go faster' : name === 'giftroom' ? 'Santa’s private gift room · drag to look around' : 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors';
+  hint.textContent = name === 'garden' ? 'Drag to look · WASD or arrow keys to walk · Shift to go faster' : name === 'giftroom' ? 'Santa’s private gift room · drag to look around' : name === 'aquarium' ? 'The aquarium ball pit · wade through the glowing balls · walk back up the steps to return' : 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors';
   fillJumps();
   const bb = document.getElementById('book'); if (bb) bb.hidden = name !== 'boutique';
+  Paint.setVisible(name === 'boutique');
 }
 jumpSel.addEventListener('change', () => {
   const [sc, name] = jumpSel.value.split('|'); jumpSel.value = ''; canvas.focus();
@@ -413,7 +416,7 @@ jumpSel.addEventListener('change', () => {
     if (inVoid) { inVoid = null; }
     if (sc !== active) { setScene(sc, j[0], j[1], j[2]); if (sc === 'boutique') hallDoors.forEach(d => { d.target = 0; d.open = 0; }); else { doorOpen = 0; doorTarget = 0; } }
     go(); if (sc === 'giftroom') Lift.inGift();
-  }, sc === 'boutique' ? 'The Santa Tree Hall' : sc === 'giftroom' ? 'Santa’s private gift room' : '');
+  }, sc === 'boutique' ? 'The Santa Tree Hall' : sc === 'giftroom' ? 'Santa’s private gift room' : sc === 'aquarium' ? 'The aquarium ball pit' : '');
 });
 
 let busy = false, glide = null;
@@ -528,6 +531,14 @@ function sparkle(p) {
   const pts = new THREE.Points(g, new THREE.PointsMaterial({ map: sparkTex, size: 0.09, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(2, 1.7, 1.1), toneMapped: false }));
   boutique.add(pts); sparks.push({ pts, vel, life: 1 });
 }
+let aquaSide = 1;
+function intoAquarium(side) {
+  aquaSide = side;
+  fadeTo(() => { setScene('aquarium', side * 3.5, -4.9, Math.PI); hall.basement = false; }, 'The aquarium ball pit', 300, '#050d20');
+}
+function leaveAquarium() {
+  fadeTo(() => { setScene('boutique', aquaSide * 7.9, -2.1, 0); hall.level = 0; hall.onStair = false; hall.basement = true; }, '', 0, '#050d20');
+}
 function toggleDoor(d) { if (d.target && ((d.stones && Stones.inside(player.x, player.z)) || (d.cards && Cards.inside(player.x, player.z)))) return; d.target = d.target ? 0 : 1; }
 function wallDist(d) { return d.axis === 'x' ? Math.abs(player.z - d.z) : Math.abs(player.x - d.x); }
 function alongDist(d) { return d.axis === 'x' ? Math.abs(player.x - d.x) : Math.abs(player.z - d.z); }
@@ -567,6 +578,7 @@ function doAction() {
   else if (k === 'lift-in') Lift.stepIn();
   else if (k === 'stone') Stones.pick();
   else if (k === 'card') Cards.openMaker();
+  else if (k === 'aqua-up') leaveAquarium();
   else if (k === 'ride') Lift.goDown();
   else if (k === 'lift-up') Lift.goUp();
 }
@@ -624,7 +636,7 @@ canvas.addEventListener('pointerup', e => {
   const r = canvas.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  if (active === 'giftroom') return;
+  if (active === 'giftroom' || active === 'aquarium') return;
   if (active === 'garden') {
     const hit = ray.intersectObjects([...doors, gardenDoorHit], true)[0];
     if (hit && hit.distance < 14) { if (!doorTarget) doorTarget = 1; else if (Math.hypot(player.x, player.z - 1) < 4) enterBoutique(); }
@@ -653,6 +665,7 @@ function blocked(x, z, list, pad = 0.3) {
   return false;
 }
 function tryMove(dx, dz) {
+  if (active === 'aquarium') { [player.x, player.z] = Aqua.clamp(player.x + dx, player.z + dz); return; }
   if (active === 'garden') {
     const ok = (x, z) => (Math.hypot(x, z + 6) <= FOREST_R + 1 || onRoad(x, z)) && !blocked(x, z, colliders);
     if (ok(player.x + dx, player.z + dz)) { player.x += dx; player.z += dz; }
@@ -701,7 +714,7 @@ function frame() {
     }
   }
   if (active === 'giftroom') player.pitch = Math.max(-0.38, Math.min(0.38, player.pitch));
-  const eyeY = S.eye + (active === 'garden' ? gardenHeight(player.x, player.z) : active === 'giftroom' ? 0 : hallFloor() + Lift.dY());
+  const eyeY = S.eye + (active === 'garden' ? gardenHeight(player.x, player.z) : active === 'giftroom' ? 0 : active === 'aquarium' ? Aqua.floorY(player.z) : hallFloor() + Lift.dY());
   camera.position.set(player.x, eyeY, player.z);
   // while the dove flies, the view follows it gently
   const w = active === 'boutique' && Deco.watchPoint();
@@ -732,8 +745,11 @@ function frame() {
     if (!busy) { kind = 'lift-up'; label = 'Take the lift back up (E)'; }
   } else if (Lift.inCabin(player.x, player.z) && hall.level === 0) {
     Lift.nowIn(); if (!busy) { kind = 'ride'; label = 'Ride down to the present room (E)'; }
+  } else if (active === 'aquarium') {
+    if (!busy && player.z < -5.45) leaveAquarium();
+    else if (!busy && player.z < -2.6) { kind = 'aqua-up'; label = 'Go back up to the hall (E)'; }
   } else if (hall.basement) {
-    if (!busy && player.z > BASE.end) intoVoid(BASEMENT_DOORS[player.x < 0 ? 0 : 1]);
+    if (!busy && player.z > BASE.end) intoAquarium(player.x < 0 ? -1 : 1);
   } else if (!hall.onStair) {
     let best = null, bd = 2.4;
     for (const d of hallDoors) {
@@ -791,6 +807,7 @@ function frame() {
   Deco.tick(t);
   if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); }
   Lift.tick(dt); Stones.tick(dt); Cards.tick(dt);
+  if (active === 'aquarium') Aqua.tick(dt, player);
   if (active !== 'boutique' && Deco.trayOpen()) Deco.closeTray();
   for (const d of hallDoors) {
     d.open += (d.target - d.open) * Math.min(1, dt * 3.2);
