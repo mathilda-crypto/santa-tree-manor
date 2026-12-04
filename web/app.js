@@ -5,6 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Deco from './decorate.js';
 
 const $ = s => document.querySelector(s);
@@ -214,12 +215,14 @@ function gardenHeight(x, z) { return (Math.abs(x) < 4 && z > -0.2 && z < 2.4) ? 
 
 // ================================================================ BOUTIQUE
 const boutique = new THREE.Scene();
-const hallBg = new THREE.Color(0x000000); boutique.background = hallBg;
+const hallBg = new THREE.Color(0xc4c6b6);   // wall-toned, so a hairline between two pieces never shows as a black dot
+ boutique.background = hallBg;
 boutique.add(new THREE.AmbientLight(0xffffff, 0.15));
 let boutiqueReady = false, boutiqueProgress = 0;
 const tw = [];   // twinkling materials
-const BAKED = new Set(['Oak_Floor', 'Moulding_White', 'Door_Cream', 'Marble_Floor', 'Cream_Lacquer', 'Santa_Red_Lacquer', 'Walnut', 'Ceiling_Plaster', 'Fir_Green', 'Fir_Green_Light', 'Ornament_Pearl', 'Marble_Top', 'Velvet_Cream', 'Snow_White', 'Inlay_Burgundy']);
-const REFLECT = { Oak_Floor: 0.22, Marble_Floor: 0.07, Marble_Top: 0.08, Santa_Red_Lacquer: 0.12, Walnut: 0.2, Inlay_Burgundy: 0.08 };
+const BAKED = new Set(['Oak_Floor', 'Moulding_White', 'Door_Cream', 'Marble_Floor', 'Cream_Lacquer', 'Santa_Red_Lacquer', 'Walnut', 'Ceiling_Plaster', 'Fir_Green', 'Fir_Green_Light', 'Ornament_Pearl', 'Marble_Top', 'Velvet_Cream', 'Snow_White', 'Inlay_Burgundy',
+  'Wall_Sage', 'Panel_Field', 'Frieze_Blue', 'Cabinet_Green', 'Cabinet_Wood', 'Curtain_Gold', 'Candle_Wax', 'Pearl_Grey', 'Check_Blue']);
+const REFLECT = { Oak_Floor: 0.22, Marble_Floor: 0.07, Marble_Top: 0.08, Santa_Red_Lacquer: 0.12, Walnut: 0.2, Inlay_Burgundy: 0.08 };   // keep in step with KEEP_NORMALS in scripts/tools/pack.mjs
 const GLASS = { Glass: [0xffffff, 0.1], Crystal: [0xffffff, 0.22], Perfume_Amber: [0xffa24d, 0.55] };
 
 // The model's geometry is stored as base64 inside model/boutique.json. The host does not let the page
@@ -230,7 +233,7 @@ async function fetchWithProgress(url, onProgress) {
   const total = +res.headers.get('Content-Length') || 0;
   if (!res.body || !res.body.getReader) return await res.text();
   const reader = res.body.getReader(), parts = []; let got = 0;
-  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; onProgress(total ? got / total : Math.min(0.9, got / 2.5e7)); }
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; onProgress(total ? got / total : Math.min(0.9, got / 5e6)); }
   const all = new Uint8Array(got); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
   return new TextDecoder().decode(all);
 }
@@ -253,7 +256,7 @@ function toGLB(json) {
   try {
     const text = await fetchWithProgress('model/hall.json', p => boutiqueProgress = p * 0.97);
     const glb = toGLB(JSON.parse(text));
-    new GLTFLoader().parse(glb, 'model/', gltf => {
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(glb, 'model/', gltf => {
   const root = gltf.scene; boutique.add(root);
   const metals = [], reflect = [], treeMeshes = [], ornamentMeshes = [], hallMeshes = [];
   root.traverse(o => {
@@ -264,11 +267,11 @@ function toGLB(json) {
     if (/^Fir_Green/.test(name)) treeMeshes.push(o);
     if (/^Ornament_(Red|Gold|Pearl)$/.test(name)) ornamentMeshes.push(o);
     if (BAKED.has(name) && m.map) {
-      m.map.colorSpace = THREE.SRGBColorSpace;
+      m.map.colorSpace = THREE.SRGBColorSpace; m.map.anisotropy = 8;
       if (REFLECT[name] !== undefined) {
         o.material = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: m.map, roughness: REFLECT[name], metalness: 0 });
         reflect.push(o.material);
-      } else o.material = new THREE.MeshBasicMaterial({ map: m.map });
+      } else o.material = new THREE.MeshBasicMaterial({ map: m.map, side: name === 'Moulding_White' ? THREE.DoubleSide : THREE.FrontSide });   // the stair panelling is also seen from behind, on the way down to the cellar
     } else if (GLASS[name]) {
       const [c, op] = GLASS[name];
       o.material = new THREE.MeshPhysicalMaterial({ color: c, roughness: 0, metalness: 0, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
@@ -277,12 +280,15 @@ function toGLB(json) {
       o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.012, 0.022, 0.055) });
     } else if (name === 'Basement_Dark') {
       o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.97, 0.9).multiplyScalar(2.6) });
+    } else if (name === 'Candle_Flame') {
+      o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.74, 0.36).multiplyScalar(3.2) });
     } else if (/LED|Fairy/.test(name)) {
       const col = name === 'Fairy_Light' ? new THREE.Color(1, 0.62, 0.3).multiplyScalar(3) : new THREE.Color(1, 0.82, 0.58).multiplyScalar(name === 'LED_Soft' ? 1.6 : 2.6);
       o.material = new THREE.MeshBasicMaterial({ color: col });
       if (name === 'Fairy_Light') tw.push(o.material);
     } else {
       m.envMapIntensity = 1.0; metals.push(m);
+      if (/Brass|Gold/.test(name)) { m.emissive = m.color.clone().multiplyScalar(0.3); }   // gilding never goes black when it mirrors a dark window
     }
   });
   // reflections: capture the room once from its centre
@@ -317,7 +323,7 @@ function inStairBand(x, z) {
 }
 const hallObstacles = [{ x: 0, z: -2.125, r: 0.85 }, { x: 6.12, z: 2.68, r: 1.45 }];
 const hall = { level: 0, onStair: false, basement: false };
-const BASE = { x0: 6.75, x1: 9.0, top: -6.65, bot: -3.06, depth: 2.72, end: -1.45 };
+const BASE = { x0: 7.1, x1: 9.0, top: -6.65, bot: -3.06, depth: 2.72, end: -1.45 };
 const inBaseBand = x => Math.abs(x) > BASE.x0 && Math.abs(x) < BASE.x1;
 function hallAllowed(x, z) {
   // returns { ok, onStair, level, basement } for a proposed position
@@ -418,7 +424,7 @@ function exitBoutique() {            // walk straight out through the open front
 
 // ---------------------------------------------------------------- hall doors that swing open onto black
 // three coords: x, z = -blender_y. axis = the direction the door's width runs along. out = away from the hall.
-const leafMat = new THREE.MeshLambertMaterial({ color: 0xe6dccb }), panelMat = new THREE.MeshLambertMaterial({ color: 0xf1e9dc });
+const leafMat = new THREE.MeshLambertMaterial({ color: 0x8f8e86, emissive: 0xa9a8a0 }), panelMat = new THREE.MeshLambertMaterial({ color: 0x8f8e88, emissive: 0xc2c0b8 });
 const doorGlassMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.02, 0.035, 0.09) });
 const handleMat = new THREE.MeshStandardMaterial({ color: 0xd9a95c, metalness: 1, roughness: 0.25 });
 boutique.add(new THREE.HemisphereLight(0xfff6e8, 0xb8ab98, 2.4));
@@ -437,7 +443,7 @@ const HALL_DOORS = [
 ];
 const clickable = [];            // meshes a click can open
 function buildLeaf(d, side) {    // side -1 = hinge at the low end, +1 = hinge at the high end
-  const lw = d.w / 2 - 0.012, th = 0.07, g = new THREE.Group();
+  const lw = d.w / 2 - 0.002, th = 0.07, g = new THREE.Group();
   const along = (m, u, y, depth, sx, sy, sz) => {          // place a box along the leaf: u from hinge
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m);
     if (d.axis === 'x') { mesh.position.set(-side * u, y, depth); mesh.scale.set(1, 1, 1); }
@@ -459,6 +465,7 @@ function buildLeaf(d, side) {    // side -1 = hinge at the low end, +1 = hinge a
     for (const u of [0.05, lw / 2, lw - 0.05]) along(leafMat, u, (gb + d.h) / 2, 0, 0.08, d.h - gb, th + 0.01);
   }
   for (const sgn of [-1, 1]) along(handleMat, lw - 0.12, 1.05, sgn * (th / 2 + 0.04), 0.04, 0.5, 0.03);
+  if (side > 0) for (const sgn of [-1, 1]) along(panelMat, lw - 0.005, d.h / 2, sgn * (th / 2 + 0.006), 0.05, d.h, 0.012);   // meeting strip, so no light shows between the leaves
   const hinge = (d.axis === 'x') ? new THREE.Vector3(d.x + side * d.w / 2, d.y0, d.z) : new THREE.Vector3(d.x, d.y0, d.z + side * d.w / 2);
   g.position.copy(hinge); boutique.add(g);
   // angle that swings this leaf away from the hall
@@ -714,4 +721,4 @@ function frame() {
 }
 barEl.style.width = '100%'; ltxt.textContent = 'Lighting the lanterns…';
 requestAnimationFrame(frame);
-window.__manor = { player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
+window.__manor = { THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };

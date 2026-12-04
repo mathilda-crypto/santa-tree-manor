@@ -142,8 +142,6 @@ let wishGlow = null;
 
 export function hallReady(c) {
   ctx = c;
-  bareTheTree(c.ornamentMeshes);
-  clearShelves(c.hallMeshes);
   S.placed.forEach(p => spawn(p));
   fillShelves();
   buildQuoteCards();
@@ -338,7 +336,7 @@ export function nearPedestal(x, z, level) { return level === 0 && Math.hypot(x -
 // ------------------------------------------------------------------ hidden quote cards
 const CARD_SPOTS = [      // x, y, z, facing yaw (0 = faces +z)
   [-2.35, 0.64, -9.72, 0], [7.3, 0.64, -9.72, 0], [-8.92, 0.64, 4.6, Math.PI / 2],
-  [8.92, 0.64, 2.95, -Math.PI / 2], [0, 4.62, -5.0, 0], [-4.6, 1.25, 5.74, Math.PI], [6.03, 1.36, -1.84, 0]
+  [8.92, 0.64, 2.95, -Math.PI / 2], [0, 4.62, -5.0, 0], [-5.575, 0.955, 5.42, Math.PI], [6.03, 1.36, -1.84, 0]
 ];
 function cardTexture() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 176; const g = c.getContext('2d');

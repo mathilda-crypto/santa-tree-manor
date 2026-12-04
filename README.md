@@ -1,7 +1,7 @@
 # The Santa Tree Manor
 
 A walkable 3D experience for The Santa Tree: a snowy night garden, the manor front, and the
-Santa Tree Hall (twin staircases, curved balcony, chandelier, lit shelf niches, the Santa Tree).
+Santa Tree Hall (twin staircases, curved balcony, crystal chandelier, lit cabinets, the Santa Tree), styled as a Swedish manor house (herrgård).
 
 - **Live preview:** https://claude.ai/artifact/TQvhGkm8KTr9m3Qa3XCJ8G (private until shared)
 - **Engine:** Three.js 0.170 (bundled in `web/lib`, no CDN needed)
@@ -23,20 +23,27 @@ edge fade to black before the next place.
 ## Folder layout
 | Path | What it is |
 |---|---|
-| `web/index.html`, `web/app.js` | The walkthrough (garden, transitions, hall walking model with stairs and balcony) |
-| `web/model/hall.json`, `web/model/h_tex_*.jpg` | The baked hall (geometry + baked lighting textures) |
-| `web/decorate.js` | Step 1 of the game: every Santa Tree decoration stands on the niche shelves; take one and hang it on the hall tree (taking it off puts it back). Hidden quote cards, quote book, the wish pedestal. Saved in the visitor's browser only |
-| `web/st/` | Reused from The Santa Tree: decoration catalogue and day plan (`deco*.js`), quote bank in 8 languages (`quotes.js`), photo cut-outs |
-| `web/lib/` | Three.js and the add-ons it uses |
-| `scripts/blender/helpers.py` | Building blocks used to script the hall in Blender (walls with openings, doors, mouldings) |
-| `scripts/tools/glb_to_json.py` | Converts an exported .glb into the .json + .jpg form the page loads |
+| `web/index.html`, `web/app.js` | The walkthrough (garden, transitions, hall walking model with stairs and balcony, swinging doors) |
+| `web/model/hall.json`, `web/model/h_tex_*.webp` | The baked hall: compressed geometry + baked lighting textures (about 9 MB together) |
+| `web/decorate.js` | Step 1 of the game: every Santa Tree decoration stands in the cabinets; take one and hang it on the hall tree (taking it off puts it back). Hidden quote cards, quote book, the wish pedestal. Saved in the visitor's browser only |
+| `web/st/` | Reused from The Santa Tree: decoration catalogue (`deco*.js`), quote bank in 8 languages (`quotes.js`), photo cut-outs |
+| `web/lib/` | Three.js, the add-ons it uses, and the geometry decoder (`meshopt_decoder_reference.js`, plain JavaScript) |
+| `scripts/blender/helpers.py` | Building blocks used to script the hall in Blender (boxes, walls with openings, mouldings) |
+| `scripts/blender/herrgard_a.py`, `herrgard_b.py` | The Swedish manor (herrgård) restyle: sage walls with white panels and gold lines, blue frieze, one-piece walls/floor/balcony (no seams), front wall with eight windows and gold curtains, green cabinets, stair spandrels, crystal chandelier with candles, ceiling rose, sconces, mirrors, consoles, benches |
+| `scripts/blender/bake_web.py` | Merges the hall per material, removes faces nobody can see, unwraps, bakes the light and exports `hall.glb` |
+| `scripts/tools/pack.mjs` | Cleans the baked textures, compresses geometry (meshopt) and textures (WebP) and writes `web/model` |
 
 ## Update pipeline
 1. Edit the room in `manor_hall.blend` (kept in the 3D Manor House folder, not in git: large binary).
-2. Bake and export to `hall.glb` (Claude runs this through the Blender MCP add-on).
-3. `npx gltf-transform weld hall.glb a.glb && npx gltf-transform quantize a.glb b.glb`
-4. `python3 scripts/tools/glb_to_json.py b.glb web/model/hall.json h_tex_`
-5. Commit and publish.
+2. In Blender, run `scripts/blender/bake_web.py` (about 10 minutes on an M-series Mac). It writes `web_export/hall.glb`
+   and saves the baked copy as `manor_hall_web.blend`. Claude runs this through the Blender MCP add-on.
+3. `cd scripts/tools && npm install && node pack.mjs /path/to/hall.glb ../../web/model`
+4. Commit and publish.
+
+## Hosting
+Upload the whole `web/` folder. Nothing needs a server-side language. First visit downloads about 12 MB
+(hall 9 MB, decoration catalogue 1.2 MB, Three.js 1.3 MB); with gzip/brotli switched on at the host the
+text files shrink further.
 
 ## Coordinates
 Blender (x, y, z) → Three.js (x, z, −y). The hall's front wall is at three z = +5.8, the rear
