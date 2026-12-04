@@ -480,7 +480,7 @@ function removeCloche(meshes) {
     if (removed) g.setIndex(keep);
   }
 }
-export function wishLabel() { return S.wish ? 'Visit the dove (E)' : 'Make a wish (E)'; }
+export function wishLabel() { return 'Make a wish (E)'; }
 export function watchPoint() { return globe ? globe.watch() : null; }
 const isEve = () => { const d = new Date(); return (d.getMonth() === 11 && d.getDate() >= 24) || d.getMonth() === 0; };
 function buildWishGlow() {
@@ -495,37 +495,34 @@ function buildWishGlow() {
 function refreshWish() { if (wishGlow) wishGlow.visible = !!S.wish; }
 export function tick(t) {
   if (globe) globe.tick(t);
-  if (wishGlow) wishGlow.visible = !!S.wish && !(globe && globe.playing);
+  if (wishGlow) wishGlow.visible = false;
   if (wishGlow && wishGlow.visible) { const k = 0.85 + 0.15 * Math.sin(t * 1.6); wishGlow.scale.set(0.8 * k, 0.8 * k, 1); wishGlow.material.opacity = 0.6 + 0.25 * k; }
 }
 
+// 4 Dec: no writing. The globe only asks you to make a wish, gives you a quiet moment, then the glass cracks and the dove flies away.
+let wishing = false;
 export function openWish() {
-  if (globe && globe.playing) return;
-  if (S.wish && isEve()) {
-    openSheet(`<p class="deco-kicker">Christmas Eve</p><h2>Your wish comes back to you</h2><blockquote class="deco-wish">${esc(S.wish).replace(/\n/g, '<br>')}</blockquote><p class="deco-small">You sealed it on ${new Date(S.wishAt).toLocaleDateString()}. May it find its way.</p>`);
-    return;
+  if (wishing || (globe && globe.playing)) return;
+  wishing = true;
+  const el = document.createElement('div');
+  el.className = 'wish-ask'; el.setAttribute('role', 'status');
+  el.innerHTML = '<span>Make a wish</span><small>close your eyes…</small>';
+  if (!document.getElementById('wishAskCss')) {
+    const st = document.createElement('style'); st.id = 'wishAskCss';
+    st.textContent = `.wish-ask{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;text-align:center;color:#fff6e2;
+      text-shadow:0 0 18px rgba(255,214,140,.9),0 2px 10px rgba(0,0,0,.6);opacity:0;transition:opacity 1.1s ease}
+      .wish-ask span{display:block;font:italic 600 clamp(30px,6vw,56px) Georgia,serif;letter-spacing:.02em}.wish-ask small{display:block;margin-top:6px;font:500 16px Georgia,serif;opacity:.85}
+      .wish-ask.on{opacity:1}`;
+    document.head.appendChild(st);
   }
-  if (S.wish) {
-    openSheet(`<p class="deco-kicker">The dove globe</p><h2>Your wish is on its way</h2><p>The dove carried it off. A new dove keeps watch in the glass, and on Christmas Eve your wish comes back to you here.</p><div class="deco-row"><button class="deco-btn" id="wishRe">Rewrite my wish</button></div><p class="deco-small">Your wish stays only on this device. Nobody else can see it.</p>`,
-      s => s.querySelector('#wishRe').onclick = () => writeWish());
-    return;
-  }
-  writeWish();
-}
-function writeWish() {
-  openSheet(`<p class="deco-kicker">The dove globe</p><h2>Make a wish</h2><p>Write one wish – for you, not for the world. When you let it go, the glass opens and the dove carries your wish away. On Christmas Eve it comes back to you.</p>
-    <label class="deco-label" for="wishText">Your wish</label><textarea id="wishText" maxlength="400" rows="4" placeholder="This Christmas I wish myself…">${esc(S.wish || '')}</textarea>
-    <div class="deco-row"><button class="deco-btn primary" id="wishSeal">Let the dove fly</button></div><p class="deco-small">Your wish stays only on this device. It is never sent anywhere.</p>`,
-    s => {
-      const ta = s.querySelector('#wishText');
-      ta.addEventListener('keydown', e => e.stopPropagation());
-      s.querySelector('#wishSeal').onclick = () => {
-        const v = ta.value.trim(); if (!v) { ta.focus(); return; }
-        S.wish = v; S.wishAt = Date.now(); save(); closeSheet();
-        setHint('Watch the dove…');
-        const done = () => { refreshWish(); setHint('The dove has carried your wish away. It comes back to you on Christmas Eve.'); };
-        if (globe) globe.release(done); else done();
-        setTimeout(() => ctx.sparkle && ctx.sparkle(new THREE.Vector3(PEDESTAL.x, 1.55, PEDESTAL.z)), 1450);
-      };
-    });
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('on'));
+  setHint('Make a wish…');
+  setTimeout(() => {
+    el.classList.remove('on'); setTimeout(() => el.remove(), 1200);
+    setHint('Watch the dove…');
+    const done = () => { wishing = false; setHint('The dove has carried your wish away.'); };
+    if (globe) globe.release(done); else done();
+    setTimeout(() => ctx.sparkle && ctx.sparkle(new THREE.Vector3(PEDESTAL.x, 1.55, PEDESTAL.z)), 1450);
+  }, 3400);
 }
