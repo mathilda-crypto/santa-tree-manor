@@ -122,7 +122,11 @@ export function hallReady(a) {
 
   // the trestle table and the three flower canvases
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const glb = (file, fn) => loader.load('st/hall/cards/' + file + '.glb', g => { g.scene.traverse(o => { if (o.isMesh && o.material) { o.material.envMap = a.env; o.material.envMapIntensity = 0.5; } }); fn(g.scene); room.add(g.scene); });
+  // the models are kept as base64 in .json files (the host serves .json, not .glb)
+  const glb = (file, fn) => fetch('st/hall/cards/' + file + '.json').then(r => r.json()).then(j => {
+    const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    loader.parse(u8.buffer, 'st/hall/cards/', g => { g.scene.traverse(o => { if (o.isMesh && o.material) { o.material.envMap = a.env; o.material.envMapIntensity = 0.5; } }); fn(g.scene); room.add(g.scene); });
+  }).catch(e => console.warn('card room model', file, e));
   glb('Rustic-Trestle-Table', s => s.position.set(TABLE.x, 0, TABLE.z));
   [['Pink-Blossoms', -11.15], ['White-Daisies', -12.3], ['Tall-Pastel-Floral', -13.45]].forEach(([f, z]) => glb(f, s => { s.position.set(R.x1 - 0.12, 0, z); s.rotation.y = -Math.PI / 2; s.scale.setScalar(1.15); }));
 
