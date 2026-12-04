@@ -424,7 +424,8 @@ function exitBoutique() {            // walk straight out through the open front
 
 // ---------------------------------------------------------------- hall doors that swing open onto black
 // three coords: x, z = -blender_y. axis = the direction the door's width runs along. out = away from the hall.
-const leafMat = new THREE.MeshLambertMaterial({ color: 0x8f8e86, emissive: 0xa9a8a0 }), panelMat = new THREE.MeshLambertMaterial({ color: 0x8f8e88, emissive: 0xc2c0b8 });
+// warm Gustavian grey-blue, picked to sit with the sage walls; the raised mouldings a shade lighter
+const leafMat = new THREE.MeshLambertMaterial({ color: 0x4a5656, emissive: 0x5b6a6a }), panelMat = new THREE.MeshLambertMaterial({ color: 0x566463, emissive: 0x6c7d7b });
 const doorGlassMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.02, 0.035, 0.09) });
 const handleMat = new THREE.MeshStandardMaterial({ color: 0xd9a95c, metalness: 1, roughness: 0.25 });
 boutique.add(new THREE.HemisphereLight(0xfff6e8, 0xb8ab98, 2.4));
