@@ -1,0 +1,5 @@
+*.blend
+*.blend1
+*.glb
+node_modules/
+.DS_Store

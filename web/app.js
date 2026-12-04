@@ -1,0 +1,543 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const $ = s => document.querySelector(s);
+const canvas = $('#c'), hint = $('#hint'), actionBtn = $('#action'), fadeEl = $('#fade');
+const jumpSel = $('#jump'), fastBtn = $('#fast'), fullBtn = $('#full');
+const loaderEl = $('#loader'), barEl = $('#bar i'), ltxt = $('#ltxt');
+
+function fail(msg) { const e = $('#err'); e.hidden = false; e.textContent = msg; console.error(msg); }
+
+// ---------------------------------------------------------------- renderer
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+} catch (e) { fail('This walkthrough needs WebGL. Try another browser or device.'); throw e; }
+const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+renderer.setPixelRatio(DPR);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 400);
+camera.rotation.order = 'YXZ';
+
+// ---------------------------------------------------------------- helpers
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0, ...o });
+const glow = (color, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
+function add(scene, geo, mat, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); scene.add(m); return m; }
+function boxAt(scene, w, h, d, mat, x, y, z) { return add(scene, new THREE.BoxGeometry(w, h, d), mat, x, y + h / 2, z); }
+let seed = 87328;
+const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+
+function canvasTex(w, h, draw, repeat = [1, 1]) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); t.anisotropy = 8; return t;
+}
+
+// ================================================================ GARDEN
+const garden = new THREE.Scene();
+garden.background = new THREE.Color(0x070b18);
+garden.fog = new THREE.FogExp2(0x0b1226, 0.016);
+garden.add(new THREE.HemisphereLight(0x8fa6d9, 0x2b2f45, 0.9));
+const moon = new THREE.DirectionalLight(0xb9c8ff, 0.9); moon.position.set(-30, 50, 20); garden.add(moon);
+
+const snowTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#dfe6f5'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { const v = 200 + rnd() * 55 | 0; g.fillStyle = `rgba(${v},${v + 4},255,.35)`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+}, [40, 40]);
+const stoneTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#7e7b8c'; g.fillRect(0, 0, w, h);
+  const rows = 8, cols = 4;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const off = r % 2 ? w / cols / 2 : 0, x = c * w / cols + off, y = r * h / rows;
+    const v = 150 + rnd() * 40 | 0; g.fillStyle = `rgb(${v},${v - 4},${v + 10})`;
+    g.fillRect(x + 3, y + 3, w / cols - 6, h / rows - 6); g.fillRect(x + 3 - w, y + 3, w / cols - 6, h / rows - 6);
+  }
+  g.fillStyle = 'rgba(235,240,255,.55)'; for (let i = 0; i < 500; i++) g.fillRect(rnd() * w, rnd() * h, 3, 2);
+}, [1, 12]);
+
+const P = { cream: 0xe8c5a1, white: 0xf1ece4, trim: 0xf6e3c8, roof: 0x9aa6c6, snow: 0xe8eefc, red: 0x830f26, wood: 0x6e3a1c, metal: 0x28242c, green: 0x1f3a31, glass: 0xffc27a };
+const groundMat = std(0xffffff, { map: snowTex, roughness: 0.95 });
+const ground = add(garden, new THREE.PlaneGeometry(260, 260), groundMat); ground.rotation.x = -Math.PI / 2;
+const pathMat = std(0xffffff, { map: stoneTex, roughness: 0.9 });
+function path(x, z, w, d) { const t = stoneTex.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, w / 3.4), d / 3); const m = add(garden, new THREE.PlaneGeometry(w, d), std(0xffffff, { map: t, roughness: 0.9 }), x, 0.012, z); m.rotation.x = -Math.PI / 2; }
+path(0, 21.2, 3.4, 37.6);          // main path z 2.4..40
+path(0, 11, 46, 2.2);              // cross path
+path(-23.1, 5.5, 2.2, 9); path(23.1, 5.5, 2.2, 9);
+
+const colliders = [];               // {x0,x1,z0,z1} or {x,z,r}
+const rect = (x0, x1, z0, z1) => colliders.push({ x0, x1, z0, z1 });
+const circ = (x, z, r) => colliders.push({ x, z, r });
+
+// --- manor
+const wallMat = std(P.cream, { roughness: 0.85 }), whiteMat = std(P.white), trimMat = std(P.trim, { roughness: 0.6 });
+const roofMat = std(P.roof, { roughness: 0.7 }), snowMat = std(P.snow, { roughness: 0.9 });
+const winMat = glow(P.glass, 1.25), frameMat = std(0xf3e6d2, { roughness: 0.5 }), redMat = std(P.red, { roughness: 0.5 });
+function gable(scene, w, d, h, x, y, z, mat) {   // roof ridge along x
+  const s = new THREE.Shape(); s.moveTo(-d / 2, 0); s.lineTo(d / 2, 0); s.lineTo(0, h); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }); g.rotateY(Math.PI / 2); g.translate(-w / 2, 0, 0);
+  return add(scene, g, mat, x, y, z);
+}
+function windowAt(scene, x, y, z, w = 1.25, h = 1.9) {
+  boxAt(scene, w + 0.24, h + 0.24, 0.12, frameMat, x, y - 0.12, z + 0.02);
+  boxAt(scene, w, h, 0.05, winMat, x, y, z + 0.09);
+  boxAt(scene, 0.06, h, 0.06, frameMat, x, y, z + 0.12); boxAt(scene, w, 0.06, 0.06, frameMat, x, y + h * 0.62, z + 0.12);
+  boxAt(scene, w + 0.4, 0.1, 0.3, frameMat, x, y - 0.22, z + 0.12);
+}
+function building(scene, cx, czFront, w, d, h, plinth, isMain) {
+  const cz = czFront - d / 2;
+  boxAt(scene, w + 0.3, plinth, d + 0.3, std(0x8d8592), cx, 0, cz);
+  boxAt(scene, w, h - plinth, d, wallMat, cx, plinth, cz);
+  if (isMain) boxAt(scene, w + 0.02, 4.0, d + 0.02, whiteMat, cx, plinth, cz);
+  boxAt(scene, w + 0.6, 0.35, d + 0.6, trimMat, cx, h - 0.35, cz);
+  gable(scene, w + 0.8, d + 1.2, isMain ? 4.2 : 2.6, cx, h, cz, roofMat);
+  gable(scene, w + 0.9, d + 1.3, isMain ? 0.5 : 0.35, cx, h + (isMain ? 3.7 : 2.25), cz, snowMat);
+  rect(cx - w / 2 - 0.4, cx + w / 2 + 0.4, czFront - d - 0.4, czFront + 0.35);
+}
+building(garden, 0, 0, 28, 19.1, 11.2, 0.8, true);
+building(garden, -23.1, 0, 12.4, 7, 4.7, 0.48, false);
+building(garden, 23.1, 0, 12.4, 7, 4.7, 0.48, false);
+// main facade details
+for (const x of [-11.5, -8.5, -5.5, 5.5, 8.5, 11.5]) { windowAt(garden, x, 1.6, 0, 1.3, 2.3); windowAt(garden, x, 6.4, 0, 1.25, 1.9); }
+for (const x of [-3.2, 3.2]) windowAt(garden, x, 6.4, 0, 1.25, 1.9);
+for (const x of [-20, -26.2, 20, 26.2]) windowAt(garden, x, 1.4, 0, 1.15, 1.8);
+for (const x of [-4.4, -1.6, 1.6, 4.4]) boxAt(garden, 0.5, 10.4, 0.5, trimMat, x, 0.8, 0.25);
+// central pediment
+{ const s = new THREE.Shape(); s.moveTo(-5.2, 0); s.lineTo(5.2, 0); s.lineTo(0, 2.6); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.6, bevelEnabled: false }); add(garden, g, trimMat, 0, 11.2, -0.1);
+  add(garden, new THREE.CircleGeometry(0.55, 32), winMat, 0, 12.3, 0.52); }
+// balcony
+boxAt(garden, 7.4, 0.25, 1.6, trimMat, 0, 5.0, 0.6);
+for (let i = 0; i < 15; i++) boxAt(garden, 0.08, 0.8, 0.08, frameMat, -3.5 + i * 0.5, 5.25, 1.3);
+boxAt(garden, 7.4, 0.1, 0.12, frameMat, 0, 6.05, 1.3);
+// doors (hinged at outer edges)
+const doorMat = std(0x7e431f, { roughness: 0.45 });
+boxAt(garden, 4.3, 4.2, 0.3, frameMat, 0, 0.8, 0.05);
+const doorH = 3.6, doorW = 1.76;
+function door(side) {
+  const pivot = new THREE.Group(); pivot.position.set(side * doorW, 0.8, 0.22); garden.add(pivot);
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.12), doorMat); leaf.position.set(-side * doorW / 2, doorH / 2, 0); pivot.add(leaf);
+  for (const yy of [0.9, 2.5]) { const p = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.7, 1.1, 0.04), std(0x8a4c25, { roughness: 0.4 })); p.position.set(-side * doorW / 2, yy, 0.07); pivot.add(p); }
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 8), std(0xd9a95c, { metalness: 1, roughness: 0.25 })); knob.position.set(-side * (doorW - 0.18), 1.6, 0.12); pivot.add(knob);
+  // wreath
+  const wr = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.13, 10, 28), std(P.green, { roughness: 0.9 })); wr.position.set(-side * doorW / 2, 2.55, 0.18); pivot.add(wr);
+  const bow = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.08), redMat); bow.position.set(-side * doorW / 2, 2.13, 0.3); pivot.add(bow);
+  return pivot;
+}
+const doors = [door(-1), door(1)];
+add(garden, new THREE.PlaneGeometry(3.4, 3.5), glow(0xffd29a, 1.15), 0, 0.8 + 1.75, 0.12);   // warm light behind the doors
+for (const x of [-2.6, 2.6]) { boxAt(garden, 0.7, 3.3, 0.08, winMat, x, 1.1, 0.16); }
+// steps
+for (let i = 0; i < 3; i++) boxAt(garden, 8 - i * 0.6, 0.27 * (i + 1), 0.8, std(0xa8a3b0, { roughness: 0.85 }), 0, 0, 2.0 - i * 0.8);
+// garlands over windows
+const garMat = std(P.green, { roughness: 0.95 }), bulbMat = glow(0xffc079, 1.4);
+for (const x of [-11.5, -8.5, -5.5, 5.5, 8.5, 11.5]) {
+  for (let i = 0; i < 9; i++) { const px = x - 0.8 + i * 0.2, py = 4.25 + 0.06 * Math.sin(i * 1.3);
+    add(garden, new THREE.SphereGeometry(0.11, 8, 6), garMat, px, py, 0.3); if (i % 2 === 0) add(garden, new THREE.SphereGeometry(0.03, 6, 4), bulbMat, px, py, 0.42); }
+}
+
+// --- lanterns
+const lanterns = [];
+const lampGlass = glow(0xffb75a, 1.6), postMat = std(P.metal, { roughness: 0.6 });
+function lantern(x, z) {
+  boxAt(garden, 0.09, 1.25, 0.09, postMat, x, 0, z);
+  boxAt(garden, 0.26, 0.36, 0.26, lampGlass, x, 1.25, z);
+  boxAt(garden, 0.34, 0.06, 0.34, postMat, x, 1.6, z); boxAt(garden, 0.32, 0.05, 0.32, postMat, x, 1.22, z);
+  circ(x, z, 0.25); lanterns.push(new THREE.Vector3(x, 1.4, z));
+}
+for (let z = 5; z <= 38; z += 5) { lantern(-2.3, z); lantern(2.3, z); }
+for (const x of [-2.6, 2.6]) lantern(x, 2.8);
+const lampLights = [];
+for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xffb36b, 6, 9, 1.6); garden.add(l); lampLights.push(l); }
+const doorLight = new THREE.PointLight(0xffc98a, 14, 14, 1.4); doorLight.position.set(0, 4.2, 2.2); garden.add(doorLight);
+
+// --- trees (instanced)
+function pineGeo(snowy) {
+  const parts = [];
+  [[1, 0.0, 1], [0.78, 0.36, 0.86], [0.55, 0.66, 0.72]].forEach(([r, y, h]) => {
+    const g = new THREE.ConeGeometry(snowy ? r * 0.72 : r, snowy ? h * 0.28 : h * 0.62, 9); g.translate(0, (snowy ? y + h * 0.5 : y + h * 0.31) + 0.25, 0); parts.push(g);
+  });
+  if (!snowy) { const t = new THREE.CylinderGeometry(0.07, 0.1, 0.35, 6); t.translate(0, 0.17, 0); parts.push(t); }
+  return mergeGeometries(parts.map(g => g.toNonIndexed()));
+}
+const pineG = pineGeo(false), pineS = pineGeo(true);
+const forest = [];
+for (let i = 0; i < 300; i++) {
+  const a = rnd() * Math.PI * 2, r = 46 + rnd() * 34, x = Math.sin(a) * r, z = -6 + Math.cos(a) * r;
+  forest.push([x, z, 5 + rnd() * 6]);
+}
+for (const [x, z] of [[-34, 30], [34, 30], [-36, 14], [36, 14], [-30, -18], [30, -18], [-40, 0], [40, 0]]) forest.push([x, z, 6 + rnd() * 3]);
+const deco = [[-8, 22, 4.7], [8, 22, 4.7], [-7.3, 7.2, 3.8], [7.3, 7.2, 3.8], [-26.5, 9.3, 3.2], [26.5, 9.3, 3.2], [-15, 8.4, 2.9], [15, 8.4, 2.9]];
+const allTrees = forest.concat(deco);
+const imG = new THREE.InstancedMesh(pineG, std(0x1d3a2e, { roughness: 0.9, flatShading: true }), allTrees.length);
+const imS = new THREE.InstancedMesh(pineS, std(0xdfe7f8, { roughness: 0.95, flatShading: true }), allTrees.length);
+const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion();
+allTrees.forEach(([x, z, h], i) => {
+  M4.compose(new THREE.Vector3(x, 0, z), Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), new THREE.Vector3(h * 0.42, h, h * 0.42));
+  imG.setMatrixAt(i, M4); imS.setMatrixAt(i, M4);
+});
+garden.add(imG, imS);
+deco.forEach(([x, z, h]) => circ(x, z, h * 0.36));
+// fairy lights on the decorated garden trees
+{ const pos = []; deco.forEach(([x, z, h]) => { for (let i = 0; i < 70; i++) { const t = i / 70, rr = h * 0.42 * (1 - t) * 0.95 + 0.05, a = i * 2.3; pos.push(x + Math.cos(a) * rr, 0.35 * h + t * h * 0.9, z + Math.sin(a) * rr); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  garden.add(new THREE.Points(g, new THREE.PointsMaterial({ color: new THREE.Color(0xffc070).multiplyScalar(2), size: 0.11 }))); }
+
+// --- sky: stars + moon
+{ const pos = []; for (let i = 0; i < 1400; i++) { const a = rnd() * Math.PI * 2, e = 0.08 + rnd() * 1.4, r = 180; pos.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  garden.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdfe6ff, size: 0.7, sizeAttenuation: true, fog: false }))); }
+const moonDisc = add(garden, new THREE.CircleGeometry(6, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff4dc).multiplyScalar(1.5), fog: false }), -60, 70, -120);
+moonDisc.lookAt(0, 0, 0);
+
+// --- snowfall
+const SNOW = 3000, snowPos = new Float32Array(SNOW * 3), snowVel = new Float32Array(SNOW);
+for (let i = 0; i < SNOW; i++) { snowPos[i * 3] = (rnd() - 0.5) * 60; snowPos[i * 3 + 1] = rnd() * 22; snowPos[i * 3 + 2] = (rnd() - 0.5) * 60; snowVel[i] = 0.6 + rnd() * 0.9; }
+const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+const flake = canvasTex(32, 32, (g) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); });
+const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ map: flake, size: 0.12, transparent: true, depthWrite: false, color: 0xffffff }));
+snow.frustumCulled = false; garden.add(snow);
+
+function gardenHeight(x, z) { return (Math.abs(x) < 4 && z > -0.2 && z < 2.4) ? 0.8 * Math.min(1, (2.4 - z) / 2.4) : 0; }
+
+// ================================================================ BOUTIQUE
+const boutique = new THREE.Scene();
+boutique.background = new THREE.Color(0x120a08);
+boutique.add(new THREE.AmbientLight(0xffffff, 0.15));
+let boutiqueReady = false, boutiqueProgress = 0;
+const tw = [];   // twinkling materials
+const BAKED = new Set(['Oak_Floor', 'Moulding_White', 'Door_Cream', 'Marble_Floor', 'Cream_Lacquer', 'Santa_Red_Lacquer', 'Walnut', 'Ceiling_Plaster', 'Fir_Green', 'Fir_Green_Light', 'Ornament_Pearl', 'Marble_Top', 'Velvet_Cream', 'Snow_White', 'Inlay_Burgundy']);
+const REFLECT = { Oak_Floor: 0.22, Marble_Floor: 0.07, Marble_Top: 0.08, Santa_Red_Lacquer: 0.12, Walnut: 0.2, Inlay_Burgundy: 0.08 };
+const GLASS = { Glass: [0xffffff, 0.1], Crystal: [0xffffff, 0.22], Perfume_Amber: [0xffa24d, 0.55] };
+
+// The model's geometry is stored as base64 inside model/boutique.json. The host does not let the page
+// fetch data: URLs, so the page reads the JSON itself, decodes the geometry and hands the loader a GLB in memory.
+async function fetchWithProgress(url, onProgress) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + url);
+  const total = +res.headers.get('Content-Length') || 0;
+  if (!res.body || !res.body.getReader) return await res.text();
+  const reader = res.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; onProgress(total ? got / total : Math.min(0.9, got / 2.5e7)); }
+  const all = new Uint8Array(got); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+  return new TextDecoder().decode(all);
+}
+function toGLB(json) {
+  const uri = json.buffers[0].uri, b64 = uri.slice(uri.indexOf(',') + 1);
+  const bin = atob(b64), n = bin.length, binPad = (4 - n % 4) % 4;
+  delete json.buffers[0].uri;
+  const jsonBytes = new TextEncoder().encode(JSON.stringify(json)), jPad = (4 - jsonBytes.length % 4) % 4;
+  const total = 12 + 8 + jsonBytes.length + jPad + 8 + n + binPad;
+  const out = new ArrayBuffer(total), dv = new DataView(out), u8 = new Uint8Array(out);
+  dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true);
+  dv.setUint32(12, jsonBytes.length + jPad, true); dv.setUint32(16, 0x4E4F534A, true);
+  u8.set(jsonBytes, 20); for (let i = 0; i < jPad; i++) u8[20 + jsonBytes.length + i] = 0x20;
+  let o = 20 + jsonBytes.length + jPad;
+  dv.setUint32(o, n + binPad, true); dv.setUint32(o + 4, 0x004E4942, true); o += 8;
+  for (let i = 0; i < n; i++) u8[o + i] = bin.charCodeAt(i);
+  return out;
+}
+(async () => {
+  try {
+    const text = await fetchWithProgress('model/hall.json', p => boutiqueProgress = p * 0.97);
+    const glb = toGLB(JSON.parse(text));
+    new GLTFLoader().parse(glb, 'model/', gltf => {
+  const root = gltf.scene; boutique.add(root);
+  const metals = [], reflect = [];
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const name = (o.material && o.material.name || '').replace(/\.\d+$/, '');
+    const m = o.material;
+    if (BAKED.has(name) && m.map) {
+      m.map.colorSpace = THREE.SRGBColorSpace;
+      if (REFLECT[name] !== undefined) {
+        o.material = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: m.map, roughness: REFLECT[name], metalness: 0 });
+        reflect.push(o.material);
+      } else o.material = new THREE.MeshBasicMaterial({ map: m.map });
+    } else if (GLASS[name]) {
+      const [c, op] = GLASS[name];
+      o.material = new THREE.MeshPhysicalMaterial({ color: c, roughness: 0, metalness: 0, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
+      metals.push(o.material); o.renderOrder = 2;
+    } else if (name === 'Night_Glass') {
+      o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.035, 0.06, 0.15) });
+    } else if (name === 'Basement_Dark') {
+      o.material = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    } else if (/LED|Fairy/.test(name)) {
+      const col = name === 'Fairy_Light' ? new THREE.Color(1, 0.62, 0.3).multiplyScalar(3) : new THREE.Color(1, 0.82, 0.58).multiplyScalar(name === 'LED_Soft' ? 1.6 : 2.6);
+      o.material = new THREE.MeshBasicMaterial({ color: col });
+      if (name === 'Fairy_Light') tw.push(o.material);
+    } else {
+      m.envMapIntensity = 1.0; metals.push(m);
+    }
+  });
+  // reflections: capture the room once from its centre
+  const cubeRT = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType });
+  const cubeCam = new THREE.CubeCamera(0.1, 80, cubeRT); cubeCam.position.set(0, 2.4, -1); boutique.add(cubeCam);
+  const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
+  cubeCam.update(renderer, boutique); renderer.toneMapping = tm;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromCubemap(cubeRT.texture).texture;
+  metals.forEach(m => { m.envMap = env; m.needsUpdate = true; });
+  reflect.forEach(m => { m.envMap = env; m.envMapIntensity = 0.55; m.needsUpdate = true; });
+  boutiqueReady = true; boutiqueProgress = 1;
+}, err => fail('The boutique could not be loaded: ' + (err && err.message || err)));
+  } catch (err) { fail('The boutique could not be loaded: ' + (err && err.message || err)); }
+})();
+
+// ---- hall walking model (three coords: x, z = -blender_y). Two levels: ground (0) and balcony (3.6), joined by the side stairs.
+const HALL = { x: 8.8, front: 5.35, back: -9.55, upBack: -12.0, gallery: 3.6, stBot: -1.87, stTop: -6.17 };
+const stairHalf = t => 1.15 + 0.48 * (1 - t) ** 2.65;
+const balcEdge = x => -(3.25 + 1.86 + 1.06 * Math.min(1, Math.abs(x) / 6.7) ** 2);   // z of the balcony's front edge
+const stairT = z => Math.min(1, Math.max(0, (HALL.stBot - z) / (HALL.stBot - HALL.stTop)));
+function inStairBand(x, z) {
+  const t = stairT(z), inner = 9.205 - 2 * stairHalf(t) + 0.3;
+  return Math.abs(x) > inner && Math.abs(x) < 8.95;
+}
+const hallObstacles = [{ x: 0, z: -2.125, r: 0.85 }, { x: 6.12, z: 2.68, r: 1.45 }];
+const hall = { level: 0, onStair: false };
+function hallAllowed(x, z) {
+  // returns { ok, onStair, level } for a proposed position
+  const band = inStairBand(x, z);
+  if (hall.onStair) {
+    if (!band) return { ok: false };
+    if (z > HALL.stBot) return { ok: Math.abs(x) < HALL.x, onStair: false, level: 0 };
+    if (z < HALL.stTop) return { ok: Math.abs(x) < 9.0 && z > HALL.upBack, onStair: false, level: 1 };
+    return { ok: true, onStair: true, level: hall.level };
+  }
+  if (hall.level === 1) {
+    if (Math.abs(x) > 9.0 || z < HALL.upBack) return { ok: false };
+    if (z <= balcEdge(x) - 0.35 || (Math.abs(x) > 6.9 && z <= HALL.stTop)) return { ok: true, onStair: false, level: 1 };
+    if (band && z >= HALL.stTop - 0.05) return { ok: true, onStair: true, level: 1 };
+    return { ok: false };
+  }
+  // ground
+  if (Math.abs(x) > HALL.x || z > HALL.front || z < HALL.back) return { ok: false };
+  for (const c of hallObstacles) if (Math.hypot(x - c.x, z - c.z) < c.r + 0.3) return { ok: false };
+  if (Math.abs(x) > 6.2 && z < HALL.stBot && z > -6.95) {            // stairs above, basement stairwell below
+    if (band && z < HALL.stBot && z > HALL.stBot - 0.6) return { ok: true, onStair: true, level: 0 };
+    return { ok: false };
+  }
+  return { ok: true, onStair: false, level: 0 };
+}
+function hallFloor() {
+  if (hall.onStair) return stairT(player.z) * HALL.gallery;
+  return hall.level ? HALL.gallery : 0;
+}
+
+// ================================================================ STATE / NAV
+const SCENES = {
+  garden: { scene: garden, exposure: 1.05, bloom: 0.6, eye: 1.7, speed: 4.2,
+    jumps: { 'Garden gate': [0, 34, 0], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6] } },
+  boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
+    jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.6, 2.6, Math.PI / 2, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
+};
+let active = 'garden';
+const player = { x: 0, z: 34, yaw: 0, pitch: -0.02 };
+
+const composer = new EffectComposer(renderer);
+const renderPass = new RenderPass(garden, camera);
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.55, 0.86);
+composer.addPass(renderPass); composer.addPass(bloom); composer.addPass(new OutputPass());
+
+function fillJumps() {
+  jumpSel.innerHTML = '<option value="">Jump to…</option>' + Object.keys(SCENES[active].jumps).map(k => `<option>${k}</option>`).join('');
+}
+function setScene(name, x, z, yaw) {
+  active = name; const S = SCENES[name];
+  renderPass.scene = S.scene; renderer.toneMappingExposure = S.exposure; bloom.strength = S.bloom;
+  bloom.threshold = name === 'garden' ? 0.86 : 0.985;
+  player.x = x; player.z = z; player.yaw = yaw; player.pitch = name === 'boutique' ? 0.1 : -0.02;
+  hint.textContent = name === 'garden' ? 'Drag to look · WASD or arrow keys to walk · Shift to go faster' : 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors';
+  fillJumps();
+}
+jumpSel.addEventListener('change', () => { const j = SCENES[active].jumps[jumpSel.value]; if (j) { player.x = j[0]; player.z = j[1]; player.yaw = j[2]; hall.level = j[3] || 0; hall.onStair = false; } jumpSel.value = ''; canvas.focus(); });
+
+let busy = false;
+const captionEl = document.getElementById('caption');
+function fadeTo(fn, caption = '', hold = 0) {
+  busy = true; keys.clear(); held.clear();
+  captionEl.textContent = caption; captionEl.style.opacity = 0;
+  fadeEl.style.opacity = 1;
+  setTimeout(() => {
+    fn();
+    if (caption) captionEl.style.opacity = 1;
+    setTimeout(() => {
+      captionEl.style.opacity = 0; fadeEl.style.opacity = 0;
+      setTimeout(() => busy = false, 700);
+    }, hold + (caption ? 1600 : 150));
+  }, 750);
+}
+let doorOpen = 0, doorTarget = 0;
+function enterBoutique() {
+  if (!boutiqueReady) { actionBtn.textContent = `The boutique is being decorated… ${Math.round(boutiqueProgress * 100)}%`; return; }
+  doorTarget = 1; busy = true;
+  setTimeout(() => fadeTo(() => (hall.level = 0, hall.onStair = false, setScene('boutique', 0, 4.6, 0)), 'The Santa Tree Hall'), 900);
+}
+function exitBoutique() { fadeTo(() => { setScene('garden', 0, 5.4, Math.PI); doorTarget = 0; doorOpen = 0; }, 'Back out into the snow'); }
+// ---- interior doors (three coords). Rooms behind them are not built yet: fade to black, then turn back into the hall.
+const HALL_DOORS = [
+  { x: 0, z: -10.05, level: 0, out: [0, 1], name: 'the middle room' },
+  { x: -4.69, z: -10.05, level: 0, out: [0, 1], name: 'the west room' },
+  { x: 4.69, z: -10.05, level: 0, out: [0, 1], name: 'the east room' },
+  { x: -9.25, z: 0.38, level: 0, out: [1, 0], name: 'the west wing' },
+  { x: 9.25, z: 0.38, level: 0, out: [-1, 0], name: 'the east wing' },
+  { x: -9.25, z: -7.97, level: 0, out: [1, 0], name: 'the room under the west stairs' },
+  { x: 9.25, z: -7.97, level: 0, out: [-1, 0], name: 'the room under the east stairs' },
+  { x: -9.25, z: -9.3, level: 1, out: [1, 0], name: 'the west balcony room' },
+  { x: 9.25, z: -9.3, level: 1, out: [-1, 0], name: 'the east balcony room' },
+  { x: 0, z: -12.43, level: 1, out: [0, 1], name: 'the upper gallery' }
+];
+let nearDoor = null;
+function throughDoor(d) {
+  fadeTo(() => {
+    player.x = d.x + d.out[0] * 1.6; player.z = d.z + d.out[1] * 1.6;
+    player.yaw = Math.atan2(d.out[0], -d.out[1]); hall.level = d.level; hall.onStair = false;
+  }, 'Behind this door: ' + d.name + ' · coming soon', 600);
+}
+// ---- the forest around the garden
+const FOREST_R = 40.5;
+function intoForest() {
+  fadeTo(() => { player.x = 0; player.z = 34; player.yaw = 0; player.pitch = -0.02; }, 'You wander into the snowy forest… and find your way back to the gate', 300);
+}
+function doAction() {
+  if (busy) return;
+  if (actionBtn.dataset.kind === 'enter') enterBoutique();
+  else if (actionBtn.dataset.kind === 'exit') exitBoutique();
+  else if (actionBtn.dataset.kind === 'door' && nearDoor) throughDoor(nearDoor);
+}
+actionBtn.addEventListener('click', doAction);
+
+// ---------------------------------------------------------------- input
+const keys = new Set(), held = new Set();
+const KEYMAP = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
+addEventListener('keydown', e => {
+  if (e.target === jumpSel) return;
+  if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); e.preventDefault(); }
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.add('fast');
+  if (e.code === 'KeyE' || e.code === 'Enter') doAction();
+});
+addEventListener('keyup', e => { if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]); if (e.code.startsWith('Shift')) keys.delete('fast'); });
+addEventListener('blur', () => { keys.clear(); held.clear(); });
+document.querySelectorAll('[data-step]').forEach(b => {
+  const on = e => { e.preventDefault(); held.add(b.dataset.step); b.setPointerCapture?.(e.pointerId); };
+  const off = () => held.delete(b.dataset.step);
+  b.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, off));
+});
+let fast = false;
+fastBtn.addEventListener('click', () => { fast = !fast; fastBtn.setAttribute('aria-pressed', fast); });
+fullBtn.addEventListener('click', async () => {
+  try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); } catch (e) { }
+});
+document.addEventListener('fullscreenchange', () => fullBtn.setAttribute('aria-pressed', !!document.fullscreenElement));
+let drag = null;
+canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; canvas.setPointerCapture(e.pointerId); canvas.focus(); });
+canvas.addEventListener('pointermove', e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  player.yaw += (e.clientX - drag.x) * 0.0045; player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch + (e.clientY - drag.y) * 0.0035));
+  drag.x = e.clientX; drag.y = e.clientY;
+});
+['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => drag = null));
+
+// ---------------------------------------------------------------- movement + collision
+function blocked(x, z, list, pad = 0.3) {
+  for (const c of list) {
+    if (c.r !== undefined) { if (Math.hypot(x - c.x, z - c.z) < c.r + pad) return true; }
+    else if (x > c.x0 - pad && x < c.x1 + pad && z > c.z0 - pad && z < c.z1 + pad) return true;
+  }
+  return false;
+}
+function tryMove(dx, dz) {
+  if (active === 'garden') {
+    const ok = (x, z) => Math.hypot(x, z + 6) <= FOREST_R + 1 && !blocked(x, z, colliders);
+    if (ok(player.x + dx, player.z + dz)) { player.x += dx; player.z += dz; }
+    else if (ok(player.x + dx, player.z)) player.x += dx;
+    else if (ok(player.x, player.z + dz)) player.z += dz;
+    return;
+  }
+  for (const [nx, nz] of [[player.x + dx, player.z + dz], [player.x + dx, player.z], [player.x, player.z + dz]]) {
+    const r = hallAllowed(nx, nz);
+    if (r.ok) { player.x = nx; player.z = nz; hall.onStair = r.onStair; hall.level = r.level; return; }
+  }
+}
+
+// ---------------------------------------------------------------- loop
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  bloom.resolution.set(w * DPR / 2, h * DPR / 2);
+}
+addEventListener('resize', resize); resize();
+setScene('garden', 0, 34, 0);
+
+const clock = new THREE.Clock();
+const tmpV = new THREE.Vector3();
+let started = false;
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const S = SCENES[active];
+  // movement
+  if (!busy) {
+    const want = new Set([...keys, ...held]);
+    let f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0), s = (want.has('right') ? 1 : 0) - (want.has('left') ? 1 : 0);
+    if (f || s) {
+      const sp = S.speed * (fast || want.has('fast') ? 2.2 : 1) * dt, len = Math.hypot(f, s);
+      f /= len; s /= len;
+      const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
+      tryMove((s * cos + f * sin) * sp, (s * sin - f * cos) * sp);
+    }
+  }
+  const eyeY = S.eye + (active === 'garden' ? gardenHeight(player.x, player.z) : hallFloor());
+  camera.position.set(player.x, eyeY, player.z);
+  camera.rotation.set(player.pitch, -player.yaw, 0);
+
+  // contextual action
+  let kind = ''; nearDoor = null;
+  if (active === 'garden') {
+    if (!busy && Math.hypot(player.x, player.z + 6) > FOREST_R) intoForest();
+    if (Math.hypot(player.x, player.z - 2.2) < 5 && player.z > 0.6) kind = 'enter';
+  } else if (hall.level === 0 && !hall.onStair && player.z > 4.85 && Math.abs(player.x) < 2.2) kind = 'exit';
+  else if (!hall.onStair) {
+    for (const d of HALL_DOORS) if (d.level === hall.level && Math.hypot(player.x - d.x, player.z - d.z) < 1.9) { nearDoor = d; kind = 'door'; break; }
+  }
+  if (!busy && kind) {
+    actionBtn.hidden = false; actionBtn.dataset.kind = kind;
+    if (kind === 'enter' && boutiqueReady) actionBtn.textContent = 'Open the doors (E)';
+    else if (kind === 'enter') actionBtn.textContent = `The boutique is being decorated… ${Math.round(boutiqueProgress * 100)}%`;
+    else if (kind === 'door') actionBtn.textContent = 'Open the door (E)';
+    else actionBtn.textContent = 'Walk back to the garden (E)';
+  } else if (!busy) actionBtn.hidden = true;
+  if (busy) actionBtn.hidden = true;
+
+  // garden animation
+  if (active === 'garden') {
+    doorOpen += (doorTarget - doorOpen) * Math.min(1, dt * 3);
+    doors[0].rotation.y = -doorOpen * 1.45; doors[1].rotation.y = doorOpen * 1.45;
+    const arr = snowGeo.attributes.position.array;
+    for (let i = 0; i < SNOW; i++) {
+      let y = arr[i * 3 + 1] - snowVel[i] * dt; let x = arr[i * 3] + Math.sin(t * 0.7 + i) * 0.15 * dt;
+      if (y < 0) { y = 20 + rnd() * 2; x = player.x + (rnd() - 0.5) * 60; arr[i * 3 + 2] = player.z + (rnd() - 0.5) * 60; }
+      arr[i * 3] = x; arr[i * 3 + 1] = y;
+    }
+    snowGeo.attributes.position.needsUpdate = true;
+    // nearest lanterns get real lights
+    lanterns.sort((a, b) => (a.x - player.x) ** 2 + (a.z - player.z) ** 2 - ((b.x - player.x) ** 2 + (b.z - player.z) ** 2));
+    lampLights.forEach((l, i) => l.position.copy(lanterns[i]));
+  } else {
+    const k = 0.75 + 0.25 * Math.sin(t * 2.3);
+    tw.forEach(m => m.color.setRGB(3 * k, 1.86 * k, 0.9 * k));
+  }
+  composer.render(dt);
+  if (!started) { started = true; loaderEl.style.opacity = 0; setTimeout(() => loaderEl.remove(), 650); }
+  requestAnimationFrame(frame);
+}
+barEl.style.width = '100%'; ltxt.textContent = 'Lighting the lanterns…';
+requestAnimationFrame(frame);
+window.__manor = { player, hall, get active() { return active; } };   // debug hook for automated tests
