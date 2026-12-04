@@ -144,7 +144,7 @@ export function pick() {
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial('rgba(170,215,255,1)', 'rgba(60,110,255,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(1.4, 1.8, 2.8), toneMapped: false }));
   halo.scale.set(9, 13, 1); lifted.add(halo);
   room.add(lifted); liftT = 0;
-  app.setHint && app.setHint('A stone is choosing you…');
+  app.setHint && app.setHint('Pick your stone…');
 }
 function showCard(p) {
   card = document.createElement('div'); card.className = 'stone-card'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Your stone');
@@ -160,15 +160,19 @@ function showCard(p) {
       .stone-card button:hover{background:rgba(120,160,255,.32)}`;
     document.head.appendChild(st);
   }
-  card.innerHTML = `<small>Your stone</small><h2>${p[1]}</h2><div class="kind">${p[0]}</div><p>${p[2]}</p><button type="button" data-a="keep">Keep it with you</button><button type="button" data-a="again">Pick another</button>`;
+  card.innerHTML = `<h2>Are you sure?</h2><p>Is this the stone you choose?</p><button type="button" data-a="yes">Yes, this one</button><button type="button" data-a="again">No, another</button>`;
   document.body.appendChild(card); requestAnimationFrame(() => card.classList.add('on'));
-  try { localStorage.setItem('stm-manor-stone', JSON.stringify({ name: p[0], word: p[1], at: Date.now() })); } catch (e) {}
   card.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    const again = b.dataset.a === 'again';
-    card.remove(); card = null; liftT = 2.2;                  // the stone sinks back into the bowl
-    app.setHint && app.setHint(again ? 'Pick another stone…' : 'Your stone goes with you. One path to select, every time.');
-    if (again) setTimeout(pick, 1300);
+    if (b.dataset.a === 'again') {
+      card.remove(); card = null; liftT = 2.2;                // the stone sinks back into the bowl, another rises
+      app.setHint && app.setHint('Pick your stone…'); setTimeout(pick, 1300); return;
+    }
+    try { localStorage.setItem('stm-manor-stone', JSON.stringify({ at: Date.now() })); } catch (e) {}
+    card.innerHTML = '<h2>It is yours</h2><p>Your stone goes with you.</p>';
+    liftT = 5;                                                // the stone glows and fades away, taken with you
+    app.setHint && app.setHint('Your stone goes with you.');
+    setTimeout(() => { if (card) { card.classList.remove('on'); setTimeout(() => { if (card) { card.remove(); card = null; } }, 600); } }, 2200);
   });
   card.querySelector('button').focus();
 }
@@ -191,6 +195,11 @@ export function tick(dt) {
       lifted.position.lerpVectors(from, up, s); lifted.rotation.y += dt * 1.2; lifted.rotation.x += dt * 0.5;
       lifted.material.emissiveIntensity = s * 0.9;
       if (liftT >= 2.0 && !card) { liftT = 2.0; showCard(lifted.userData.pick); }
+    } else if (liftT >= 5) {                               // kept: it brightens, drifts towards the visitor and fades
+      liftT += dt; const e = Math.min(1, (liftT - 5) / 1.6);
+      lifted.position.y += dt * 0.12; lifted.material.emissiveIntensity = 0.9 + e * 1.5; lifted.material.transparent = true; lifted.material.opacity = 1 - e;
+      lifted.children[0].material.opacity = 1 - e;
+      if (e >= 1) { room.remove(lifted); lifted = null; liftT = -1; }
     } else {                                               // sinking back
       liftT += dt; const e = Math.min(1, (liftT - 2.2) / 1.2), s = e * e * (3 - 2 * e);
       lifted.position.lerpVectors(up, from, s); lifted.material.emissiveIntensity = 0.9 * (1 - s);

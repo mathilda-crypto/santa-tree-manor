@@ -737,7 +737,7 @@ function frame() {
     if (!best && boutiqueReady && Deco.nearTree(player.x, player.z, hall.level)) { kind = 'tree'; label = Deco.trayOpen() ? 'Close the decorations (E)' : 'Decorate the tree (E)'; }
     else if (!best && boutiqueReady && Deco.nearPedestal(player.x, player.z, hall.level)) { kind = 'wish'; label = Deco.wishLabel(); }
     Lift.nowOut();
-    if (boutiqueReady && hall.level === 0 && Stones.nearBowl(player.x, player.z)) { best = null; if (!Stones.picking()) { kind = 'stone'; label = 'Pick a stone (E)'; } }
+    if (boutiqueReady && hall.level === 0 && Stones.nearBowl(player.x, player.z)) { best = null; if (!Stones.picking()) { kind = 'stone'; label = 'Pick your stone (E)'; } }
     if (best && best.stones) {
       nearDoor = best;
       if (best.open < 0.6) { kind = 'open'; label = 'Open the door (E)'; }
