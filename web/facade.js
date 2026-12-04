@@ -1,0 +1,313 @@
+// The manor front in the garden, after Mathilda's picture of a snowy Swedish manor at Christmas: warm yellow stucco lit
+// from below, white pilasters and cornice, a slate hip roof with snow and two chimneys, a pediment with a golden dove
+// medallion, lit windows with curtains, candle bridges and stars, red scalloped awnings, window boxes with greenery,
+// a balcony with balustrade and wreath over glazed oak doors, a garland of lights round the entrance, stone terrace walls,
+// urns, lantern posts, and white boarded side wings.
+// Everything is built here from simple shapes and small painted textures; parts that share a material are merged.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+let seed = 4242; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+function tex(w, h, draw, rep = [1, 1]) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.anisotropy = 8; return t;
+}
+// collects geometry per material and merges it at the end (keeps the number of draw calls low)
+class Kit {
+  constructor(scene) { this.scene = scene; this.bins = new Map(); }
+  put(mat, geo, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) {
+    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1)));
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    g.computeBoundingBox(); const front = g.boundingBox.max.z > 1.35;     // parts that stand out in front of the house
+    const key = mat.uuid + (front ? 'f' : 'h');
+    if (!this.bins.has(key)) this.bins.set(key, { mat, front, list: [] });
+    this.bins.get(key).list.push(g);
+  }
+  box(mat, w, h, d, x, y, z, ry = 0) { this.put(mat, new THREE.BoxGeometry(w, h, d), x, y + h / 2, z, ry); }       // y = bottom
+  done(tag) {
+    const out = [];
+    for (const { mat, front, list } of this.bins.values()) { const m = new THREE.Mesh(mergeGeometries(list), mat); m.userData.facade = tag; m.userData.keep = front; this.scene.add(m); out.push(m); }
+    this.bins.clear(); return out;
+  }
+}
+// box with UVs scaled to metres, so tiled textures keep their size
+function boxUV(w, h, d, s = 1) {
+  const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, n = g.attributes.normal;
+  for (let i = 0; i < uv.count; i++) {
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i));
+    const [a, b] = ax > 0.5 ? [d, h] : ay > 0.5 ? [w, d] : [w, h];
+    uv.setXY(i, uv.getX(i) * a / s, uv.getY(i) * b / s);
+  }
+  return g;
+}
+
+export function buildFacade(garden, { std, glow, rect, circ, P }) {
+  const K = new Kit(garden);
+  // ---------------------------------------------------------------- textures
+  const stucco = tex(512, 512, (g, w, h) => {
+    g.fillStyle = '#e4c283'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) { const v = rnd(); g.fillStyle = v > 0.5 ? `rgba(255,236,190,${0.05 + rnd() * 0.08})` : `rgba(150,110,50,${0.04 + rnd() * 0.07})`; const s = 1 + rnd() * 3; g.fillRect(rnd() * w, rnd() * h, s, s); }
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(160,120,60,${0.03 + rnd() * 0.04})`; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 20 + rnd() * 60, 10 + rnd() * 40, rnd() * 3, 0, 7); g.fill(); }
+  }, [1, 1]);
+  const slate = tex(256, 256, (g, w, h) => {
+    g.fillStyle = '#6f7787'; g.fillRect(0, 0, w, h);
+    for (let r = 0; r < 16; r++) for (let c = 0; c < 8; c++) {
+      const v = 95 + rnd() * 40 | 0, off = r % 2 ? 16 : 0; g.fillStyle = `rgb(${v},${v + 6},${v + 18})`; g.fillRect(c * 32 + off + 1, r * 16 + 1, 30, 14);
+    }
+    for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(245,248,255,${0.3 + rnd() * 0.6})`; const s = 1 + rnd() * 4; g.fillRect(rnd() * w, rnd() * h, s, s * 0.6); }
+    for (let r = 0; r < 16; r++) { g.fillStyle = 'rgba(240,245,255,.55)'; g.fillRect(0, r * 16 + 11, w, 4); }
+  });
+  const rubble = tex(512, 256, (g, w, h) => {
+    g.fillStyle = '#4b4743'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 160; i++) { const x = rnd() * w, y = rnd() * h, rx = 14 + rnd() * 26, ry = 10 + rnd() * 16, v = 110 + rnd() * 70 | 0;
+      g.fillStyle = `rgb(${v},${v - 6},${v - 14})`; g.beginPath(); g.ellipse(x, y, rx, ry, rnd(), 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.ellipse(x - rx * 0.2, y - ry * 0.3, rx * 0.5, ry * 0.35, 0, 0, 7); g.fill(); }
+  });
+  const boards = tex(256, 256, (g, w, h) => {
+    g.fillStyle = '#eee9de'; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 32) { g.fillStyle = 'rgba(120,110,95,.35)'; g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(x + 3, 0, 2, h); }
+    for (let i = 0; i < 800; i++) { g.fillStyle = 'rgba(150,140,120,.06)'; g.fillRect(rnd() * w, rnd() * h, 1, 6 + rnd() * 20); }
+  });
+  const oak = tex(256, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#8a5326'); gr.addColorStop(0.5, '#a8652d'); gr.addColorStop(1, '#7b4720');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) { g.strokeStyle = `rgba(60,30,10,${0.08 + rnd() * 0.12})`; g.lineWidth = 1 + rnd() * 2; g.beginPath(); const x = rnd() * w; g.moveTo(x, 0); for (let y = 0; y <= h; y += 24) g.lineTo(x + Math.sin(y / 60 + i) * 5, y); g.stroke(); }
+  });
+  // a lit room behind the glass: warm light, white curtains on both sides, a candle bridge on the sill
+  const room = (star) => tex(256, 384, (g, w, h) => {
+    const gr = g.createRadialGradient(w / 2, h * 0.55, 10, w / 2, h * 0.55, h * 0.7); gr.addColorStop(0, '#ffe0a0'); gr.addColorStop(0.55, '#f0a856'); gr.addColorStop(1, '#8c4f22');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (const side of [0, 1]) { const x0 = side ? w * 0.72 : 0; const cg = g.createLinearGradient(x0, 0, x0 + w * 0.28, 0);
+      cg.addColorStop(0, 'rgba(255,240,215,.95)'); cg.addColorStop(0.5, 'rgba(250,225,185,.85)'); cg.addColorStop(1, 'rgba(255,240,215,.95)'); g.fillStyle = cg; g.fillRect(x0, 0, w * 0.28, h);
+      for (let k = 0; k < 5; k++) { g.fillStyle = 'rgba(180,130,70,.18)'; g.fillRect(x0 + k * w * 0.056 + 4, 0, 3, h); } }
+    if (star) {   // an Advent star in the window
+      const cx = w / 2, cy = h * 0.3, R = w * 0.2;
+      const sg = g.createRadialGradient(cx, cy, 2, cx, cy, R * 1.8); sg.addColorStop(0, 'rgba(255,250,220,1)'); sg.addColorStop(1, 'rgba(255,220,140,0)'); g.fillStyle = sg; g.fillRect(cx - R * 2, cy - R * 2, R * 4, R * 4);
+      g.fillStyle = '#fff6d6'; g.beginPath();
+      for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 - Math.PI / 2, r = i % 2 ? R * 0.28 : (i % 4 ? R * 0.7 : R); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+      g.closePath(); g.fill();
+    }
+    // candle bridge (seven lights) on the sill
+    const by = h * 0.86; g.fillStyle = '#5a2c12'; g.beginPath(); g.moveTo(w * 0.2, by + 10); g.lineTo(w * 0.5, by - 18); g.lineTo(w * 0.8, by + 10); g.closePath(); g.fill();
+    for (let i = 0; i < 7; i++) { const x = w * 0.26 + i * w * 0.08, y = by - 18 + Math.abs(i - 3) * 8;
+      g.fillStyle = '#fff3dc'; g.fillRect(x - 3, y - 14, 6, 16); const fg = g.createRadialGradient(x, y - 20, 1, x, y - 20, 14); fg.addColorStop(0, 'rgba(255,250,220,1)'); fg.addColorStop(1, 'rgba(255,200,100,0)'); g.fillStyle = fg; g.fillRect(x - 14, y - 34, 28, 28); }
+  });
+  const roomStar = room(true), roomPlain = room(false);
+  const valance = tex(512, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.fillStyle = '#9b1522'; g.fillRect(0, 0, w, h * 0.45);
+    for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(i * 64 + 32, h * 0.45, 32, 0, Math.PI); g.fill(); }
+    g.strokeStyle = '#f6ead6'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i < 8; i++) g.arc(i * 64 + 32, h * 0.45, 30, 0, Math.PI); g.stroke();
+  });
+  const dove = tex(256, 256, (g, w, h) => {
+    const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, '#ffcf7a'); gr.addColorStop(0.7, '#c98a34'); gr.addColorStop(1, '#6b3e12');
+    g.fillStyle = gr; g.beginPath(); g.arc(w / 2, h / 2, w / 2, 0, 7); g.fill();
+    g.fillStyle = '#fff4d0'; g.translate(w / 2, h / 2 + 6);
+    g.beginPath(); g.ellipse(0, 0, 22, 34, 0, 0, 7); g.fill();                                // body
+    g.beginPath(); g.arc(0, -40, 14, 0, 7); g.fill();                                       // head
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 12, -14); g.quadraticCurveTo(s * 60, -60, s * 98, -34); g.quadraticCurveTo(s * 70, -10, s * 92, 6); g.quadraticCurveTo(s * 56, 6, s * 66, 26); g.quadraticCurveTo(s * 34, 14, s * 14, 16); g.closePath(); g.fill(); }
+    g.beginPath(); g.moveTo(-16, 30); g.lineTo(0, 70); g.lineTo(16, 30); g.closePath(); g.fill();   // tail
+  });
+  const starSprite = tex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,240,200,1)'); gr.addColorStop(0.35, 'rgba(255,200,120,.6)'); gr.addColorStop(1, 'rgba(255,180,90,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+
+  // ---------------------------------------------------------------- materials
+  const M = {
+    wall: new THREE.MeshStandardMaterial({ map: stucco, color: 0xf2e6d2, roughness: 0.92, emissive: 0x2a1a06 }),
+    white: new THREE.MeshStandardMaterial({ color: 0xe4ddd0, roughness: 0.7, emissive: 0x1c1a17 }),
+    cream: new THREE.MeshStandardMaterial({ color: 0xe9dcc2, roughness: 0.7, emissive: 0x29251c }),
+    roof: new THREE.MeshStandardMaterial({ map: slate, roughness: 0.85, emissive: 0x0c1020 }),
+    snow: new THREE.MeshStandardMaterial({ color: 0xeef3ff, roughness: 0.95, emissive: 0x1a2030 }),
+    chimney: new THREE.MeshStandardMaterial({ color: 0x4f5459, roughness: 0.9 }),
+    stone: new THREE.MeshStandardMaterial({ map: rubble, roughness: 0.95, emissive: 0x100c08 }),
+    step: new THREE.MeshStandardMaterial({ color: 0xa9a4a4, roughness: 0.85, emissive: 0x161414 }),
+    boards: new THREE.MeshStandardMaterial({ map: boards, roughness: 0.8, emissive: 0x24221e }),
+    oak: new THREE.MeshStandardMaterial({ map: oak, roughness: 0.5, emissive: 0x24120a }),
+    red: new THREE.MeshStandardMaterial({ color: 0x9b1522, roughness: 0.6, emissive: 0x2a0408 }),
+    green: new THREE.MeshStandardMaterial({ color: 0x1f3d2a, roughness: 0.95, emissive: 0x05100a }),
+    brass: new THREE.MeshStandardMaterial({ color: 0xd2a457, metalness: 0.9, roughness: 0.3, emissive: 0x3a2408 }),
+    iron: new THREE.MeshStandardMaterial({ color: 0x1c1b1e, roughness: 0.55, metalness: 0.4 }),
+    urn: new THREE.MeshStandardMaterial({ color: 0x8d8a86, roughness: 0.8 }),
+    roomStar: new THREE.MeshBasicMaterial({ map: roomStar, color: new THREE.Color(0.95, 0.88, 0.8) }),
+    roomPlain: new THREE.MeshBasicMaterial({ map: roomPlain, color: new THREE.Color(0.95, 0.88, 0.8) }),
+    lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.7, 1.0) }),
+    valance: new THREE.MeshStandardMaterial({ map: valance, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6, emissive: 0x2a0408 }),
+    dove: new THREE.MeshBasicMaterial({ map: dove, color: new THREE.Color(1.25, 1.15, 1.0) })
+  };
+
+  // ---------------------------------------------------------------- main house: 28 m wide, two floors, central pavilion
+  const W = 28, D = 19.1, PL = 0.8, F1 = 5.0, EAVE = 11.0, PAV = 5.6;
+  K.put(M.step, boxUV(W + 0.4, PL, D + 0.4, 1), 0, PL / 2, -D / 2);                                // plinth
+  K.put(M.wall, boxUV(W, EAVE - PL, D, 4), 0, PL + (EAVE - PL) / 2, -D / 2);                       // walls
+  K.put(M.wall, boxUV(PAV * 2, EAVE - PL, 0.6, 4), 0, PL + (EAVE - PL) / 2, 0.3);                  // the centre pavilion stands forward
+  // white pilasters: house corners and pavilion corners
+  for (const x of [-W / 2 + 0.35, W / 2 - 0.35]) K.box(M.white, 0.75, EAVE - PL, 0.2, x, PL, 0.1);
+  for (const x of [-PAV + 0.3, PAV - 0.3]) K.box(M.white, 0.65, EAVE - PL, 0.2, x, PL, 0.7);
+  // belt course between the floors and the cornice with dentils
+  K.box(M.white, W + 0.2, 0.32, 0.3, 0, F1, 0.1); K.box(M.white, PAV * 2 + 0.2, 0.32, 0.3, 0, F1, 0.7);
+  K.box(M.white, W + 0.8, 0.5, 0.7, 0, EAVE - 0.5, 0.1); K.box(M.white, W + 1.0, 0.16, 0.9, 0, EAVE - 0.05, 0.1);
+  K.box(M.white, PAV * 2 + 0.8, 0.5, 0.7, 0, EAVE - 0.5, 0.7);
+  for (let x = -W / 2; x <= W / 2; x += 0.42) K.box(M.cream, 0.18, 0.18, 0.12, x, EAVE - 0.72, Math.abs(x) < PAV ? 1.06 : 0.46);
+  // hip roof (slate with snow) and the pediment over the pavilion
+  {
+    const y0 = EAVE + 0.1, rh = 4.2, hw = (W + 1.2) / 2, hd = (D + 1.4) / 2, rl = hw - hd * 0.92;
+    const v = [[-hw, y0, hd], [hw, y0, hd], [hw, y0, -hd - 0.0], [-hw, y0, -hd], [-rl, y0 + rh, 0], [rl, y0 + rh, 0]].map(([x, y, z]) => [x, y, z - D / 2 + 0.6]);
+    const tri = [[0, 1, 5], [0, 5, 4], [1, 2, 5], [2, 3, 4], [2, 4, 5], [3, 0, 4]];
+    const pos = [], uv = [];
+    for (const t of tri) for (const k of t) { pos.push(...v[k]); uv.push(v[k][0] / 2.2, (v[k][1] + Math.abs(v[k][2] + D / 2 - 0.6)) / 2.2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+    K.put(M.roof, g);
+    // ridge and hip edges heavy with snow
+    K.put(M.snow, new THREE.CylinderGeometry(0.16, 0.16, rl * 2, 8), 0, y0 + rh, -D / 2 + 0.6, 0, 0, Math.PI / 2);
+    for (const c of [0, 1, 2, 3]) { const a = new THREE.Vector3(...v[c]), b = new THREE.Vector3(...v[c < 2 ? (c === 0 ? 4 : 5) : (c === 2 ? 5 : 4)]);
+      const len = a.distanceTo(b), mid = a.clone().add(b).multiplyScalar(0.5), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      const cg = new THREE.CylinderGeometry(0.13, 0.13, len, 8); cg.applyQuaternion(q); K.put(M.snow, cg, mid.x, mid.y, mid.z); }
+    K.box(M.snow, W + 1.3, 0.14, 0.5, 0, y0 - 0.02, 0.45);                       // snow along the gutter
+    // chimneys
+    for (const x of [-8.5, 8.5]) { K.box(M.chimney, 1.0, 3.2, 1.0, x, y0 + rh - 1.6, -D / 2 - 1.6); K.box(M.white, 1.2, 0.2, 1.2, x, y0 + rh + 1.6, -D / 2 - 1.6); K.box(M.snow, 1.1, 0.12, 1.1, x, y0 + rh + 1.8, -D / 2 - 1.6); }
+    // pediment: a triangle in yellow stucco with white raking cornices and the round dove window
+    const ph = 3.4, pw = PAV + 0.4;
+    const s = new THREE.Shape(); s.moveTo(-pw, 0); s.lineTo(pw, 0); s.lineTo(0, ph); s.closePath();
+    const pg = new THREE.ExtrudeGeometry(s, { depth: 1.0, bevelEnabled: false }); const pu = pg.attributes.uv; for (let i = 0; i < pu.count; i++) pu.setXY(i, pu.getX(i) / 4, pu.getY(i) / 4);
+    K.put(M.wall, pg, 0, EAVE, -0.1);
+    const rake = Math.hypot(pw, ph), ang = Math.atan2(ph, pw);
+    for (const sx of [-1, 1]) { const g2 = new THREE.BoxGeometry(rake + 0.6, 0.38, 0.5); g2.rotateZ(sx * ang); K.put(M.white, g2, sx * -pw / 2, EAVE + ph / 2 + 0.12, 0.85);
+      const sg = new THREE.BoxGeometry(rake + 0.5, 0.1, 0.55); sg.rotateZ(sx * ang); K.put(M.snow, sg, sx * -pw / 2, EAVE + ph / 2 + 0.36, 0.85); }
+    K.box(M.white, pw * 2 + 0.6, 0.3, 0.5, 0, EAVE - 0.05, 0.85);
+    const med = new THREE.Mesh(new THREE.CircleGeometry(1.0, 48), M.dove); med.position.set(0, EAVE + 1.35, 0.92); garden.add(med);
+    K.put(M.white, new THREE.TorusGeometry(1.08, 0.12, 10, 48), 0, EAVE + 1.35, 0.92);
+  }
+  // ---------------------------------------------------------------- windows
+  function windowAt(x, y, w, h, zf, star, awning, box) {
+    const fr = 0.12;
+    K.box(M.white, w + 0.5, h + 0.5, 0.12, x, y - 0.25, zf);                                        // surround
+    K.box(M.white, w + 0.8, 0.2, 0.3, x, y + h + 0.25, zf + 0.05);                                  // head
+    K.box(M.white, w + 0.5, 0.12, 0.35, x, y - 0.12, zf + 0.08);                                    // sill
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), star ? M.roomStar : M.roomPlain); glass.position.set(x, y + h / 2, zf + 0.07); garden.add(glass);
+    K.box(M.cream, fr, h, 0.06, x, y, zf + 0.1); for (const k of [1 / 3, 2 / 3]) K.box(M.cream, w, 0.06, 0.06, x, y + h * k, zf + 0.1);
+    for (const s of [-1, 1]) K.box(M.cream, fr, h, 0.08, x + s * (w / 2 - fr / 2), y, zf + 0.1);
+    if (awning) {   // red scalloped awning, sloping out over the window, snow on top
+      const g = new THREE.PlaneGeometry(w + 0.5, 0.9); g.rotateX(-1.05); K.put(M.red, g, x, y + h + 0.5, zf + 0.42);
+      const sn = new THREE.PlaneGeometry(w + 0.5, 0.75); sn.rotateX(-1.12); K.put(M.snow, sn, x, y + h + 0.56, zf + 0.39);
+      const v = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, 0.32), M.valance); v.position.set(x, y + h + 0.02, zf + 0.82); garden.add(v);
+    }
+    if (box) {      // window box: greenery, red berries, little lights
+      K.box(M.white, w + 0.5, 0.28, 0.4, x, y - 0.42, zf + 0.25);
+      for (let i = 0; i < 10; i++) { const px = x - w / 2 - 0.15 + i * (w + 0.3) / 9; K.put(M.green, new THREE.SphereGeometry(0.17, 8, 6), px, y - 0.08 + rnd() * 0.06, zf + 0.3 + rnd() * 0.1); }
+      for (let i = 0; i < 8; i++) K.put(M.red, new THREE.SphereGeometry(0.05, 6, 4), x - w / 2 + rnd() * w, y - 0.02 + rnd() * 0.12, zf + 0.48);
+      lights.push(...Array.from({ length: 9 }, (_, i) => [x - w / 2 - 0.1 + i * (w + 0.2) / 8, y + 0.02 + Math.sin(i) * 0.05, zf + 0.46]));
+    }
+  }
+  const lights = [];
+  for (const s of [-1, 1]) for (const x of [7.6, 10.1, 12.6]) {
+    windowAt(s * x, 1.55, 1.45, 2.65, 0.02, false, true, false);    // ground floor: awnings
+    windowAt(s * x, 6.25, 1.35, 2.5, 0.02, true, false, true);      // upper floor: stars and window boxes
+  }
+  // pavilion: upper French doors onto the balcony, ground-floor side lights by the entrance
+  windowAt(0, 6.0, 2.6, 3.1, 0.62, true, false, false);
+  for (const s of [-1, 1]) windowAt(s * 3.6, 1.6, 1.0, 2.8, 0.62, false, false, false);
+  // balcony with stone balustrade, snow, wreath and red bow
+  K.box(M.white, 8.2, 0.35, 2.0, 0, 5.15, 1.1); K.box(M.snow, 8.0, 0.08, 1.9, 0, 5.5, 1.1);
+  for (let i = 0; i <= 26; i++) { const x = -3.9 + i * 0.3; K.put(M.white, new THREE.CylinderGeometry(0.07, 0.1, 0.75, 8), x, 5.95, 2.0); K.put(M.white, new THREE.SphereGeometry(0.1, 8, 6), x, 5.9, 2.0); }
+  K.box(M.white, 8.2, 0.16, 0.36, 0, 6.32, 2.0); K.box(M.snow, 8.2, 0.07, 0.34, 0, 6.48, 2.0);
+  for (const x of [-4, 4]) { K.box(M.white, 0.45, 1.25, 0.45, x, 5.5, 2.0); K.box(M.snow, 0.5, 0.08, 0.5, x, 6.75, 2.0); }
+  for (const x of [-4.1, 4.1]) K.box(M.white, 0.35, 0.5, 1.8, x, 4.7, 1.05);     // brackets under the balcony
+  K.put(M.green, new THREE.TorusGeometry(0.55, 0.17, 10, 30), 0, 6.15, 2.25);
+  K.box(M.red, 0.5, 0.22, 0.1, 0, 5.62, 2.38); K.box(M.red, 0.12, 0.9, 0.06, -0.1, 4.75, 2.38); K.box(M.red, 0.12, 0.9, 0.06, 0.1, 4.75, 2.38);
+  for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; lights.push([Math.cos(a) * 0.55, 6.15 + Math.sin(a) * 0.55, 2.45]); }
+  // entrance surround and a garland of lights round it
+  K.box(M.white, 5.0, 0.4, 0.3, 0, 4.4, 0.7); for (const s of [-1, 1]) K.box(M.white, 0.35, 3.6, 0.3, s * 2.1, 0.8, 0.7);
+  {
+    const pts = [new THREE.Vector3(-2.35, 0.9, 0.95), new THREE.Vector3(-2.4, 3.2, 0.95), new THREE.Vector3(-1.6, 4.65, 0.98), new THREE.Vector3(0, 4.8, 1.0), new THREE.Vector3(1.6, 4.65, 0.98), new THREE.Vector3(2.4, 3.2, 0.95), new THREE.Vector3(2.35, 0.9, 0.95)];
+    const curve = new THREE.CatmullRomCurve3(pts);
+    K.put(M.green, new THREE.TubeGeometry(curve, 60, 0.2, 8, false));
+    for (let i = 0; i <= 90; i++) { const p = curve.getPoint(i / 90); lights.push([p.x + (rnd() - 0.5) * 0.3, p.y + (rnd() - 0.5) * 0.3, p.z + 0.18]); }
+    for (let i = 0; i < 26; i++) { const p = curve.getPoint(rnd()); K.put(M.red, new THREE.SphereGeometry(0.06, 6, 4), p.x, p.y, p.z + 0.2); }
+  }
+  // wall lanterns beside the entrance
+  for (const s of [-1, 1]) {
+    const x = s * 2.85;
+    K.box(M.iron, 0.08, 0.5, 0.25, x, 3.0, 0.85); K.box(M.iron, 0.36, 0.06, 0.36, x, 3.5, 1.05);
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 0.28), M.lamp); gl.position.set(x, 3.29, 1.05); garden.add(gl);
+    K.put(M.iron, new THREE.ConeGeometry(0.26, 0.22, 4), x, 3.64, 1.05, Math.PI / 4);
+  }
+  // ---------------------------------------------------------------- the glazed oak doors (they open: hinged at the outer edges)
+  const doorW = 1.76, doorH = 3.6;
+  function door(side) {
+    const pivot = new THREE.Group(); pivot.position.set(side * doorW, 0.8, 0.72); garden.add(pivot);
+    const part = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(-side * x, y, z); pivot.add(m); return m; };
+    // frame
+    part(new THREE.BoxGeometry(0.16, doorH, 0.12), M.oak, 0.08, doorH / 2, 0); part(new THREE.BoxGeometry(0.16, doorH, 0.12), M.oak, doorW - 0.08, doorH / 2, 0);
+    part(new THREE.BoxGeometry(doorW, 0.18, 0.12), M.oak, doorW / 2, doorH - 0.09, 0); part(new THREE.BoxGeometry(doorW, 1.0, 0.12), M.oak, doorW / 2, 0.5, 0);
+    part(new THREE.BoxGeometry(doorW - 0.5, 0.6, 0.04), M.oak, doorW / 2, 0.5, 0.07);
+    // glass with the warm room behind, in a grid of bars
+    part(new THREE.PlaneGeometry(doorW - 0.3, doorH - 1.2), M.roomPlain, doorW / 2, 1.0 + (doorH - 1.2) / 2, 0.02);
+    for (const k of [1, 2, 3]) part(new THREE.BoxGeometry(doorW - 0.3, 0.05, 0.06), M.oak, doorW / 2, 1.0 + k * (doorH - 1.2) / 4, 0.04);
+    part(new THREE.BoxGeometry(0.05, doorH - 1.2, 0.06), M.oak, doorW / 2, 1.0 + (doorH - 1.2) / 2, 0.04);
+    part(new THREE.SphereGeometry(0.06, 12, 8), M.brass, doorW - 0.2, 1.55, 0.1);
+    // wreath with a red bow
+    const wr = part(new THREE.TorusGeometry(0.36, 0.11, 10, 28), M.green, doorW / 2, 2.75, 0.12);
+    part(new THREE.BoxGeometry(0.28, 0.13, 0.07), M.red, doorW / 2, 2.4, 0.22);
+    part(new THREE.BoxGeometry(0.07, 0.4, 0.05), M.red, doorW / 2 - 0.06, 2.18, 0.22); part(new THREE.BoxGeometry(0.07, 0.4, 0.05), M.red, doorW / 2 + 0.06, 2.18, 0.22);
+    return pivot;
+  }
+  const doors = [door(-1), door(1)];
+  const behind = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 3.6), M.roomPlain); behind.position.set(0, 0.8 + 1.8, 0.62); garden.add(behind);
+
+  // ---------------------------------------------------------------- side wings: white boarded houses with snowy roofs
+  for (const s of [-1, 1]) {
+    const cx = s * 23.1, w = 12.4, d = 7, h = 4.7;
+    K.put(M.boards, boxUV(w, h, d, 2), cx, h / 2, -d / 2);
+    const sh = new THREE.Shape(); sh.moveTo(-d / 2 - 0.6, 0); sh.lineTo(d / 2 + 0.6, 0); sh.lineTo(0, 2.7); sh.closePath();
+    const rg = new THREE.ExtrudeGeometry(sh, { depth: w + 0.8, bevelEnabled: false }); rg.rotateY(Math.PI / 2); rg.translate(-(w + 0.8) / 2, 0, 0);
+    const ru = rg.attributes.uv; for (let i = 0; i < ru.count; i++) ru.setXY(i, ru.getX(i) / 2.2, ru.getY(i) / 2.2);
+    K.put(M.roof, rg, cx, h, -d / 2);
+    const sn = new THREE.ExtrudeGeometry((() => { const q = new THREE.Shape(); q.moveTo(-d / 2 - 0.7, 0); q.lineTo(d / 2 + 0.7, 0); q.lineTo(0, 2.85); q.lineTo(0, 2.6); q.lineTo(d / 2 + 0.5, 0.06); q.lineTo(-d / 2 - 0.5, 0.06); q.lineTo(0, 2.6); q.lineTo(0, 2.85); q.closePath(); return q; })(), { depth: w + 0.9, bevelEnabled: false });
+    sn.rotateY(Math.PI / 2); sn.translate(-(w + 0.9) / 2, 0.02, 0); K.put(M.snow, sn, cx, h, -d / 2);
+    for (const dx of [-3.4, 0, 3.4]) windowAt(cx + dx, 1.2, 1.1, 1.9, 0.02, false, false, false);
+    K.put(M.green, new THREE.TorusGeometry(0.45, 0.13, 10, 28), cx - s * 4.9, 2.4, 0.15); K.box(M.red, 0.3, 0.14, 0.08, cx - s * 4.9, 2.0, 0.28);
+    rect(cx - w / 2 - 0.4, cx + w / 2 + 0.4, -d - 0.4, 0.35);
+  }
+  rect(-W / 2 - 0.4, W / 2 + 0.4, -D - 0.4, 0.35);
+  rect(-PAV, -2.2, -0.2, 1.0); rect(2.2, PAV, -0.2, 1.0);
+
+  // ---------------------------------------------------------------- terrace: steps, low stone walls with snow, urns, shrubs
+  const steps = [];
+  for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(boxUV(7.6 - i * 0.4, 0.2 * (i + 1), 0.7, 1), M.step); m.position.set(0, 0.1 * (i + 1), 3.6 - i * 0.7); m.userData.keep = true; garden.add(m); steps.push(m);
+    const sn = new THREE.Mesh(new THREE.BoxGeometry(7.6 - i * 0.4, 0.04, 0.2), M.snow); sn.position.set(0, 0.2 * (i + 1) + 0.02, 3.3 - i * 0.7); sn.userData.keep = true; garden.add(sn); }
+  for (const s of [-1, 1]) {
+    K.put(M.stone, boxUV(9.0, 0.8, 0.7, 1.4), s * 8.4, 0.4, 3.2); K.box(M.snow, 9.1, 0.12, 0.75, s * 8.4, 0.8, 3.2);
+    K.put(M.stone, boxUV(0.9, 1.0, 0.9, 1.4), s * 3.95, 0.5, 3.4); K.box(M.snow, 1.0, 0.1, 1.0, s * 3.95, 1.0, 3.4);
+    // urn with red flowers on the pier
+    K.put(M.urn, new THREE.CylinderGeometry(0.34, 0.2, 0.5, 16), s * 3.95, 1.35, 3.4); K.put(M.urn, new THREE.CylinderGeometry(0.12, 0.25, 0.25, 12), s * 3.95, 1.0, 3.4);
+    for (let i = 0; i < 9; i++) K.put(i % 3 ? M.green : M.red, new THREE.SphereGeometry(0.16, 8, 6), s * 3.95 + (rnd() - 0.5) * 0.5, 1.7 + rnd() * 0.3, 3.4 + (rnd() - 0.5) * 0.5);
+    // snowy shrubs along the house
+    for (let i = 0; i < 7; i++) { const x = s * (6 + i * 1.25); K.put(M.green, new THREE.SphereGeometry(0.55, 10, 8), x, 0.45, 1.6); K.put(M.snow, new THREE.SphereGeometry(0.5, 10, 6, 0, Math.PI * 2, 0, 1.2), x, 0.55, 1.6); }
+    rect(s * 8.4 - 4.5, s * 8.4 + 4.5, 2.85, 3.55); circ(s * 3.95, 3.4, 0.6);
+  }
+  // a wooden kick-sled by the left terrace wall, and a red parasol with snow on the right
+  {
+    const sx = -6.2, sz = 5.4;
+    for (const d of [-0.22, 0.22]) { K.box(M.iron, 0.04, 0.04, 1.9, sx + d, 0.02, sz); K.put(M.iron, new THREE.TorusGeometry(0.12, 0.02, 6, 12, Math.PI / 2), sx + d, 0.14, sz + 0.95, Math.PI / 2); }
+    for (const d of [-0.22, 0.22]) { K.box(M.oak, 0.06, 0.45, 0.06, sx + d, 0.04, sz - 0.3); K.box(M.oak, 0.05, 1.0, 0.05, sx + d, 0.04, sz - 0.85); }
+    K.box(M.oak, 0.56, 0.06, 0.6, sx, 0.49, sz - 0.3); K.box(M.oak, 0.56, 0.06, 0.05, sx, 1.04, sz - 0.85); K.box(M.red, 0.5, 0.05, 0.5, sx, 0.55, sz - 0.3);
+    const px = 7.0, pz = 5.6;
+    K.put(M.iron, new THREE.CylinderGeometry(0.035, 0.035, 2.5, 8), px, 1.25, pz); K.put(M.iron, new THREE.CylinderGeometry(0.3, 0.35, 0.1, 12), px, 0.05, pz);
+    K.put(M.red, new THREE.ConeGeometry(1.5, 0.55, 8, 1, true), px, 2.6, pz); K.put(M.snow, new THREE.ConeGeometry(1.4, 0.5, 8, 1, true), px, 2.68, pz);
+    const fr = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.18, 8, 1, true), M.red); fr.position.set(px, 2.25, pz); garden.add(fr);
+    circ(px, pz, 0.3); rect(sx - 0.35, sx + 0.35, sz - 1.0, sz + 1.0);
+  }
+  // ---------------------------------------------------------------- the lights: one point cloud for every little bulb
+  const bulbMat = new THREE.PointsMaterial({ map: starSprite, color: new THREE.Color(1.8, 1.4, 0.8), size: 0.18, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  for (const front of [false, true]) {
+    const pts = lights.filter(p => (p[2] > 1.35) === front); if (!pts.length) continue;
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3));
+    const b = new THREE.Points(lg, bulbMat); b.userData.keep = front; garden.add(b);
+  }
+  // warm light washing up the front, as in the picture
+  for (const x of [-9, 0, 9]) {
+    const sp = new THREE.SpotLight(0xffd29a, 38, 30, 0.7, 0.9, 1.6); sp.position.set(x, 0.4, 9); sp.target.position.set(x, 6, 0); garden.add(sp, sp.target);
+  }
+  K.done('house');
+  return { doors, steps };
+}

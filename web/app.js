@@ -10,6 +10,7 @@ import * as Deco from './decorate.js';
 import * as Furn from './furniture.js';
 import * as Books from './bookcases.js';
 import * as Lift from './lift.js';
+import { buildFacade } from './facade.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), hint = $('#hint'), actionBtn = $('#action'), fadeEl = $('#fade');
@@ -82,98 +83,44 @@ const colliders = [];               // {x0,x1,z0,z1} or {x,z,r}
 const rect = (x0, x1, z0, z1) => colliders.push({ x0, x1, z0, z1 });
 const circ = (x, z, r) => colliders.push({ x, z, r });
 
-// --- manor
+// --- manor (built in facade.js, after Mathilda's picture of the snowy Swedish manor)
 const manorStart = garden.children.length;
-const wallMat = std(P.cream, { roughness: 0.85 }), whiteMat = std(P.white), trimMat = std(P.trim, { roughness: 0.6 });
-const roofMat = std(P.roof, { roughness: 0.7 }), snowMat = std(P.snow, { roughness: 0.9 });
-const winMat = glow(P.glass, 1.25), frameMat = std(0xf3e6d2, { roughness: 0.5 }), redMat = std(P.red, { roughness: 0.5 });
-function gable(scene, w, d, h, x, y, z, mat) {   // roof ridge along x
-  const s = new THREE.Shape(); s.moveTo(-d / 2, 0); s.lineTo(d / 2, 0); s.lineTo(0, h); s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }); g.rotateY(Math.PI / 2); g.translate(-w / 2, 0, 0);
-  return add(scene, g, mat, x, y, z);
-}
-function windowAt(scene, x, y, z, w = 1.25, h = 1.9) {
-  boxAt(scene, w + 0.24, h + 0.24, 0.12, frameMat, x, y - 0.12, z + 0.02);
-  boxAt(scene, w, h, 0.05, winMat, x, y, z + 0.09);
-  boxAt(scene, 0.06, h, 0.06, frameMat, x, y, z + 0.12); boxAt(scene, w, 0.06, 0.06, frameMat, x, y + h * 0.62, z + 0.12);
-  boxAt(scene, w + 0.4, 0.1, 0.3, frameMat, x, y - 0.22, z + 0.12);
-}
-function building(scene, cx, czFront, w, d, h, plinth, isMain) {
-  const cz = czFront - d / 2;
-  boxAt(scene, w + 0.3, plinth, d + 0.3, std(0x8d8592), cx, 0, cz);
-  boxAt(scene, w, h - plinth, d, wallMat, cx, plinth, cz);
-  if (isMain) boxAt(scene, w + 0.02, 4.0, d + 0.02, whiteMat, cx, plinth, cz);
-  boxAt(scene, w + 0.6, 0.35, d + 0.6, trimMat, cx, h - 0.35, cz);
-  gable(scene, w + 0.8, d + 1.2, isMain ? 4.2 : 2.6, cx, h, cz, roofMat);
-  gable(scene, w + 0.9, d + 1.3, isMain ? 0.5 : 0.35, cx, h + (isMain ? 3.7 : 2.25), cz, snowMat);
-  rect(cx - w / 2 - 0.4, cx + w / 2 + 0.4, czFront - d - 0.4, czFront + 0.35);
-}
-building(garden, 0, 0, 28, 19.1, 11.2, 0.8, true);
-building(garden, -23.1, 0, 12.4, 7, 4.7, 0.48, false);
-building(garden, 23.1, 0, 12.4, 7, 4.7, 0.48, false);
-// main facade details
-for (const x of [-11.5, -8.5, -5.5, 5.5, 8.5, 11.5]) { windowAt(garden, x, 1.6, 0, 1.3, 2.3); windowAt(garden, x, 6.4, 0, 1.25, 1.9); }
-for (const x of [-3.2, 3.2]) windowAt(garden, x, 6.4, 0, 1.25, 1.9);
-for (const x of [-20, -26.2, 20, 26.2]) windowAt(garden, x, 1.4, 0, 1.15, 1.8);
-for (const x of [-4.4, -1.6, 1.6, 4.4]) boxAt(garden, 0.5, 10.4, 0.5, trimMat, x, 0.8, 0.25);
-// central pediment
-{ const s = new THREE.Shape(); s.moveTo(-5.2, 0); s.lineTo(5.2, 0); s.lineTo(0, 2.6); s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.6, bevelEnabled: false }); add(garden, g, trimMat, 0, 11.2, -0.1);
-  add(garden, new THREE.CircleGeometry(0.55, 32), winMat, 0, 12.3, 0.52); }
-// balcony
-boxAt(garden, 7.4, 0.25, 1.6, trimMat, 0, 5.0, 0.6);
-for (let i = 0; i < 15; i++) boxAt(garden, 0.08, 0.8, 0.08, frameMat, -3.5 + i * 0.5, 5.25, 1.3);
-boxAt(garden, 7.4, 0.1, 0.12, frameMat, 0, 6.05, 1.3);
-// doors (hinged at outer edges)
-const doorMat = std(0x7e431f, { roughness: 0.45 });
-boxAt(garden, 4.3, 4.2, 0.3, frameMat, 0, 0.8, 0.05);
-const doorH = 3.6, doorW = 1.76;
-function door(side) {
-  const pivot = new THREE.Group(); pivot.position.set(side * doorW, 0.8, 0.22); garden.add(pivot);
-  const leaf = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.12), doorMat); leaf.position.set(-side * doorW / 2, doorH / 2, 0); pivot.add(leaf);
-  for (const yy of [0.9, 2.5]) { const p = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.7, 1.1, 0.04), std(0x8a4c25, { roughness: 0.4 })); p.position.set(-side * doorW / 2, yy, 0.07); pivot.add(p); }
-  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 8), std(0xd9a95c, { metalness: 1, roughness: 0.25 })); knob.position.set(-side * (doorW - 0.18), 1.6, 0.12); pivot.add(knob);
-  // wreath
-  const wr = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.13, 10, 28), std(P.green, { roughness: 0.9 })); wr.position.set(-side * doorW / 2, 2.55, 0.18); pivot.add(wr);
-  const bow = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.08), redMat); bow.position.set(-side * doorW / 2, 2.13, 0.3); pivot.add(bow);
-  return pivot;
-}
-const doors = [door(-1), door(1)];
-add(garden, new THREE.PlaneGeometry(3.4, 3.5), glow(0xffd29a, 1.15), 0, 0.8 + 1.75, 0.12);   // warm light behind the doors
-for (const x of [-2.6, 2.6]) { boxAt(garden, 0.7, 3.3, 0.08, winMat, x, 1.1, 0.16); }
-// steps
-for (let i = 0; i < 3; i++) boxAt(garden, 8 - i * 0.6, 0.27 * (i + 1), 0.8, std(0xa8a3b0, { roughness: 0.85 }), 0, 0, 2.0 - i * 0.8).userData.keep = true;
-// garlands over windows
-const garMat = std(P.green, { roughness: 0.95 }), bulbMat = glow(0xffc079, 1.4);
-for (const x of [-11.5, -8.5, -5.5, 5.5, 8.5, 11.5]) {
-  for (let i = 0; i < 9; i++) { const px = x - 0.8 + i * 0.2, py = 4.25 + 0.06 * Math.sin(i * 1.3);
-    add(garden, new THREE.SphereGeometry(0.11, 8, 6), garMat, px, py, 0.3); if (i % 2 === 0) add(garden, new THREE.SphereGeometry(0.03, 6, 4), bulbMat, px, py, 0.42); }
-}
-
+const { doors } = buildFacade(garden, { std, glow, rect, circ, P });
 // everything of the manor except the front steps; hidden when the garden is drawn behind the hall's open front doors
 const manorParts = garden.children.slice(manorStart).filter(o => !o.userData.keep && new THREE.Box3().setFromObject(o).max.z < 1.35);
 // --- lanterns
 const lanterns = [];
 const lampGlass = glow(0xffb75a, 1.6), postMat = std(P.metal, { roughness: 0.6 });
 function lantern(x, z) {
-  boxAt(garden, 0.09, 1.25, 0.09, postMat, x, 0, z);
-  boxAt(garden, 0.26, 0.36, 0.26, lampGlass, x, 1.25, z);
-  boxAt(garden, 0.34, 0.06, 0.34, postMat, x, 1.6, z); boxAt(garden, 0.32, 0.05, 0.32, postMat, x, 1.22, z);
-  circ(x, z, 0.25); lanterns.push(new THREE.Vector3(x, 1.4, z));
+  add(garden, new THREE.CylinderGeometry(0.05, 0.08, 1.3, 8), postMat, x, 0.65, z);
+  add(garden, new THREE.CylinderGeometry(0.12, 0.14, 0.12, 8), postMat, x, 0.06, z);
+  add(garden, new THREE.CylinderGeometry(0.13, 0.1, 0.36, 6), lampGlass, x, 1.48, z);
+  add(garden, new THREE.ConeGeometry(0.2, 0.18, 6), postMat, x, 1.75, z);
+  add(garden, new THREE.SphereGeometry(0.035, 8, 6), postMat, x, 1.87, z);
+  add(garden, new THREE.CylinderGeometry(0.15, 0.15, 0.04, 6), postMat, x, 1.29, z);
+  circ(x, z, 0.25); lanterns.push(new THREE.Vector3(x, 1.45, z));
 }
 for (let z = 5; z <= 38; z += 5) { lantern(-2.3, z); lantern(2.3, z); }
-for (const x of [-2.6, 2.6]) lantern(x, 2.8);
+for (const x of [-3.2, 3.2]) lantern(x, 4.7);
 const lampLights = [];
 for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xffb36b, 6, 9, 1.6); garden.add(l); lampLights.push(l); }
-const doorLight = new THREE.PointLight(0xffc98a, 14, 14, 1.4); doorLight.position.set(0, 4.2, 2.2); garden.add(doorLight);
+const doorLight = new THREE.PointLight(0xffc98a, 6, 10, 1.6); doorLight.position.set(0, 4.2, 3.2); garden.add(doorLight);
 
 // --- trees (instanced)
 function pineGeo(snowy) {
-  const parts = [];
-  [[1, 0.0, 1], [0.78, 0.36, 0.86], [0.55, 0.66, 0.72]].forEach(([r, y, h]) => {
-    const g = new THREE.ConeGeometry(snowy ? r * 0.72 : r, snowy ? h * 0.28 : h * 0.62, 9); g.translate(0, (snowy ? y + h * 0.5 : y + h * 0.31) + 0.25, 0); parts.push(g);
-  });
-  if (!snowy) { const t = new THREE.CylinderGeometry(0.07, 0.1, 0.35, 6); t.translate(0, 0.17, 0); parts.push(t); }
+  // a spruce: seven drooping tiers, each with a cap of snow
+  const parts = [], N = 7;
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1), r = 1.0 - 0.82 * t, y = 0.12 + t * 0.78, h = 0.26 - 0.08 * t;
+    const g = snowy ? new THREE.ConeGeometry(r * 0.78, h * 0.42, 14, 1, true) : new THREE.ConeGeometry(r, h, 14, 2);
+    const pos = g.attributes.position;
+    for (let k = 0; k < pos.count; k++) {            // ragged, drooping edges
+      const px = pos.getX(k), pz = pos.getZ(k), rr = Math.hypot(px, pz), a = Math.atan2(pz, px);
+      if (rr > 0.05) { const j = 1 + 0.12 * Math.sin(a * 7 + i * 1.7); pos.setX(k, px * j); pos.setZ(k, pz * j); pos.setY(k, pos.getY(k) - (rr / Math.max(r, 0.01)) * 0.03 * (1 + Math.sin(a * 5 + i))); }
+    }
+    g.computeVertexNormals(); g.translate(0, y + (snowy ? h * 0.42 : h / 2), 0); parts.push(g);
+  }
+  if (!snowy) { const tr = new THREE.CylinderGeometry(0.04, 0.07, 0.2, 6); tr.translate(0, 0.1, 0); parts.push(tr); }
   return mergeGeometries(parts.map(g => g.toNonIndexed()));
 }
 const pineG = pineGeo(false), pineS = pineGeo(true);
@@ -185,8 +132,8 @@ for (let i = 0; i < 300; i++) {
 for (const [x, z] of [[-34, 30], [34, 30], [-36, 14], [36, 14], [-30, -18], [30, -18], [-40, 0], [40, 0]]) forest.push([x, z, 6 + rnd() * 3]);
 const deco = [[-8, 22, 4.7], [8, 22, 4.7], [-7.3, 7.2, 3.8], [7.3, 7.2, 3.8], [-26.5, 9.3, 3.2], [26.5, 9.3, 3.2], [-15, 8.4, 2.9], [15, 8.4, 2.9]];
 const allTrees = forest.concat(deco);
-const imG = new THREE.InstancedMesh(pineG, std(0x1d3a2e, { roughness: 0.9, flatShading: true }), allTrees.length);
-const imS = new THREE.InstancedMesh(pineS, std(0xdfe7f8, { roughness: 0.95, flatShading: true }), allTrees.length);
+const imG = new THREE.InstancedMesh(pineG, std(0x1f3b2c, { roughness: 0.9 }), allTrees.length);
+const imS = new THREE.InstancedMesh(pineS, std(0xe9eefa, { roughness: 0.95, side: THREE.DoubleSide }), allTrees.length);
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion();
 allTrees.forEach(([x, z, h], i) => {
   M4.compose(new THREE.Vector3(x, 0, z), Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), new THREE.Vector3(h * 0.42, h, h * 0.42));
@@ -214,7 +161,7 @@ const flake = canvasTex(32, 32, (g) => { const gr = g.createRadialGradient(16, 1
 const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ map: flake, size: 0.12, transparent: true, depthWrite: false, color: 0xffffff }));
 snow.frustumCulled = false; garden.add(snow);
 
-function gardenHeight(x, z) { return (Math.abs(x) < 4 && z > -0.2 && z < 2.4) ? 0.8 * Math.min(1, (2.4 - z) / 2.4) : 0; }
+function gardenHeight(x, z) { return (Math.abs(x) < 3.8 && z > -0.2 && z < 3.95) ? 0.8 * Math.min(1, (3.95 - z) / 2.8) : 0; }
 
 // ================================================================ BOUTIQUE
 const boutique = new THREE.Scene();
@@ -381,7 +328,7 @@ function hallFloor() {
 
 // ================================================================ STATE / NAV
 const SCENES = {
-  garden: { scene: garden, exposure: 1.05, bloom: 0.6, eye: 1.7, speed: 4.2,
+  garden: { scene: garden, exposure: 0.95, bloom: 0.38, eye: 1.7, speed: 4.2,
     jumps: { 'Garden gate': [0, 34, 0], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6] } },
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
     jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.3, 3.2, 1.43, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
@@ -404,7 +351,7 @@ function fillJumps() {
 function setScene(name, x, z, yaw, keepPitch) {
   active = name; const S = SCENES[name];
   renderPass.scene = S.scene; renderer.toneMappingExposure = S.exposure; bloom.strength = S.bloom;
-  bloom.threshold = name === 'garden' ? 0.86 : 0.985;
+  bloom.threshold = name === 'garden' ? 0.92 : 0.985;
   player.x = x; player.z = z; player.yaw = yaw; if (!keepPitch) player.pitch = name === 'boutique' ? 0.1 : -0.02;
   hint.textContent = name === 'garden' ? 'Drag to look · WASD or arrow keys to walk · Shift to go faster' : name === 'giftroom' ? 'Santa’s private gift room · drag to look around' : 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors';
   fillJumps();
@@ -523,7 +470,7 @@ for (const d of hallDoors) {
 const liftDoor = hallDoors.find(d => d.lift);
 const BASEMENT_DOORS = [-1, 1].map(sg => ({ x: sg * 7.9, z: -1.02, out: [0, 1], level: 0, basement: true, name: sg < 0 ? 'the west cellar' : 'the east cellar' }));
 const gardenDoorHit = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.7, 0.5), hitMat);
-gardenDoorHit.position.set(0, 0.8 + 1.85, 0.3); garden.add(gardenDoorHit);
+gardenDoorHit.position.set(0, 0.8 + 1.85, 0.8); garden.add(gardenDoorHit);
 
 let nearDoor = null, inVoid = null, modal = false;
 // a small burst of golden sparks where something was placed
