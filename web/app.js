@@ -13,6 +13,7 @@ import * as Lift from './lift.js';
 import { buildFacade } from './facade.js';
 import * as Paint from './paintings.js';
 import * as Stones from './stoneroom.js';
+import * as Cards from './cardroom.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), hint = $('#hint'), actionBtn = $('#action'), fadeEl = $('#fade');
@@ -299,6 +300,7 @@ function toGLB(json) {
     onModal: on => { modal = on; keys.clear(); held.clear(); }, sparkle });
   Furn.hallReady({ scene: boutique, camera, env, setHint: t => hint.textContent = t, onModal: on => { modal = on; keys.clear(); held.clear(); } });
   Stones.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.stones), setHint: t => hint.textContent = t });
+  Cards.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.cards), setHint: t => hint.textContent = t, onModal: on => { modal = on; keys.clear(); held.clear(); } });
   Lift.hallReady({ scene: boutique, env,
     setBusy: b => { busy = b; keys.clear(); held.clear(); }, setHint: t => hint.textContent = t,
     walkTo: (x, z, yaw) => { glide = { x, z, yaw }; },
@@ -347,6 +349,8 @@ function hallAllowed(x, z) {
     return { ok: false };
   }
   // ground: the lift cabin behind the middle doors
+  const ca = Cards.allows(x, z);
+  if (ca !== null && !hall.basement) return ca ? { ok: true, onStair: false, level: 0 } : { ok: false };
   const sa = Stones.allows(x, z);
   if (sa !== null && !hall.basement) return sa ? { ok: true, onStair: false, level: 0 } : { ok: false };
   const la = Lift.allows(x, z, liftDoor ? liftDoor.open : 0);
@@ -452,7 +456,7 @@ boutique.add(new THREE.HemisphereLight(0xfff6e8, 0xb8ab98, 2.4));
 const HALL_DOORS = [
   { x: 0, z: 5.925, axis: 'x', w: 3.528, h: 3.679, y0: 0, out: [0, 1], level: 0, glazed: true, exit: true, name: 'the garden' },
   { x: 0, z: -10.175, axis: 'x', w: 2.36, h: 2.8, y0: 0, out: [0, -1], level: 0, name: 'the lift', lift: true, swingToHall: true },
-  { x: -4.69, z: -10.175, axis: 'x', w: 2.36, h: 2.8, y0: 0, out: [0, -1], level: 0, name: 'the west room' },
+  { x: -4.69, z: -10.175, axis: 'x', w: 2.36, h: 2.8, y0: 0, out: [0, -1], level: 0, name: 'the card room', cards: true },
   { x: 4.69, z: -10.175, axis: 'x', w: 2.36, h: 2.8, y0: 0, out: [0, -1], level: 0, name: 'the stone room', stones: true },
   { x: -9.375, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 0, out: [-1, 0], level: 0, name: 'the west wing' },
   { x: 9.375, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 0, out: [1, 0], level: 0, name: 'the east wing' },
@@ -503,7 +507,7 @@ for (const d of hallDoors) {
 }
 const doorLightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.97, 0.9).multiplyScalar(2.6) });
 for (const d of hallDoors) {
-  if (d.exit || d.lift || d.stones) continue;
+  if (d.exit || d.lift || d.stones || d.cards) continue;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(d.w + 1.6, d.h + 1.2), doorLightMat);
   m.position.set(d.x + d.out[0] * 0.9, d.y0 + d.h / 2, d.z + d.out[1] * 0.9);
   m.lookAt(d.x, d.y0 + d.h / 2, d.z); boutique.add(m);
@@ -524,7 +528,7 @@ function sparkle(p) {
   const pts = new THREE.Points(g, new THREE.PointsMaterial({ map: sparkTex, size: 0.09, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(2, 1.7, 1.1), toneMapped: false }));
   boutique.add(pts); sparks.push({ pts, vel, life: 1 });
 }
-function toggleDoor(d) { if (d.stones && d.target && Stones.inside(player.x, player.z)) return; d.target = d.target ? 0 : 1; }
+function toggleDoor(d) { if (d.target && ((d.stones && Stones.inside(player.x, player.z)) || (d.cards && Cards.inside(player.x, player.z)))) return; d.target = d.target ? 0 : 1; }
 function wallDist(d) { return d.axis === 'x' ? Math.abs(player.z - d.z) : Math.abs(player.x - d.x); }
 function alongDist(d) { return d.axis === 'x' ? Math.abs(player.x - d.x) : Math.abs(player.z - d.z); }
 function intoVoid(d) {
@@ -562,6 +566,7 @@ function doAction() {
   else if (k === 'wish') Deco.openWish();
   else if (k === 'lift-in') Lift.stepIn();
   else if (k === 'stone') Stones.pick();
+  else if (k === 'card') Cards.openMaker();
   else if (k === 'ride') Lift.goDown();
   else if (k === 'lift-up') Lift.goUp();
 }
@@ -626,6 +631,7 @@ canvas.addEventListener('pointerup', e => {
     return;
   }
   if (Stones.handleClick(ray)) return;
+  if (Cards.handleClick(ray)) return;
   if (Furn.handleClick(ray)) return;
   if (Paint.handleClick(ray)) return;
   if (Books.handleClick(ray, Deco.quoteMeshes())) return;
@@ -634,7 +640,7 @@ canvas.addEventListener('pointerup', e => {
   if (!hit) return;
   const d = hit.object.userData.door;
   if (hit.distance > 9 || d.level !== hall.level) { hint.textContent = 'Walk a little closer to open that door'; return; }
-  if (d.open > 0.6 && wallDist(d) < 2.2 && !d.stones) intoVoid(d); else toggleDoor(d);
+  if (d.open > 0.6 && wallDist(d) < 2.2 && !d.stones && !d.cards) intoVoid(d); else toggleDoor(d);
 });
 ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => { drag = null; if (furnDrag && t === 'pointercancel') { furnDrag = false; Furn.drop(); } }));
 
@@ -738,10 +744,11 @@ function frame() {
     else if (!best && boutiqueReady && Deco.nearPedestal(player.x, player.z, hall.level)) { kind = 'wish'; label = Deco.wishLabel(); }
     Lift.nowOut();
     if (boutiqueReady && hall.level === 0 && Stones.nearBowl(player.x, player.z)) { best = null; if (!Stones.picking()) { kind = 'stone'; label = 'Pick your stone (E)'; } }
-    if (best && best.stones) {
+    if (boutiqueReady && hall.level === 0 && Cards.nearTable(player.x, player.z)) { best = null; if (!Cards.busy()) { kind = 'card'; label = 'Make a Christmas card (E)'; } }
+    if (best && (best.stones || best.cards)) {
       nearDoor = best;
       if (best.open < 0.6) { kind = 'open'; label = 'Open the door (E)'; }
-      else if (!Stones.inside(player.x, player.z)) { kind = 'open'; label = 'Close the door (E)'; }
+      else if (!Stones.inside(player.x, player.z) && !Cards.inside(player.x, player.z)) { kind = 'open'; label = 'Close the door (E)'; }
     } else if (best && best.lift) {
       nearDoor = best;
       if (best.open < 0.6) { kind = 'open'; label = 'Open the door (E)'; } else { kind = 'lift-in'; label = 'Step into the lift (E)'; }
@@ -783,7 +790,7 @@ function frame() {
   }
   Deco.tick(t);
   if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); }
-  Lift.tick(dt); Stones.tick(dt);
+  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt);
   if (active !== 'boutique' && Deco.trayOpen()) Deco.closeTray();
   for (const d of hallDoors) {
     d.open += (d.target - d.open) * Math.min(1, dt * 3.2);

@@ -197,6 +197,7 @@ export function hallReady(c) {
   removeCloche(c.hallMeshes);
   globe = createDoveGlobe({ scene: c.scene, env: c.env, facing: -Math.PI / 2 + 0.55,
     position: new THREE.Vector3(PEDESTAL.x, 1.16 + 1.23 * 0.3, PEDESTAL.z) });   // the globe's gilded base stands on the velvet top
+  try { const until = +localStorage.getItem(DOVE_KEY) || 0; if (until > Date.now()) globe.hold(until); } catch (e) {}
   buildWishGlow();
   refreshWish();
 }
@@ -480,7 +481,11 @@ function removeCloche(meshes) {
     if (removed) g.setIndex(keep);
   }
 }
-export function wishLabel() { return 'Make a wish (E)'; }
+export function wishLabel() {
+  const left = globe && globe.waitLeft ? globe.waitLeft() : 0;
+  if (left > 0) { const m = Math.ceil(left / 60000); return `The dove comes back in ${m} minute${m > 1 ? 's' : ''}`; }
+  return 'Make a wish (E)';
+}
 export function watchPoint() { return globe ? globe.watch() : null; }
 const isEve = () => { const d = new Date(); return (d.getMonth() === 11 && d.getDate() >= 24) || d.getMonth() === 0; };
 function buildWishGlow() {
@@ -501,6 +506,7 @@ export function tick(t) {
 
 // 4 Dec: no writing. The globe only asks you to make a wish, gives you a quiet moment, then the glass cracks and the dove flies away.
 let wishing = false;
+const DOVE_KEY = 'stm-manor-dove-back', DOVE_WAIT = 5 * 60 * 1000;
 export function openWish() {
   if (wishing || (globe && globe.playing)) return;
   wishing = true;
@@ -521,8 +527,11 @@ export function openWish() {
   setTimeout(() => {
     el.classList.remove('on'); setTimeout(() => el.remove(), 1200);
     setHint('Watch the dove…');
-    const done = () => { wishing = false; setHint('The dove has carried your wish away.'); };
-    if (globe) globe.release(done); else done();
+    const done = () => { wishing = false; try { localStorage.removeItem(DOVE_KEY); } catch (e) {} setHint('A new dove has come back to the globe. You may make a new wish.'); };
+    try { localStorage.setItem(DOVE_KEY, String(Date.now() + DOVE_WAIT)); } catch (e) {}
+    if (globe) globe.release(() => {}, DOVE_WAIT); else done();
+    setTimeout(() => setHint('The dove has carried your wish away. A new dove comes back in 5 minutes.'), 9000);
+    if (globe) { const w = setInterval(() => { if (!globe.playing) { clearInterval(w); done(); } }, 1000); }
     setTimeout(() => ctx.sparkle && ctx.sparkle(new THREE.Vector3(PEDESTAL.x, 1.55, PEDESTAL.z)), 1450);
   }, 3400);
 }

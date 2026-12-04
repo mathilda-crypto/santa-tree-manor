@@ -185,7 +185,7 @@ export function createDoveGlobe({ scene, position, facing = 0, env = null }) {
   const away = new THREE.Vector3(position.x, 0, position.z + 0.6).normalize();   // from the chandelier axis (z = -0.6) to the pedestal
   if (!isFinite(away.x)) away.set(0, 0, -1);
   const TOP = 7.0;                     // metres the dove climbs before it disappears into the dome
-  let t0 = null, elapsed = 0, playing = false, last = 0, onDone = null;
+  let t0 = null, elapsed = 0, playing = false, last = 0, onDone = null, holdUntil = 0, startAt = 0;
 
   function pose(e) {
     const burst = Math.max(0, e - 1.42), fl = Math.max(0, e - 1.34);
@@ -219,7 +219,11 @@ export function createDoveGlobe({ scene, position, facing = 0, env = null }) {
   const DURATION = 9.5;
   return {
     get playing() { return playing; },
-    release(done) { t0 = null; playing = true; onDone = done || null; },
+    // holdMs: the glass stays empty this long before the new dove settles in (4 Dec: 5 minutes)
+    release(done, holdMs = 0) { t0 = null; startAt = 0; playing = true; onDone = done || null; holdUntil = holdMs ? Date.now() + holdMs : 0; },
+    // start in the empty state (after a reload during the wait)
+    hold(until, done) { if (until <= Date.now()) return; holdUntil = until; startAt = 8.1; t0 = null; playing = true; onDone = done || null; },
+    waitLeft() { return playing ? Math.max(0, holdUntil - Date.now()) : 0; },
     // where the visitor's eye should follow while the dove flies (null when nothing to watch)
     watch() {
       if (!playing) return null;
@@ -229,8 +233,10 @@ export function createDoveGlobe({ scene, position, facing = 0, env = null }) {
     },
     tick(t) {
       if (!playing) return;
-      if (t0 === null) t0 = t;
-      elapsed = Math.min(DURATION, t - t0); pose(elapsed);
+      if (t0 === null) t0 = t - startAt;
+      let e = t - t0;
+      if (e > 8.1 && Date.now() < holdUntil) { e = 8.1; t0 = t - 8.1; }     // the glass stays empty until the wait is over
+      elapsed = Math.min(DURATION, e); pose(elapsed);
       if (elapsed >= DURATION) { playing = false; pose(0); const d = onDone; onDone = null; d && d(); }
     }
   };

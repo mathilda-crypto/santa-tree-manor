@@ -169,9 +169,9 @@ function showCard(p) {
       app.setHint && app.setHint('Pick your stone…'); setTimeout(pick, 1300); return;
     }
     try { localStorage.setItem('stm-manor-stone', JSON.stringify({ at: Date.now() })); } catch (e) {}
-    card.innerHTML = '<h2>It is yours</h2><p>Your stone goes with you.</p>';
+    card.innerHTML = '<small>Your stone</small><p style="font-size:20px;margin:12px 0 6px">Your stone and your path are always yours.</p>';
     liftT = 5;                                                // the stone glows and fades away, taken with you
-    app.setHint && app.setHint('Your stone goes with you.');
+    app.setHint && app.setHint('Your stone and your path are always yours.');
     setTimeout(() => { if (card) { card.classList.remove('on'); setTimeout(() => { if (card) { card.remove(); card = null; } }, 600); } }, 2200);
   });
   card.querySelector('button').focus();
