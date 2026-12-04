@@ -483,7 +483,7 @@ function removeCloche(meshes) {
 }
 export function wishLabel() {
   const left = globe && globe.waitLeft ? globe.waitLeft() : 0;
-  if (left > 0) { const m = Math.ceil(left / 60000); return `The dove comes back in ${m} minute${m > 1 ? 's' : ''}`; }
+  if (left > 0) return '';   // while the dove is away: no button
   return 'Make a wish (E)';
 }
 export function watchPoint() { return globe ? globe.watch() : null; }

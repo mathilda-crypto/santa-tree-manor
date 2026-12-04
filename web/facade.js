@@ -138,8 +138,17 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
   // ---------------------------------------------------------------- main house: 28 m wide, two floors, central pavilion
   const W = 28, D = 19.1, PL = 0.8, F1 = 5.0, EAVE = 11.0, PAV = 5.6;
   K.put(M.step, boxUV(W + 0.4, PL, D + 0.4, 1), 0, PL / 2, -D / 2);                                // plinth
-  K.put(M.wall, boxUV(W, EAVE - PL, D, 4), 0, PL + (EAVE - PL) / 2, -D / 2);                       // walls
-  K.put(M.wall, boxUV(PAV * 2, EAVE - PL, 0.6, 4), 0, PL + (EAVE - PL) / 2, 0.3);                  // the centre pavilion stands forward
+  // 5 Dec: the entrance is a real opening — through the open doors you look into the hall itself (see app.js)
+  const DX = 1.76, DT = PL + 3.6;
+  { const g = boxUV(W, EAVE - PL, D, 4), idx = Array.from(g.index.array); idx.splice(24, 6); g.setIndex(idx); g.clearGroups();   // the block without its front face…
+    K.put(M.wall, g, 0, PL + (EAVE - PL) / 2, -D / 2); }
+  for (const [x0, x1, y0, y1] of [[-W / 2, -DX, PL, EAVE], [DX, W / 2, PL, EAVE], [-DX, DX, DT, EAVE]])   // …and a front with the doorway cut out
+    K.put(M.wall, boxUV(x1 - x0, y1 - y0, 0.06, 4), (x0 + x1) / 2, (y0 + y1) / 2, -0.03);
+  { // an invisible blocker just inside the doorway: nothing of the garden behind the house may show through the opening
+    const mask = new THREE.Mesh(new THREE.PlaneGeometry(DX * 2 + 0.4, DT - PL + 0.4), new THREE.MeshBasicMaterial({ colorWrite: false }));
+    mask.position.set(0, (PL + DT) / 2, -0.08); mask.renderOrder = -20; garden.add(mask); }
+  for (const [x0, x1, y0, y1] of [[-PAV, -DX, PL, EAVE], [DX, PAV, PL, EAVE], [-DX, DX, DT, EAVE]])     // the pavilion, with the same opening
+    K.put(M.wall, boxUV(x1 - x0, y1 - y0, 0.6, 4), (x0 + x1) / 2, (y0 + y1) / 2, 0.3);
   // white pilasters: house corners and pavilion corners
   for (const x of [-W / 2 + 0.35, W / 2 - 0.35]) K.box(M.white, 0.75, EAVE - PL, 0.2, x, PL, 0.1);
   for (const x of [-PAV + 0.3, PAV - 0.3]) K.box(M.white, 0.65, EAVE - PL, 0.2, x, PL, 0.7);
@@ -252,7 +261,6 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
     return pivot;
   }
   const doors = [door(-1), door(1)];
-  const behind = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 3.6), M.roomPlain); behind.position.set(0, 0.8 + 1.8, 0.62); garden.add(behind);
 
   // ---------------------------------------------------------------- side wings: white boarded houses with snowy roofs
   for (const s of [-1, 1]) {

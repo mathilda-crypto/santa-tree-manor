@@ -68,6 +68,8 @@ button:focus-visible,select:focus-visible{outline:2px solid #695541;outline-offs
 .deco-book{padding-left:20px;margin:6px 0 0}.deco-book li{margin:0 0 10px}.deco-book em{display:block;font-size:12.5px;color:#7a5a1c}
 @media(max-width:650px){.deco-tray{left:10px;right:10px;width:auto;bottom:168px}.deco-card{height:58px}.deco-card img{max-height:50px}.deco-cards{gap:4px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#action.corner{left:14px;bottom:14px;transform:none}
+@media(max-width:650px){#action.corner{bottom:auto;top:auto;left:10px;bottom:150px}}
 </style>
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}
@@ -75,13 +77,13 @@ button:focus-visible,select:focus-visible{outline:2px solid #695541;outline-offs
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="Walkthrough of The Santa Tree manor and boutique"></canvas>
-<header class="panel"><h1>The Santa Tree</h1><div id="hint">Drag to look · WASD or arrow keys to walk · Shift to go faster</div></header>
+<header class="panel"><h1>The Santa Tree</h1><div id="hint">Drag to look · ↑ ↓ to walk · ← → to turn · Shift to go faster</div></header>
 <nav class="panel" aria-label="Controls">
   <div class="walk" role="group" aria-label="Walk">
-    <button data-step="left" aria-label="Step left">←</button>
+    <button data-step="left" aria-label="Turn left">↶</button>
     <button data-step="forward" aria-label="Walk forward">↑</button>
     <button data-step="back" aria-label="Walk backward">↓</button>
-    <button data-step="right" aria-label="Step right">→</button>
+    <button data-step="right" aria-label="Turn right">↷</button>
   </div>
   <select id="jump" aria-label="Jump to a location"></select>
   <button id="book" hidden>❦ Quote book</button>

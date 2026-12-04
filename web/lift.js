@@ -77,7 +77,17 @@ function buildGiftRoom() {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), m);
     p.position.set(Math.sin(rotY) * -R, 0, Math.cos(rotY) * -R); p.rotation.y = rotY; gift.add(p); return p;
   };
-  wall('north.webp', 0); wall('west.webp', Math.PI / 2); const south = wall('south_lift.webp', Math.PI); wall('east.webp', -Math.PI / 2);
+  const north = wall('north.webp', 0), west = wall('west.webp', Math.PI / 2); const south = wall('south_lift.webp', Math.PI); const east = wall('east.webp', -Math.PI / 2);
+  // 5 Dec: things to open, as on thesantatree.com (hatch.js): the present on the table, the drawers, the two tall cabinets.
+  // Spots in % of the photo: [kind, left, top, width, height]
+  const HOT = { north: [['present', 42.8, 51, 9, 14]],
+    east: [['drawer', 21.5, 69, 18, 6], ['drawer', 42, 69, 16, 6], ['drawer', 61, 69, 18, 6], ['cabinet', 42.2, 17.5, 16, 49.5]],
+    west: [['drawer', 23.6, 68.5, 17.7, 6.5], ['drawer', 44, 68.5, 15, 6.5], ['drawer', 61.6, 68.5, 17.4, 6.5], ['arcade', 43, 19, 16, 48]] };
+  const hm = new THREE.MeshBasicMaterial({ visible: false });
+  for (const [name, w] of [['north', north], ['east', east], ['west', west]]) for (const [kind, l, tp, ww, hh] of HOT[name]) {
+    const h = new THREE.Mesh(new THREE.PlaneGeometry(ww / 100 * PW, hh / 100 * PH), hm);
+    h.position.set((l + ww / 2) / 100 * PW - PW / 2, PH / 2 - (tp + hh / 2) / 100 * PH, 0.01); h.userData.open = kind; w.add(h); giftHits.push(h);
+  }
   // fill above and below the photos: green panelled ceiling, warm carpet
   const cap = (c, y, rx) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(PW, PW), new THREE.MeshBasicMaterial({ color: c, toneMapped: false })); p.rotation.x = rx; p.position.y = y; gift.add(p); };
   cap(0x252c1b, PH / 2, Math.PI / 2); cap(0xc2ad8a, -PH / 2, -Math.PI / 2);
@@ -93,6 +103,39 @@ function buildGiftRoom() {
   });
 }
 export const giftScene = () => gift;
+// ------------------------------------------------------------------ opening things in the gift room (closed → opening → open)
+const giftHits = [];
+const OPENTX = { present: ['Open the present', 'A golden toothbrush and toothpaste'], drawer: ['Open the drawer', 'More presents, waiting for Christmas Eve'],
+  cabinet: ['Open the cabinet', 'Santa’s own things: his cherry-red guitar, and his skis and boots for the holidays'], arcade: ['Open the cabinet', 'The North Star Arcade – Santa’s own game machine, for the days after Christmas'] };
+let giftUI = null, giftTimers = [];
+export function giftClick(ray) {
+  if (giftUI) return true;
+  const h = ray.intersectObjects(giftHits, false)[0]; if (!h) return false;
+  openThing(h.object.userData.open); return true;
+}
+export const giftBusy = () => !!giftUI;
+function openThing(kind) {
+  if (!document.getElementById('grgCss')) { const st = document.createElement('style'); st.id = 'grgCss'; st.textContent = `
+    .grg{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,12,8,.72);opacity:0;transition:opacity .4s;cursor:pointer;padding:16px}
+    .grg.on{opacity:1}.grg .box{position:relative;width:min(84vw,70vh);max-width:720px}.grg.cabinet .box,.grg.arcade .box{width:min(78vw,46vh)}.grg.present .box{width:min(80vw,58vh)}
+    .grg img{display:block;width:100%;border-radius:8px;box-shadow:0 14px 40px #000b}.grg img+img{position:absolute;inset:0}
+    .grg img{opacity:0;transition:opacity .45s ease}.grg img.on{opacity:1}
+    .grg p{margin:16px 0 0;max-width:min(84vw,620px);text-align:center;color:#f6ecd6;font:italic 19px/1.4 Georgia,serif;opacity:0;transition:opacity .6s}.grg.done p{opacity:1}
+    .grg button{position:absolute;top:14px;right:14px;min-width:44px;min-height:44px;border-radius:22px;font-size:22px}`; document.head.appendChild(st); }
+  giftUI = document.createElement('div'); giftUI.className = 'grg ' + kind; giftUI.setAttribute('role', 'dialog'); giftUI.setAttribute('aria-label', OPENTX[kind][0]);
+  giftUI.innerHTML = `<div class="box">${[1, 2, 3].map(n => `<img alt="" src="st/giftroom/${kind}${n}.webp"${n === 1 ? ' class="on"' : ''}>`).join('')}</div><p>${OPENTX[kind][1]}</p><button type="button" aria-label="Close">×</button>`;
+  document.body.appendChild(giftUI); requestAnimationFrame(() => giftUI && giftUI.classList.add('on'));
+  const im = giftUI.querySelectorAll('img'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const step = (i, ms) => giftTimers.push(setTimeout(() => { im[i - 1].classList.remove('on'); im[i].classList.add('on'); }, ms));
+  if (reduce) { im[0].classList.remove('on'); im[2].classList.add('on'); giftUI.classList.add('done'); }
+  else { step(1, kind === 'drawer' ? 800 : 900); step(2, kind === 'drawer' ? 1700 : 2000); giftTimers.push(setTimeout(() => giftUI && giftUI.classList.add('done'), 2300)); }
+  const close = () => {
+    if (!giftUI) return; giftTimers.forEach(clearTimeout); giftTimers = [];
+    const g = giftUI; giftUI = null; g.classList.remove('on'); setTimeout(() => g.remove(), 400);
+  };
+  giftUI.addEventListener('click', close);
+  const esc = e => { if (e.key === 'Escape') { close(); removeEventListener('keydown', esc); } }; addEventListener('keydown', esc);
+}
 
 // ------------------------------------------------------------------ walking in and out
 // can the visitor stand here? (inside the cabin, or in the doorway while the hall doors are open)

@@ -157,13 +157,15 @@ function showCard(p) {
       .stone-card h2{margin:8px 0 2px;font:italic 600 30px Georgia,serif;color:#fff;text-shadow:0 0 16px rgba(120,170,255,.8)}
       .stone-card .kind{font:500 14px Georgia,serif;color:#b9c8f0}.stone-card p{margin:14px 0 16px;font:17px/1.45 Georgia,serif}
       .stone-card button{background:rgba(120,160,255,.18);color:#fff;border:1px solid rgba(160,190,255,.6);border-radius:8px;min-height:42px;padding:0 18px;cursor:pointer;margin:0 4px}
-      .stone-card button:hover{background:rgba(120,160,255,.32)}`;
+      .stone-card button:hover{background:rgba(120,160,255,.32)}
+      .stone-card .sx{position:absolute;top:8px;right:8px;margin:0;padding:0;min-height:36px;width:36px;border-radius:18px;font-size:20px;line-height:1}`;
     document.head.appendChild(st);
   }
-  card.innerHTML = `<h2>Are you sure?</h2><p>Is this the stone you choose?</p><button type="button" data-a="yes">Yes, this one</button><button type="button" data-a="again">No, another</button>`;
+  card.innerHTML = `<button type="button" class="sx" data-a="close" aria-label="Close">×</button><h2>Are you sure?</h2><p>Is this the stone you choose?</p><button type="button" data-a="yes">Yes, this one</button><button type="button" data-a="again">No, another</button>`;
   document.body.appendChild(card); requestAnimationFrame(() => card.classList.add('on'));
   card.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.a === 'close') { card.remove(); card = null; liftT = 2.2; app.setHint && app.setHint('Pick your stone when you are ready.'); return; }
     if (b.dataset.a === 'again') {
       card.remove(); card = null; liftT = 2.2;                // the stone sinks back into the bowl, another rises
       app.setHint && app.setHint('Pick your stone…'); setTimeout(pick, 1300); return;

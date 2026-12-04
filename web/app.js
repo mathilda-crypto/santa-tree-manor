@@ -54,7 +54,8 @@ function canvasTex(w, h, draw, repeat = [1, 1]) {
 
 // ================================================================ GARDEN
 const garden = new THREE.Scene();
-garden.background = new THREE.Color(0x070b18);
+garden.background = null;   // 5 Dec: a sky dome instead, so the hall can show through the open front doors
+{ const sky = new THREE.Mesh(new THREE.SphereGeometry(320, 24, 12), new THREE.MeshBasicMaterial({ color: 0x070b18, side: THREE.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -10; garden.add(sky); }
 garden.fog = new THREE.FogExp2(0x0b1226, 0.016);
 garden.add(new THREE.HemisphereLight(0x8fa6d9, 0x2b2f45, 0.9));
 const moon = new THREE.DirectionalLight(0xb9c8ff, 0.9); moon.position.set(-30, 50, 20); garden.add(moon);
@@ -422,8 +423,11 @@ const composer = new EffectComposer(renderer);
 const renderPass = new RenderPass(garden, camera);
 const gardenCam = new THREE.PerspectiveCamera(62, 1, 0.05, 400); gardenCam.rotation.order = 'YXZ';
 const gardenPass = new RenderPass(garden, gardenCam); gardenPass.enabled = false;
+const HALL_DZ = 5.2;   // the garden's doorway (z 0.72) is the hall's front doorway (z 5.92)
+const hallCam = new THREE.PerspectiveCamera(62, 1, 0.05, 400); hallCam.rotation.order = 'YXZ';
+const hallPass = new RenderPass(boutique, hallCam); hallPass.enabled = false;
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.55, 0.86);
-composer.addPass(gardenPass); composer.addPass(renderPass); composer.addPass(bloom); composer.addPass(new OutputPass());
+composer.addPass(gardenPass); composer.addPass(hallPass); composer.addPass(renderPass); composer.addPass(bloom); composer.addPass(new OutputPass());
 
 // one list for the whole place: the garden outside and the hall inside
 function fillJumps() {
@@ -435,7 +439,7 @@ function setScene(name, x, z, yaw, keepPitch) {
   renderPass.scene = S.scene; renderer.toneMappingExposure = S.exposure; bloom.strength = S.bloom;
   bloom.threshold = name === 'garden' ? 0.92 : name === 'aquarium' ? 0.55 : 0.985;
   player.x = x; player.z = z; player.yaw = yaw; if (!keepPitch) player.pitch = name === 'boutique' ? 0.1 : -0.02;
-  hint.textContent = name === 'garden' ? 'Drag to look · WASD or arrow keys to walk · Shift to go faster' : name === 'giftroom' ? 'Santa’s private gift room · drag to look around' : name === 'aquarium' ? 'The aquarium ball pit · wade through the glowing balls · walk back up the steps to return' : 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors';
+  hint.textContent = name === 'garden' ? 'Drag to look · ↑ ↓ to walk · ← → to turn · Shift to go faster' : name === 'giftroom' ? 'Santa’s private gift room · drag to look around · click the present, the drawers and the cabinets' : name === 'aquarium' ? 'The aquarium ball pit · wade through the glowing balls · walk back up the steps to return' : 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors';
   fillJumps();
   const bb = document.getElementById('book'); if (bb) bb.hidden = name !== 'boutique';
   Paint.setVisible(name === 'boutique');
@@ -621,7 +625,8 @@ actionBtn.addEventListener('click', doAction);
 
 // ---------------------------------------------------------------- input
 const keys = new Set(), held = new Set();
-const KEYMAP = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
+// 5 Dec: ← → turn the view (A / D still step sideways)
+const KEYMAP = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'turnL', KeyD: 'right', ArrowRight: 'turnR', KeyQ: 'turnL' };
 addEventListener('keydown', e => {
   if (modal) return;
   if (e.target === jumpSel && /Arrow|Enter|Space/.test(e.code)) return;
@@ -632,8 +637,9 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]); if (e.code.startsWith('Shift')) keys.delete('fast'); });
 addEventListener('blur', () => { keys.clear(); held.clear(); });
 document.querySelectorAll('[data-step]').forEach(b => {
-  const on = e => { e.preventDefault(); held.add(b.dataset.step); b.setPointerCapture?.(e.pointerId); };
-  const off = () => held.delete(b.dataset.step);
+  const step = b.dataset.step === 'left' ? 'turnL' : b.dataset.step === 'right' ? 'turnR' : b.dataset.step;
+  const on = e => { e.preventDefault(); held.add(step); b.setPointerCapture?.(e.pointerId); };
+  const off = () => held.delete(step);
   b.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, off));
 });
 let fast = false;
@@ -660,7 +666,7 @@ canvas.addEventListener('dblclick', e => { if (active === 'boutique' && !modal &
 canvas.addEventListener('pointermove', e => {
   if (furnDrag) { Furn.move(rayAt(e)); return; }
   if (!drag || drag.id !== e.pointerId) return;
-  player.yaw += (e.clientX - drag.x) * 0.0045; player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch + (e.clientY - drag.y) * 0.0035));
+  player.yaw -= (e.clientX - drag.x) * 0.0045;   // 5 Dec: drag the view like in the other walkthroughs player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch + (e.clientY - drag.y) * 0.0035));
   drag.x = e.clientX; drag.y = e.clientY;
 });
 let downAt = null;
@@ -671,7 +677,8 @@ canvas.addEventListener('pointerup', e => {
   const r = canvas.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  if (active === 'giftroom' || active === 'aquarium') return;
+  if (active === 'giftroom') { Lift.giftClick(ray); return; }
+  if (active === 'aquarium') return;
   if (active === 'garden') {
     const hit = ray.intersectObjects([...doors, gardenDoorHit], true)[0];
     if (hit && hit.distance < 14) { if (!doorTarget) doorTarget = 1; else if (Math.hypot(player.x, player.z - 1) < 4) enterBoutique(); }
@@ -717,7 +724,7 @@ function tryMove(dx, dz) {
 // ---------------------------------------------------------------- loop
 function resize() {
   const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); gardenCam.aspect = w / h; gardenCam.updateProjectionMatrix();
+  renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); gardenCam.aspect = w / h; gardenCam.updateProjectionMatrix(); hallCam.aspect = w / h; hallCam.updateProjectionMatrix();
   bloom.resolution.set(w * DPR / 2, h * DPR / 2);
 }
 addEventListener('resize', resize); resize();
@@ -740,6 +747,8 @@ function frame() {
   // movement
   if (!busy && !inVoid && !modal && !glide && active !== 'giftroom') {
     const want = new Set([...keys, ...held]);
+    const turn = (want.has('turnR') ? 1 : 0) - (want.has('turnL') ? 1 : 0);
+    if (turn) player.yaw += turn * 1.7 * dt;
     let f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0), s = (want.has('right') ? 1 : 0) - (want.has('left') ? 1 : 0);
     if (f || s) {
       const sp = S.speed * (fast || want.has('fast') ? 3.4 : 1) * dt, len = Math.hypot(f, s);
@@ -792,7 +801,7 @@ function frame() {
       const w = wallDist(d); if (w < bd) { bd = w; best = d; }
     }
     if (!best && boutiqueReady && Deco.nearTree(player.x, player.z, hall.level)) { kind = 'tree'; label = Deco.trayOpen() ? 'Close the decorations (E)' : 'Decorate the tree (E)'; }
-    else if (!best && boutiqueReady && Deco.nearPedestal(player.x, player.z, hall.level)) { kind = 'wish'; label = Deco.wishLabel(); }
+    else if (!best && boutiqueReady && Deco.nearPedestal(player.x, player.z, hall.level)) { label = Deco.wishLabel(); kind = label ? 'wish' : ''; }
     Lift.nowOut();
     if (boutiqueReady && hall.level === 0 && Stones.nearBowl(player.x, player.z)) { best = null; if (!Stones.picking()) { kind = 'stone'; label = 'Pick your stone (E)'; } }
     if (boutiqueReady && hall.level === 0 && Cards.nearTable(player.x, player.z)) { best = null; if (!Cards.busy()) { kind = 'card'; label = 'Make a Christmas card (E)'; } }
@@ -812,6 +821,8 @@ function frame() {
     }
   }
   if (kind === 'tree' && Deco.trayOpen()) kind = '';
+  if (active === 'giftroom' && Lift.giftBusy()) kind = '';
+  actionBtn.classList.toggle('corner', active === 'giftroom');   // 5 Dec: down in the bottom corner in the gift room, out of the way
   if (kind && (!busy || inVoid)) { actionBtn.hidden = false; actionBtn.dataset.kind = kind; actionBtn.textContent = label; }
   else actionBtn.hidden = true;
 
@@ -851,12 +862,21 @@ function frame() {
   }
   if (inVoid && (keys.has('back') || held.has('back'))) backFromVoid();
   const frontOpen = active === 'boutique' && hallDoors[0].open > 0.02;
-  gardenPass.enabled = frontOpen; renderPass.clear = !frontOpen; renderPass.clearDepth = frontOpen;
+  const hallView = active === 'garden' && boutiqueReady && doorOpen > 0.02;     // looking into the hall from the garden
+  gardenPass.enabled = frontOpen; hallPass.enabled = hallView;
+  renderPass.clear = !(frontOpen || hallView); renderPass.clearDepth = frontOpen || hallView;
   boutique.background = frontOpen ? null : hallBg;
   manorParts.forEach(o => o.visible = !frontOpen);
+  hallDoors[0].leaves.forEach(l => l.visible = !hallView);
   if (frontOpen) {
-    gardenCam.position.set(camera.position.x, camera.position.y + 0.8, camera.position.z - 5.8);
+    gardenCam.position.set(camera.position.x, camera.position.y + 0.8, camera.position.z - HALL_DZ);
     gardenCam.rotation.copy(camera.rotation);
+  }
+  if (hallView) {
+    hallCam.position.set(camera.position.x, camera.position.y - 0.8, camera.position.z + HALL_DZ);
+    hallCam.rotation.copy(camera.rotation);
+    const fz = Math.cos(player.yaw) * Math.cos(player.pitch);       // how straight we look towards the hall
+    hallCam.near = Math.max(0.05, (hallCam.position.z - 5.5) * Math.max(0.2, fz) - 0.05); hallCam.updateProjectionMatrix();
   }
   composer.render(dt);
   if (!started) { started = true; loaderEl.style.opacity = 0; setTimeout(() => loaderEl.remove(), 650); }
