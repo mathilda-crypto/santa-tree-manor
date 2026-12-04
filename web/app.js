@@ -209,6 +209,40 @@ const hallBg = new THREE.Color(0xc4c6b6);   // wall-toned, so a hairline between
 boutique.add(new THREE.AmbientLight(0xffffff, 0.15));
 let boutiqueReady = false, boutiqueProgress = 0;
 const tw = [];   // twinkling materials
+// 5 Dec: the light coming up the cellar stairs from the aquarium, shifting between deep blue and sea green
+const cellarGlowMat = new THREE.MeshBasicMaterial({ color: 0x2fd8ff, toneMapped: false });
+const cellarSpill = [];
+function cellarGlow(scene) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+  const sx = g.createLinearGradient(0, 0, 64, 0); sx.addColorStop(0, 'rgba(0,0,0,1)'); sx.addColorStop(0.2, 'rgba(0,0,0,0)'); sx.addColorStop(0.8, 'rgba(0,0,0,0)'); sx.addColorStop(1, 'rgba(0,0,0,1)');
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = sx; g.fillRect(0, 0, 64, 256);
+  const tx = new THREE.CanvasTexture(c);
+  const rc = document.createElement('canvas'); rc.width = rc.height = 128; const r = rc.getContext('2d'), rg = r.createRadialGradient(64, 64, 0, 64, 64, 64);
+  rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.4, 'rgba(255,255,255,.35)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); r.fillStyle = rg; r.fillRect(0, 0, 128, 128);
+  const rt = new THREE.CanvasTexture(rc);
+  for (const sg of [-1, 1]) {
+    const x = sg * 8.05;
+    // light washing up the treads from the bottom (a sloped glow just above the steps), and a bright haze at the foot
+    const run = 3.59, len = Math.hypot(run, 2.72), slope = Math.atan2(2.72, run);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.85, len), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false }));
+    m.rotation.order = 'YXZ'; m.rotation.set(-Math.PI / 2 + slope, 0, Math.PI);      // lies on the treads, brightest at the foot
+    m.position.set(x, -1.36 + 0.06, -6.65 + run / 2); scene.add(m); cellarSpill.push(m);
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 1.61), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false }));
+    f.rotation.x = -Math.PI / 2; f.position.set(x, -2.68, -2.255); scene.add(f); cellarSpill.push(f);
+    const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: rt, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    h.position.set(x, -1.5, -1.9); h.scale.set(3.2, 3.2, 1); scene.add(h); cellarSpill.push(h);
+  }
+}
+function tickCellarGlow(t) {
+  const k = 0.5 + 0.5 * Math.sin(t * 0.7) * Math.sin(t * 0.43 + 1);          // slow, uneven shifting
+  const col = new THREE.Color().setHSL(0.44 + 0.2 * k, 1, 0.28);              // sea green ↔ deep blue, deep and fully saturated
+  // the hall's tone mapping (AgX) washes strong colours out towards white, so push them past full saturation first
+  const vivid = (c, gain) => { const l = (c.r + c.g + c.b) / 3; return new THREE.Color((c.r + (c.r - l) * 2.2) * gain, (c.g + (c.g - l) * 2.2) * gain, (c.b + (c.b - l) * 2.2) * gain); };
+  cellarGlowMat.color.copy(vivid(col, 1.5 + 0.3 * Math.sin(t * 1.9)));
+  for (const m of cellarSpill) m.material.color.copy(vivid(col, m.isSprite ? 1.3 : 1.0));
+}
 const BAKED = new Set(['Oak_Floor', 'Moulding_White', 'Door_Cream', 'Marble_Floor', 'Cream_Lacquer', 'Santa_Red_Lacquer', 'Walnut', 'Ceiling_Plaster', 'Fir_Green', 'Fir_Green_Light', 'Ornament_Pearl', 'Marble_Top', 'Velvet_Cream', 'Snow_White', 'Inlay_Burgundy',
   'Wall_Sage', 'Panel_Field', 'Frieze_Blue', 'Cabinet_Green', 'Cabinet_Wood', 'Curtain_Gold', 'Candle_Wax', 'Pearl_Grey', 'Check_Blue']);
 const REFLECT = { Oak_Floor: 0.22, Marble_Floor: 0.07, Marble_Top: 0.08, Santa_Red_Lacquer: 0.12, Walnut: 0.2, Inlay_Burgundy: 0.08 };   // keep in step with KEEP_NORMALS in scripts/tools/pack.mjs
@@ -268,7 +302,7 @@ function toGLB(json) {
     } else if (name === 'Night_Glass') {
       o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.012, 0.022, 0.055) });
     } else if (name === 'Basement_Dark') {
-      o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.97, 0.9).multiplyScalar(2.6) });
+      o.material = cellarGlowMat;   // the opening at the foot of the cellar stairs: the aquarium's blue-green light
     } else if (name === 'Candle_Flame') {
       o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.74, 0.36).multiplyScalar(3.2) });
     } else if (/LED|Fairy/.test(name)) {
@@ -295,6 +329,7 @@ function toGLB(json) {
   const pedestalHit = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 2.1, 16), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
   pedestalHit.position.set(0, 1.05, -2.125); boutique.add(pedestalHit);
   Books.hallReady({ scene: boutique, env });
+  cellarGlow(boutique);
   Paint.hallReady({ scene: boutique, hallMeshes, renderer });
   Deco.hallReady({ scene: boutique, camera, env, treeMeshes, ornamentMeshes, hallMeshes, pedestalHit,
     setHint: t => hint.textContent = t, defaultHint: () => 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors',
@@ -808,6 +843,7 @@ function frame() {
   if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); }
   Lift.tick(dt); Stones.tick(dt); Cards.tick(dt);
   if (active === 'aquarium') Aqua.tick(dt, player);
+  if (active === 'boutique') tickCellarGlow(t);
   if (active !== 'boutique' && Deco.trayOpen()) Deco.closeTray();
   for (const d of hallDoors) {
     d.open += (d.target - d.open) * Math.min(1, dt * 3.2);
