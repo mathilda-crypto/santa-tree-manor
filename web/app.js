@@ -30,6 +30,9 @@ import * as Weather from './weather.js';
 import * as Comfort from './comfort.js';
 import * as Plan from './plan.js';
 import * as Doors from './doors.js';
+import * as Heli from './heli.js';
+import * as Valley from './valley.js';
+import * as Flowers from './flowers.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), hint = $('#hint'), actionBtn = $('#action'), fadeEl = $('#fade');
@@ -182,6 +185,7 @@ for (const [x, z] of [[-34, 30], [34, 30], [-36, 14], [36, 14], [-30, -18], [30,
 for (let i = forest.length - 1; i >= 0; i--) { const [x, z, h] = forest[i]; if (z > 34 && Math.abs(x - roadX(z)) < 3.6 + h * 0.42) forest.splice(i, 1); }   // the road runs between the trees
 for (let z = 44; z < ROAD_Z1 + 10; z += 2.6) for (const sd of [-1, 1]) { const h = 6 + rnd() * 5; forest.push([roadX(z) + sd * (3.4 + h * 0.42 + rnd() * 1.5), z + rnd() * 1.5, h]); }
 for (let i = 0; i < 160; i++) { const z = 45 + rnd() * (ROAD_Z1 - 40), sd = rnd() < 0.5 ? -1 : 1, h = 6 + rnd() * 6; forest.push([roadX(z) + sd * (4 + h * 0.42 + rnd() * 16), z, h]); }
+for (let i = forest.length - 1; i >= 0; i--) if (Math.hypot(forest[i][0] - Heli.PAD.x, forest[i][1] - Heli.PAD.z) < 16) forest.splice(i, 1);   // 5 Dec: a clearing for the helipad
 const deco = [[-8, 22, 4.7], [8, 22, 4.7], [-7.3, 7.2, 3.8], [7.3, 7.2, 3.8], [-26.5, 9.3, 3.2], [26.5, 9.3, 3.2], [-15, 8.4, 2.9], [15, 8.4, 2.9]];
 const allTrees = forest;   // 5 Dec: the decorated garden spruces are the Blender model (gardenmodels.js)
 const imG = new THREE.InstancedMesh(pineG, std(0x1f3b2c, { roughness: 0.9 }), allTrees.length);
@@ -247,6 +251,11 @@ const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new
 const flake = canvasTex(32, 32, (g) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); });
 const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ map: flake, size: 0.12, transparent: true, depthWrite: false, color: 0xffffff }));
 snow.frustumCulled = false; garden.add(snow);
+Valley.build(garden, { pad: Heli.PAD });
+const heliPad = Heli.setup({ scene: garden, say: m => { hint.textContent = m; }, onDone: () => { player.x = Heli.PAD.x - 8.5; player.z = Heli.PAD.z; player.yaw = Math.PI / 2; player.pitch = 0.05; hint.textContent = 'Welcome back. Press the helicopter to fly again.'; } });
+circ(Heli.PAD.x, Heli.PAD.z, 3.8);   // you walk round the parked helicopter
+Lights.register({ id: 'padLights', name: 'the helipad lights', scene: 'garden', meshes: [], set: on => heliPad.lamp.color.setRGB(on ? 1.6 : 0.15, on ? 1.7 : 0.15, on ? 2.6 : 0.2) });
+const moonBase = new THREE.Vector3();
 Weather.setup({ garden, sky: skyDome, stars: starPts, hemi: gardenHemi, moon, moonDisc, snow, snowGeo, SNOW, windowMats: facadeSpots.windowMats });
 
 function gardenHeight(x, z) {
@@ -409,6 +418,7 @@ function toGLB(json) {
     setHint: t => hint.textContent = t, defaultHint: () => 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors',
     onModal: on => { modal = on; keys.clear(); held.clear(); }, sparkle });
   Furn.hallReady({ scene: boutique, camera, env, setHint: t => hint.textContent = t, onModal: on => { modal = on; keys.clear(); held.clear(); } });
+  Flowers.hallReady({ scene: boutique, bouquets: Furn.billboards, blockers: Furn.blockers });
   Stones.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.stones), setHint: t => hint.textContent = t });
   Cards.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.cards), setHint: t => hint.textContent = t, onModal: on => { modal = on; keys.clear(); held.clear(); } });
   Lift.hallReady({ scene: boutique, env,
@@ -487,7 +497,7 @@ function hallFloor() {
 // ================================================================ STATE / NAV
 const SCENES = {
   garden: { scene: garden, exposure: 0.95, bloom: 0.38, eye: 1.7, speed: 4.2,
-    jumps: { 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0] } },
+    jumps: { 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0], 'The helipad': [22.5, 17, Math.PI / 2] } },
   aquarium: { scene: Aqua.build(), exposure: 1.0, bloom: 0.55, eye: 1.6, speed: 2.6, jumps: { 'The aquarium ball pit': [0, -3.6, Math.PI] } },
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
     jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.3, 3.2, 1.43, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
@@ -682,6 +692,7 @@ function doAction() {
   else if (k === 'through' && nearDoor) intoVoid(nearDoor);
   else if (k === 'tree') { if (Deco.trayOpen()) Deco.closeTray(); else Deco.openTray(); }
   else if (k === 'wish') Deco.openWish();
+  else if (k === 'heli') Heli.start();
   else if (k === 'lift-in') Lift.stepIn();
   else if (k === 'stone') Stones.pick();
   else if (k === 'card') Cards.openMaker();
@@ -694,7 +705,7 @@ actionBtn.addEventListener('click', doAction);
 // ---------------------------------------------------------------- input
 const keys = new Set(), held = new Set();
 // 5 Dec: ← → turn the view (A / D still step sideways)
-const KEYMAP = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'turnL', KeyD: 'right', ArrowRight: 'turnR', KeyQ: 'turnL' };
+const KEYMAP = { KeyR: 'up', PageUp: 'up', KeyF: 'down', PageDown: 'down', KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'turnL', KeyD: 'right', ArrowRight: 'turnR', KeyQ: 'turnL' };
 addEventListener('keydown', e => {
   if (modal) return;
   if (e.target === jumpSel && /Arrow|Enter|Space/.test(e.code)) return;
@@ -718,7 +729,8 @@ fullBtn.addEventListener('click', async () => {
 });
 document.addEventListener('fullscreenchange', () => fullBtn.setAttribute('aria-pressed', !!document.fullscreenElement));
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-let drag = null, furnDrag = false, sledDrag = null;
+let drag = null, furnDrag = false, sledDrag = null, flowerDrag = false;
+const heliLook = { dyaw: 0, dpitch: 0 };
 // 5 Dec: the kick-sled in the garden can be pulled about: press on it and drag; it turns the way you pull it
 const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), groundHit = new THREE.Vector3();
 function sledGrab(r) {
@@ -745,14 +757,17 @@ canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId); canvas.focus();
   // sofa and table: drag them over the floor instead of turning the view
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && Furn.grab(rayAt(e), hall.onStair ? -1 : hall.level)) { furnDrag = true; drag = null; return; }
+  if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && Flowers.grab(rayAt(e), hall.onStair ? -1 : hall.level)) { flowerDrag = true; drag = null; return; }
   if (active === 'garden' && !busy && !modal && sledGrab(rayAt(e))) { drag = null; return; }
   drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
 });
 canvas.addEventListener('dblclick', e => { if (active === 'boutique' && !modal && !busy) Furn.turn(rayAt(e), hall.onStair ? -1 : hall.level); });
 canvas.addEventListener('pointermove', e => {
   if (furnDrag) { Furn.move(rayAt(e)); return; }
+  if (flowerDrag) { Flowers.move(rayAt(e)); return; }
   if (sledDrag) { sledMove(rayAt(e)); return; }
   if (!drag || drag.id !== e.pointerId) return;
+  if (active === 'garden' && Heli.busy()) { heliLook.dyaw -= (e.clientX - drag.x) * 0.0045 * Comfort.lookK(); heliLook.dpitch += (e.clientY - drag.y) * 0.0035 * Comfort.lookK(); drag.x = e.clientX; drag.y = e.clientY; return; }
   player.yaw -= (e.clientX - drag.x) * 0.0045 * Comfort.lookK();   /* 5 Dec: drag the view like in the other walkthroughs */
   player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch + (e.clientY - drag.y) * 0.0035 * Comfort.lookK()));
   drag.x = e.clientX; drag.y = e.clientY;
@@ -761,6 +776,7 @@ let downAt = null;
 canvas.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 canvas.addEventListener('pointerup', e => {
   if (furnDrag) { furnDrag = false; Furn.drop(); downAt = null; return; }
+  if (flowerDrag) { flowerDrag = false; Flowers.drop(); downAt = null; return; }
   if (sledDrag) { sledDrag = null; downAt = null; const S = facadeSpots.sled; try { localStorage.setItem('stm-manor-sled', JSON.stringify({ x: S.x, z: S.z, ry: S.ry })); } catch (e) {} return; }
   if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6 || busy || inVoid || modal) return;
   const r = canvas.getBoundingClientRect();
@@ -770,6 +786,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'aquarium') return;
   { const msg = Lights.handleClick(ray, active); if (msg) { hint.textContent = msg; return; } }
   if (active === 'garden') {
+    { const hh = Heli.hits(ray); if (hh && hh.distance < 18 && !Heli.busy()) { Heli.start(); return; } }
     const hit = ray.intersectObjects([...doors, gardenDoorHit], true)[0];
     if (hit && hit.distance < 14) { if (!doorTarget) doorTarget = 1; else if (Math.hypot(player.x, player.z - 1) < 4) enterBoutique(); }
     return;
@@ -799,7 +816,7 @@ function blocked(x, z, list, pad = 0.3) {
 function tryMove(dx, dz) {
   if (active === 'aquarium') { [player.x, player.z] = Aqua.clamp(player.x + dx, player.z + dz); return; }
   if (active === 'garden') {
-    const ok = (x, z) => (Math.hypot(x, z + 6) <= FOREST_R + 1 || onRoad(x, z)) && !blocked(x, z, colliders);
+    const ok = (x, z) => (Math.hypot(x, z + 6) <= FOREST_R + 1 || onRoad(x, z) || Math.hypot(x - Heli.PAD.x, z - Heli.PAD.z) < Heli.PAD.r + 3) && !blocked(x, z, colliders);
     if (ok(player.x + dx, player.z + dz)) { player.x += dx; player.z += dz; }
     else if (ok(player.x + dx, player.z)) player.x += dx;
     else if (ok(player.x, player.z + dz)) player.z += dz;
@@ -836,6 +853,7 @@ function frame() {
   { const now = performance.now(), rd = Math.min(1, (now - (night.t || now)) / 1000); night.t = now; night.cur += (night.target - night.cur) * (1 - Math.exp(-rd * 3)); }
   renderer.toneMappingExposure = SCENES[active].exposure * night.cur;
   const S = SCENES[active];
+  const flying = active === 'garden' && Heli.busy();
   // gliding into the lift
   if (glide) {
     const dx = glide.x - player.x, dz = glide.z - player.z, dd = Math.hypot(dx, dz), st = Math.min(dd, 2.2 * dt);
@@ -845,7 +863,7 @@ function frame() {
   }
   if (Lift.riding()) busy = true;
   // movement
-  if (!busy && !inVoid && !modal && !glide && active !== 'giftroom') {
+  if (!busy && !inVoid && !modal && !glide && !flying && active !== 'giftroom') {
     const want = new Set([...keys, ...held]);
     const turn = (want.has('turnR') ? 1 : 0) - (want.has('turnL') ? 1 : 0);
     if (turn) player.yaw += turn * 1.7 * dt;
@@ -870,6 +888,14 @@ function frame() {
     player.pitch += (Math.max(-1.1, Math.min(1.1, Math.atan2(dy, Math.hypot(dx, dz)))) - player.pitch) * k;
   }
   camera.rotation.set(player.pitch, -player.yaw, 0);
+  if (active === 'garden') {   // 5 Dec: the helicopter, and the sky that travels with you
+    Heli.update(dt, new Set([...keys, ...held]), Comfort.joy, !!drag);
+    if (flying && Heli.busy()) { Heli.camera(camera, heliLook); heliLook.dyaw = heliLook.dpitch = 0; player.x = Heli.state.x; player.z = Heli.state.z; }
+    const far = flying ? 6000 : 400; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
+    Valley.setVisible(flying);
+    if (!moonBase.lengthSq()) moonBase.copy(moonDisc.position);
+    skyDome.position.copy(camera.position); if (starPts) starPts.position.copy(camera.position); moonDisc.position.copy(moonBase).add(camera.position);
+  }
 
   // contextual action
   let kind = '', label = ''; nearDoor = null;
@@ -877,11 +903,13 @@ function frame() {
   if (inVoid) { kind = 'back'; label = 'Walk back into the hall (E)'; }
   else if (active === 'garden') {
     const road = onRoad(player.x, player.z);
-    if (!busy && Math.hypot(player.x, player.z + 6) > FOREST_R && !road) intoForest();
-    if (!busy && road && player.z > ROAD_Z1 - 8) intoForest(true);
+    if (!busy && !flying && Math.hypot(player.x, player.z + 6) > FOREST_R && !road && Math.hypot(player.x - Heli.PAD.x, player.z - Heli.PAD.z) > Heli.PAD.r + 3) intoForest();
+    if (!busy && !flying && road && player.z > ROAD_Z1 - 8) intoForest(true);
     roadDark.style.opacity = road ? Math.min(1, Math.max(0, (player.z - 48) / (ROAD_Z1 - 8 - 48))) ** 1.4 : 0;
     const nearFront = Math.hypot(player.x, player.z - 2.2) < 5 && player.z > 0.6;
-    if (nearFront && doorOpen < 0.5 && !doorTarget) { kind = 'open-garden'; label = 'Open the doors (E)'; }
+    if (!flying && Heli.near(player.x, player.z)) { kind = 'heli'; label = 'Start the helicopter (E)'; }
+    else if (flying) { kind = ''; }
+    else if (nearFront && doorOpen < 0.5 && !doorTarget) { kind = 'open-garden'; label = 'Open the doors (E)'; }
     else if (nearFront) { kind = 'enter'; label = boutiqueReady ? 'Step inside (E)' : `The hall is being decorated… ${Math.round(boutiqueProgress * 100)}%`; }
     // walking through the open doorway also takes you in
     if (!busy && boutiqueReady && doorOpen > 0.7 && player.z < 1.15 && Math.abs(player.x) < 1.7) enterBoutique();
@@ -939,6 +967,7 @@ function frame() {
     }
     doors[0].rotation.y = -doorOpen * 1.45; doors[1].rotation.y = doorOpen * 1.45;
     Weather.tick(dt);
+    if (flying) garden.fog.density = 0.00042 + garden.fog.density * 0.01;   // up in the air you see far
     const arr = snowGeo.attributes.position.array;
     for (let i = 0; i < SNOW; i++) {
       let y = arr[i * 3 + 1] - snowVel[i] * dt; let x = arr[i * 3] + Math.sin(t * 0.7 + i) * 0.15 * dt;
@@ -961,7 +990,7 @@ function frame() {
     if (s.life <= 0) { boutique.remove(s.pts); s.pts.geometry.dispose(); sparks.splice(i, 1); }
   }
   Deco.tick(t);
-  if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); }
+  if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); Flowers.tick(camera); }
   Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); HallFire.tick(t); }
   if (active === 'aquarium') Aqua.tick(dt, player);
   if (active === 'boutique') tickCellarGlow(t);
@@ -1009,7 +1038,7 @@ function lookRoomHere() {
   if (Math.abs(player.x) > 9.5) return Wings.roomIdAt(player.x, player.z, hall.level);
   return 'hall';
 }
-Remote.setup({ plan: { here: () => ({ scene: active, x: player.x, z: player.z, yaw: player.yaw, level: hall.level }), go: jumpTo }, setNight, isNight: () => night.on, comfort: Comfort, doors: Doors, weather: Weather, curtains: { COLOURS: Curtains.COLOURS, get: Curtains.get, set: Curtains.set }, carpets: { STAIRS: Runner.STAIRS, COLOURS: Runner.COLOURS, get: Runner.get, set: Runner.set }, looks: { here: () => { const id = lookRoomHere(); return id && Looks.room(id); }, set: (id, k, v) => Looks.set(id, k, v), WALLS: Looks.WALLS, FLOORS: Looks.FLOORS } }); Remote.scene(active);
+Remote.setup({ plan: { here: () => ({ scene: active, x: player.x, z: player.z, yaw: player.yaw, level: hall.level }), go: jumpTo }, setNight, isNight: () => night.on, comfort: Comfort, flowers: Flowers, doors: Doors, weather: Weather, curtains: { COLOURS: Curtains.COLOURS, get: Curtains.get, set: Curtains.set }, carpets: { STAIRS: Runner.STAIRS, COLOURS: Runner.COLOURS, get: Runner.get, set: Runner.set }, looks: { here: () => { const id = lookRoomHere(); return id && Looks.room(id); }, set: (id, k, v) => Looks.set(id, k, v), WALLS: Looks.WALLS, FLOORS: Looks.FLOORS } }); Remote.scene(active);
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
-window.__manor = { Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
+window.__manor = { Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };

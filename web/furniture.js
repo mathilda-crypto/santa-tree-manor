@@ -3,6 +3,7 @@
 // balcony and a walnut chest. Sofa and table shapes are ported from Sapphire-Velvet-Sofa-3D.html and
 // Santa-Sleigh-Glass-Table-3D.html; the book's pages from Blue-Velvet-Prayer-Book.html.
 import * as THREE from 'three';
+import { get as FlowerChoice } from './flowers.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 
@@ -219,11 +220,11 @@ function velvetTexture(base) {
 // ------------------------------------------------------------------ state
 let ctx = null;
 const movable = [];              // { name, group, hx, hz, oz, level, pickables }
-const blockers = [];             // fixed things (bouquets, chest): { x, z, r, level }
+export const blockers = [];      // fixed things (bouquets, chest): { x, z, r, level }
 let S = {};
 try { S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { S = {}; }
 const save = () => { try { const o = {}; movable.forEach(m => o[m.name] = { x: +m.group.position.x.toFixed(3), z: +m.group.position.z.toFixed(3), r: +m.group.rotation.y.toFixed(4) }); localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } };
-let billboards = [], bookMesh = null;
+export let billboards = []; let bookMesh = null;
 
 export function hallReady(c) {
   ctx = c;
@@ -408,6 +409,7 @@ export function blocks(x, z, level) {
   return false;
 }
 export function tick(camera) {
+  for (const b of billboards) b.visible = false;   // 5 Dec: the bouquets are drawn by flowers.js, one choice per place   // 5 Dec: a chosen arrangement takes the original bouquets' places
   for (const b of billboards) b.rotation.y = Math.atan2(camera.position.x - b.position.x, camera.position.z - b.position.z);
 }
 
