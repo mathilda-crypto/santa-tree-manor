@@ -46,6 +46,12 @@ export function isOn() { return prefs.on; }
 export function volume() { return prefs.vol; }
 export function setOn(on) { prefs.on = on; save(); start(); if (master) master.gain.setTargetAtTime(on ? prefs.vol : 0, ctx.currentTime, 0.2); }
 export function setVolume(v) { prefs.vol = v; save(); if (master && prefs.on) master.gain.setTargetAtTime(v, ctx.currentTime, 0.1); }
+// 5 Dec (night): sound effects (the Porsche starting) go through the same volume and on/off; the music dips while they play
+export function sfx(dur = 3) {
+  start(); if (!ctx || !prefs.on) return null;
+  if (cur && cur.g) { const t = ctx.currentTime; cur.g.gain.setTargetAtTime(0.3, t, 0.15); cur.g.gain.setTargetAtTime(1, t + dur, 0.8); }
+  const out = ctx.createGain(); out.gain.value = 0.55; out.connect(master); return { ctx, out };
+}
 // the first click or key press starts the sound (browsers require it)
 const kick = () => { start(); removeEventListener('pointerdown', kick); removeEventListener('keydown', kick); };
 addEventListener('pointerdown', kick); addEventListener('keydown', kick);

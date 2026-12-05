@@ -4,6 +4,7 @@
 // can turn by dragging, a dark panel you can drag about, "Faster" and "Take me home". The world beside the road is kept simple.
 // Carport: Blender (car3d/carport.blend → st/garden/Carport.json). Car: st/garden/Porsche_911.json.
 import * as THREE from 'three';
+import { startSound } from './engine.js';   // 5 Dec (night): the engine starting
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 
@@ -174,7 +175,7 @@ function buildHud() {
     hud.addEventListener('pointermove', e => { if (!d) return; const r = hud.getBoundingClientRect(); Object.assign(hud.style, { left: Math.max(4, Math.min(innerWidth - r.width - 4, e.clientX - d.dx)) + 'px', top: Math.max(4, Math.min(innerHeight - r.height - 4, e.clientY - d.dy)) + 'px', bottom: 'auto', transform: 'none' }); });
     const end = () => { d = null; hud.classList.remove('dragging'); }; hud.addEventListener('pointerup', end); hud.addEventListener('pointercancel', end); hud.addEventListener('lostpointercapture', end); }
 }
-export function start() { if (C.mode !== 'parked') return; C.mode = 'driving'; C.left = false; C.turn = null; C.t = 0; C.v = 0; C.camYaw = C.h + 2.3; C.camPitch = 0.22;   /* you see the car from the side front first; the camera swings behind as you drive */ hud.hidden = false; mini.hidden = true; say('The engine starts. Hold ↑ and it follows the road · ← → to steer yourself'); }
+export function start() { if (C.mode !== 'parked') return; C.mode = 'driving'; C.left = false; C.turn = null; C.t = 0; C.v = 0; C.camYaw = C.h + 2.3; C.camPitch = 0.22;   /* you see the car from the side front first; the camera swings behind as you drive */ hud.hidden = false; mini.hidden = true; say('The engine starts. Hold ↑ and it follows the road · ← → to steer yourself'); try { startSound(); } catch (e) {} }
 function home() { const done = () => { abort(); if (opts.onDone) opts.onDone(); }; if (opts.fade) opts.fade(done, 'Back home under the carport'); else done(); }
 export function abort() { document.body.classList.remove('car-on'); if (hud) hud.hidden = true; if (mini) mini.hidden = true; C.mode = 'parked'; C.turn = null; C.x = PARK.x; C.z = PARK.z; C.h = PARK.h; C.v = 0; C.steer = 0; C.y = opts.floor ? opts.floor(C.x, C.z) : 0; place(); }
 
