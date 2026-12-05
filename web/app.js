@@ -15,6 +15,8 @@ import * as Paint from './paintings.js';
 import * as Stones from './stoneroom.js';
 import * as Cards from './cardroom.js';
 import * as Aqua from './aquarium.js';
+import * as Lights from './lights.js';
+import * as Remote from './remote.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), hint = $('#hint'), actionBtn = $('#action'), fadeEl = $('#fade');
@@ -141,6 +143,8 @@ for (const z of [44, 51]) for (const sd of [-1, 1]) lantern(roadX(z) + sd * 2.45
 for (const x of [-3.2, 3.2]) lantern(x, 4.7);
 const lampLights = [];
 for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xffb36b, 6, 9, 1.6); garden.add(l); lampLights.push(l); }
+{ const hm = new THREE.MeshBasicMaterial({ visible: false }); const hits = lanterns.map(v => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 6), hm); m.position.copy(v); garden.add(m); return m; });
+  Lights.gardenReady({ glass: lampGlass, lights: lampLights, hits }); }
 const doorLight = new THREE.PointLight(0xffc98a, 6, 10, 1.6); doorLight.position.set(0, 4.2, 3.2); garden.add(doorLight);
 
 // --- trees (instanced)
@@ -331,6 +335,7 @@ function toGLB(json) {
   pedestalHit.position.set(0, 1.05, -2.125); boutique.add(pedestalHit);
   Books.hallReady({ scene: boutique, env });
   cellarGlow(boutique);
+  Lights.hallReady({ scene: boutique, meshes: hallMeshes });
   Paint.hallReady({ scene: boutique, hallMeshes, renderer });
   Deco.hallReady({ scene: boutique, camera, env, treeMeshes, ornamentMeshes, hallMeshes, pedestalHit,
     setHint: t => hint.textContent = t, defaultHint: () => 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors',
@@ -443,6 +448,7 @@ function setScene(name, x, z, yaw, keepPitch) {
   fillJumps();
   const bb = document.getElementById('book'); if (bb) bb.hidden = name !== 'boutique';
   Paint.setVisible(name === 'boutique');
+  Remote.scene(name);
 }
 jumpSel.addEventListener('change', () => {
   const [sc, name] = jumpSel.value.split('|'); jumpSel.value = ''; canvas.focus();
@@ -679,6 +685,7 @@ canvas.addEventListener('pointerup', e => {
   ray.setFromCamera(ndc, camera);
   if (active === 'giftroom') { Lift.giftClick(ray); return; }
   if (active === 'aquarium') return;
+  { const msg = Lights.handleClick(ray, active); if (msg) { hint.textContent = msg; return; } }
   if (active === 'garden') {
     const hit = ray.intersectObjects([...doors, gardenDoorHit], true)[0];
     if (hit && hit.distance < 14) { if (!doorTarget) doorTarget = 1; else if (Math.hypot(player.x, player.z - 1) < 4) enterBoutique(); }
@@ -884,5 +891,6 @@ function frame() {
 }
 barEl.style.width = '100%'; ltxt.textContent = 'Lighting the lanterns…';
 requestAnimationFrame(frame);
+Remote.setup(); Remote.scene(active);
 window.__lift = { away: Lift.away, leave: Lift.leave };
 window.__manor = { Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };

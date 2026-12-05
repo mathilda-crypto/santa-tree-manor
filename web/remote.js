@@ -1,0 +1,60 @@
+// The remote control (5 Dec): a button in the navigation bar that opens the settings — music, the lights in the room
+// you are in, the paintings in the hall — and later the floor plan.
+import * as Music from './music.js';
+import * as Lights from './lights.js';
+import * as Paint from './paintings.js';
+
+const ICON = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+  <rect x="7" y="2.5" width="10" height="19" rx="3"/><circle cx="12" cy="7" r="1.8"/><path d="M10 11.5h.01M14 11.5h.01M10 14.5h.01M14 14.5h.01M10 17.5h4"/></svg>`;
+const CSS = `
+#remoteBtn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#remote{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 74px);z-index:6;width:min(320px,calc(100vw - 28px));padding:14px 16px 16px;box-shadow:0 10px 34px #0007}
+#remote h2{margin:0 0 6px;font:600 17px Georgia,serif;display:flex;justify-content:space-between;align-items:center}
+#remote h2 button{min-height:36px;min-width:36px;padding:0;font-size:18px}
+#remote section{padding:10px 0;border-top:1px solid #cbbfac}#remote section:first-of-type{border-top:0}
+#remote h3{margin:0 0 6px;font:600 12px "Avenir Next",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#6b5a48}
+#remote .row{display:flex;align-items:center;gap:10px}
+#remote .row button{flex:0 0 auto}
+#remote input[type=range]{flex:1;accent-color:#695541}
+#remote small{display:block;color:#6b5f52;margin-top:4px}
+#remote .wide{width:100%}
+#remote .soon{opacity:.55}
+#remoteBtn .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:650px){#remote{left:10px;right:10px;width:auto;bottom:170px}}`;
+let panel = null, btn = null, sceneName = 'garden';
+
+export function setup() {
+  const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+  btn = document.createElement('button'); btn.id = 'remoteBtn'; btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'remote');
+  btn.title = 'Remote control: music, lights, paintings'; btn.innerHTML = ICON + '<span class="sr">Settings</span>';
+  const nav = document.querySelector('nav'); nav.insertBefore(btn, nav.querySelector('#jump'));
+  panel = document.createElement('section'); panel.id = 'remote'; panel.className = 'panel'; panel.hidden = true; panel.setAttribute('aria-label', 'Remote control');
+  panel.innerHTML = `<h2>Remote control <button type="button" class="rc-x" aria-label="Close">×</button></h2>
+    <section><h3>Music</h3><div class="row"><button type="button" class="rc-mus" aria-pressed="true">On</button><input type="range" class="rc-vol" min="0" max="1" step="0.05" aria-label="Volume"></div><small class="rc-now"></small></section>
+    <section><h3>Lights</h3><button type="button" class="rc-lights wide"></button><small>You can also click a lamp, a sconce, the chandelier or a lantern to turn it off or on.</small></section>
+    <section class="rc-paint"><h3>Paintings</h3><button type="button" class="rc-pbtn wide">Choose the paintings on the walls</button></section>
+    <section class="soon"><h3>Floor plan</h3><small>Coming soon: a map of the house and the rooms you have found.</small></section>`;
+  document.body.appendChild(panel);
+  const $ = s => panel.querySelector(s);
+  const open = on => { panel.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) refresh(); };
+  btn.addEventListener('click', () => open(panel.hidden));
+  $('.rc-x').onclick = () => open(false);
+  $('.rc-mus').onclick = () => { Music.setOn(!Music.isOn()); refresh(); };
+  $('.rc-vol').oninput = e => { if (!Music.isOn()) Music.setOn(true); Music.setVolume(+e.target.value); refresh(); };
+  $('.rc-lights').onclick = () => { Lights.allLights(sceneName, !Lights.anyOn(sceneName)); refresh(); };
+  $('.rc-pbtn').onclick = () => { open(false); Paint.openPanel(); };
+  panel.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') open(false); });
+  panel.addEventListener('pointerdown', e => e.stopPropagation());
+  setInterval(() => { if (!panel.hidden) $('.rc-now').textContent = Music.isOn() ? 'Now playing: ' + Music.nowPlaying() : 'Music is off'; }, 1000);
+}
+function refresh() {
+  const $ = s => panel.querySelector(s);
+  $('.rc-mus').textContent = Music.isOn() ? 'On' : 'Off'; $('.rc-mus').setAttribute('aria-pressed', String(Music.isOn()));
+  $('.rc-vol').value = Music.volume();
+  $('.rc-now').textContent = Music.isOn() ? 'Now playing: ' + Music.nowPlaying() : 'Music is off';
+  const lightsHere = sceneName === 'boutique' || sceneName === 'garden';
+  $('.rc-lights').disabled = !lightsHere;
+  $('.rc-lights').textContent = !lightsHere ? 'No lights to switch here' : Lights.anyOn(sceneName) ? 'Turn off the lights in this room' : 'Turn on the lights in this room';
+  $('.rc-paint').hidden = sceneName !== 'boutique';
+}
+export function scene(name) { sceneName = name; Music.scene(name); if (panel && !panel.hidden) refresh(); }

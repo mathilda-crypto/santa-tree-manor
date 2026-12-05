@@ -93,9 +93,8 @@ function buildPanel() {
     <label>Painting</label><div class="pp-grid" role="group" aria-label="Painting">${PAINTINGS.map(([k, n]) => `<button type="button" data-k="${k}" class="${k === 'none' ? 'none' : ''}" ${k === 'none' ? '' : `style="background-image:url(st/hall/paint/${k}-bare.webp)"`}><span>${n}</span></button>`).join('')}</div>
     <label>Frame</label><div class="pp-frame" role="group" aria-label="Frame"><button type="button" data-f="1">With frame</button><button type="button" data-f="0">Without frame</button></div>
     <button type="button" class="pp-all">Use this everywhere</button>`;
-  document.body.append(btn, panel);
-  const open = (on) => { panel.hidden = !on; btn.hidden = on; btn.setAttribute('aria-expanded', String(on)); };
-  btn.addEventListener('click', () => open(true));
+  document.body.append(panel);   // 5 Dec: opened from the remote control, no side tab
+  const open = (on) => { panel.hidden = !on; };
   panel.querySelector('.pp-close').addEventListener('click', () => open(false));
   panel.querySelector('#ppSpot').addEventListener('change', e => { sel = +e.target.value; mark(); });
   panel.querySelector('.pp-grid').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.spots[sel].k = b.dataset.k; save(); hang(sel); mark(); });
@@ -190,4 +189,5 @@ export function handleClick(ray) {
   if (!h || h.distance > 16) return false;
   sel = h.object.userData.spot; mark(); panel.open(true); return true;
 }
-export function setVisible(on) { const b = document.getElementById('paintBtn'); if (!b || !panel) return; if (!on) { b.hidden = true; panel.hidden = true; } else if (panel.hidden) b.hidden = false; }
+export function setVisible(on) { if (panel && !on) panel.hidden = true; }
+export function openPanel() { if (panel) { mark(); panel.open(true); } }

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
+import * as Lights from './lights.js';
 
 const DOOR_X = -4.69, R = { x0: -8.9, x1: -1.45, front: -10.3, back: -14.2, h: 2.9 };
 const TABLE = { x: -5.2, z: -12.55, hx: 1.93, hz: 0.64 };
@@ -150,13 +151,17 @@ export function hallReady(a) {
   });
   // a brass lamp on the table, and the pendant over it
   box(0.18, 0.03, 0.18, brass, TABLE.x + 1.6, top + 0.015, TABLE.z + 0.35); add(new THREE.CylinderGeometry(0.012, 0.012, 0.36, 8), brass, TABLE.x + 1.6, top + 0.2, TABLE.z + 0.35);
-  add(new THREE.CylinderGeometry(0.09, 0.16, 0.14, 20, 1, true), mat(0x4f5a3a, 0.6), TABLE.x + 1.6, top + 0.4, TABLE.z + 0.35).material.side = THREE.DoubleSide;
+  const tshade = add(new THREE.CylinderGeometry(0.09, 0.16, 0.14, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0x4f5a3a, roughness: 0.6, side: THREE.DoubleSide, emissive: 0xffc77a, emissiveIntensity: 0.15 }), TABLE.x + 1.6, top + 0.4, TABLE.z + 0.35);
+  const tlight = new THREE.PointLight(0xffd29a, 1.2, 3, 1.6); tlight.position.set(TABLE.x + 1.6, top + 0.3, TABLE.z + 0.35); room.add(tlight);
   add(new THREE.CylinderGeometry(0.004, 0.004, 0.7, 6), brass, TABLE.x, R.h - 0.35, TABLE.z);
   const shade = add(new THREE.CylinderGeometry(0.16, 0.42, 0.3, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xf3dcae, roughness: 0.8, side: THREE.DoubleSide, emissive: 0xffc77a, emissiveIntensity: 0.3 }), TABLE.x, R.h - 0.85, TABLE.z);
-  add(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.2, 0.9) }), TABLE.x, R.h - 0.92, TABLE.z);
+  const bulb = add(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.2, 0.9) }), TABLE.x, R.h - 0.92, TABLE.z);
   const lamp = new THREE.PointLight(0xffd29a, 3.2, 9, 1.4); lamp.position.set(TABLE.x, R.h - 1.0, TABLE.z); room.add(lamp);
   const fill = new THREE.PointLight(0xfff0d8, 1.4, 8, 1.6); fill.position.set(cx, 2.4, R.front - 0.8); room.add(fill);
   const fill2 = new THREE.PointLight(0xfff0d8, 1.0, 7, 1.6); fill2.position.set(R.x1 - 1.2, 2.2, cz); room.add(fill2);
+  // switches: the pendant over the table (with the room's soft fill light) and the little table lamp
+  Lights.register({ id: 'cardPendant', name: 'the lamp over the table', scene: 'boutique', meshes: [shade, bulb], set: on => { lamp.intensity = on ? 3.2 : 0; fill.intensity = on ? 1.4 : 0.35; fill2.intensity = on ? 1.0 : 0.25; shade.material.emissiveIntensity = on ? 0.3 : 0; bulb.visible = on; } });
+  Lights.register({ id: 'cardTableLamp', name: 'the table lamp', scene: 'boutique', meshes: [tshade], set: on => { tlight.intensity = on ? 1.2 : 0; tshade.material.emissiveIntensity = on ? 0.15 : 0; } });
 
   // three Gustavian chairs behind the table, facing the door
   const grey = mat(0xd9d6cf, 0.6), check = canvasTex(64, 64, (g) => { g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, 64, 64); g.fillStyle = 'rgba(70,100,150,.75)'; for (let i = 0; i < 4; i++) { g.fillRect(i * 16, 0, 8, 64); g.fillRect(0, i * 16, 64, 8); } });

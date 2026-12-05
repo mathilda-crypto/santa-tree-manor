@@ -1,0 +1,51 @@
+// Music (5 Dec): songs 1–3 from The Santa Tree, each a seamless loop.
+// The garden plays "Kitchen Nocturne", the hall and its rooms "Snowlight Waltz", Santa's gift room "The Quiet Room".
+// Down in the aquarium the waltz sounds as if heard under water. Songs cross-fade when you move between places.
+// Browsers only allow sound after the visitor has clicked or pressed a key, so it starts then. On / off and volume
+// are in the remote control and remembered on this device.
+const TRACKS = {
+  nocturne: { f: 'st/music/music-nocturne.mp4', len: 45.714, n: 'Kitchen Nocturne' },
+  waltz: { f: 'st/music/music-waltz.mp4', len: 55.385, n: 'Snowlight Waltz' },
+  quiet: { f: 'st/music/music-giftroom.mp4', len: 60.952, n: 'The Quiet Room' }
+};
+const FOR = { garden: 'nocturne', boutique: 'waltz', giftroom: 'quiet', aquarium: 'waltz' };
+const KEY = 'stm-manor-music';
+let ctx = null, master = null, filter = null, cur = null, want = 'garden', buffers = {}, prefs = { on: true, vol: 0.55 };
+try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) {} };
+
+async function buffer(k) {
+  if (!buffers[k]) buffers[k] = fetch(TRACKS[k].f).then(r => r.arrayBuffer()).then(a => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej)));
+  return buffers[k];
+}
+function start() {
+  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  ctx = new AC();
+  filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 20000;
+  master = ctx.createGain(); master.gain.value = prefs.on ? prefs.vol : 0;
+  filter.connect(master); master.connect(ctx.destination);
+  play(want, true);
+}
+async function play(scene, now) {
+  want = scene; if (!ctx) return;
+  const k = FOR[scene] || 'waltz';
+  filter.frequency.setTargetAtTime(scene === 'aquarium' ? 520 : 20000, ctx.currentTime, 0.4);
+  if (cur && cur.k === k) return;
+  const old = cur; cur = { k };
+  const buf = await buffer(k); if (cur.k !== k) return;
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = 0; src.loopEnd = Math.min(buf.duration, TRACKS[k].len);
+  const g = ctx.createGain(); g.gain.value = 0; src.connect(g); g.connect(filter); src.start();
+  g.gain.setTargetAtTime(1, ctx.currentTime, now ? 0.3 : 0.8);
+  cur.src = src; cur.g = g;
+  if (old && old.g) { old.g.gain.setTargetAtTime(0, ctx.currentTime, 0.6); const s = old.src; setTimeout(() => { try { s.stop(); } catch (e) {} }, 4000); }
+}
+export function scene(name) { play(name); }
+export function nowPlaying() { return TRACKS[FOR[want] || 'waltz'].n; }
+export function isOn() { return prefs.on; }
+export function volume() { return prefs.vol; }
+export function setOn(on) { prefs.on = on; save(); start(); if (master) master.gain.setTargetAtTime(on ? prefs.vol : 0, ctx.currentTime, 0.2); }
+export function setVolume(v) { prefs.vol = v; save(); if (master && prefs.on) master.gain.setTargetAtTime(v, ctx.currentTime, 0.1); }
+// the first click or key press starts the sound (browsers require it)
+const kick = () => { start(); removeEventListener('pointerdown', kick); removeEventListener('keydown', kick); };
+addEventListener('pointerdown', kick); addEventListener('keydown', kick);
