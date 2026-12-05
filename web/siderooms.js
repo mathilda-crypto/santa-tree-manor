@@ -381,7 +381,7 @@ export function hallReady({ scene, hallDoors }) {
     view(18, s * MID, BACK - 6, 0);
     view(34, s * (OUT + 6), (FRONT + BACK) / 2, -s * Math.PI / 2);
   }
-  if (bedroomCurtain) { bedroomCurtain.userData.sheer = true; Curtains.sideReady(bedroomCurtain); }   // the curtain colour in the remote applies here too
+  if (bedroomCurtain) bedroomCurtain.userData.sheer = true;   // 5 Dec (night): the white bedroom keeps its white sheer curtains; the colour in the remote is for the other rooms
   B.build(group); conLeaves.forEach(L => group.add(L)); loose.forEach(m => group.add(m));
   scene.add(group);
   return group;
