@@ -5,6 +5,7 @@
 // urns, lantern posts, and white boarded side wings.
 // Everything is built here from simple shapes and small painted textures; parts that share a material are merged.
 import * as THREE from 'three';
+import * as Doors from './doors.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 let seed = 4242; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -261,18 +262,10 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
   }
   // ---------------------------------------------------------------- the glazed oak doors (they open: hinged at the outer edges)
   const doorW = 1.76, doorH = 3.6;
-  function door(side) {
+  function door(side) {   // 5 Dec: the Blender glazed leaf (doors.js) in oak, the lit room behind the glass
     const pivot = new THREE.Group(); pivot.position.set(side * doorW, 0.8, 0.72); garden.add(pivot);
-    const part = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(-side * x, y, z); pivot.add(m); return m; };
-    // frame
-    part(new THREE.BoxGeometry(0.16, doorH, 0.12), M.oak, 0.08, doorH / 2, 0); part(new THREE.BoxGeometry(0.16, doorH, 0.12), M.oak, doorW - 0.08, doorH / 2, 0);
-    part(new THREE.BoxGeometry(doorW, 0.18, 0.12), M.oak, doorW / 2, doorH - 0.09, 0); part(new THREE.BoxGeometry(doorW, 1.0, 0.12), M.oak, doorW / 2, 0.5, 0);
-    part(new THREE.BoxGeometry(doorW - 0.5, 0.6, 0.04), M.oak, doorW / 2, 0.5, 0.07);
-    // glass with the warm room behind, in a grid of bars
-    part(new THREE.PlaneGeometry(doorW - 0.3, doorH - 1.2), M.roomPlain, doorW / 2, 1.0 + (doorH - 1.2) / 2, 0.02);
-    for (const k of [1, 2, 3]) part(new THREE.BoxGeometry(doorW - 0.3, 0.05, 0.06), M.oak, doorW / 2, 1.0 + k * (doorH - 1.2) / 4, 0.04);
-    part(new THREE.BoxGeometry(0.05, doorH - 1.2, 0.06), M.oak, doorW / 2, 1.0 + (doorH - 1.2) / 2, 0.04);
-    part(new THREE.SphereGeometry(0.06, 12, 8), M.brass, doorW - 0.2, 1.55, 0.1);
+    const L = Doors.leaf('glazed', doorW, doorH, { leaf: M.oak, mould: M.oak, glass: Doors.glassPicture(M.roomPlain, doorW, doorH) }, { astragal: side > 0 });
+    L.scale.x = -side; pivot.add(L);
     // wreath with a red bow
     spots.wreaths.push({ parent: pivot, x: -side * doorW / 2, y: 2.72, z: 0.1, s: 0.78 });
     return pivot;
@@ -296,13 +289,9 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
     K.box(M.snow, w + 0.1, 0.12, 0.45, cx, y0 - 0.02, cz + hd - 0.2);
   }
   // a glazed oak door leaf (static), hinge side `side`; x is the leaf's centre
-  function oakLeaf(F, x, lw, lh, y0, z) {
-    F.box(M.oak, 0.14, lh, 0.12, x - lw / 2 + 0.07, y0, z); F.box(M.oak, 0.14, lh, 0.12, x + lw / 2 - 0.07, y0, z);
-    F.box(M.oak, lw, 0.16, 0.12, x, y0 + lh - 0.16, z); F.box(M.oak, lw, 0.9, 0.12, x, y0, z); F.box(M.oak, lw - 0.42, 0.55, 0.04, x, y0 + 0.18, z + 0.07);
-    const gl = new THREE.Mesh(new THREE.PlaneGeometry(lw - 0.28, lh - 1.06), M.roomPlain); gl.position.set(x, y0 + 0.9 + (lh - 1.06) / 2, z + 0.02); F.add(gl);
-    for (const k of [1, 2, 3]) F.box(M.oak, lw - 0.28, 0.05, 0.06, x, y0 + 0.9 + k * (lh - 1.06) / 4 - 0.025, z + 0.04);
-    F.box(M.oak, 0.05, lh - 1.06, 0.06, x, y0 + 0.9, z + 0.04);
-    F.put(M.brass, new THREE.SphereGeometry(0.055, 12, 8), x + lw / 2 - 0.2, y0 + 1.1, z + 0.1);
+  function oakLeaf(F, x, lw, lh, y0, z, astragal) {   // 5 Dec: the Blender glazed leaf in oak
+    const L = Doors.leaf('glazed', lw, lh, { leaf: M.oak, mould: M.oak, glass: Doors.glassPicture(M.roomPlain, lw, lh) }, { astragal });
+    L.position.set(x - lw / 2, y0, z); F.add(L);
   }
   // 5 Dec: a leaf that opens — the same oak leaf, built in its own group hinged at hingeX (local to face F)
   function oakLeafPivot(F, hingeX, dir, lw, lh, y0, z) {
@@ -311,7 +300,8 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
       put(mat, geo, x = 0, y = 0, zz = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x - hingeX, y, zz - z); pivot.add(m); },
       box(mat, w, h, d, x, y, zz) { G.put(mat, new THREE.BoxGeometry(w, h, d), x, y + h / 2, zz); },
       add(mesh) { mesh.position.x -= hingeX; mesh.position.z -= z; pivot.add(mesh); } };
-    oakLeaf(G, hingeX + dir * lw / 2, lw, lh, y0, z);
+    oakLeaf(G, hingeX + dir * lw / 2, lw, lh, y0, z, dir < 0 && lw < 1.4);
+    if (dir < 0) { const L = pivot.children[pivot.children.length - 1]; L.scale.x = -1; L.position.x += lw; }   // hinged on the right: mirrored
     return pivot;
   }
   function doorSurround(F, x, ow, oh, y0) {

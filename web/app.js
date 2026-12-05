@@ -29,6 +29,7 @@ import * as Curtains from './curtains.js';
 import * as Weather from './weather.js';
 import * as Comfort from './comfort.js';
 import * as Plan from './plan.js';
+import * as Doors from './doors.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), hint = $('#hint'), actionBtn = $('#action'), fadeEl = $('#fade');
@@ -377,7 +378,7 @@ function toGLB(json) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const env = pmrem.fromCubemap(cubeRT.texture).texture;
   metals.forEach(m => { m.envMap = env; m.needsUpdate = true; });
-  handleMat.envMap = env; handleMat.needsUpdate = true;
+  Doors.iron.envMap = env; Doors.iron.needsUpdate = true;
   reflect.forEach(m => { m.envMap = env; m.envMapIntensity = 0.55; m.needsUpdate = true; });
   boutiqueReady = true; boutiqueProgress = 1;
   // step 1: decorate the tree, hidden quotes, wish pedestal
@@ -578,7 +579,7 @@ function exitBoutique() {            // walk straight out through the open front
 // warm Gustavian grey-blue, picked to sit with the sage walls; the raised mouldings a shade lighter
 const leafMat = new THREE.MeshLambertMaterial({ color: 0x4a5656, emissive: 0x5b6a6a }), panelMat = new THREE.MeshLambertMaterial({ color: 0x566463, emissive: 0x6c7d7b });
 const doorGlassMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.02, 0.035, 0.09) });
-const handleMat = new THREE.MeshStandardMaterial({ color: 0xd9a95c, metalness: 1, roughness: 0.25 });
+Doors.paint(leafMat, panelMat);
 boutique.add(new THREE.HemisphereLight(0xfff6e8, 0xb8ab98, 2.4));
 const HALL_DOORS = [
   { x: 0, z: 5.925, axis: 'x', w: 3.528, h: 3.679, y0: 0, out: [0, 1], level: 0, glazed: true, exit: true, name: 'the garden' },
@@ -595,29 +596,11 @@ const HALL_DOORS = [
 ];
 const clickable = [];            // meshes a click can open
 function buildLeaf(d, side) {    // side -1 = hinge at the low end, +1 = hinge at the high end
-  const lw = d.w / 2 - 0.002, th = 0.07, g = new THREE.Group();
-  const along = (m, u, y, depth, sx, sy, sz) => {          // place a box along the leaf: u from hinge
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m);
-    if (d.axis === 'x') { mesh.position.set(-side * u, y, depth); mesh.scale.set(1, 1, 1); }
-    else { mesh.geometry = new THREE.BoxGeometry(sz, sy, sx); mesh.position.set(depth, y, -side * u); }
-    mesh.userData.door = d; clickable.push(mesh); g.add(mesh); return mesh;
-  };
-  if (!d.glazed) {
-    along(leafMat, lw / 2, d.h / 2, 0, lw, d.h, th);
-    for (const [y0, y1] of [[0.25, d.h * 0.42], [d.h * 0.5, d.h - 0.25]])
-      for (const sgn of [-1, 1]) {
-        along(panelMat, lw / 2, (y0 + y1) / 2, sgn * (th / 2 + 0.008), lw - 0.28, y1 - y0, 0.016);
-        along(leafMat, lw / 2, (y0 + y1) / 2, sgn * (th / 2 + 0.018), lw - 0.4, y1 - y0 - 0.1, 0.012);
-      }
-  } else {
-    const gb = d.h * 0.36;
-    along(leafMat, lw / 2, gb / 2, 0, lw, gb, th);
-    along(doorGlassMat, lw / 2, (gb + d.h) / 2, 0, lw - 0.2, d.h - gb - 0.1, 0.03);
-    for (const y of [gb, gb + (d.h - gb) / 3, gb + 2 * (d.h - gb) / 3, d.h - 0.05]) along(leafMat, lw / 2, y, 0, lw, 0.07, th + 0.01);
-    for (const u of [0.05, lw / 2, lw - 0.05]) along(leafMat, u, (gb + d.h) / 2, 0, 0.08, d.h - gb, th + 0.01);
-  }
-  for (const sgn of [-1, 1]) along(handleMat, lw - 0.12, 1.05, sgn * (th / 2 + 0.04), 0.04, 0.5, 0.03);
-  if (side > 0) for (const sgn of [-1, 1]) along(panelMat, lw - 0.005, d.h / 2, sgn * (th / 2 + 0.006), 0.05, d.h, 0.012);   // meeting strip, so no light shows between the leaves
+  // 5 Dec: the leaves are the Blender doors (doors.js): panelled, or glazed for the doors to the garden
+  const lw = d.w / 2 - 0.002, g = new THREE.Group();
+  const L = Doors.leaf(d.glazed ? 'glazed' : 'panel', lw, d.h, { leaf: leafMat, mould: panelMat, glass: doorGlassMat }, { astragal: side > 0, door: d, shade: true });
+  if (d.axis === 'x') L.scale.x = -side; else L.rotation.y = side < 0 ? -Math.PI / 2 : Math.PI / 2;   // the leaf runs from the hinge towards the middle
+  g.add(L);
   const hinge = (d.axis === 'x') ? new THREE.Vector3(d.x + side * d.w / 2, d.y0, d.z) : new THREE.Vector3(d.x, d.y0, d.z + side * d.w / 2);
   g.position.copy(hinge); boutique.add(g);
   // angle that swings this leaf away from the hall
@@ -1026,7 +1009,7 @@ function lookRoomHere() {
   if (Math.abs(player.x) > 9.5) return Wings.roomIdAt(player.x, player.z, hall.level);
   return 'hall';
 }
-Remote.setup({ plan: { here: () => ({ scene: active, x: player.x, z: player.z, yaw: player.yaw, level: hall.level }), go: jumpTo }, setNight, isNight: () => night.on, comfort: Comfort, weather: Weather, curtains: { COLOURS: Curtains.COLOURS, get: Curtains.get, set: Curtains.set }, carpets: { STAIRS: Runner.STAIRS, COLOURS: Runner.COLOURS, get: Runner.get, set: Runner.set }, looks: { here: () => { const id = lookRoomHere(); return id && Looks.room(id); }, set: (id, k, v) => Looks.set(id, k, v), WALLS: Looks.WALLS, FLOORS: Looks.FLOORS } }); Remote.scene(active);
+Remote.setup({ plan: { here: () => ({ scene: active, x: player.x, z: player.z, yaw: player.yaw, level: hall.level }), go: jumpTo }, setNight, isNight: () => night.on, comfort: Comfort, doors: Doors, weather: Weather, curtains: { COLOURS: Curtains.COLOURS, get: Curtains.get, set: Curtains.set }, carpets: { STAIRS: Runner.STAIRS, COLOURS: Runner.COLOURS, get: Runner.get, set: Runner.set }, looks: { here: () => { const id = lookRoomHere(); return id && Looks.room(id); }, set: (id, k, v) => Looks.set(id, k, v), WALLS: Looks.WALLS, FLOORS: Looks.FLOORS } }); Remote.scene(active);
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
-window.__manor = { jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
+window.__manor = { Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };

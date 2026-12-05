@@ -8,6 +8,7 @@
 // doors (upstairs, back). The upstairs front room is reached through the upstairs back room. The rooms are empty for now.
 import * as THREE from 'three';
 import * as Curtains from './curtains.js';
+import * as Doors from './doors.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as Looks from './looks.js';
 
@@ -16,7 +17,7 @@ const PART_F = -2.0, PART_B = -2.2;                              // the partitio
 const FRONT = 5.8, BACK = -11.4;                                 // window walls (interior faces)
 const FLOORS = [{ level: 0, y0: 0, h: 3.45 }, { level: 1, y0: 3.6, h: 3.7 }];
 const CON = { w: 2.48, h: 2.85 };                                // the doorway between front and back room
-let doors = [], rooms = [];
+let doors = [], rooms = [], conLeaves = [];
 
 // ---------------------------------------------------------------- textures
 function canvasTex(w, h, draw, rx = 1, ry = 1) {
@@ -224,12 +225,10 @@ function buildRoom(B, M, room) {
     const lw = CON.w / 2 - 0.02, n = -zin, f = zCon + n * 0.005;
     for (const side of [-1, 1]) {
       const u0 = side < 0 ? s * MID - CON.w / 2 - 0.16 - lw : s * MID + CON.w / 2 + 0.16, u1 = u0 + lw;
-      B.box(M.leaf, u0, u1, y0 + 0.01, y0 + CON.h - 0.02, f, f + n * 0.06);
-      for (const [v0, v1] of [[0.25, CON.h * 0.42], [CON.h * 0.5, CON.h - 0.25]]) {
-        B.box(M.panel, u0 + 0.14, u1 - 0.14, y0 + v0, y0 + v1, f + n * 0.06, f + n * 0.075);
-        B.box(M.leaf, u0 + 0.2, u1 - 0.2, y0 + v0 + 0.05, y0 + v1 - 0.05, f + n * 0.075, f + n * 0.085);
-      }
-      const hx = side < 0 ? u0 + 0.12 : u1 - 0.12; B.box(M.brass, hx - 0.02, hx + 0.02, y0 + 0.8, y0 + 1.3, f + n * 0.06, f + n * 0.1);
+      // 5 Dec: the Blender panelled leaf (doors.js), folded flat against the wall, hinged at the doorway
+      const L = Doors.leaf('panel', lw, CON.h - 0.03, { leaf: M.leaf, mould: M.panel }, { shade: true });
+      if (side < 0) { L.scale.x = -1; L.position.set(u1, y0 + 0.01, f + n * 0.04); } else L.position.set(u0, y0 + 0.01, f + n * 0.04);
+      conLeaves.push(L);
     }
   }
   // threshold strip in each doorway
@@ -254,7 +253,7 @@ export function roomIdAt(x, z, level) { const r = roomAt(x, z, level); return r 
 export const obstacles = [];   // {x0, x1, z0, z1, level}: furniture you walk round
 export function hallReady({ scene, hallDoors }) {
   const M = mats(), B = new Bin(), group = new THREE.Group(); group.name = 'Side_Rooms';
-  Curtains.sideReady(M.curtain);
+  Curtains.sideReady(M.curtain); Doors.paint(M.leaf, M.panel);
   doors = hallDoors.filter(d => d.wing);
   const byName = n => doors.find(d => d.name === n);
   for (const s of [-1, 1]) {
@@ -286,7 +285,7 @@ export function hallReady({ scene, hallDoors }) {
     view(18, s * MID, BACK - 6, 0);
     view(34, s * (OUT + 6), (FRONT + BACK) / 2, -s * Math.PI / 2);
   }
-  B.build(group);
+  B.build(group); conLeaves.forEach(L => group.add(L));
   scene.add(group);
   return group;
 }
