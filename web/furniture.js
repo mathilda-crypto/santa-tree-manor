@@ -3,6 +3,8 @@
 // balcony and a walnut chest. Sofa and table shapes are ported from Sapphire-Velvet-Sofa-3D.html and
 // Santa-Sleigh-Glass-Table-3D.html; the book's pages from Blue-Velvet-Prayer-Book.html.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 
 const KEY = 'stm-manor-furniture';
 const toLin = c => Math.pow(c, 2.2);            // the original viewers used colours as screen values
@@ -230,18 +232,16 @@ export function hallReady(c) {
   const velvet = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(0.35, 0.5, 0.95), emissive: 0x05101f, envMap: env, envMapIntensity: 0.3 });
   const woodM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.05, envMap: env, envMapIntensity: 0.5 });
   const brassM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.9, envMap: env, envMapIntensity: 1.1, emissive: 0x241505 });
-  const sofa = new THREE.Group(), sofaIn = new THREE.Group(); sofaIn.scale.setScalar(0.78); sofaIn.position.y = 0.685 * 0.78; sofa.add(sofaIn);
-  meshesFrom(sofaVertices(), [{ test: m => m < 0.2, mat: velvet }, { test: m => m >= 0.2 && m < 0.9, mat: woodM }, { test: m => m >= 0.9, mat: brassM }]).forEach(m => sofaIn.add(m));
+  // 5 Dec: the sofa, the sleigh table and the prayer book are real models made in Blender (st/hall/furn/*.json:
+  // a glTF binary kept as base64, since the host serves .json and not .glb), with velvet, walnut, brass, gold and glass
+  const sofa = new THREE.Group();
   // ---- sleigh table, with the prayer book on the glass
   const goldM = new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1.0, 0.82, 0.55), roughness: 0.32, metalness: 0.7, envMap: env, envMapIntensity: 0.9, emissive: 0x2a1806 });
   const greenM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
   const glassTop = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, envMap: env, envMapIntensity: 1, depthWrite: false, side: THREE.DoubleSide });
   const glassEdge = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, transparent: true, opacity: 0.67, envMap: env });
-  const table = new THREE.Group(), tableIn = new THREE.Group(); tableIn.scale.setScalar(0.48); tableIn.position.y = 0.56 * 0.48; table.add(tableIn);
-  meshesFrom(tableVertices(), [{ test: m => m > 0.5 && m < 1.5, mat: goldM }, { test: m => m < 0.5, mat: greenM }, { test: m => m > 3.5, mat: glassEdge }, { test: m => m > 2.5 && m < 3.5, mat: glassTop }])
-    .forEach(m => { if (m.material.transparent) m.renderOrder = 2; tableIn.add(m); });
-  const topY = 0.56 * 0.48 + 0.5 * 0.48;
-  bookMesh = buildBook(env); bookMesh.position.set(0.18, topY + 0.004, 0.06); bookMesh.rotation.y = 0.35; table.add(bookMesh);
+  const table = new THREE.Group();
+  bookMesh = new THREE.Group(); bookMesh.position.set(0.12, 0.443, 0.05); bookMesh.rotation.y = 0.35; table.add(bookMesh);
 
   const place = (g, name, def, hx, hz, oz) => {
     const p = S[name] || def; g.position.set(p.x, 0, p.z); g.rotation.y = p.r;
@@ -249,8 +249,21 @@ export function hallReady(c) {
     g.traverse(o => { if (o.isMesh) o.userData.furniture = m; }); movable.push(m); return m;
   };
   // the sofa stands beside the left staircase facing the hall, the table in front of it
-  place(sofa, 'sofa', { x: -5.2, z: -3.6, r: Math.PI / 2 }, 0.99, 0.46, -0.04);
-  place(table, 'table', { x: -3.85, z: -3.6, r: Math.PI / 2 }, 0.86, 0.39, 0);
+  const sofaM = place(sofa, 'sofa', { x: -5.2, z: -3.6, r: Math.PI / 2 }, 0.96, 0.44, 0);
+  const tableM = place(table, 'table', { x: -3.85, z: -3.6, r: Math.PI / 2 }, 0.6, 0.32, 0);
+  const tune = (root, m) => root.traverse(o => {
+    if (!o.isMesh) return;
+    o.userData.furniture = m; const mt = o.material;
+    mt.envMap = env; mt.envMapIntensity = mt.metalness > 0.5 ? 1.0 : 0.45;
+    if (/Glass/.test(mt.name)) {   // the glass top: clear, a little green at the edges, without the cost of real refraction
+      o.material = new THREE.MeshPhysicalMaterial({ color: 0xdff2ee, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.22, envMap: env, envMapIntensity: 1.2, depthWrite: false, side: THREE.DoubleSide, name: mt.name });
+      o.renderOrder = 2; o.userData.furniture = m;
+    }
+    if (/Velvet/.test(mt.name) && mt.sheen !== undefined) { mt.sheen = Math.max(mt.sheen, 0.6); mt.sheenRoughness = 0.45; }
+  });
+  loadModel('Sofa', g => { g.rotation.y = Math.PI; sofa.add(g); tune(g, sofaM); });
+  loadModel('Sleigh_Table', g => { g.rotation.y = Math.PI; table.add(g); tune(g, tableM); });
+  loadModel('Prayer_Book', g => { bookMesh.add(g); tune(g, tableM); g.traverse(o => { if (o.isMesh) o.userData.book = true; }); });
   // ---- two bouquets at the front of the balcony and the walnut chest against the gallery wall
   new THREE.TextureLoader().load('st/hall/bouquet.webp', t => {
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
@@ -264,6 +277,12 @@ export function hallReady(c) {
   blockers.push({ x: -6.2, z: -12.12, r: 0.65, level: 1 });
 }
 
+function loadModel(name, done) {
+  fetch('st/hall/furn/' + name + '.json').then(r => r.json()).then(j => {
+    const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => done(g.scene), e => console.warn('model', name, e));
+  }).catch(e => console.warn('model', name, e));
+}
 // ------------------------------------------------------------------ the blue velvet prayer book (3D)
 function buildBook(env) {
   const g = new THREE.Group(), W = 0.2, D = 0.145, H = 0.04;

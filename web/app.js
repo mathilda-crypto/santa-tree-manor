@@ -643,7 +643,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]); if (e.code.startsWith('Shift')) keys.delete('fast'); });
 addEventListener('blur', () => { keys.clear(); held.clear(); });
 document.querySelectorAll('[data-step]').forEach(b => {
-  const step = b.dataset.step === 'left' ? 'turnL' : b.dataset.step === 'right' ? 'turnR' : b.dataset.step;
+  const step = b.dataset.step;   // ↶ ↷ turn, ← → step sideways
   const on = e => { e.preventDefault(); held.add(step); b.setPointerCapture?.(e.pointerId); };
   const off = () => held.delete(step);
   b.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, off));

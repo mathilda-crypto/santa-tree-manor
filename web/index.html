@@ -80,10 +80,12 @@ button:focus-visible,select:focus-visible{outline:2px solid #695541;outline-offs
 <header class="panel"><h1>The Santa Tree</h1><div id="hint">Drag to look · ↑ ↓ to walk · ← → to turn · Shift to go faster</div></header>
 <nav class="panel" aria-label="Controls">
   <div class="walk" role="group" aria-label="Walk">
-    <button data-step="left" aria-label="Turn left">↶</button>
+    <button data-step="turnL" aria-label="Turn left">↶</button>
+    <button data-step="left" aria-label="Step left">←</button>
     <button data-step="forward" aria-label="Walk forward">↑</button>
     <button data-step="back" aria-label="Walk backward">↓</button>
-    <button data-step="right" aria-label="Turn right">↷</button>
+    <button data-step="right" aria-label="Step right">→</button>
+    <button data-step="turnR" aria-label="Turn right">↷</button>
   </div>
   <select id="jump" aria-label="Jump to a location"></select>
   <button id="book" hidden>❦ Quote book</button>
