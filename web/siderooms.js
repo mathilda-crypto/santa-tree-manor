@@ -144,7 +144,7 @@ function buildRoom(B, M, room) {
   // the openings on each wall
   const winCuts = room.noWindows ? [] : [-2.7, 0, 2.7].map(k => ({ c: s * MID + k, w: ww, b: sill, t: head, win: true }));
   const sideMid = (zl + zr) / 2, sideCuts = room.noSideWindows ? [] : [-1.95, 1.95].map(k => ({ c: sideMid + k, w: ww, b: y0 + 0.78, t: head, win: true }));
-  const conCuts = [{ c: s * MIDC, w: CN.w, b: y0, t: y0 + CN.h, con: true }];
+  const conCuts = CN.w > 0.05 ? [{ c: s * MIDC, w: CN.w, b: y0, t: y0 + CN.h, con: true }] : [];   // 5 Dec: a closed partition has no opening
   const inCuts = hallDoor ? [{ c: hallDoor.z, w: hallDoor.w, b: y0, t: y0 + hallDoor.h, hall: true }] : [];
   const walls = [
     { axis: 'z', at: zWin, inward: zin, lo: xl, hi: xr, cuts: winCuts },
@@ -294,6 +294,16 @@ function tfdMats(M) {
   K.floor = M.floor.clone(); K.floor.map = herring; K.floor.color.set(0xffffff); K.floor.emissive.set(0x4a3015);
   return K;
 }
+// 5 Dec: the travel room: cream panelled walls like the Think, Feel & Dream room, a polished cream marble floor
+function travelMats(M) {
+  const K = tfdMats(M);
+  const tiles = canvasTex(512, 512, (g, w, h) => { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const v = 226 + rand() * 12; g.fillStyle = `rgb(${v},${v - 6},${v - 18})`; g.fillRect(i * 256, j * 256, 256, 256);
+      for (let k = 0; k < 7; k++) { g.strokeStyle = `rgba(${170 + rand() * 30},${150 + rand() * 25},${120},${0.12 + rand() * 0.15})`; g.lineWidth = 0.6 + rand() * 1.4; g.beginPath(); let x = i * 256 + rand() * 256, y = j * 256; g.moveTo(x, y); while (y < j * 256 + 256) { x += (rand() - 0.5) * 40; y += 18 + rand() * 30; g.lineTo(x, y); } g.stroke(); } }
+    g.strokeStyle = 'rgba(160,140,110,.5)'; g.lineWidth = 1.5; for (let i = 0; i <= 2; i++) { g.beginPath(); g.moveTo(i * 256, 0); g.lineTo(i * 256, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 256); g.lineTo(w, i * 256); g.stroke(); } });
+  tiles.repeat.set(1.08 / 2.4, 3.2 / 2.4);
+  K.floor = M.floor.clone(); K.floor.map = tiles; K.floor.color.set(0xffffff); K.floor.emissive.set(0x6e665a);
+  return K;
+}
 function whiteMats(M) {
   const K = { ...M };
   K.wall = M.wall.clone(); K.wall.map = null; K.wall.color.set(0xeeebe5); K.wall.emissive.set(0x928e87);
@@ -304,7 +314,7 @@ function whiteMats(M) {
   K.brass = M.brass;
   return K;
 }
-const LABELS = { tfd: 'The Think, Feel & Dream room', xin: 'The X-In room', bedroom: 'The white bedroom', dining: 'The dining room', kitchen: 'The kitchen', salon: 'The Christmas salon', library: 'The library' };
+const LABELS = { travel: 'The travel room', tfd: 'The Think, Feel & Dream room', xin: 'The X-In room', bedroom: 'The white bedroom', dining: 'The dining room', kitchen: 'The kitchen', salon: 'The Christmas salon', library: 'The library' };
 function roomLabel(r) { return LABELS[r.name] || `The ${r.s < 0 ? 'west' : 'east'} ${r.front ? 'front' : 'back'} room${r.level ? ' upstairs' : ''}`; }
 export function roomIdAt(x, z, level) { const r = roomAt(x, z, level); return r ? r.name : null; }
 // a click on a bedroom curtain draws the curtains of that window (or opens them)
@@ -352,6 +362,9 @@ export function hallReady({ scene, hallDoors }) {
       }
       if (s > 0 && F.level === 1) {   // 5 Dec: the east front room upstairs is the Think, Feel & Dream room (tfdroom.js): warm cream panels, herringbone oak
         Object.assign(fr, { name: 'tfd' }); fr.M = tfdMats(M);
+      }
+      if (s < 0 && F.level === 1) {   // 5 Dec: the west front room upstairs is the travel room (travel.js), its own room: no opening to the bedroom
+        const shut = { w: 0, h: 0, leaves: false }; Object.assign(fr, { name: 'travel', noWindows: true, con: shut }); bk.con = shut; fr.M = travelMats(M);
       }
       if (s < 0 && F.level === 1) {   // 5 Dec: the west back room upstairs is the white bedroom (bedroom.js): white walls, white sheer curtains
         Object.assign(bk, { name: 'bedroom', ownCurtains: true }); bk.M = whiteMats(M); bedroomCurtain = bk.M.curtain;
@@ -413,5 +426,6 @@ export const JUMPS = {
   'The library': [11.0, -4.0, 1.9, 0],
   'The white bedroom': [-11.7, -9.0, -1.4, 1],
   'The X-In room': [11.8, -9.0, 1.5708, 1],
-  'The Think, Feel & Dream room': [10.6, 0.38, 1.5708, 1]
+  'The Think, Feel & Dream room': [10.6, 0.38, 1.5708, 1],
+  'The travel room': [-10.6, 0.38, -1.5708, 1]
 };

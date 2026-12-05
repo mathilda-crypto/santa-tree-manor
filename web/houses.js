@@ -1,0 +1,152 @@
+// The two side houses in the garden (5 Dec), after Mathilda's pictures:
+//  * the west house is the gym and the spa: oak floor, a walnut treadmill, bike and water rower, a dumbbell rack on a slatted
+//    walnut wall, a climbing wall over green mats, a blue aerial-yoga hammock and a leather punching bag, a yoga mat; behind
+//    a brass-framed glass wall a raised marble pool with lit steps, white loungers, a cedar sauna and a towel shelf.
+//    Lilac light comes out under its door.
+//  * the east house is the stable: a brick floor, white plaster, rough oak beams, three oak stalls with black iron bars,
+//    a chestnut mare with her foal and a dapple-grey horse looking out over his door, lanterns, a tartan blanket, hay.
+//    Warm brown light shines out of it.
+// Furniture made in Blender (scripts/final_a.py → st/final/Houses_Set.json). Inside, the floor is 0.5 m up.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
+
+let H = null, t = 0;
+const rnd = (() => { let s = 9; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+function canvasTex(w, h, draw, rx = 1, ry = 1) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(rx, ry); tx.anisotropy = 8; return tx;
+}
+const oakBoards = () => canvasTex(512, 512, (g, w, h) => { for (let i = 0; i < 8; i++) { const v = 120 + rnd() * 40; g.fillStyle = `rgb(${v + 50},${v + 8},${v - 40})`; g.fillRect(0, i * 64, w, 64);
+  for (let k = 0; k < 30; k++) { g.strokeStyle = `rgba(80,45,15,${0.06 + rnd() * 0.12})`; g.lineWidth = 0.6 + rnd(); const y = i * 64 + rnd() * 64; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w / 3, y + (rnd() - 0.5) * 6, 2 * w / 3, y + (rnd() - 0.5) * 6, w, y); g.stroke(); }
+  g.fillStyle = 'rgba(60,30,10,.5)'; g.fillRect(0, i * 64, w, 2); g.fillRect(rnd() * w, i * 64, 2, 64); } }, 3, 3);
+const travertine = (base = 214) => canvasTex(256, 256, (g, w, h) => { g.fillStyle = `rgb(${base},${base - 10},${base - 28})`; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '255,250,235' : '150,130,100'},${0.05 + rnd() * 0.08})`; g.fillRect(rnd() * w, rnd() * h, 4 + rnd() * 30, 1 + rnd() * 2); }
+  g.strokeStyle = 'rgba(150,130,100,.5)'; g.lineWidth = 1.5; g.strokeRect(0, 0, w, h / 2); g.strokeRect(0, h / 2, w, h / 2); }, 3, 3);
+const plaster = () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#e9e2d6'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 900; i++) { g.fillStyle = rnd() > 0.5 ? `rgba(255,255,250,${0.1 * rnd()})` : `rgba(120,105,85,${0.08 * rnd()})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, 2 + rnd() * 9, 0, 7); g.fill(); } }, 3, 3);
+const bricks = () => canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#4a2a1e'; g.fillRect(0, 0, w, h);
+  for (let r = 0; r < 16; r++) for (let c = -1; c < 9; c++) { const v = 0.75 + rnd() * 0.35; g.fillStyle = `rgb(${130 * v | 0},${58 * v | 0},${40 * v | 0})`; g.fillRect(c * 64 + (r % 2) * 32 + 2, r * 32 + 2, 60, 28);
+    g.fillStyle = `rgba(0,0,0,${rnd() * 0.15})`; g.fillRect(c * 64 + (r % 2) * 32 + 2, r * 32 + 24, 60, 6); } }, 3, 3);
+const ceilBoards = () => canvasTex(256, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { const v = 60 + rnd() * 20; g.fillStyle = `rgb(${v + 20},${v},${v - 15})`; g.fillRect(i * 32, 0, 32, h); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(i * 32, 0, 2, h); } }, 3, 1);
+
+// a soft pool of coloured light on the ground in front of a door, a light, and a few motes drifting out
+function doorGlow(scene, x, z, y, color) {
+  const k = document.createElement('canvas'); k.width = 256; k.height = 128; const q = k.getContext('2d'), gr = q.createRadialGradient(128, 0, 4, 128, 0, 128);
+  gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = gr; q.fillRect(0, 0, 256, 128);
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(k), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color }));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(x, y + 0.015, z + 1.5); scene.add(pool);
+  const strip = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.05), new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(1.6) })); strip.position.set(x, y + 0.27, 0.02); scene.add(strip);   // the line of light under the door
+  const light = new THREE.PointLight(color, 2.4, 7, 1.6); light.position.set(x, y + 0.8, z + 1.2); scene.add(light);
+  const N = 40, pos = new Float32Array(N * 3), P = [];
+  const c = document.createElement('canvas'); c.width = c.height = 32; { const q2 = c.getContext('2d'), g2 = q2.createRadialGradient(16, 16, 0, 16, 16, 16); g2.addColorStop(0, 'rgba(255,255,255,1)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); q2.fillStyle = g2; q2.fillRect(0, 0, 32, 32); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), size: 0.08, color: color.clone().multiplyScalar(1.5), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  pts.frustumCulled = false; scene.add(pts);
+  for (let i = 0; i < N; i++) P.push({ life: -Math.random() * 4 });
+  return { pool, light, pts, geo, pos, P, x, y, z };
+}
+function tickGlow(G, dt, open) {
+  const tw = 0.85 + 0.15 * Math.sin(t * 2.2 + G.x);
+  G.pool.material.opacity = (0.55 + 0.45 * open) * tw; G.light.intensity = (1.8 + 1.8 * open) * tw;
+  for (let i = 0; i < G.P.length; i++) { const p = G.P[i]; p.life -= dt;
+    if (p.life <= 0) { if (p.life > -0.02 || Math.random() < dt * 2.5) { p.life = 2.5 + Math.random() * 2.5; p.x = G.x + (Math.random() - 0.5) * 1.3; p.y = G.y + 0.28 + Math.random() * (open > 0.4 ? 2.5 : 0.08); p.z = 0.05; p.vz = 0.25 + Math.random() * 0.3; p.vy = 0.05 + Math.random() * 0.1; }
+      else { G.pos[i * 3 + 1] = -100; continue; } }
+    p.z += p.vz * dt; p.y += p.vy * dt; p.x += Math.sin(t + i) * 0.05 * dt;
+    G.pos[i * 3] = p.x; G.pos[i * 3 + 1] = p.y; G.pos[i * 3 + 2] = p.z; }
+  G.geo.attributes.position.needsUpdate = true;
+}
+
+export function build({ scene, wings, colliders, env }) {
+  const gym = wings.find(w => w.s < 0), stab = wings.find(w => w.s > 0);
+  const Y = gym.PLW, IN = { z0: -gym.d + gym.T, z1: -gym.T }, HALF = gym.w / 2 - gym.T, CEIL = gym.h - 0.18;   // just under the side house's own ceiling (and its rose)
+  const L = (c, k = 0.45, extra = {}) => extra.map ? new THREE.MeshLambertMaterial({ color: c, emissive: 0xffffff, emissiveMap: extra.map, emissiveIntensity: k, ...extra }) : new THREE.MeshLambertMaterial({ color: c, emissive: new THREE.Color(c).multiplyScalar(k), ...extra });   // textured: lit by its own picture, so it keeps its colours
+  const groups = [];
+  const room = (W, floorMat, backMat, endMat, ceilMat) => {   // the inside of one house: floor, back wall, inner end wall, ceiling
+    const g = new THREE.Group(); scene.add(g); groups.push(g);
+    const plane = (w, h, m) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+    const f = plane(2 * HALF, IN.z1 - IN.z0, floorMat); f.rotation.x = -Math.PI / 2; f.position.set(W.cx, Y + 0.012, (IN.z0 + IN.z1) / 2); g.add(f);
+    const b = plane(2 * HALF, CEIL - Y, backMat); b.position.set(W.cx, (Y + CEIL) / 2, IN.z0 + 0.045); g.add(b);
+    const ie = plane(IN.z1 - IN.z0, CEIL - Y, endMat); ie.position.set(W.cx - W.s * (HALF - 0.045), (Y + CEIL) / 2, (IN.z0 + IN.z1) / 2); ie.rotation.y = W.s * -Math.PI / 2 + (W.s < 0 ? Math.PI : 0); ie.rotation.y = W.s > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(ie);
+    const c = plane(2 * HALF, IN.z1 - IN.z0, ceilMat); c.rotation.x = Math.PI / 2; c.position.set(W.cx, CEIL, (IN.z0 + IN.z1) / 2); g.add(c);
+    return g;
+  };
+  // ---- the gym and the spa (west): u runs along the house, negative towards its outer end
+  const oak = L(0xffffff, 0.32, { map: oakBoards() }), trav = L(0xffffff, 0.5, { map: travertine() }), cream = L(0xf1e7d6, 0.55), warmCeil = L(0xf4ece0, 0.62);
+  const gG = room(gym, oak, cream, trav, warmCeil);
+  { const spaFloor = new THREE.Mesh(new THREE.PlaneGeometry(HALF - 0.8, IN.z1 - IN.z0), L(0xffffff, 0.5, { map: travertine(222) })); spaFloor.rotation.x = -Math.PI / 2; spaFloor.position.set(gym.cx + (0.8 + HALF) / 2, Y + 0.016, (IN.z0 + IN.z1) / 2); gG.add(spaFloor);
+    const spaBack = new THREE.Mesh(new THREE.PlaneGeometry(HALF - 0.8, CEIL - Y), trav); spaBack.position.set(gym.cx + (0.8 + HALF) / 2, (Y + CEIL) / 2, IN.z0 + 0.05); gG.add(spaBack);
+    const cove = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.25, 0.85) });   // warm light along the ceiling edges
+    for (const z of [IN.z0 + 0.04, IN.z1 - 0.04]) { const s = new THREE.Mesh(new THREE.BoxGeometry(2 * HALF, 0.03, 0.03), cove); s.position.set(gym.cx, CEIL - 0.06, z); gG.add(s); } }
+  // ---- the stable (east)
+  const sG = room(stab, L(0xffffff, 0.3, { map: bricks() }), L(0xffffff, 0.42, { map: plaster() }), L(0xffffff, 0.42, { map: plaster() }), L(0xffffff, 0.3, { map: ceilBoards() }));
+  const gl = new THREE.PointLight(0xffd6a0, 3.0, 13, 1.4); gl.position.set(gym.cx - 2.0, Y + 3.3, -3.5); gG.add(gl);
+  const sp = new THREE.PointLight(0xffe2b8, 2.2, 10, 1.4); sp.position.set(gym.cx + 3.2, Y + 3.0, -3.6); gG.add(sp);
+  const st1 = new THREE.PointLight(0xffb060, 3.0, 13, 1.4); st1.position.set(stab.cx - 1.5, Y + 2.9, -2.6); sG.add(st1);
+  // the light out of the doors: lilac from the gym, warm brown from the stable
+  const glows = [{ G: doorGlow(scene, gym.cx, 0, 0, new THREE.Color(0.78, 0.55, 1.0)), W: gym }, { G: doorGlow(scene, stab.cx, 0, 0, new THREE.Color(0.95, 0.55, 0.22)), W: stab }];
+  const horses = [];
+  fetch('st/final/Houses_Set.json').then(r => r.json()).then(j => new Promise((ok, no) => {
+    const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => ok(g.scene), no);
+  })).then(set => {
+    const mats = {};
+    const own = m => { const n = (m.name || '').replace(/^FN_/, ''); if (mats[n]) return mats[n]; let out;
+      if (n === 'Glass') out = new THREE.MeshStandardMaterial({ color: 0xeef6f4, roughness: 0.04, transparent: true, opacity: 0.12, envMapIntensity: 0.3, envMap: env || null, depthWrite: false });
+      else if (n === 'Water') out = new THREE.MeshStandardMaterial({ color: 0x5fc6cc, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.82, emissive: 0x1d6a70, envMap: env || null });
+      else if (n === 'Brass' || n === 'Gold' || n === 'Steel') out = new THREE.MeshStandardMaterial({ color: n === 'Steel' ? 0xb8b8b8 : 0xd9b067, metalness: 0.85, roughness: 0.3, envMap: env || null, emissive: n === 'Steel' ? 0x2a2a2a : 0x4a3410 });
+      else if (n === 'Glow') out = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.7, 1.1) });
+      else if (n === 'Flame') out = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.7, 0.8) });
+      else if (n === 'Plaid') out = new THREE.MeshLambertMaterial({ map: m.map, emissive: 0x2a1414 });
+      else if (/Chestnut|Foal|Grey/.test(n)) { const c = n === 'Grey' ? new THREE.Color(0x8c8a86) : n === 'GreyDark' ? new THREE.Color(0x4a4846) : m.color; out = new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, emissive: c.clone().multiplyScalar(0.2), envMap: env || null, envMapIntensity: 0.3 }); }
+      else out = new THREE.MeshLambertMaterial({ color: m.color, emissive: m.color.clone().multiplyScalar(/Cream|Towel|Cushion|White|Marble/.test(n) ? 0.55 : 0.35) });
+      return (mats[n] = out); };
+    const put = (name, W, u, z, ry = 0, y = Y, sc = 1) => { const src = set.getObjectByName(name); if (!src) return null; const o = src.clone(true);
+      o.position.set(W.cx + u, y, z); o.rotation.y = ry; if (sc !== 1) o.scale.multiplyScalar(sc); o.traverse(m => { if (m.isMesh) m.material = own(m.material); }); (W === gym ? gG : sG).add(o); return o; };
+    const block = (W, u0, u1, z0, z1) => colliders.push({ x0: W.cx + Math.min(u0, u1), x1: W.cx + Math.max(u0, u1), z0, z1 });
+    // the gym (west: u < 0 is the outer end)
+    put('GY_Rack', gym, -5.15, IN.z0 + 0.08); block(gym, -5.9, -4.4, IN.z0, IN.z0 + 0.5);
+    put('GY_Climb', gym, -2.6, IN.z0 + 0.05); block(gym, -4.2, -1.0, IN.z0, IN.z0 + 0.25);
+    put('GY_Treadmill', gym, -4.4, -2.1, Math.PI); block(gym, -5.4, -3.4, -2.55, -1.65);
+    put('GY_Bike', gym, -4.4, -4.3, Math.PI); block(gym, -4.95, -3.85, -4.55, -4.05);
+    put('GY_Rower', gym, -2.3, -1.3, Math.PI); block(gym, -3.5, -1.1, -1.55, -1.05);
+    put('GY_Hammock', gym, -1.9, -3.6, 0, CEIL, 1); { const h = gG.children[gG.children.length - 1]; h.scale.y = 1.2; }
+    put('GY_Bag', gym, -0.2, -4.6, 0, CEIL); { const b = gG.children[gG.children.length - 1]; b.scale.y = 1.12; } colliders.push({ x: gym.cx - 0.2, z: -4.6, r: 0.25 });
+    put('GY_Mat', gym, -0.7, -2.6, Math.PI / 2);
+    put('GY_Bench', gym, -0.1, IN.z0 + 0.35); block(gym, -0.9, 0.7, IN.z0, IN.z0 + 0.6);
+    put('GY_Plant', gym, -5.5, -0.75); put('GY_Plant', gym, 0.45, -1.2, 0.5);
+    // the glass wall and the spa (u > 0.8)
+    put('SP_Glass', gym, 0.82, (IN.z0 - 1.9) / 2 + 0.0); block(gym, 0.75, 0.9, IN.z0, -1.95);
+    put('SP_Pool', gym, 2.6, -4.85); block(gym, 1.3, 3.9, -6.6, -3.1);
+    put('SP_Sauna', gym, 5.0, IN.z0 + 1.1); block(gym, 4.1, 5.9, IN.z0, -4.45);
+    put('SP_Lounger', gym, 4.85, -3.55); put('SP_Lounger', gym, 4.85, -2.55); block(gym, 3.9, 5.9, -3.95, -2.15);
+    put('SP_Towels', gym, HALF - 0.22, -1.15, -Math.PI / 2); block(gym, 5.4, 5.9, -1.7, -0.6);
+    for (const [u, z] of [[1.45, -3.2], [3.75, -3.2], [1.45, -6.45]]) put('SP_Candle', gym, u, z, 0, Y + 0.55);
+    // the stable (east: u > 0 is the outer end)
+    put('ST_Stall', stab, -4.4, IN.z0 + 1.5); put('ST_StallOpen', stab, -1.4, IN.z0 + 1.5); put('ST_Stall', stab, 1.6, IN.z0 + 1.5);
+    block(stab, -5.9, 3.15, IN.z0, IN.z0 + 3.05);
+    for (let u = -5.2; u <= 5.3; u += 1.3) put('ST_Beam', stab, u, (IN.z0 + IN.z1) / 2, 0, CEIL);
+    for (const u of [-2.9, 0.1, 3.1]) put('ST_Lantern', stab, u, IN.z0 + 3.0, Math.PI, Y + 2.75);
+    put('ST_Halter', stab, -2.62, IN.z0 + 3.04, 0, Y + 2.1);
+    put('ST_Blanket', stab, -0.0, IN.z0 + 3.08, 0, Y + 1.42);
+    put('ST_Hay', stab, 4.0, IN.z0 + 0.4); block(stab, 3.5, 5.5, IN.z0, IN.z0 + 0.8);
+    put('ST_Basket', stab, 5.3, -0.95); colliders.push({ x: stab.cx + 5.3, z: -0.95, r: 0.35 });
+    put('ST_Saddle', stab, 3.2, IN.z0 + 1.6, Math.PI / 2, Y + 1.3);
+    const mare = put('HR_Mare', stab, -4.75, IN.z0 + 1.35, -0.55), foal = put('HR_Foal', stab, -3.75, IN.z0 + 2.15, Math.PI - 0.45), grey = put('HR_Grey', stab, -1.35, IN.z0 + 1.75, -Math.PI / 2);
+    for (const [h, ph, sp] of [[mare, 0, 0.6], [foal, 2, 1.1], [grey, 4, 0.8]]) if (h) horses.push({ neck: h.getObjectByName('Neck'), tail: h.getObjectByName('Tail'), head: h.getObjectByName('Head'), ph, sp, n0: h.getObjectByName('Neck').rotation.z });
+  }).catch(e => console.warn('houses', e));
+  H = { glows, horses, groups, lights: [gl, sp, st1], gym, stab };
+}
+export function tick(dt, px, pz, active) {
+  if (!H) return; t += dt;
+  const near = active && pz < 9 && (Math.abs(px - H.gym.cx) < 13 || Math.abs(px - H.stab.cx) < 13);
+  for (const g of H.groups) g.visible = !!active;
+  for (const { G, W } of H.glows) tickGlow(G, dt, W.door.open);
+  if (!near) return;
+  for (const h of H.horses) {   // the horses breathe, nod now and then and swish their tails
+    const s = Math.sin(t * h.sp + h.ph), n = Math.sin(t * 0.35 + h.ph * 1.7);
+    if (h.neck) h.neck.rotation.z = h.n0 + 0.05 * s + (n > 0.85 ? (n - 0.85) * 1.6 : 0);
+    if (h.head) h.head.rotation.z = 0.06 * Math.sin(t * 0.9 + h.ph);
+    if (h.tail) h.tail.rotation.y = 0.25 * Math.sin(t * 1.7 + h.ph) * (Math.sin(t * 0.4 + h.ph) > 0.3 ? 1 : 0.2);
+  }
+}

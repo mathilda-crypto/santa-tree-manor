@@ -4,6 +4,7 @@
 // At the easel the visitor makes a Christmas card (the card maker of the earlier build): it goes up on the easel and on
 // the card line along the left wall (remembered on this device), and it can be downloaded or shared.
 import * as THREE from 'three';
+import { t as T } from './i18n.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Lights from './lights.js';
@@ -28,7 +29,7 @@ const PRESET = [
   { pic: 'harbour', greet: 'Happy Holidays', msg: '', to: '', from: '', paper: 'cream' }, { pic: 'pastel', greet: 'Joyeux Noël', msg: '', to: '', from: '', paper: 'red' }
 ];
 let app = null, door = null, room = null, tableHit = null, lineGroup = null, ui = null, imgs = new Map(), t = 0;
-let signHit = null, canvasFront = null, underGlow = null, underLine = null, underLight = null, redOn = true;
+let signHit = null, extraHits = [], canvasFront = null, underGlow = null, underLine = null, underLight = null, redOn = true;
 let rs = 5; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
 
 function canvasTex(w, h, draw) {
@@ -169,6 +170,13 @@ export function hallReady(a) {
       const easel = g.scene.getObjectByName('Easel'), table = g.scene.getObjectByName('Side_Table');
       easel.position.set(EASEL.x, 0, EASEL.z); easel.rotation.y = EASEL.ry; room.add(easel);
       table.position.set(EASEL.x + 1.1, 0, EASEL.z + 0.2); table.rotation.y = -0.35; room.add(table);
+      { // 5 Dec: a little folded card on the table: "Send a message" – click it to make and send your card
+        table.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(table), top = bb.max.y;
+        const tx = canvasTex(512, 256, (q, w, h) => { q.fillStyle = '#fbf6ea'; q.fillRect(0, 0, w, h); q.strokeStyle = '#b8954f'; q.lineWidth = 8; q.strokeRect(10, 10, w - 20, h - 20);
+          q.fillStyle = '#8e1c22'; q.textAlign = 'center'; q.font = 'italic 600 62px Georgia, serif'; q.fillText(T('Send a message'), w / 2, 128); q.font = '44px Georgia, serif'; q.fillStyle = '#3b6b3a'; q.fillText('✉  ✦  ❄', w / 2, 200); });
+        const m = new THREE.MeshBasicMaterial({ map: tx, side: THREE.DoubleSide }), tent = new THREE.Group();
+        for (const k of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.17), m); p.position.set(0, 0.075, k * 0.03); p.rotation.x = -k * 0.36; if (k < 0) p.rotation.y = Math.PI; tent.add(p); extraHits.push(p); }
+        tent.position.set(bb.min.x + 0.32, top, bb.max.z - 0.28); tent.rotation.y = 0.75; room.add(tent); }
       showNewest();
     });
   }).catch(e => console.warn('studio set', e));
@@ -341,7 +349,7 @@ export function nearTable(x, z) { return !!door && door.open > 0.6 && inside(x, 
 export function busy() { return !!ui; }
 export function handleClick(ray) {
   if (!door || door.open < 0.6 || !tableHit) return false;
-  const h = ray.intersectObjects(signHit ? [tableHit, signHit] : [tableHit], false)[0];
+  const h = ray.intersectObjects([tableHit, ...(signHit ? [signHit] : []), ...extraHits], false)[0];
   if (!h || h.distance > 5) return false;
   openMaker(); return true;
 }
