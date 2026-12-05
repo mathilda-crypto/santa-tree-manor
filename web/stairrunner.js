@@ -17,6 +17,24 @@ function velvetTexture(base = '#7c1420', hi = '255,120,120', lo = '40,0,5') {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
 
+// 5 Dec: the carpets can be switched in the remote: off, red or turquoise, for the hall stairs and the cellar stairs
+const KEY = 'stm-manor-carpets', DEF = { hall: 'red', cellar: 'turquoise' };
+const runners = {};
+let choice = (() => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return { ...DEF }; } })();
+export const COLOURS = [{ key: 'red', name: 'Red velvet' }, { key: 'turquoise', name: 'Turquoise velvet' }];
+export const STAIRS = [{ key: 'hall', name: 'Hall stairs' }, { key: 'cellar', name: 'Cellar stairs' }];
+function mats(env, side) {
+  const r = velvetTexture(), t = velvetTexture('#0b5a63', '120,255,240', '0,25,30');
+  for (const x of [r, t]) x.repeat.set(1, 1 / 0.35);
+  return {
+    red: new THREE.MeshPhysicalMaterial({ map: r, color: 0xffffff, roughness: 0.88, metalness: 0, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color(1.0, 0.45, 0.45), envMap: env, envMapIntensity: 0.35, emissive: 0x1a0204, side }),
+    turquoise: new THREE.MeshPhysicalMaterial({ map: t, color: 0xffffff, roughness: 0.9, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color(0.45, 1.0, 0.95), envMap: env, envMapIntensity: 0.3, emissive: 0x021a1c, side }),
+  };
+}
+function apply(k) { const r = runners[k]; if (!r) return; const v = choice[k]; r.mesh.visible = v !== 'off'; if (r.mats[v]) r.mesh.material = r.mats[v]; }
+export function get(k) { return choice[k]; }
+export function set(k, v) { choice[k] = v; try { localStorage.setItem(KEY, JSON.stringify(choice)); } catch (e) {} apply(k); }
+
 export function hallReady({ scene, meshes, env }) {
   // 1. take the old red pads out of the baked hall (flat red triangles on the treads)
   const red = meshes.find(m => m.userData.matName === 'Santa_Red_Lacquer');
@@ -62,6 +80,7 @@ export function hallReady({ scene, meshes, env }) {
   geo.computeVertexNormals();
   tex.repeat.set(1, 1 / 0.35);
   const runner = new THREE.Mesh(geo, mat); runner.name = 'Stair_Runner'; scene.add(runner);
+  runners.hall = { mesh: runner, mats: mats(env, THREE.FrontSide) }; apply('hall');
   return runner;
 }
 
@@ -93,5 +112,6 @@ export function cellarReady({ scene, env }) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(ind);
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, mat); m.name = 'Cellar_Runner'; scene.add(m); return m;
+  const m = new THREE.Mesh(geo, mat); m.name = 'Cellar_Runner'; scene.add(m);
+  runners.cellar = { mesh: m, mats: mats(env, THREE.DoubleSide) }; apply('cellar'); return m;
 }

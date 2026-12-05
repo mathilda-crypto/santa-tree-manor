@@ -38,6 +38,7 @@ export function setup(o = {}) {
     <section class="rc-looks"><h3>Walls and floor</h3><small class="rc-room"></small>
       <div class="row" style="margin-top:6px"><label for="rcWall" style="width:64px">Walls</label><select id="rcWall" class="rc-wall" style="flex:1"></select></div>
       <div class="row" style="margin-top:6px"><label for="rcFloor" style="width:64px">Floor</label><select id="rcFloor" class="rc-floor" style="flex:1"></select></div></section>
+    <section class="rc-carpets"><h3>Stair carpets</h3><div class="rc-crows"></div><small>Choose a velvet carpet for each set of stairs, or none.</small></section>
     <section class="rc-paint"><h3>Paintings</h3><button type="button" class="rc-pbtn wide">Choose the paintings on the walls</button></section>
     <section class="soon"><h3>Floor plan</h3><small>Coming soon: a map of the house and the rooms you have found.</small></section>`;
   document.body.appendChild(panel);
@@ -53,6 +54,11 @@ export function setup(o = {}) {
     $('.rc-wall').innerHTML = opt(L.WALLS); $('.rc-floor').innerHTML = opt(L.FLOORS);
     $('.rc-wall').onchange = e => { const r = L.here(); if (r) L.set(r.id, 'wall', e.target.value); };
     $('.rc-floor').onchange = e => { const r = L.here(); if (r) L.set(r.id, 'floor', e.target.value); };
+  }
+  if (opts.carpets) {
+    const C = opts.carpets;
+    $('.rc-crows').innerHTML = C.STAIRS.map(st => `<div class="row" style="margin-top:6px"><label for="rcC_${st.key}" style="width:110px">${st.name}</label><select id="rcC_${st.key}" data-k="${st.key}" style="flex:1"><option value="off">No carpet</option>${C.COLOURS.map(c => `<option value="${c.key}">${c.name}</option>`).join('')}</select></div>`).join('');
+    panel.querySelectorAll('.rc-crows select').forEach(sel => sel.onchange = e => C.set(e.target.dataset.k, e.target.value));
   }
   $('.rc-night').onclick = () => { if (opts.setNight) opts.setNight(!opts.isNight()); refresh(); };
   $('.rc-pbtn').onclick = () => { open(false); Paint.openPanel(); };
@@ -74,6 +80,8 @@ function refresh() {
     $('.rc-room').textContent = r ? r.label : 'Walk into a room to change its walls and floor.';
     $('.rc-wall').disabled = !r || !r.hasWalls; $('.rc-floor').disabled = !r || !r.hasFloors;
     $('.rc-wall').value = r ? r.wall : ''; $('.rc-floor').value = r ? r.floor : ''; }
+  $('.rc-carpets').hidden = !opts.carpets || sceneName !== 'boutique';
+  if (opts.carpets) panel.querySelectorAll('.rc-crows select').forEach(sel => sel.value = opts.carpets.get(sel.dataset.k));
   const nt = opts.isNight && opts.isNight();
   $('.rc-night').textContent = nt ? '☀ Lights back on' : '☾ Night: all dark'; $('.rc-night').setAttribute('aria-pressed', String(!!nt));
 }
