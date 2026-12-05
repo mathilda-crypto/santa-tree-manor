@@ -24,6 +24,7 @@ import * as Cottages from './cottages.js';
 import * as Kitchen from './kitchen.js';
 import * as Salon from './salon.js';
 import * as Looks from './looks.js';
+import * as HallFire from './hallfire.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), hint = $('#hint'), actionBtn = $('#action'), fadeEl = $('#fade');
@@ -384,6 +385,7 @@ function toGLB(json) {
   Wings.hallReady({ scene: boutique, hallDoors });
   Kitchen.build({ scene: boutique, env });
   Salon.build({ scene: boutique, env });
+  HallFire.build({ scene: boutique, env });
   Looks.register('salon', 'The Christmas salon', { floors: [{ mat: Salon.floorMats.salon, sx: 2.2, sy: 2.2 }] });
   Looks.register('library', 'The library', { floors: [{ mat: Salon.floorMats.library, sx: 2.2, sy: 2.2 }] });
   { // the hall itself: its sage walls and its oak floor (baked; they get world-placed patterns)
@@ -951,7 +953,7 @@ function frame() {
   }
   Deco.tick(t);
   if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); }
-  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); }
+  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); HallFire.tick(t); }
   if (active === 'aquarium') Aqua.tick(dt, player);
   if (active === 'boutique') tickCellarGlow(t);
   if (active !== 'boutique' && Deco.trayOpen()) Deco.closeTray();

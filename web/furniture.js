@@ -241,7 +241,7 @@ export function hallReady(c) {
   const glassTop = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, envMap: env, envMapIntensity: 1, depthWrite: false, side: THREE.DoubleSide });
   const glassEdge = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, transparent: true, opacity: 0.67, envMap: env });
   const table = new THREE.Group();
-  bookMesh = new THREE.Group(); bookMesh.position.set(0.12, 0.443, 0.05); bookMesh.rotation.y = 0.35; table.add(bookMesh);
+  bookMesh = new THREE.Group(); bookMesh.position.set(0.12, 0.342, 0.05);   /* 5 Dec: on the oak block table */ bookMesh.rotation.y = 0.35; table.add(bookMesh);
 
   const place = (g, name, def, hx, hz, oz) => {
     const p = S[name] || def; g.position.set(p.x, 0, p.z); g.rotation.y = p.r;
@@ -250,7 +250,7 @@ export function hallReady(c) {
   };
   // the sofa stands beside the left staircase facing the hall, the table in front of it
   const sofaM = place(sofa, 'sofa', { x: -5.2, z: -3.6, r: Math.PI / 2 }, 0.96, 0.44, 0);
-  const tableM = place(table, 'table', { x: -3.85, z: -3.6, r: Math.PI / 2 }, 0.6, 0.32, 0);
+  const tableM = place(table, 'table', { x: -3.85, z: -3.6, r: Math.PI / 2 }, 0.65, 0.4, 0);
   const tune = (root, m) => root.traverse(o => {
     if (!o.isMesh) return;
     o.userData.furniture = m; const mt = o.material;
@@ -262,7 +262,7 @@ export function hallReady(c) {
     if (/Velvet/.test(mt.name) && mt.sheen !== undefined) { mt.sheen = Math.max(mt.sheen, 0.6); mt.sheenRoughness = 0.45; }
   });
   loadModel('Sofa', g => { g.rotation.y = Math.PI; sofa.add(g); tune(g, sofaM); });
-  loadModel('Sleigh_Table', g => { g.rotation.y = Math.PI; table.add(g); tune(g, tableM); });
+  loadModel('Plank_Table', g => { g.rotation.y = Math.PI; table.add(g); tune(g, tableM); g.traverse(o => { if (o.isMesh && /Reclaimed/.test(o.material.name)) { o.material.emissive = new THREE.Color(0x1e1812); o.material.color.multiplyScalar(1.05); } }); });   // 5 Dec: the reclaimed-oak block table (Blender, furniture_c.py)
   loadModel('Prayer_Book', g => { bookMesh.add(g); tune(g, tableM); g.traverse(o => { if (o.isMesh) o.userData.book = true; }); });
   // ---- two bouquets at the front of the balcony and the walnut chest against the gallery wall
   new THREE.TextureLoader().load('st/hall/bouquet.webp', t => {
