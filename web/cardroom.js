@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Lights from './lights.js';
 import { loadModel } from './furniture.js';
+import * as Looks from './looks.js';
 
 const DOOR_X = -4.69, R = { x0: -8.9, x1: -1.45, front: -10.3, back: -14.2, h: 2.9 };
 const TABLE = { x: -5.2, z: -12.55, hx: 1.93, hz: 0.64 };
@@ -83,7 +84,8 @@ export function hallReady(a) {
     }
   });
   paper.wrapS = paper.wrapT = THREE.RepeatWrapping;
-  const wallMat = (w, h) => { const tx = paper.clone(); tx.needsUpdate = true; tx.repeat.set(w / 0.9, h / 0.9); return new THREE.MeshStandardMaterial({ map: tx, roughness: 0.9, emissive: 0x15120d }); };
+  const lookWalls = [];
+  const wallMat = (w, h) => { const tx = paper.clone(); tx.needsUpdate = true; tx.repeat.set(w / 0.9, h / 0.9); const m = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.9, emissive: 0x15120d }); lookWalls.push({ mat: m, sx: w, sy: h }); return m; };
   const dado = new THREE.MeshStandardMaterial({ color: 0xe0d8c6, roughness: 0.7, emissive: 0x13110d });
   const trim = new THREE.MeshStandardMaterial({ color: 0xf6f1e4, roughness: 0.6, emissive: 0x161410 });
   const walnut = new THREE.MeshStandardMaterial({ color: 0x69452f, roughness: 0.55, emissive: 0x140b05, envMap: a.env, envMapIntensity: 0.4 });
@@ -116,7 +118,8 @@ export function hallReady(a) {
   // floor: warm oak boards, with a burgundy rug and a gold border under the table
   const boards = canvasTex(256, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { const v = 150 + ((i * 37) % 5) * 9; g.fillStyle = `rgb(${v},${v - 38},${v - 80})`; g.fillRect(i * 32, 0, 32, h); g.fillStyle = 'rgba(60,35,15,.35)'; g.fillRect(i * 32, 0, 1.5, h); g.fillRect(i * 32, ((i * 71) % 200), 32, 1.5); } });
   boards.wrapS = boards.wrapT = THREE.RepeatWrapping; boards.repeat.set(W / 1.6, D / 1.6);
-  plane(W, D, new THREE.MeshStandardMaterial({ map: boards, roughness: 0.6, emissive: 0x1a120a }), cx, 0.002, cz, 0, -Math.PI / 2);
+  { const fm = new THREE.MeshStandardMaterial({ map: boards, roughness: 0.6, emissive: 0x1a120a }); plane(W, D, fm, cx, 0.002, cz, 0, -Math.PI / 2);
+    Looks.register('cardroom', 'The card room', { walls: lookWalls, floors: [{ mat: fm, sx: W, sy: D }] }); }
   const rug = canvasTex(256, 160, (g, w, h) => { g.fillStyle = '#672f37'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c29d73'; g.lineWidth = 5; g.strokeRect(12, 12, w - 24, h - 24); g.lineWidth = 2; g.strokeRect(22, 22, w - 44, h - 44);
     for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(194,157,115,.35)'; g.beginPath(); const x = 45 + i * 33; g.moveTo(x, h / 2 - 14); g.lineTo(x + 10, h / 2); g.lineTo(x, h / 2 + 14); g.lineTo(x - 10, h / 2); g.fill(); } });
   plane(5.3, 3.0, new THREE.MeshStandardMaterial({ map: rug, roughness: 0.95, emissive: 0x1a0a0c }), TABLE.x, 0.006, TABLE.z + 0.1, 0, -Math.PI / 2);

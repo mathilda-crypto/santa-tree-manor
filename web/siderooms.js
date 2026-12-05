@@ -8,6 +8,7 @@
 // doors (upstairs, back). The upstairs front room is reached through the upstairs back room. The rooms are empty for now.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as Looks from './looks.js';
 
 const IN = 9.5, OUT = 18.5, MID = (IN + OUT) / 2, T = 0.2;      // |x| of the inner and outer walls (interior faces)
 const PART_F = -2.0, PART_B = -2.2;                              // the partition between front and back rooms (two faces)
@@ -246,6 +247,9 @@ function kitchenMats(M) {
   K.floor = M.floor.clone(); K.floor.color.set(0xa67a52); K.floor.emissive.set(0x4a3018);
   return K;
 }
+const LABELS = { dining: 'The dining room', kitchen: 'The kitchen', salon: 'The Christmas salon', library: 'The library' };
+function roomLabel(r) { return LABELS[r.name] || `The ${r.s < 0 ? 'west' : 'east'} ${r.front ? 'front' : 'back'} room${r.level ? ' upstairs' : ''}`; }
+export function roomIdAt(x, z, level) { const r = roomAt(x, z, level); return r ? r.name : null; }
 export const obstacles = [];   // {x0, x1, z0, z1, level}: furniture you walk round
 export function hallReady({ scene, hallDoors }) {
   const M = mats(), B = new Bin(), group = new THREE.Group(); group.name = 'Side_Rooms';
@@ -268,7 +272,11 @@ export function hallReady({ scene, hallDoors }) {
         const con = { w: 4.2, h: 2.95, leaves: false }; Object.assign(fr, { con, name: 'salon', noSideWindows: true }); Object.assign(bk, { con, name: 'library' });
         fr.M = bk.M = kitchenMats(M);
       }
-      buildRoom(B, fr.M || M, fr); buildRoom(B, bk.M || M, bk); rooms.push(fr, bk);
+      for (const r of [fr, bk]) {   // each room its own wall and floor material, so each can get its own wallpaper and floor (looks.js)
+        const base = r.M || M; r.M = { ...base, wall: base.wall.clone(), floor: base.floor.clone() };
+        buildRoom(B, r.M, r); rooms.push(r);
+        Looks.register(r.name, roomLabel(r), { walls: [{ mat: r.M.wall, sx: 2.2, sy: 2.2 }], floors: [{ mat: r.M.floor, sx: 1.08, sy: 3.2 }] });
+      }
     }
     // the snowy night outside the windows: one picture behind each outer wall, front and back
     const H = 16, view = (w, x, z, ry) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, H), M.view); p.position.set(x, 1.2 - H * 0.38 + H / 2, z); /* horizon at about garden level */ p.rotation.y = ry; group.add(p); };

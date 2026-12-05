@@ -2,6 +2,7 @@
 // Empty rooms for now, in the manor's style: cream plaster walls with panel mouldings, pale oak floor boards, a white
 // ceiling with a cornice, and the windows looking out at the snowy night.
 import * as THREE from 'three';
+import * as Looks from './looks.js';
 
 function tex(w, h, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -24,19 +25,22 @@ export function build(garden, wings) {
     glass: new THREE.MeshBasicMaterial({ map: night }), frame: L(0xf0ece2, 0x9a978f) };
   for (const W of wings) {
     const { cx, s, w, d, h, PLW, T } = W, g = new THREE.Group(); g.name = 'Cottage'; garden.add(g);
+    const Mw = M.wall.clone(), Mf = M.floor.clone();   // this house's own wall and floor, for the wallpapers and floors in the remote
     const x0 = cx - w / 2 + T, x1 = cx + w / 2 - T, z0 = -d + T, z1 = -T, top = h - 0.12;
     const add = (geo, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; };
-    const fl = new THREE.PlaneGeometry(x1 - x0, z1 - z0); fl.rotateX(-Math.PI / 2); boards.repeat.set((x1 - x0) / 1.1, (z1 - z0) / 3.2);
-    add(fl, M.floor, (x0 + x1) / 2, PLW + 0.005, (z0 + z1) / 2);
+    const fl = new THREE.PlaneGeometry(x1 - x0, z1 - z0); fl.rotateX(-Math.PI / 2); { const u = fl.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * (x1 - x0), u.getY(i) * (z1 - z0)); }
+    boards.repeat.set(1 / 1.1, 1 / 3.2);
+    add(fl, Mf, (x0 + x1) / 2, PLW + 0.005, (z0 + z1) / 2);
     const ce = new THREE.PlaneGeometry(x1 - x0, z1 - z0); ce.rotateX(Math.PI / 2); add(ce, M.ceil, (x0 + x1) / 2, top, (z0 + z1) / 2);
     // the walls' inside faces, with gaps where the doorways are (walls: [axis, at, lo, hi, inward, gaps])
     const xo = cx + s * w / 2 - s * T, xi = cx - s * w / 2 + s * T;
     const walls = [['z', z1, x0, x1, -1, [[cx - 0.75, cx + 0.75, PLW + 3.3]]], ['z', z0, x0, x1, 1, []],
       ['x', xo, z0, z1, -s, [[-d / 2 - 1.24, -d / 2 + 1.24, PLW + 3.2]]], ['x', xi, z0, z1, s, []]];
     for (const [ax, at, lo, hi, inw, gaps] of walls) {
-      const piece = (a, b, y0, y1, m = M.wall, off = 0.002, dep = 0) => {
+      const piece = (a, b, y0, y1, m = Mw, off = 0.002, dep = 0) => {
         if (b - a < 0.01 || y1 - y0 < 0.01) return;
         const geo = dep ? new THREE.BoxGeometry(ax === 'z' ? b - a : dep, y1 - y0, ax === 'z' ? dep : b - a) : new THREE.PlaneGeometry(b - a, y1 - y0);
+        if (!dep) { const u = geo.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, a + u.getX(i) * (b - a), y0 + u.getY(i) * (y1 - y0)); }   // uvs in metres
         const ry = dep ? 0 : ax === 'z' ? (inw > 0 ? 0 : Math.PI) : (inw > 0 ? Math.PI / 2 : -Math.PI / 2);
         const pos = at + inw * (off + dep / 2);
         add(geo, m, ax === 'z' ? (a + b) / 2 : pos, (y0 + y1) / 2, ax === 'z' ? pos : (a + b) / 2, ry);
@@ -63,6 +67,7 @@ export function build(garden, wings) {
       add(new THREE.BoxGeometry(ww + 0.36, 0.12, 0.04), M.trim, x, y0 + wh + 0.06, z1 - 0.02);
     }
     // a ceiling rose
+    Looks.register(s < 0 ? 'cottage-west' : 'cottage-east', `The ${s < 0 ? 'west' : 'east'} side house`, { walls: [{ mat: Mw, sx: 1, sy: 1 }], floors: [{ mat: Mf, sx: 1, sy: 1 }] });
     const rose = new THREE.CylinderGeometry(0.4, 0.46, 0.05, 36); add(rose, M.trim, (x0 + x1) / 2, top - 0.025, (z0 + z1) / 2);
   }
 }

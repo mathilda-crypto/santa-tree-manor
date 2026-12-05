@@ -8,7 +8,7 @@ const ICON = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"
   <rect x="7" y="2.5" width="10" height="19" rx="3"/><circle cx="12" cy="7" r="1.8"/><path d="M10 11.5h.01M14 11.5h.01M10 14.5h.01M14 14.5h.01M10 17.5h4"/></svg>`;
 const CSS = `
 #remoteBtn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
-#remote{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 74px);z-index:6;width:min(320px,calc(100vw - 28px));padding:14px 16px 16px;box-shadow:0 10px 34px #0007}
+#remote{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 74px);z-index:6;width:min(320px,calc(100vw - 28px));padding:14px 16px 16px;box-shadow:0 10px 34px #0007;max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px);overflow-y:auto}
 #remote h2{margin:0 0 6px;font:600 17px Georgia,serif;display:flex;justify-content:space-between;align-items:center}
 #remote h2 button{min-height:36px;min-width:36px;padding:0;font-size:18px}
 #remote section{padding:10px 0;border-top:1px solid #cbbfac}#remote section:first-of-type{border-top:0}
@@ -35,6 +35,9 @@ export function setup(o = {}) {
     <section><h3>Music</h3><div class="row"><button type="button" class="rc-mus" aria-pressed="true">On</button><input type="range" class="rc-vol" min="0" max="1" step="0.05" aria-label="Volume"></div><small class="rc-now"></small></section>
     <section><h3>Night</h3><div class="row"><button type="button" class="rc-night wide" aria-pressed="false"></button></div><small>Night turns off every light, inside and out, and lets the house go dark. Press again for the lights to come back.</small></section>
     <section><h3>Lights</h3><button type="button" class="rc-lights wide"></button><small>You can also click a lamp, a sconce, the chandelier or a lantern to turn it off or on.</small></section>
+    <section class="rc-looks"><h3>Walls and floor</h3><small class="rc-room"></small>
+      <div class="row" style="margin-top:6px"><label for="rcWall" style="width:64px">Walls</label><select id="rcWall" class="rc-wall" style="flex:1"></select></div>
+      <div class="row" style="margin-top:6px"><label for="rcFloor" style="width:64px">Floor</label><select id="rcFloor" class="rc-floor" style="flex:1"></select></div></section>
     <section class="rc-paint"><h3>Paintings</h3><button type="button" class="rc-pbtn wide">Choose the paintings on the walls</button></section>
     <section class="soon"><h3>Floor plan</h3><small>Coming soon: a map of the house and the rooms you have found.</small></section>`;
   document.body.appendChild(panel);
@@ -45,6 +48,12 @@ export function setup(o = {}) {
   $('.rc-mus').onclick = () => { Music.setOn(!Music.isOn()); refresh(); };
   $('.rc-vol').oninput = e => { if (!Music.isOn()) Music.setOn(true); Music.setVolume(+e.target.value); refresh(); };
   $('.rc-lights').onclick = () => { Lights.allLights(sceneName, !Lights.anyOn(sceneName)); refresh(); };
+  if (opts.looks) {
+    const L = opts.looks, opt = list => '<option value="">Standard</option>' + list.map(w => `<option value="${w.key}">${w.name}</option>`).join('');
+    $('.rc-wall').innerHTML = opt(L.WALLS); $('.rc-floor').innerHTML = opt(L.FLOORS);
+    $('.rc-wall').onchange = e => { const r = L.here(); if (r) L.set(r.id, 'wall', e.target.value); };
+    $('.rc-floor').onchange = e => { const r = L.here(); if (r) L.set(r.id, 'floor', e.target.value); };
+  }
   $('.rc-night').onclick = () => { if (opts.setNight) opts.setNight(!opts.isNight()); refresh(); };
   $('.rc-pbtn').onclick = () => { open(false); Paint.openPanel(); };
   panel.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') open(false); });
@@ -60,6 +69,11 @@ function refresh() {
   $('.rc-lights').disabled = !lightsHere;
   $('.rc-lights').textContent = !lightsHere ? 'No lights to switch here' : Lights.anyOn(sceneName) ? 'Turn off the lights in this room' : 'Turn on the lights in this room';
   $('.rc-paint').hidden = sceneName !== 'boutique';
+  { const r = opts.looks && opts.looks.here();
+    $('.rc-looks').hidden = !opts.looks;
+    $('.rc-room').textContent = r ? r.label : 'Walk into a room to change its walls and floor.';
+    $('.rc-wall').disabled = !r || !r.hasWalls; $('.rc-floor').disabled = !r || !r.hasFloors;
+    $('.rc-wall').value = r ? r.wall : ''; $('.rc-floor').value = r ? r.floor : ''; }
   const nt = opts.isNight && opts.isNight();
   $('.rc-night').textContent = nt ? '☀ Lights back on' : '☾ Night: all dark'; $('.rc-night').setAttribute('aria-pressed', String(!!nt));
 }

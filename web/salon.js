@@ -10,6 +10,7 @@ import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import { obstacles } from './siderooms.js';
 
 let fire = [], fireLight = null, glowMat = null;
+export const floorMats = {};
 function tex(w, h, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t;
@@ -69,7 +70,8 @@ export function build({ scene, env }) {
   const ob = (x0, x1, z0, z1) => obstacles.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), level: 0 });
   const grp = (x, z, ry) => { const o = new THREE.Group(); o.position.set(x, 0, z); o.rotation.y = ry; g.add(o); return o; };
   // the herringbone parquet over both rooms
-  for (const [z0, z1] of [[-2.0, 5.8], [-11.4, -2.2], [-2.2, -2.0]]) { const fl = new THREE.Mesh(new THREE.PlaneGeometry(9.0, z1 - z0), M.floor); fl.rotation.x = -Math.PI / 2; fl.position.set(14, 0.004, (z0 + z1) / 2); fl.material.map.repeat.set(9 / 1.6, 1); g.add(fl);
+  floorMats.salon = M.floor; floorMats.library = M.floor.clone();
+  for (const [z0, z1] of [[-2.0, 5.8], [-11.4, -2.2], [-2.2, -2.0]]) { const fl = new THREE.Mesh(new THREE.PlaneGeometry(9.0, z1 - z0), z0 < -3 ? floorMats.library : floorMats.salon); fl.rotation.x = -Math.PI / 2; fl.position.set(14, 0.004, (z0 + z1) / 2); fl.material.map.repeat.set(9 / 1.6, 1); g.add(fl);
     const u = fl.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 9 / 2.2, u.getY(i) * (z1 - z0) / 2.2); }
   M.floor.map.repeat.set(1, 1);
 

@@ -1,5 +1,5 @@
 // The stone room behind the right double door under the balcony (4 Dec). A small midnight-blue room lit by a magical blue light:
-// Mathilda's painting "A billion paths to future and one path to select every time" on the back wall, and a glass pedestal bowl
+// Mathilda's painting "A thousand paths to future and one to select" on the back wall, and a glass pedestal bowl
 // of Nordic pebbles on a marble column. The visitor is asked to pick a stone; one rises, glowing, and tells them what it brings.
 // The blue light also shows under the door while it is closed, and spills out across the hall floor when it is open.
 import * as THREE from 'three';

@@ -23,6 +23,7 @@ import * as GardenModels from './gardenmodels.js';
 import * as Cottages from './cottages.js';
 import * as Kitchen from './kitchen.js';
 import * as Salon from './salon.js';
+import * as Looks from './looks.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), hint = $('#hint'), actionBtn = $('#action'), fadeEl = $('#fade');
@@ -383,6 +384,12 @@ function toGLB(json) {
   Wings.hallReady({ scene: boutique, hallDoors });
   Kitchen.build({ scene: boutique, env });
   Salon.build({ scene: boutique, env });
+  Looks.register('salon', 'The Christmas salon', { floors: [{ mat: Salon.floorMats.salon, sx: 2.2, sy: 2.2 }] });
+  Looks.register('library', 'The library', { floors: [{ mat: Salon.floorMats.library, sx: 2.2, sy: 2.2 }] });
+  { // the hall itself: its sage walls and its oak floor (baked; they get world-placed patterns)
+    const by = n => { const ms = hallMeshes.filter(o => o.userData.matName === n); return ms.length ? [{ mat: ms[0].material, meshes: ms }] : []; };
+    Looks.register('hall', 'The hall', { walls: by('Wall_Sage'), floors: by('Oak_Floor') });
+  }
   Object.assign(SCENES.boutique.jumps, Wings.JUMPS); fillJumps();
   Paint.hallReady({ scene: boutique, hallMeshes, renderer });
   Deco.hallReady({ scene: boutique, camera, env, treeMeshes, ornamentMeshes, hallMeshes, pedestalHit,
@@ -982,7 +989,16 @@ function setNight(on) {
   for (const sc of ['garden', 'boutique']) Lights.allLights(sc, !on);
   try { localStorage.setItem('stm-manor-night', on ? '1' : '0'); } catch (e) {}
 }
-Remote.setup({ setNight, isNight: () => night.on }); Remote.scene(active);
+// which room you are standing in, for the walls and floor in the remote
+function lookRoomHere() {
+  if (active === 'garden') { for (const W of facadeSpots.wings) if (Math.abs(player.x - W.cx) < W.w / 2 && player.z < 0 && player.z > -W.d) return W.s < 0 ? 'cottage-west' : 'cottage-east'; return null; }
+  if (active !== 'boutique' || hall.basement) return null;
+  if (Cards.inside(player.x, player.z)) return 'cardroom';
+  if (Stones.inside(player.x, player.z)) return null;
+  if (Math.abs(player.x) > 9.5) return Wings.roomIdAt(player.x, player.z, hall.level);
+  return 'hall';
+}
+Remote.setup({ setNight, isNight: () => night.on, looks: { here: () => { const id = lookRoomHere(); return id && Looks.room(id); }, set: (id, k, v) => Looks.set(id, k, v), WALLS: Looks.WALLS, FLOORS: Looks.FLOORS } }); Remote.scene(active);
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
 window.__manor = { facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
