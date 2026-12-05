@@ -150,8 +150,8 @@ export function build({ scene, wings, colliders, env }) {
     for (const [h, ph, sp] of [[mare, 0, 0.6], [foal, 2, 1.1], [grey, 4, 0.8]]) if (h) { h.visible = HORSES_3D; if (HORSES_3D) horses.push({ neck: h.getObjectByName('Neck'), tail: h.getObjectByName('Tail'), head: h.getObjectByName('Head'), ph, sp, n0: h.getObjectByName('Neck').rotation.z }); }
     if (!HORSES_3D) {
       // the left stall gets a low door with no bars over it, so the foal can be seen (it is shorter than the stall wall)
-      const left = sG.children.find(o => o.name === 'ST_Stall'); const LOW = 0.86;
-      if (left) { left.updateWorldMatrix(true, true); const inv = left.matrixWorld.clone().invert(), box = new THREE.Box3();
+      const LOW = 0.86;
+      for (const left of sG.children.filter(o => o.name === 'ST_Stall')) {   /* 5 Dec (evening): both closed stalls get the low door */ left.updateWorldMatrix(true, true); const inv = left.matrixWorld.clone().invert(), box = new THREE.Box3();
         for (const m of [...left.children]) { box.setFromObject(m).applyMatrix4(inv); const cx = (box.min.x + box.max.x) / 2, front = box.min.z > 1.4;
           if (!front || cx < -0.57 || cx > 0.67) continue;
           if (/^Bar/.test(m.name)) m.visible = false;
@@ -193,6 +193,15 @@ export function build({ scene, wings, colliders, env }) {
           const H3 = real3d[real3d.length - 1]; for (const k of ['body', 'tail', 'earL', 'earR']) if (H3[k]) H3.r0[k] = { r: H3[k].rotation.clone(), s: H3[k].scale.clone() };
         }
       }); }).catch(e => console.warn('horses', e));
+      // 5 Dec (evening): Mathilda's realistic chestnut from Meshy (2 M triangles → 51 k, textures 1024 px), in the right-hand stall
+      if (REAL_HORSES) fetch('st/horses3d/Meshy_Chestnut.json').then(r => r.json()).then(j => { const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => {
+          const k = 1.35, o = new THREE.Group(), inner = g.scene; inner.position.y = 0.748 * k; inner.scale.setScalar(k); o.add(inner);   // the model is centred on 0: stand it on the floor
+          inner.traverse(m => { if (!m.isMesh) return; const s0 = m.material; s0.map && (s0.map.colorSpace = THREE.SRGBColorSpace);
+            m.material = new THREE.MeshLambertMaterial({ map: s0.map, normalMap: s0.normalMap || null, emissive: 0xffffff, emissiveMap: s0.map, emissiveIntensity: 0.38, side: THREE.FrontSide }); });
+          o.position.set(stab.cx + 1.6, Y + 0.02, INs.z0 + 1.6); o.rotation.y = -Math.PI / 2 + 0.15; sG.add(o);   // head towards the aisle
+          real3d.push({ who: 'Chestnut', o, body: inner, tail: null, earL: null, earR: null, ph: Math.random() * 6, sp: 1.05, ry0: -Math.PI / 2 + 0.15, r0: { body: { r: inner.rotation.clone(), s: inner.scale.clone() } }, flick: 1e9, fl: 0, side: 1 });
+        }); }).catch(e => console.warn('chestnut', e));
     }
   }).catch(e => console.warn('houses', e));
   H = { glows, horses, cuts, groups, lights: [gl, sp, st1], gym, stab };
