@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Lights from './lights.js';
+import { loadModel } from './furniture.js';
 
 const DOOR_X = -4.69, R = { x0: -8.9, x1: -1.45, front: -10.3, back: -14.2, h: 2.9 };
 const TABLE = { x: -5.2, z: -12.55, hx: 1.93, hz: 0.64 };
@@ -167,14 +168,11 @@ export function hallReady(a) {
   const grey = mat(0xd9d6cf, 0.6), check = canvasTex(64, 64, (g) => { g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, 64, 64); g.fillStyle = 'rgba(70,100,150,.75)'; for (let i = 0; i < 4; i++) { g.fillRect(i * 16, 0, 8, 64); g.fillRect(0, i * 16, 64, 8); } });
   check.wrapS = check.wrapT = THREE.RepeatWrapping; check.repeat.set(2, 2);
   const seatMat = new THREE.MeshStandardMaterial({ map: check, roughness: 0.9, emissive: 0x1a1a1a });
-  for (const dx of [-1.2, 0, 1.2]) {
-    const g = new THREE.Group(); g.position.set(TABLE.x + dx, 0, TABLE.z - 1.0); room.add(g);
-    for (const [lx, lz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.46, 8), grey); l.position.set(lx, 0.23, lz); g.add(l); }
-    const s = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.06, 0.46), seatMat); s.position.set(0, 0.48, 0); g.add(s);
-    for (const lx of [-0.21, 0.21]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.55, 0.04), grey); p.position.set(lx, 0.78, -0.21); g.add(p); }
-    const tb = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.07, 0.04), grey); tb.position.set(0, 1.06, -0.21); g.add(tb);
-    for (let i = 0; i < 5; i++) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.46, 6), grey); sp.position.set(-0.16 + i * 0.08, 0.78, -0.21); g.add(sp); }
-  }
+  // 5 Dec: three Gustavian chairs modelled in Blender (st/hall/furn/Gustavian_Chair.json), behind the table facing the door
+  loadModel('Gustavian_Chair', src => {
+    src.traverse(o => { if (o.isMesh) { o.material.envMap = a.env; o.material.envMapIntensity = 0.35; } });
+    for (const dx of [-1.2, 0, 1.2]) { const g = src.clone(); g.position.set(TABLE.x + dx, 0, TABLE.z - 1.0); room.add(g); }
+  });
   // a walnut bookcase on the left wall: card stock, rolls of paper, ribbon boxes
   const bx = R.x0 + 0.25, bz = cz;
   box(0.45, 2.3, 1.8, walnut, bx, 1.15, bz); box(0.02, 2.2, 1.7, mat(0x3d2819), bx + 0.22, 1.15, bz);

@@ -17,6 +17,7 @@ import * as Cards from './cardroom.js';
 import * as Aqua from './aquarium.js';
 import * as Lights from './lights.js';
 import * as Remote from './remote.js';
+import * as Runner from './stairrunner.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), hint = $('#hint'), actionBtn = $('#action'), fadeEl = $('#fade');
@@ -336,6 +337,7 @@ function toGLB(json) {
   Books.hallReady({ scene: boutique, env });
   cellarGlow(boutique);
   Lights.hallReady({ scene: boutique, meshes: hallMeshes });
+  Runner.hallReady({ scene: boutique, meshes: hallMeshes, env });
   Paint.hallReady({ scene: boutique, hallMeshes, renderer });
   Deco.hallReady({ scene: boutique, camera, env, treeMeshes, ornamentMeshes, hallMeshes, pedestalHit,
     setHint: t => hint.textContent = t, defaultHint: () => 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors',

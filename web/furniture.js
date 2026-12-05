@@ -273,11 +273,12 @@ export function hallReady(c) {
       m.position.set(x, 3.6, -6.05); c.scene.add(m); billboards.push(m); blockers.push({ x, z: -6.05, r: 0.42, level: 1 });
     }
   });
-  const chest = buildChest(env); chest.position.set(-6.2, 3.6, -12.12); c.scene.add(chest);
+  const chest = new THREE.Group(); chest.position.set(-6.2, 3.6, -12.12); c.scene.add(chest);   // 5 Dec: the Blender walnut chest
+  loadModel('Walnut_Chest', g => { chest.add(g); g.traverse(o => { if (o.isMesh) { o.material.envMap = env; o.material.envMapIntensity = o.material.metalness > 0.5 ? 1 : 0.4; } }); });
   blockers.push({ x: -6.2, z: -12.12, r: 0.65, level: 1 });
 }
 
-function loadModel(name, done) {
+export function loadModel(name, done) {
   fetch('st/hall/furn/' + name + '.json').then(r => r.json()).then(j => {
     const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => done(g.scene), e => console.warn('model', name, e));
