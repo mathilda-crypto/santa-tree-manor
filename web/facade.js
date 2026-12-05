@@ -136,6 +136,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
   };
 
   // ---------------------------------------------------------------- main house: 28 m wide, two floors, central pavilion
+  const spots = { wreaths: [], urns: [] };   // where the Blender wreaths and urns go
   const W = 28, D = 19.1, PL = 0.8, F1 = 5.0, EAVE = 11.0, PAV = 5.6;
   K.put(M.step, boxUV(W + 0.4, PL, D + 0.4, 1), 0, PL / 2, -D / 2);                                // plinth
   // 5 Dec: the entrance is a real opening — through the open doors you look into the hall itself (see app.js)
@@ -221,8 +222,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
   K.box(M.white, 10.2, 0.16, 0.36, 0, 6.32, 2.0); K.box(M.snow, 10.2, 0.07, 0.34, 0, 6.48, 2.0);
   for (const x of [-4.95, 0, 4.95]) { K.box(M.white, 0.45, 1.25, 0.45, x, 5.5, 2.0); K.box(M.snow, 0.5, 0.08, 0.5, x, 6.75, 2.0); }
   for (const x of [-4.8, 4.8]) K.box(M.white, 0.35, 0.5, 1.8, x, 4.7, 1.05);     // brackets under the balcony
-  K.put(M.green, new THREE.TorusGeometry(0.55, 0.17, 10, 30), 0, 7.45, 0.75);
-  K.box(M.red, 0.5, 0.22, 0.1, 0, 6.92, 0.88); K.box(M.red, 0.12, 0.8, 0.06, -0.1, 6.15, 0.88); K.box(M.red, 0.12, 0.8, 0.06, 0.1, 6.15, 0.88);
+  spots.wreaths.push({ parent: garden, x: 0, y: 7.45, z: 0.72, s: 1.45 });     // 5 Dec: the Blender wreath (see gardenmodels.js)
   for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; lights.push([Math.cos(a) * 0.55, 7.45 + Math.sin(a) * 0.55, 0.95]); }
   // entrance surround and a garland of lights round it
   K.box(M.white, 5.0, 0.4, 0.3, 0, 4.4, 0.7); for (const s of [-1, 1]) K.box(M.white, 0.35, 3.6, 0.3, s * 2.1, 0.8, 0.7);
@@ -255,9 +255,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
     part(new THREE.BoxGeometry(0.05, doorH - 1.2, 0.06), M.oak, doorW / 2, 1.0 + (doorH - 1.2) / 2, 0.04);
     part(new THREE.SphereGeometry(0.06, 12, 8), M.brass, doorW - 0.2, 1.55, 0.1);
     // wreath with a red bow
-    const wr = part(new THREE.TorusGeometry(0.36, 0.11, 10, 28), M.green, doorW / 2, 2.75, 0.12);
-    part(new THREE.BoxGeometry(0.28, 0.13, 0.07), M.red, doorW / 2, 2.4, 0.22);
-    part(new THREE.BoxGeometry(0.07, 0.4, 0.05), M.red, doorW / 2 - 0.06, 2.18, 0.22); part(new THREE.BoxGeometry(0.07, 0.4, 0.05), M.red, doorW / 2 + 0.06, 2.18, 0.22);
+    spots.wreaths.push({ parent: pivot, x: -side * doorW / 2, y: 2.72, z: 0.1, s: 0.78 });
     return pivot;
   }
   const doors = [door(-1), door(1)];
@@ -273,7 +271,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
     const sn = new THREE.ExtrudeGeometry((() => { const q = new THREE.Shape(); q.moveTo(-d / 2 - 0.7, 0); q.lineTo(d / 2 + 0.7, 0); q.lineTo(0, 2.85); q.lineTo(0, 2.6); q.lineTo(d / 2 + 0.5, 0.06); q.lineTo(-d / 2 - 0.5, 0.06); q.lineTo(0, 2.6); q.lineTo(0, 2.85); q.closePath(); return q; })(), { depth: w + 0.9, bevelEnabled: false });
     sn.rotateY(Math.PI / 2); sn.translate(-(w + 0.9) / 2, 0.02, 0); K.put(M.snow, sn, cx, h, -d / 2);
     for (const dx of [-3.4, 0, 3.4]) windowAt(cx + dx, 1.2, 1.1, 1.9, 0.02, false, false, false);
-    K.put(M.green, new THREE.TorusGeometry(0.45, 0.13, 10, 28), cx - s * 4.9, 2.4, 0.15); K.box(M.red, 0.3, 0.14, 0.08, cx - s * 4.9, 2.0, 0.28);
+    spots.wreaths.push({ parent: garden, x: cx - s * 4.9, y: 2.4, z: 0.08, s: 1.0 });
     rect(cx - w / 2 - 0.4, cx + w / 2 + 0.4, -d - 0.4, 0.35);
   }
   rect(-W / 2 - 0.4, W / 2 + 0.4, -D - 0.4, 0.35);
@@ -287,8 +285,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
     K.put(M.stone, boxUV(9.0, 0.8, 0.7, 1.4), s * 8.4, 0.4, 3.2); K.box(M.snow, 9.1, 0.12, 0.75, s * 8.4, 0.8, 3.2);
     K.put(M.stone, boxUV(0.9, 1.0, 0.9, 1.4), s * 3.95, 0.5, 3.4); K.box(M.snow, 1.0, 0.1, 1.0, s * 3.95, 1.0, 3.4);
     // urn with red flowers on the pier
-    K.put(M.urn, new THREE.CylinderGeometry(0.34, 0.2, 0.5, 16), s * 3.95, 1.35, 3.4); K.put(M.urn, new THREE.CylinderGeometry(0.12, 0.25, 0.25, 12), s * 3.95, 1.0, 3.4);
-    for (let i = 0; i < 9; i++) K.put(i % 3 ? M.green : M.red, new THREE.SphereGeometry(0.16, 8, 6), s * 3.95 + (rnd() - 0.5) * 0.5, 1.7 + rnd() * 0.3, 3.4 + (rnd() - 0.5) * 0.5);
+    spots.urns.push({ x: s * 3.95, y: 1.0, z: 3.4, s: 1.15 });
     // snowy shrubs along the house
     for (let i = 0; i < 7; i++) { const x = s * (6 + i * 1.25); K.put(M.green, new THREE.SphereGeometry(0.55, 10, 8), x, 0.45, 1.6); K.put(M.snow, new THREE.SphereGeometry(0.5, 10, 6, 0, Math.PI * 2, 0, 1.2), x, 0.55, 1.6); }
     rect(s * 8.4 - 4.5, s * 8.4 + 4.5, 2.85, 3.55); circ(s * 3.95, 3.4, 0.6);
@@ -317,5 +314,5 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
     const sp = new THREE.SpotLight(0xffd29a, 38, 30, 0.7, 0.9, 1.6); sp.position.set(x, 0.4, 9); sp.target.position.set(x, 6, 0); garden.add(sp, sp.target);
   }
   K.done('house');
-  return { doors, steps };
+  return { doors, steps, spots };
 }

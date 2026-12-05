@@ -19,6 +19,7 @@ import * as Lights from './lights.js';
 import * as Remote from './remote.js';
 import * as Runner from './stairrunner.js';
 import * as Wings from './siderooms.js';
+import * as GardenModels from './gardenmodels.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), hint = $('#hint'), actionBtn = $('#action'), fadeEl = $('#fade');
@@ -125,20 +126,14 @@ const circ = (x, z, r) => colliders.push({ x, z, r });
 
 // --- manor (built in facade.js, after Mathilda's picture of the snowy Swedish manor)
 const manorStart = garden.children.length;
-const { doors } = buildFacade(garden, { std, glow, rect, circ, P });
+const { doors, spots: facadeSpots } = buildFacade(garden, { std, glow, rect, circ, P });
 // everything of the manor except the front steps; hidden when the garden is drawn behind the hall's open front doors
 const manorParts = garden.children.slice(manorStart).filter(o => !o.userData.keep && new THREE.Box3().setFromObject(o).max.z < 1.35);
 // --- lanterns
 const lanterns = [];
 const lampGlass = glow(0xffb75a, 1.6), postMat = std(P.metal, { roughness: 0.6 });
-function lantern(x, z) {
-  add(garden, new THREE.CylinderGeometry(0.05, 0.08, 1.3, 8), postMat, x, 0.65, z);
-  add(garden, new THREE.CylinderGeometry(0.12, 0.14, 0.12, 8), postMat, x, 0.06, z);
-  add(garden, new THREE.CylinderGeometry(0.13, 0.1, 0.36, 6), lampGlass, x, 1.48, z);
-  add(garden, new THREE.ConeGeometry(0.2, 0.18, 6), postMat, x, 1.75, z);
-  add(garden, new THREE.SphereGeometry(0.035, 8, 6), postMat, x, 1.87, z);
-  add(garden, new THREE.CylinderGeometry(0.15, 0.15, 0.04, 6), postMat, x, 1.29, z);
-  circ(x, z, 0.25); lanterns.push(new THREE.Vector3(x, 1.45, z));
+function lantern(x, z) {   // 5 Dec: the iron lantern itself is the Blender model (gardenmodels.js)
+  circ(x, z, 0.25); lanterns.push(new THREE.Vector3(x, 1.48, z));
 }
 for (let z = 5; z <= 38; z += 5) { lantern(-2.3, z); lantern(2.3, z); }
 for (const z of [44, 51]) for (const sd of [-1, 1]) lantern(roadX(z) + sd * 2.45, z);
@@ -177,7 +172,7 @@ for (let i = forest.length - 1; i >= 0; i--) { const [x, z, h] = forest[i]; if (
 for (let z = 44; z < ROAD_Z1 + 10; z += 2.6) for (const sd of [-1, 1]) { const h = 6 + rnd() * 5; forest.push([roadX(z) + sd * (3.4 + h * 0.42 + rnd() * 1.5), z + rnd() * 1.5, h]); }
 for (let i = 0; i < 160; i++) { const z = 45 + rnd() * (ROAD_Z1 - 40), sd = rnd() < 0.5 ? -1 : 1, h = 6 + rnd() * 6; forest.push([roadX(z) + sd * (4 + h * 0.42 + rnd() * 16), z, h]); }
 const deco = [[-8, 22, 4.7], [8, 22, 4.7], [-7.3, 7.2, 3.8], [7.3, 7.2, 3.8], [-26.5, 9.3, 3.2], [26.5, 9.3, 3.2], [-15, 8.4, 2.9], [15, 8.4, 2.9]];
-const allTrees = forest.concat(deco);
+const allTrees = forest;   // 5 Dec: the decorated garden spruces are the Blender model (gardenmodels.js)
 const imG = new THREE.InstancedMesh(pineG, std(0x1f3b2c, { roughness: 0.9 }), allTrees.length);
 const imS = new THREE.InstancedMesh(pineS, std(0xe9eefa, { roughness: 0.95, side: THREE.DoubleSide }), allTrees.length);
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion();
@@ -187,8 +182,9 @@ allTrees.forEach(([x, z, h], i) => {
 });
 garden.add(imG, imS);
 deco.forEach(([x, z, h]) => circ(x, z, h * 0.36));
+GardenModels.build(garden, { lanterns, glass: lampGlass, trees: deco, spots: facadeSpots, rnd, onAdded: o => { if (o.position.z < 1.35) manorParts.push(o); } });
 // fairy lights on the decorated garden trees
-{ const pos = []; deco.forEach(([x, z, h]) => { for (let i = 0; i < 70; i++) { const t = i / 70, rr = h * 0.42 * (1 - t) * 0.95 + 0.05, a = i * 2.3; pos.push(x + Math.cos(a) * rr, 0.35 * h + t * h * 0.9, z + Math.sin(a) * rr); } });
+{ const pos = []; deco.forEach(([x, z, h]) => { for (let i = 0; i < 90; i++) { const t = i / 90, rr = h * (0.43 * (1 - t) ** 0.92 + 0.035) * 0.88, a = i * 2.3; pos.push(x + Math.cos(a) * rr, h * (0.1 + 0.8 * t), z + Math.sin(a) * rr); } /* on the branch tips of the Blender spruce */ });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   garden.add(new THREE.Points(g, new THREE.PointsMaterial({ color: new THREE.Color(0xffc070).multiplyScalar(2), size: 0.11 }))); }
 
