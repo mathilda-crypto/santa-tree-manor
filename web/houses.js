@@ -16,6 +16,9 @@ const HORSES_3D = false;   // option 1 for later: true shows the Blender horses 
 const cuts = [];           // the picture horses
 const REAL_HORSES = true;  // 5 Dec (evening): the 3D horses from Mathilda's model (Blender: horses3d/horses.blend → st/horses3d/Horses_3D.glb)
 const real3d = [];
+const TOY_HORSES = false, STILL_CHESTNUT = false;   // 5 Dec (evening): Mathilda: remove all horses, only the moving chestnut
+let mixer = null;
+const HORSE_AT = { u: -1.4, z: 1.85, ry: 0 };   // in the middle stall, looking out over her half door
 function setPose(c, p) { const d = c.poses[p], tx = c.tex[p]; if (!d || !tx) return false;
   c.pose = p; c.mat.map = tx; c.mat.needsUpdate = true; c.card.visible = true; c.h = d[0]; c.w = d[0] * tx.image.width / tx.image.height;
   c.pivot.position.x = c.x0 + d[1]; c.pz = c.z0 + d[2]; c.pivot.position.z = c.pz; c.card.rotation.x = d[3]; c.maxYaw = d[4] || 0; return true; }
@@ -174,7 +177,7 @@ export function build({ scene, wings, colliders, env }) {
           [['stand', 4, 6, 12], ['front', 4, 6, 12], ['step', 2, 3, 6], ['sniff', 2.5, 4, 8], ['jump', 0.8, 1.2, 2], ['sleep', 1, 10, 16]]);
         cut('grey', -1.35, INs.z0 + 2.58, 1, new THREE.Color(1.0, 0.88, 0.74), { front: [2.2, 0, 0, 0.33, 0.55], stand: [2.15, 0, -0.75, 0], back: [2.25, 0.1, -0.9, 0], lie: [1.5, 0, -0.9, 0] },
           [['front', 7, 10, 22], ['stand', 2, 5, 9], ['back', 1.5, 4, 8], ['lie', 0.5, 8, 14]]);
-      } else fetch('st/horses3d/Horses_3D.json').then(r => r.json()).then(j => { const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      } else if (TOY_HORSES) fetch('st/horses3d/Horses_3D.json').then(r => r.json()).then(j => { const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
         new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => {
         // [sideways in the stable, towards the aisle, turn (0 = head east, -π/2 = head to the aisle), size]
         const place = { Mare: [-4.75, INs.z0 + 1.05, -0.38, 0.85], Foal: [-4.35, INs.z0 + 2.35, -1.5708, 1], Grey: [-1.4, INs.z0 + 2.05, -1.5708, 0.85] };
@@ -194,7 +197,18 @@ export function build({ scene, wings, colliders, env }) {
         }
       }); }).catch(e => console.warn('horses', e));
       // 5 Dec (evening): Mathilda's realistic chestnut from Meshy (2 M triangles → 51 k, textures 1024 px), in the right-hand stall
-      if (REAL_HORSES) fetch('st/horses3d/Meshy_Chestnut.json').then(r => r.json()).then(j => { const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      // the moving chestnut (Meshy, rigged; the running legs were wrong, so in Blender only the neck, head and tail move, slowly)
+      if (REAL_HORSES) fetch('st/horses3d/Horse_Idle.json').then(r => r.json()).then(j => { const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => {
+          const inner = g.scene, o = new THREE.Group(), k = 0.95; inner.scale.setScalar(k); o.add(inner);
+          inner.traverse(m => { if (!m.isMesh) return; m.frustumCulled = false; const s0 = m.material; s0.map && (s0.map.colorSpace = THREE.SRGBColorSpace);
+            m.material = new THREE.MeshLambertMaterial({ map: s0.map, normalMap: s0.normalMap || null, emissive: 0xffffff, emissiveMap: s0.map, emissiveIntensity: 0.38 }); });
+          inner.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(inner); inner.position.y -= bb.min.y; inner.position.x -= (bb.min.x + bb.max.x) / 2; inner.position.z -= (bb.min.z + bb.max.z) / 2;
+          o.position.set(stab.cx + HORSE_AT.u, Y + 0.02, INs.z0 + HORSE_AT.z); o.rotation.y = HORSE_AT.ry; sG.add(o);
+          mixer = new THREE.AnimationMixer(inner); if (g.animations[0]) { const act = mixer.clipAction(g.animations[0]); act.timeScale = 0.7; act.play(); }
+          real3d.push({ who: 'Chestnut', o, body: null, tail: null, earL: null, earR: null, ph: 0, sp: 1, ry0: HORSE_AT.ry, r0: {}, flick: 1e9, fl: 0, side: 1, size: bb.getSize(new THREE.Vector3()).toArray().map(v => +v.toFixed(2)) });
+        }); }).catch(e => console.warn('moving horse', e));
+      if (REAL_HORSES && STILL_CHESTNUT) fetch('st/horses3d/Meshy_Chestnut.json').then(r => r.json()).then(j => { const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
         new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => {
           const k = 1.35, o = new THREE.Group(), inner = g.scene; inner.position.y = 0.748 * k; inner.scale.setScalar(k); o.add(inner);   // the model is centred on 0: stand it on the floor
           inner.traverse(m => { if (!m.isMesh) return; const s0 = m.material; s0.map && (s0.map.colorSpace = THREE.SRGBColorSpace);
@@ -221,10 +235,11 @@ export function tick(dt, px, pz, active) {
     if (h.head) h.head.rotation.z = 0.06 * Math.sin(t * 0.9 + h.ph);
     if (h.tail) h.tail.rotation.y = 0.25 * Math.sin(t * 1.7 + h.ph) * (Math.sin(t * 0.4 + h.ph) > 0.3 ? 1 : 0.2);
   }
+  if (mixer) mixer.update(dt);
   for (const h of real3d) {   // the 3D horses breathe, swish their tails, flick an ear now and then
     const br = Math.sin(t * h.sp + h.ph);
-    if (h.body) h.body.scale.set(h.r0.body.s.x, h.r0.body.s.y * (1 + 0.004 * br), h.r0.body.s.z * (1 + 0.012 * br));
-    if (h.tail) h.tail.rotation.x = h.r0.tail.r.x + (0.05 + 0.22 * Math.max(0, Math.sin(t * 0.37 + h.ph))) * Math.sin(t * 2.3 + h.ph);
+    if (h.body && h.r0.body) h.body.scale.set(h.r0.body.s.x, h.r0.body.s.y * (1 + 0.004 * br), h.r0.body.s.z * (1 + 0.012 * br));
+    if (h.tail && h.r0.tail) h.tail.rotation.x = h.r0.tail.r.x + (0.05 + 0.22 * Math.max(0, Math.sin(t * 0.37 + h.ph))) * Math.sin(t * 2.3 + h.ph);
     h.flick -= dt; if (h.flick <= 0) { h.flick = 2 + Math.random() * 7; h.fl = 1; h.side = Math.random() < 0.5 ? 1 : -1; }
     h.fl = Math.max(0, h.fl - dt * 2.2); const e = Math.sin(h.fl * Math.PI) * 0.45;
     if (h.earL) h.earL.rotation.z = h.r0.earL.r.z - (h.side > 0 ? e : 0); if (h.earR) h.earR.rotation.z = h.r0.earR.r.z - (h.side < 0 ? e : 0);
