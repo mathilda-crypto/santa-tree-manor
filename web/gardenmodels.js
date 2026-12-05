@@ -31,7 +31,7 @@ export function build(garden, { lanterns, glass, trees, spots, rnd, onAdded }) {
   load('Lantern_Post').then(src => { tune(src, { glass }); for (const v of lanterns) onAdded(place(src, garden, v.x, 0, v.z, 1, rnd() * 6)); }).catch(e => console.warn('lantern', e));
   load('Spruce_Hero').then(src => { tune(src); for (const [x, z, h] of trees) onAdded(place(src, garden, x, 0, z, h, rnd() * 6)); }).catch(e => console.warn('spruce', e));
   load('Garden_Urn').then(src => { tune(src); for (const u of spots.urns) onAdded(place(src, garden, u.x, u.y, u.z, u.s, rnd() * 6)); }).catch(e => console.warn('urn', e));
-  load('Window_Box').then(src => { tune(src); for (const b of spots.boxes) onAdded(place(src, garden, b.x, b.y, b.z, 1)); }).catch(e => console.warn('box', e));
+  load('Window_Box').then(src => { tune(src); for (const b of spots.boxes) onAdded(place(src, garden, b.x, b.y, b.z, 1, b.ry || 0)); }).catch(e => console.warn('box', e));
   if (spots.garland) load('Door_Garland').then(src => { tune(src); onAdded(place(src, garden, 0, 0, 0, 1)); }).catch(e => console.warn('garland', e));
   if (spots.sled) load('Kick_Sled').then(src => { tune(src); onAdded(place(src, garden, spots.sled.x, 0, spots.sled.z, 1, 0.12)); }).catch(e => console.warn('sled', e));
   if (spots.parasol) load('Parasol_Set').then(src => { tune(src); onAdded(place(src, garden, spots.parasol.x, 0, spots.parasol.z, 1, 0.3)); }).catch(e => console.warn('parasol', e));

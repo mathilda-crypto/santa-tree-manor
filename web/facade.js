@@ -187,29 +187,51 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
     const med = new THREE.Mesh(new THREE.CircleGeometry(1.0, 48), M.dove); med.position.set(0, EAVE + 1.35, 0.92); garden.add(med);
     K.put(M.white, new THREE.TorusGeometry(1.08, 0.12, 10, 48), 0, EAVE + 1.35, 0.92);
   }
+  // ---------------------------------------------------------------- faces (5 Dec): the back and the sides get the same details as the front.
+  // A face is a frame on a wall: local x along the wall, y up, local z out of the wall.
+  function face(x0, z0, ry) {
+    const m = new THREE.Matrix4().makeRotationY(ry).setPosition(x0, 0, z0), grp = new THREE.Group(); grp.position.set(x0, 0, z0); grp.rotation.y = ry; garden.add(grp);
+    const F = {
+      ry, m,
+      put(mat, geo, x = 0, y = 0, z = 0, r1 = 0, rx = 0, rz = 0) { const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, r1, rz)), new THREE.Vector3(1, 1, 1))); g.applyMatrix4(m); K.put(mat, g); },
+      box(mat, w, h, d, x, y, z, r1 = 0) { F.put(mat, new THREE.BoxGeometry(w, h, d), x, y + h / 2, z, r1); },
+      add(mesh) { grp.add(mesh); },
+      pt(x, y, z) { const v = new THREE.Vector3(x, y, z).applyMatrix4(m); return [v.x, v.y, v.z]; }
+    };
+    return F;
+  }
+  const FRONT = { ry: 0, put: (...a) => K.put(...a), box: (...a) => K.box(...a), add: m => garden.add(m), pt: (x, y, z) => [x, y, z] };
   // ---------------------------------------------------------------- windows
-  function windowAt(x, y, w, h, zf, star, awning, box) {
+  function windowAt(x, y, w, h, zf, star, awning, box, F = FRONT) {
     const fr = 0.12;
-    K.box(M.white, w + 0.5, h + 0.5, 0.12, x, y - 0.25, zf);                                        // surround
-    K.box(M.white, w + 0.8, 0.2, 0.3, x, y + h + 0.25, zf + 0.05);                                  // head
-    K.box(M.white, w + 0.5, 0.12, 0.35, x, y - 0.12, zf + 0.08);                                    // sill
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), star ? M.roomStar : M.roomPlain); glass.position.set(x, y + h / 2, zf + 0.07); garden.add(glass);
-    K.box(M.cream, fr, h, 0.06, x, y, zf + 0.1); for (const k of [1 / 3, 2 / 3]) K.box(M.cream, w, 0.06, 0.06, x, y + h * k, zf + 0.1);
-    for (const s of [-1, 1]) K.box(M.cream, fr, h, 0.08, x + s * (w / 2 - fr / 2), y, zf + 0.1);
+    F.box(M.white, w + 0.5, h + 0.5, 0.12, x, y - 0.25, zf);                                        // surround
+    F.box(M.white, w + 0.8, 0.2, 0.3, x, y + h + 0.25, zf + 0.05);                                  // head
+    F.box(M.white, w + 0.5, 0.12, 0.35, x, y - 0.12, zf + 0.08);                                    // sill
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), star ? M.roomStar : M.roomPlain); glass.position.set(x, y + h / 2, zf + 0.07); F.add(glass);
+    F.box(M.cream, fr, h, 0.06, x, y, zf + 0.1); for (const k of [1 / 3, 2 / 3]) F.box(M.cream, w, 0.06, 0.06, x, y + h * k, zf + 0.1);
+    for (const s of [-1, 1]) F.box(M.cream, fr, h, 0.08, x + s * (w / 2 - fr / 2), y, zf + 0.1);
     if (awning) {   // red scalloped awning, sloping out over the window, snow on top
-      const g = new THREE.PlaneGeometry(w + 0.5, 0.9); g.rotateX(-1.05); K.put(M.red, g, x, y + h + 0.5, zf + 0.42);
-      const sn = new THREE.PlaneGeometry(w + 0.5, 0.75); sn.rotateX(-1.12); K.put(M.snow, sn, x, y + h + 0.56, zf + 0.39);
-      const v = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, 0.32), M.valance); v.position.set(x, y + h + 0.02, zf + 0.82); garden.add(v);
+      const g = new THREE.PlaneGeometry(w + 0.5, 0.9); g.rotateX(-1.05); F.put(M.red, g, x, y + h + 0.5, zf + 0.42);
+      const sn = new THREE.PlaneGeometry(w + 0.5, 0.75); sn.rotateX(-1.12); F.put(M.snow, sn, x, y + h + 0.56, zf + 0.39);
+      const v = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, 0.32), M.valance); v.position.set(x, y + h + 0.02, zf + 0.82); F.add(v);
     }
     if (box) {      // window box: greenery, red berries, little lights
-      spots.boxes.push({ x, y: y - 0.56, z: zf + 0.27 });   // 5 Dec: the Blender window box
-      lights.push(...Array.from({ length: 9 }, (_, i) => [x - w / 2 - 0.1 + i * (w + 0.2) / 8, y + 0.02 + Math.sin(i) * 0.05, zf + 0.46]));
+      { const [bx, by, bz] = F.pt(x, y - 0.56, zf + 0.27); spots.boxes.push({ x: bx, y: by, z: bz, ry: F.ry }); }   // 5 Dec: the Blender window box
+      lights.push(...Array.from({ length: 9 }, (_, i) => F.pt(x - w / 2 - 0.1 + i * (w + 0.2) / 8, y + 0.02 + Math.sin(i) * 0.05, zf + 0.46)));
     }
   }
   const lights = [];
   for (const s of [-1, 1]) for (const x of [7.6, 10.1, 12.6]) {
     windowAt(s * x, 1.55, 1.45, 2.65, 0.02, false, true, false);    // ground floor: awnings
     windowAt(s * x, 6.25, 1.35, 2.5, 0.02, true, false, true);      // upper floor: stars and window boxes
+  }
+  for (const [F, len, xs] of [[face(0, -D, Math.PI), W, [-11.7, -9.1, -6.5, -3.9, -1.3, 1.3, 3.9, 6.5, 9.1, 11.7]],
+                              [face(W / 2, -D / 2, Math.PI / 2), D, [-7.0, -2.4, 2.4, 7.0]], [face(-W / 2, -D / 2, -Math.PI / 2), D, [-7.0, -2.4, 2.4, 7.0]]]) {
+    for (const x of xs) { windowAt(x, 1.55, 1.45, 2.65, 0.02, false, true, false, F); windowAt(x, 6.25, 1.35, 2.5, 0.02, true, false, true, F); }
+    for (const x of [-len / 2 + 0.35, len / 2 - 0.35]) F.box(M.white, 0.75, EAVE - PL, 0.2, x, PL, 0.1);
+    F.box(M.white, len + 0.2, 0.32, 0.3, 0, F1, 0.1);
+    F.box(M.white, len + 0.8, 0.5, 0.7, 0, EAVE - 0.5, 0.1); F.box(M.white, len + 1.0, 0.16, 0.9, 0, EAVE - 0.05, 0.1);
+    for (let x = -len / 2; x <= len / 2; x += 0.42) F.box(M.cream, 0.18, 0.18, 0.12, x, EAVE - 0.72, 0.46);
   }
   // pavilion: upper French doors onto the balcony, ground-floor side lights by the entrance
   for (const s of [-1, 1]) windowAt(s * 4.15, 5.62, 1.2, 2.75, 0.62, true, false, false);   // two balcony doors, where the upper windows are inside the hall
@@ -257,19 +279,67 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
   }
   const doors = [door(-1), door(1)];
 
-  // ---------------------------------------------------------------- side wings: white boarded houses with snowy roofs
+  // ---------------------------------------------------------------- side houses (5 Dec): one floor, in the main house's yellow stucco and white
+  // trim under a snowy slate hip roof. In front a glazed oak door like one leaf of the main entrance, with two windows either side;
+  // on the outer end a pair of glazed doors (like the main entrance) behind a little balcony railing.
+  function hipRoof(cx, cz, w, d, y0, rh) {
+    const hw = w / 2, hd = d / 2, rl = Math.max(0.2, hw - hd);
+    const v = [[-hw, y0, hd], [hw, y0, hd], [hw, y0, -hd], [-hw, y0, -hd], [-rl, y0 + rh, 0], [rl, y0 + rh, 0]].map(([x, y, z]) => [x + cx, y, z + cz]);
+    const tri = [[0, 1, 5], [0, 5, 4], [1, 2, 5], [2, 3, 4], [2, 4, 5], [3, 0, 4]], pos = [], uv = [];
+    for (const t of tri) for (const k of t) { pos.push(...v[k]); uv.push((v[k][0] - cx) / 2.2, (v[k][1] + Math.abs(v[k][2] - cz)) / 2.2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+    K.put(M.roof, g);
+    K.put(M.snow, new THREE.CylinderGeometry(0.13, 0.13, rl * 2, 8), cx, y0 + rh, cz, 0, 0, Math.PI / 2);
+    for (const c of [0, 1, 2, 3]) { const a = new THREE.Vector3(...v[c]), b = new THREE.Vector3(...v[c === 0 || c === 3 ? 4 : 5]);
+      const len = a.distanceTo(b), mid = a.clone().add(b).multiplyScalar(0.5), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      const cg = new THREE.CylinderGeometry(0.11, 0.11, len, 8); cg.applyQuaternion(q); K.put(M.snow, cg, mid.x, mid.y, mid.z); }
+    K.box(M.snow, w + 0.1, 0.12, 0.45, cx, y0 - 0.02, cz + hd - 0.2);
+  }
+  // a glazed oak door leaf (static), hinge side `side`; x is the leaf's centre
+  function oakLeaf(F, x, lw, lh, y0, z) {
+    F.box(M.oak, 0.14, lh, 0.12, x - lw / 2 + 0.07, y0, z); F.box(M.oak, 0.14, lh, 0.12, x + lw / 2 - 0.07, y0, z);
+    F.box(M.oak, lw, 0.16, 0.12, x, y0 + lh - 0.16, z); F.box(M.oak, lw, 0.9, 0.12, x, y0, z); F.box(M.oak, lw - 0.42, 0.55, 0.04, x, y0 + 0.18, z + 0.07);
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(lw - 0.28, lh - 1.06), M.roomPlain); gl.position.set(x, y0 + 0.9 + (lh - 1.06) / 2, z + 0.02); F.add(gl);
+    for (const k of [1, 2, 3]) F.box(M.oak, lw - 0.28, 0.05, 0.06, x, y0 + 0.9 + k * (lh - 1.06) / 4 - 0.025, z + 0.04);
+    F.box(M.oak, 0.05, lh - 1.06, 0.06, x, y0 + 0.9, z + 0.04);
+    F.put(M.brass, new THREE.SphereGeometry(0.055, 12, 8), x + lw / 2 - 0.2, y0 + 1.1, z + 0.1);
+  }
+  function doorSurround(F, x, ow, oh, y0) {
+    F.box(M.white, ow + 0.5, 0.3, 0.3, x, y0 + oh, 0.12); F.box(M.white, ow + 0.8, 0.12, 0.4, x, y0 + oh + 0.3, 0.14);
+    for (const sx of [-1, 1]) F.box(M.white, 0.25, oh, 0.25, x + sx * (ow / 2 + 0.12), y0, 0.1);
+  }
   for (const s of [-1, 1]) {
-    const cx = s * 23.1, w = 12.4, d = 7, h = 4.7;
-    K.put(M.boards, boxUV(w, h, d, 2), cx, h / 2, -d / 2);
-    const sh = new THREE.Shape(); sh.moveTo(-d / 2 - 0.6, 0); sh.lineTo(d / 2 + 0.6, 0); sh.lineTo(0, 2.7); sh.closePath();
-    const rg = new THREE.ExtrudeGeometry(sh, { depth: w + 0.8, bevelEnabled: false }); rg.rotateY(Math.PI / 2); rg.translate(-(w + 0.8) / 2, 0, 0);
-    const ru = rg.attributes.uv; for (let i = 0; i < ru.count; i++) ru.setXY(i, ru.getX(i) / 2.2, ru.getY(i) / 2.2);
-    K.put(M.roof, rg, cx, h, -d / 2);
-    const sn = new THREE.ExtrudeGeometry((() => { const q = new THREE.Shape(); q.moveTo(-d / 2 - 0.7, 0); q.lineTo(d / 2 + 0.7, 0); q.lineTo(0, 2.85); q.lineTo(0, 2.6); q.lineTo(d / 2 + 0.5, 0.06); q.lineTo(-d / 2 - 0.5, 0.06); q.lineTo(0, 2.6); q.lineTo(0, 2.85); q.closePath(); return q; })(), { depth: w + 0.9, bevelEnabled: false });
-    sn.rotateY(Math.PI / 2); sn.translate(-(w + 0.9) / 2, 0.02, 0); K.put(M.snow, sn, cx, h, -d / 2);
-    for (const dx of [-3.4, 0, 3.4]) windowAt(cx + dx, 1.2, 1.1, 1.9, 0.02, false, false, false);
-    spots.wreaths.push({ parent: garden, x: cx - s * 4.9, y: 2.4, z: 0.08, s: 1.0 });
-    rect(cx - w / 2 - 0.4, cx + w / 2 + 0.4, -d - 0.4, 0.35);
+    const cx = s * 23.1, w = 12.4, d = 7, h = 5.0, PLW = 0.5;
+    K.put(M.step, boxUV(w + 0.3, PLW, d + 0.3, 1), cx, PLW / 2, -d / 2);
+    K.put(M.wall, boxUV(w, h - PLW, d, 4), cx, PLW + (h - PLW) / 2, -d / 2);
+    const Fr = face(cx, 0, 0), Fo = face(cx + s * w / 2, -d / 2, s * Math.PI / 2);
+    for (const [F, len] of [[Fr, w], [Fo, d], [face(cx, -d, Math.PI), w], [face(cx - s * w / 2, -d / 2, -s * Math.PI / 2), d]]) {
+      for (const x of [-len / 2 + 0.3, len / 2 - 0.3]) F.box(M.white, 0.6, h - PLW, 0.18, x, PLW, 0.09);   // corner pilasters
+      F.box(M.white, len + 0.6, 0.4, 0.5, 0, h - 0.4, 0.1); F.box(M.white, len + 0.8, 0.12, 0.7, 0, h - 0.04, 0.1);   // cornice
+      for (let x = -len / 2 + 0.2; x <= len / 2 - 0.2; x += 0.42) F.box(M.cream, 0.15, 0.15, 0.1, x, h - 0.58, 0.36);
+    }
+    hipRoof(cx, -d / 2, w + 1.0, d + 1.0, h + 0.08, 2.6);
+    // front: the door in the middle, two windows either side, lanterns, a stone step and the wreath
+    oakLeaf(Fr, 0, 1.5, 3.3, PLW, 0.06); doorSurround(Fr, 0, 1.5, 3.3, PLW);
+    for (const x of [-4.6, -2.4, 2.4, 4.6]) windowAt(cx + x, 1.25, 1.25, 2.35, 0.02, false, true, false);
+    spots.wreaths.push({ parent: garden, x: cx, y: PLW + 2.45, z: 0.17, s: 0.72 });
+    for (const sx of [-1, 1]) {
+      const x = cx + sx * 1.35;
+      K.box(M.iron, 0.07, 0.42, 0.2, x, 2.8, 0.12); K.box(M.iron, 0.3, 0.05, 0.3, x, 3.25, 0.3);
+      const gl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 0.24), M.lamp); gl.position.set(x, 3.06, 0.3); garden.add(gl);
+      K.put(M.iron, new THREE.ConeGeometry(0.22, 0.2, 4), x, 3.37, 0.3, Math.PI / 4);
+    }
+    K.box(M.step, 2.6, 0.25, 0.9, cx, 0, 0.45); K.box(M.snow, 2.6, 0.04, 0.3, cx, 0.25, 0.75);
+    // the outer end: a pair of glazed doors behind a little balcony railing
+    for (const sx of [-1, 1]) oakLeaf(Fo, sx * 0.62, 1.24, 3.2, PLW, 0.06);
+    doorSurround(Fo, 0, 2.48, 3.2, PLW);
+    Fo.box(M.white, 3.4, 0.14, 0.9, 0, PLW - 0.02, 0.45);                                     // the balcony floor
+    for (let i = 0; i <= 10; i++) { const x = -1.6 + i * 0.32; Fo.put(M.white, new THREE.CylinderGeometry(0.045, 0.065, 0.75, 8), x, PLW + 0.5, 0.82); }
+    for (const x of [-1.62, 1.62]) Fo.box(M.white, 0.2, 1.0, 0.2, x, PLW, 0.82);
+    Fo.box(M.white, 3.5, 0.1, 0.22, 0, PLW + 0.9, 0.82); Fo.box(M.snow, 3.5, 0.05, 0.2, 0, PLW + 1.0, 0.82);
+    for (const sx of [-1, 1]) Fo.box(M.white, 0.12, 1.0, 0.9, sx * 1.66, PLW, 0.45);   // its sides
+    rect(cx - w / 2 - 0.4, cx + w / 2 + 0.4, -d - 0.4, 0.95);
+    { const xo = cx + s * w / 2, xb = xo + s * 1.1; rect(Math.min(xo, xb), Math.max(xo, xb), -d / 2 - 1.9, -d / 2 + 1.9); }   // the little balcony
   }
   rect(-W / 2 - 0.4, W / 2 + 0.4, -D - 0.4, 0.35);
   rect(-PAV, -2.2, -0.2, 1.0); rect(2.2, PAV, -0.2, 1.0);

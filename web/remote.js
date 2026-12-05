@@ -23,7 +23,9 @@ const CSS = `
 @media(max-width:650px){#remote{left:10px;right:10px;width:auto;bottom:170px}}`;
 let panel = null, btn = null, sceneName = 'garden';
 
-export function setup() {
+let opts = {};
+export function setup(o = {}) {
+  opts = o;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   btn = document.createElement('button'); btn.id = 'remoteBtn'; btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'remote');
   btn.title = 'Remote control: music, lights, paintings'; btn.innerHTML = ICON + '<span class="sr">Settings</span>';
@@ -31,6 +33,7 @@ export function setup() {
   panel = document.createElement('section'); panel.id = 'remote'; panel.className = 'panel'; panel.hidden = true; panel.setAttribute('aria-label', 'Remote control');
   panel.innerHTML = `<h2>Remote control <button type="button" class="rc-x" aria-label="Close">×</button></h2>
     <section><h3>Music</h3><div class="row"><button type="button" class="rc-mus" aria-pressed="true">On</button><input type="range" class="rc-vol" min="0" max="1" step="0.05" aria-label="Volume"></div><small class="rc-now"></small></section>
+    <section><h3>Night</h3><div class="row"><button type="button" class="rc-night wide" aria-pressed="false"></button></div><small>Night turns off every light, inside and out, and lets the house go dark. Press again for the lights to come back.</small></section>
     <section><h3>Lights</h3><button type="button" class="rc-lights wide"></button><small>You can also click a lamp, a sconce, the chandelier or a lantern to turn it off or on.</small></section>
     <section class="rc-paint"><h3>Paintings</h3><button type="button" class="rc-pbtn wide">Choose the paintings on the walls</button></section>
     <section class="soon"><h3>Floor plan</h3><small>Coming soon: a map of the house and the rooms you have found.</small></section>`;
@@ -42,6 +45,7 @@ export function setup() {
   $('.rc-mus').onclick = () => { Music.setOn(!Music.isOn()); refresh(); };
   $('.rc-vol').oninput = e => { if (!Music.isOn()) Music.setOn(true); Music.setVolume(+e.target.value); refresh(); };
   $('.rc-lights').onclick = () => { Lights.allLights(sceneName, !Lights.anyOn(sceneName)); refresh(); };
+  $('.rc-night').onclick = () => { if (opts.setNight) opts.setNight(!opts.isNight()); refresh(); };
   $('.rc-pbtn').onclick = () => { open(false); Paint.openPanel(); };
   panel.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') open(false); });
   panel.addEventListener('pointerdown', e => e.stopPropagation());
@@ -56,5 +60,7 @@ function refresh() {
   $('.rc-lights').disabled = !lightsHere;
   $('.rc-lights').textContent = !lightsHere ? 'No lights to switch here' : Lights.anyOn(sceneName) ? 'Turn off the lights in this room' : 'Turn on the lights in this room';
   $('.rc-paint').hidden = sceneName !== 'boutique';
+  const nt = opts.isNight && opts.isNight();
+  $('.rc-night').textContent = nt ? '☀ Lights back on' : '☾ Night: all dark'; $('.rc-night').setAttribute('aria-pressed', String(!!nt));
 }
 export function scene(name) { sceneName = name; Music.scene(name); if (panel && !panel.hidden) refresh(); }

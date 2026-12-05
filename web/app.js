@@ -192,7 +192,27 @@ GardenModels.build(garden, { lanterns, glass: lampGlass, trees: deco, spots: fac
 { const pos = []; for (let i = 0; i < 1400; i++) { const a = rnd() * Math.PI * 2, e = 0.08 + rnd() * 1.4, r = 180; pos.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   garden.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdfe6ff, size: 0.7, sizeAttenuation: true, fog: false }))); }
-const moonDisc = add(garden, new THREE.CircleGeometry(6, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff4dc).multiplyScalar(1.5), fog: false }), -60, 70, -120);
+// 5 Dec: the moon goes through its phases, full to a thin crescent and back again, every five minutes
+const moonCv = document.createElement('canvas'); moonCv.width = moonCv.height = 192;
+const moonTex = new THREE.CanvasTexture(moonCv); moonTex.colorSpace = THREE.SRGBColorSpace;
+const moonAlbedo = (() => { const n = 192, a = new Float32Array(n * n).fill(1); let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 26; k++) { const cx = r() * n, cy = r() * n, rad = 6 + r() * (k < 6 ? 38 : 12), dk = k < 6 ? 0.2 : 0.12;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = Math.hypot(x - cx, y - cy) / rad; if (d < 1) a[y * n + x] -= dk * (1 - d * d); } }
+  return a; })();
+let moonPhase = -1;
+function drawMoon(theta) {      // theta 0 = full, PI/2 = half, near PI = a thin crescent
+  const n = 192, g = moonCv.getContext('2d'), img = g.createImageData(n, n), d = img.data, c = Math.cos(theta);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const u = (x + 0.5) / n * 2 - 1, v = (y + 0.5) / n * 2 - 1, rr = u * u + v * v, i = (y * n + x) * 4;
+    if (rr > 1) { d[i + 3] = 0; continue; }
+    const lim = c * Math.sqrt(1 - v * v), soft = Math.min(1, Math.max(0, (lim - u) * 18 + 0.5)), al = moonAlbedo[y * n + x];
+    const lit = soft * al, edge = Math.min(1, (1 - Math.sqrt(rr)) * 40);
+    d[i] = 18 + 237 * lit; d[i + 1] = 22 + 222 * lit; d[i + 2] = 34 + 186 * lit; d[i + 3] = 255 * edge;
+  }
+  g.putImageData(img, 0, 0); moonTex.needsUpdate = true;
+}
+const moonDisc = add(garden, new THREE.CircleGeometry(6, 40), new THREE.MeshBasicMaterial({ map: moonTex, color: new THREE.Color(1, 1, 1).multiplyScalar(1.5), fog: false, transparent: true, depthWrite: false }), -60, 70, -120);
+drawMoon(0);
 moonDisc.lookAt(0, 0, 0);
 
 // --- snowfall
@@ -747,6 +767,10 @@ const tmpV = new THREE.Vector3();
 let started = false;
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  // the moon's phase (redrawn about twice a second) and night mode (everything dark)
+  { const ph = Math.round((0.5 - 0.5 * Math.cos(2 * Math.PI * t / 300)) * 0.9 * 120) / 120; if (active === 'garden' && ph !== moonPhase) { moonPhase = ph; drawMoon(ph * Math.PI); } }
+  { const now = performance.now(), rd = Math.min(1, (now - (night.t || now)) / 1000); night.t = now; night.cur += (night.target - night.cur) * (1 - Math.exp(-rd * 3)); }
+  renderer.toneMappingExposure = SCENES[active].exposure * night.cur;
   const S = SCENES[active];
   // gliding into the lift
   if (glide) {
@@ -897,6 +921,13 @@ function frame() {
 }
 barEl.style.width = '100%'; ltxt.textContent = 'Lighting the lanterns…';
 requestAnimationFrame(frame);
-Remote.setup(); Remote.scene(active);
+const night = { target: 1, cur: 1, on: false };
+function setNight(on) {
+  night.on = on; night.target = on ? 0.03 : 1;
+  for (const sc of ['garden', 'boutique']) Lights.allLights(sc, !on);
+  try { localStorage.setItem('stm-manor-night', on ? '1' : '0'); } catch (e) {}
+}
+Remote.setup({ setNight, isNight: () => night.on }); Remote.scene(active);
+try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
 window.__manor = { Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
