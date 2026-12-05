@@ -130,11 +130,11 @@ function buildRoom(B, M, room) {
   const { s, y0, h, zWin, zCon, hallDoor } = room, top = y0 + h;
   const xi = s * IN, xo = s * OUT, xl = Math.min(xi, xo), xr = Math.max(xi, xo);
   const zl = Math.min(zWin, zCon), zr = Math.max(zWin, zCon), zin = Math.sign(zCon - zWin);   // zin: from the window wall into the room
-  const sill = y0 + 0.78, head = y0 + h - 0.62, ww = 1.5;
+  const sill = y0 + (room.sill || 0.78), head = y0 + h - 0.62, ww = 1.5, CN = room.con || CON;
   // the openings on each wall
   const winCuts = [-2.7, 0, 2.7].map(k => ({ c: s * MID + k, w: ww, b: sill, t: head, win: true }));
-  const sideMid = (zl + zr) / 2, sideCuts = [-1.95, 1.95].map(k => ({ c: sideMid + k, w: ww, b: sill, t: head, win: true }));
-  const conCuts = [{ c: s * MID, w: CON.w, b: y0, t: y0 + CON.h, con: true }];
+  const sideMid = (zl + zr) / 2, sideCuts = room.noSideWindows ? [] : [-1.95, 1.95].map(k => ({ c: sideMid + k, w: ww, b: y0 + 0.78, t: head, win: true }));
+  const conCuts = [{ c: s * MID, w: CN.w, b: y0, t: y0 + CN.h, con: true }];
   const inCuts = hallDoor ? [{ c: hallDoor.z, w: hallDoor.w, b: y0, t: y0 + hallDoor.h, hall: true }] : [];
   const walls = [
     { axis: 'z', at: zWin, inward: zin, lo: xl, hi: xr, cuts: winCuts },
@@ -190,14 +190,14 @@ function buildRoom(B, M, room) {
         B.add(M.glass, glass);
         onFace(B, M.brass, w.axis, w.at, w.inward, c.c + 0.06, c.c + 0.1, (c.b + c.t) / 2 - 0.08, (c.b + c.t) / 2 + 0.08, 0.04, gz + 0.03);
         // gold curtains, pleated, hanging from a brass pole, and a pleated valance
-        const ch = top - 0.42 - y0 - 0.05;
+        const cb = room.sill ? c.b + 0.02 : y0 + 0.05, ch = top - 0.42 - cb;   // over a worktop the curtains stop at the sill
         for (const side of [-1, 1]) {
           const cw = 0.55, cu = side < 0 ? o0 - 0.22 : o1 + 0.22;
           const cg = new THREE.PlaneGeometry(cw, ch, 18, 1), p = cg.attributes.position;
           for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, 0.045 * Math.sin((x / cw + 0.5) * Math.PI * 7) + 0.05); }
           cg.computeVertexNormals();
-          if (w.axis === 'x') { cg.rotateY(w.inward > 0 ? Math.PI / 2 : -Math.PI / 2); cg.translate(w.at + w.inward * 0.12, y0 + 0.05 + ch / 2, cu); }
-          else { if (w.inward < 0) cg.rotateY(Math.PI); cg.translate(cu, y0 + 0.05 + ch / 2, w.at + w.inward * 0.12); }
+          if (w.axis === 'x') { cg.rotateY(w.inward > 0 ? Math.PI / 2 : -Math.PI / 2); cg.translate(w.at + w.inward * 0.12, cb + ch / 2, cu); }
+          else { if (w.inward < 0) cg.rotateY(Math.PI); cg.translate(cu, cb + ch / 2, w.at + w.inward * 0.12); }
           B.add(M.curtain, cg);
         }
         onFace(B, M.brass, w.axis, w.at, w.inward, o0 - 0.6, o1 + 0.6, top - 0.45, top - 0.42, 0.03, 0.2);
@@ -218,7 +218,7 @@ function buildRoom(B, M, room) {
   const rose = new THREE.CylinderGeometry(0.42, 0.5, 0.06, 40); rose.translate((xl + xr) / 2, top - 0.03, (zl + zr) / 2); B.add(M.trim, rose);
   const rose2 = new THREE.TorusGeometry(0.62, 0.03, 8, 48); rose2.rotateX(Math.PI / 2); rose2.translate((xl + xr) / 2, top - 0.01, (zl + zr) / 2); B.add(M.trim, rose2);
   // the doorway to the other room: the two leaves stand folded back flat against the wall (only in the front room)
-  if (room.front) {
+  if (room.front && CN.leaves !== false) {
     const lw = CON.w / 2 - 0.02, n = -zin, f = zCon + n * 0.005;
     for (const side of [-1, 1]) {
       const u0 = side < 0 ? s * MID - CON.w / 2 - 0.16 - lw : s * MID + CON.w / 2 + 0.16, u1 = u0 + lw;
@@ -237,6 +237,16 @@ function buildRoom(B, M, room) {
   }
 }
 
+// cream panelled walls and warm oak boards for the kitchen and the dining room (as in Mathilda's picture)
+function kitchenMats(M) {
+  const K = { ...M };
+  K.wall = M.wall.clone(); K.wall.color.set(0xcfc5b0); K.wall.emissive.set(0xa09783);
+  K.trim = M.trim.clone(); K.trim.color.set(0xd8d1c1); K.trim.emissive.set(0xb2ab9b);
+  K.band = M.trim;
+  K.floor = M.floor.clone(); K.floor.color.set(0xa67a52); K.floor.emissive.set(0x4a3018);
+  return K;
+}
+export const obstacles = [];   // {x0, x1, z0, z1, level}: furniture you walk round
 export function hallReady({ scene, hallDoors }) {
   const M = mats(), B = new Bin(), group = new THREE.Group(); group.name = 'Side_Rooms';
   doors = hallDoors.filter(d => d.wing);
@@ -250,7 +260,11 @@ export function hallReady({ scene, hallDoors }) {
       const dBack = F.level === 0 ? byName(`the room under the ${side} stairs`) : byName(`the ${side} balcony room`);
       if (dFront) fr.hallDoor = { z: dFront.z, w: dFront.w + 0.02, h: dFront.h + 0.02 };
       if (dBack) bk.hallDoor = { z: dBack.z, w: dBack.w + 0.02, h: dBack.h + 0.02 };
-      buildRoom(B, M, fr); buildRoom(B, M, bk); rooms.push(fr, bk);
+      if (s < 0 && F.level === 0) {   // 5 Dec: the west ground floor is the dining room (front) and the kitchen (back), joined by a wide opening
+        const con = { w: 4.2, h: 2.95, leaves: false }; Object.assign(fr, { con, name: 'dining' }); Object.assign(bk, { con, name: 'kitchen', noSideWindows: true, sill: 1.18 });
+        fr.M = bk.M = kitchenMats(M);
+      }
+      buildRoom(B, fr.M || M, fr); buildRoom(B, bk.M || M, bk); rooms.push(fr, bk);
     }
     // the snowy night outside the windows: one picture behind each outer wall, front and back
     const H = 16, view = (w, x, z, ry) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, H), M.view); p.position.set(x, 1.2 - H * 0.38 + H / 2, z); /* horizon at about garden level */ p.rotation.y = ry; group.add(p); };
@@ -279,7 +293,8 @@ export function allows(x, z, level) {
     return ax <= 9.0 ? null : false;
   }
   if (ax > OUT - 0.3) return false;
-  if (z < PART_F + 0.3 && z > PART_B - 0.3) return Math.abs(ax - MID) < CON.w / 2 - 0.3;   // through the open double doorway
+  for (const o of obstacles) if (o.level === level && x > o.x0 - 0.25 && x < o.x1 + 0.25 && z > o.z0 - 0.25 && z < o.z1 + 0.25) return false;
+  if (z < PART_F + 0.3 && z > PART_B - 0.3) { const r = rooms.find(q => q.level === level && q.s === s && q.front); return Math.abs(ax - MID) < ((r && r.con) || CON).w / 2 - 0.3; }   // through the doorway
   const r = roomAt(x, z, level); if (!r) return false;
   const lo = Math.min(r.zWin, r.zCon) + 0.3, hi = Math.max(r.zWin, r.zCon) - 0.3;
   return z > lo && z < hi;
@@ -293,7 +308,8 @@ export function autoOpen(px, pz, level) {
   }
 }
 export const JUMPS = {
-  'West rooms, ground floor': [-14, 1.2, Math.PI, 0],
+  'The dining room': [-11.2, 0.4, -1.5708, 0],
+  'The kitchen': [-11.0, -4.0, -1.9, 0],
   'East rooms, ground floor': [14, 1.2, Math.PI, 0],
   'West rooms, upstairs': [-14, -7.5, 0, 1],
   'East rooms, upstairs': [14, -7.5, 0, 1]

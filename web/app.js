@@ -20,6 +20,8 @@ import * as Remote from './remote.js';
 import * as Runner from './stairrunner.js';
 import * as Wings from './siderooms.js';
 import * as GardenModels from './gardenmodels.js';
+import * as Cottages from './cottages.js';
+import * as Kitchen from './kitchen.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), hint = $('#hint'), actionBtn = $('#action'), fadeEl = $('#fade');
@@ -126,7 +128,8 @@ const circ = (x, z, r) => colliders.push({ x, z, r });
 
 // --- manor (built in facade.js, after Mathilda's picture of the snowy Swedish manor)
 const manorStart = garden.children.length;
-const { doors, spots: facadeSpots } = buildFacade(garden, { std, glow, rect, circ, P });
+const { doors, spots: facadeSpots } = buildFacade(garden, { std, glow, rect, circ, P, colliderGate: c => colliders.push(c) });
+Cottages.build(garden, facadeSpots.wings);
 // everything of the manor except the front steps; hidden when the garden is drawn behind the hall's open front doors
 const manorParts = garden.children.slice(manorStart).filter(o => !o.userData.keep && new THREE.Box3().setFromObject(o).max.z < 1.35);
 // --- lanterns
@@ -223,7 +226,14 @@ const flake = canvasTex(32, 32, (g) => { const gr = g.createRadialGradient(16, 1
 const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ map: flake, size: 0.12, transparent: true, depthWrite: false, color: 0xffffff }));
 snow.frustumCulled = false; garden.add(snow);
 
-function gardenHeight(x, z) { return (Math.abs(x) < 3.8 && z > -0.2 && z < 3.95) ? 0.8 * Math.min(1, (3.95 - z) / 2.8) : 0; }
+function gardenHeight(x, z) {
+  for (const W of facadeSpots.wings) {   // 5 Dec: inside the side houses (and on their balconies) the floor is 0.5 up; the door step 0.25
+    const lo = Math.min(W.cx - W.w / 2, W.xo + W.s * 1.2), hi = Math.max(W.cx + W.w / 2, W.xo + W.s * 1.2);
+    if (x > lo && x < hi && z > -W.d && z < 0.02) return W.PLW;
+    if (Math.abs(x - W.cx) < 1.3 && z >= 0.02 && z < 0.9) return 0.25;
+  }
+  return (Math.abs(x) < 3.8 && z > -0.2 && z < 3.95) ? 0.8 * Math.min(1, (3.95 - z) / 2.8) : 0;
+}
 
 // ================================================================ BOUTIQUE
 const boutique = new THREE.Scene();
@@ -357,6 +367,7 @@ function toGLB(json) {
   Runner.hallReady({ scene: boutique, meshes: hallMeshes, env });
   Runner.cellarReady({ scene: boutique, env });
   Wings.hallReady({ scene: boutique, hallDoors });
+  Kitchen.build({ scene: boutique, env });
   Object.assign(SCENES.boutique.jumps, Wings.JUMPS); fillJumps();
   Paint.hallReady({ scene: boutique, hallMeshes, renderer });
   Deco.hallReady({ scene: boutique, camera, env, treeMeshes, ornamentMeshes, hallMeshes, pedestalHit,
@@ -866,10 +877,18 @@ function frame() {
   // garden animation
   if (active === 'garden') {
     doorOpen += (doorTarget - doorOpen) * Math.min(1, dt * 3);
+    // the side houses' doors open as you come up to them and close again when you have walked away
+    for (const W of facadeSpots.wings) for (const dd of [W.door, W.balcony]) {
+      const dist = Math.hypot(player.x - dd.x, player.z - dd.z);
+      if (dist < 2.4) dd.target = 1; else if (dist > 5) dd.target = 0;
+      dd.open += (dd.target - dd.open) * Math.min(1, dt * 3);
+      for (const p of dd.pivots) p.rotation.y = p.userData.dir * dd.open * 1.45;
+    }
     doors[0].rotation.y = -doorOpen * 1.45; doors[1].rotation.y = doorOpen * 1.45;
     const arr = snowGeo.attributes.position.array;
     for (let i = 0; i < SNOW; i++) {
       let y = arr[i * 3 + 1] - snowVel[i] * dt; let x = arr[i * 3] + Math.sin(t * 0.7 + i) * 0.15 * dt;
+      if (y > 0 && y < 5.2) for (const W of facadeSpots.wings) if (Math.abs(x - W.cx) < W.w / 2 && arr[i * 3 + 2] < 0 && arr[i * 3 + 2] > -W.d) y = -1;   // no snow inside the side houses
       if (y < 0) { y = 20 + rnd() * 2; x = player.x + (rnd() - 0.5) * 60; arr[i * 3 + 2] = player.z + (rnd() - 0.5) * 60; }
       arr[i * 3] = x; arr[i * 3 + 1] = y;
     }
@@ -889,7 +908,7 @@ function frame() {
   }
   Deco.tick(t);
   if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); }
-  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt);
+  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') Kitchen.tick(t);
   if (active === 'aquarium') Aqua.tick(dt, player);
   if (active === 'boutique') tickCellarGlow(t);
   if (active !== 'boutique' && Deco.trayOpen()) Deco.closeTray();

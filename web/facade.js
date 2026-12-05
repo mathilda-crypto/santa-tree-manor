@@ -43,7 +43,7 @@ function boxUV(w, h, d, s = 1) {
   return g;
 }
 
-export function buildFacade(garden, { std, glow, rect, circ, P }) {
+export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) {
   const K = new Kit(garden);
   // ---------------------------------------------------------------- textures
   const stucco = tex(512, 512, (g, w, h) => {
@@ -136,7 +136,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
   };
 
   // ---------------------------------------------------------------- main house: 28 m wide, two floors, central pavilion
-  const spots = { wreaths: [], urns: [], boxes: [] };   // where the Blender wreaths and urns go
+  const spots = { wreaths: [], urns: [], boxes: [], wings: [] };   // where the Blender wreaths and urns go
   const W = 28, D = 19.1, PL = 0.8, F1 = 5.0, EAVE = 11.0, PAV = 5.6;
   K.put(M.step, boxUV(W + 0.4, PL, D + 0.4, 1), 0, PL / 2, -D / 2);                                // plinth
   // 5 Dec: the entrance is a real opening — through the open doors you look into the hall itself (see app.js)
@@ -304,6 +304,16 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
     F.box(M.oak, 0.05, lh - 1.06, 0.06, x, y0 + 0.9, z + 0.04);
     F.put(M.brass, new THREE.SphereGeometry(0.055, 12, 8), x + lw / 2 - 0.2, y0 + 1.1, z + 0.1);
   }
+  // 5 Dec: a leaf that opens — the same oak leaf, built in its own group hinged at hingeX (local to face F)
+  function oakLeafPivot(F, hingeX, dir, lw, lh, y0, z) {
+    const pivot = new THREE.Group(); pivot.position.set(hingeX, 0, z); pivot.userData.dir = dir; F.add(pivot);
+    const G = { ry: 0,
+      put(mat, geo, x = 0, y = 0, zz = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x - hingeX, y, zz - z); pivot.add(m); },
+      box(mat, w, h, d, x, y, zz) { G.put(mat, new THREE.BoxGeometry(w, h, d), x, y + h / 2, zz); },
+      add(mesh) { mesh.position.x -= hingeX; mesh.position.z -= z; pivot.add(mesh); } };
+    oakLeaf(G, hingeX + dir * lw / 2, lw, lh, y0, z);
+    return pivot;
+  }
   function doorSurround(F, x, ow, oh, y0) {
     F.box(M.white, ow + 0.5, 0.3, 0.3, x, y0 + oh, 0.12); F.box(M.white, ow + 0.8, 0.12, 0.4, x, y0 + oh + 0.3, 0.14);
     for (const sx of [-1, 1]) F.box(M.white, 0.25, oh, 0.25, x + sx * (ow / 2 + 0.12), y0, 0.1);
@@ -311,7 +321,14 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
   for (const s of [-1, 1]) {
     const cx = s * 23.1, w = 12.4, d = 7, h = 5.0, PLW = 0.5;
     K.put(M.step, boxUV(w + 0.3, PLW, d + 0.3, 1), cx, PLW / 2, -d / 2);
-    K.put(M.wall, boxUV(w, h - PLW, d, 4), cx, PLW + (h - PLW) / 2, -d / 2);
+    // the walls, 0.3 thick, with the front doorway and the balcony doorway open (5 Dec: you can go in)
+    const T = 0.3, slab = (x0, x1, y0, y1, z0, z1) => K.put(M.wall, boxUV(x1 - x0, y1 - y0, z1 - z0, 4), (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    const xl = cx - w / 2, xr = cx + w / 2, xo = cx + s * w / 2, xi = cx - s * w / 2, DH = PLW + 3.3, BH = PLW + 3.2;
+    slab(xl, cx - 0.75, PLW, h, -T, 0); slab(cx + 0.75, xr, PLW, h, -T, 0); slab(cx - 0.75, cx + 0.75, DH, h, -T, 0);
+    slab(xl, xr, PLW, h, -d, -d + T);
+    slab(Math.min(xi, xi + s * T), Math.max(xi, xi + s * T), PLW, h, -d, 0);
+    { const a = Math.min(xo, xo - s * T), b = Math.max(xo, xo - s * T);
+      slab(a, b, PLW, h, -d, -d / 2 - 1.24); slab(a, b, PLW, h, -d / 2 + 1.24, 0); slab(a, b, BH, h, -d / 2 - 1.24, -d / 2 + 1.24); }
     const Fr = face(cx, 0, 0), Fo = face(cx + s * w / 2, -d / 2, s * Math.PI / 2);
     for (const [F, len] of [[Fr, w], [Fo, d], [face(cx, -d, Math.PI), w], [face(cx - s * w / 2, -d / 2, -s * Math.PI / 2), d]]) {
       for (const x of [-len / 2 + 0.3, len / 2 - 0.3]) F.box(M.white, 0.6, h - PLW, 0.18, x, PLW, 0.09);   // corner pilasters
@@ -320,9 +337,9 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
     }
     hipRoof(cx, -d / 2, w + 1.0, d + 1.0, h + 0.08, 2.6);
     // front: the door in the middle, two windows either side, lanterns, a stone step and the wreath
-    oakLeaf(Fr, 0, 1.5, 3.3, PLW, 0.06); doorSurround(Fr, 0, 1.5, 3.3, PLW);
+    const frontLeaf = oakLeafPivot(Fr, -0.75, 1, 1.5, 3.3, PLW, -0.06); doorSurround(Fr, 0, 1.5, 3.3, PLW);
     for (const x of [-4.6, -2.4, 2.4, 4.6]) windowAt(cx + x, 1.25, 1.25, 2.35, 0.02, false, true, false);
-    spots.wreaths.push({ parent: garden, x: cx, y: PLW + 2.45, z: 0.17, s: 0.72 });
+    spots.wreaths.push({ parent: frontLeaf, x: 0.75, y: PLW + 2.45, z: 0.23, s: 0.72 });   // on the door, so it swings with it
     for (const sx of [-1, 1]) {
       const x = cx + sx * 1.35;
       K.box(M.iron, 0.07, 0.42, 0.2, x, 2.8, 0.12); K.box(M.iron, 0.3, 0.05, 0.3, x, 3.25, 0.3);
@@ -331,15 +348,26 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
     }
     K.box(M.step, 2.6, 0.25, 0.9, cx, 0, 0.45); K.box(M.snow, 2.6, 0.04, 0.3, cx, 0.25, 0.75);
     // the outer end: a pair of glazed doors behind a little balcony railing
-    for (const sx of [-1, 1]) oakLeaf(Fo, sx * 0.62, 1.24, 3.2, PLW, 0.06);
+    const balcLeaves = [-1, 1].map(sx => oakLeafPivot(Fo, sx * 1.24, -sx, 1.24, 3.2, PLW, -0.06));
     doorSurround(Fo, 0, 2.48, 3.2, PLW);
     Fo.box(M.white, 3.4, 0.14, 0.9, 0, PLW - 0.02, 0.45);                                     // the balcony floor
     for (let i = 0; i <= 10; i++) { const x = -1.6 + i * 0.32; Fo.put(M.white, new THREE.CylinderGeometry(0.045, 0.065, 0.75, 8), x, PLW + 0.5, 0.82); }
     for (const x of [-1.62, 1.62]) Fo.box(M.white, 0.2, 1.0, 0.2, x, PLW, 0.82);
     Fo.box(M.white, 3.5, 0.1, 0.22, 0, PLW + 0.9, 0.82); Fo.box(M.snow, 3.5, 0.05, 0.2, 0, PLW + 1.0, 0.82);
     for (const sx of [-1, 1]) Fo.box(M.white, 0.12, 1.0, 0.9, sx * 1.66, PLW, 0.45);   // its sides
-    rect(cx - w / 2 - 0.4, cx + w / 2 + 0.4, -d - 0.4, 0.95);
-    { const xo = cx + s * w / 2, xb = xo + s * 1.1; rect(Math.min(xo, xb), Math.max(xo, xb), -d / 2 - 1.9, -d / 2 + 1.9); }   // the little balcony
+    // walking: the walls are solid, the doorways only while the doors stand open; inside and on the balcony the floor is 0.5 up
+    const wd = { x: cx, z: 0, open: 0, target: 0, pivots: [frontLeaf] }, bd = { x: xo, z: -d / 2, open: 0, target: 0, pivots: balcLeaves };
+    rect(xl - 0.1, cx - 0.8, -T - 0.25, 0.25); rect(cx + 0.8, xr + 0.1, -T - 0.25, 0.25);
+    rect(xl - 0.1, xr + 0.1, -d - 0.4, -d + T + 0.25);
+    rect(Math.min(xi - s * 0.4, xi + s * (T + 0.25)), Math.max(xi - s * 0.4, xi + s * (T + 0.25)), -d - 0.1, 0.1);
+    { const a = Math.min(xo + s * 0.4, xo - s * (T + 0.25)), b = Math.max(xo + s * 0.4, xo - s * (T + 0.25));
+      rect(a, b, -d - 0.1, -d / 2 - 1.3); rect(a, b, -d / 2 + 1.3, 0.1); }
+    const gate = (dd, x0, x1, z0, z1) => colliderGate({ get x0() { return dd.open > 0.7 ? 1e9 : x0; }, x1, z0, z1 });
+    gate(wd, cx - 0.8, cx + 0.8, -T - 0.25, 0.25);
+    gate(bd, Math.min(xo + s * 0.25, xo - s * (T + 0.25)), Math.max(xo + s * 0.25, xo - s * (T + 0.25)), -d / 2 - 1.3, -d / 2 + 1.3);
+    { const r0 = xo + s * 0.98, r1 = xo + s * 1.4; rect(Math.min(r0, r1), Math.max(r0, r1), -d / 2 - 1.95, -d / 2 + 1.95);   // the railing
+      for (const zz of [-d / 2 - 1.75, -d / 2 + 1.75]) rect(Math.min(xo, r1), Math.max(xo, r1), zz - 0.15, zz + 0.15); }
+    spots.wings.push({ cx, s, w, d, h, PLW, T, xo, door: wd, balcony: bd });
   }
   rect(-W / 2 - 0.4, W / 2 + 0.4, -D - 0.4, 0.35);
   rect(-PAV, -2.2, -0.2, 1.0); rect(2.2, PAV, -0.2, 1.0);
