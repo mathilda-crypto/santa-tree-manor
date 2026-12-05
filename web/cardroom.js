@@ -29,7 +29,7 @@ const PRESET = [
   { pic: 'harbour', greet: 'Happy Holidays', msg: '', to: '', from: '', paper: 'cream' }, { pic: 'pastel', greet: 'Joyeux Noël', msg: '', to: '', from: '', paper: 'red' }
 ];
 let app = null, door = null, room = null, tableHit = null, lineGroup = null, ui = null, imgs = new Map(), t = 0;
-let signHit = null, extraHits = [], canvasFront = null, underGlow = null, underLine = null, underLight = null, redOn = true;
+let signHit = null, heartHits = [], extraHits = [], canvasFront = null, underGlow = null, underLine = null, underLight = null, redOn = true;
 let rs = 5; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
 
 function canvasTex(w, h, draw) {
@@ -177,7 +177,12 @@ export function hallReady(a) {
           q.fillStyle = '#8e1c22'; q.textAlign = 'center'; q.font = 'italic 600 62px Georgia, serif'; q.fillText(T('Send a message'), w / 2, 128); q.font = '44px Georgia, serif'; q.fillStyle = '#3b6b3a'; q.fillText('✉  ✦  ❄', w / 2, 200); });
         const m = new THREE.MeshBasicMaterial({ map: tx, side: THREE.DoubleSide }), tent = new THREE.Group();
         for (const k of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.17), m); p.position.set(0, 0.075, k * 0.03); p.rotation.x = -k * 0.36; if (k < 0) p.rotation.y = Math.PI; tent.add(p); extraHits.push(p); }
-        tent.position.set((bb.min.x + bb.max.x) / 2 - 0.05, top + 0.002, (bb.min.z + bb.max.z) / 2 + 0.12); tent.rotation.y = 0.75; room.add(tent); }
+        tent.position.set((bb.min.x + bb.max.x) / 2 - 0.05, top + 0.002, (bb.min.z + bb.max.z) / 2 + 0.12); tent.rotation.y = 0.75; room.add(tent);
+      { // 5 Dec (evening): Mathilda's glowing glass heart beside the card: touch it to wish for decorations, features and story updates
+        const hm = new THREE.SpriteMaterial({ map: new THREE.TextureLoader().load('st/studio/heart.webp', t => { t.colorSpace = THREE.SRGBColorSpace; }), transparent: true, alphaTest: 0.05 });
+        const heart = new THREE.Sprite(hm); heart.scale.set(0.3, 0.3 * 466 / 512, 1); heart.center.set(0.5, 0);
+        heart.position.set((bb.min.x + bb.max.x) / 2 + 0.16, top + 0.003, (bb.min.z + bb.max.z) / 2 - 0.08); room.add(heart); heartHits.push(heart);
+        const pl = new THREE.PointLight(0xff4fa0, 0.7, 1.6, 2); pl.position.set(heart.position.x, top + 0.18, heart.position.z + 0.15); room.add(pl); } }
       showNewest();
     });
   }).catch(e => console.warn('studio set', e));
@@ -277,6 +282,33 @@ const CSS = `
 .cm .acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .cm .acts button{min-height:44px}.cm .cm-share{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cm .cm-note{font:12px/1.4 system-ui,sans-serif;color:#7a6a58}.cm .acts .primary{background:#9b1c2a;color:#fff;border-color:#7a1420}
 @media(max-width:720px){.cm{grid-template-columns:1fr}.cm .pics{grid-template-columns:repeat(4,1fr)}}`;
+// 5 Dec (evening): the wish cloud, as on thesantatree.com: wishes for decorations, features and story updates go to Santa
+const SANTA = 'santa@thesantatree.com';
+export function openWishCloud() {
+  if (ui) return;
+  if (!document.getElementById('wcCss')) { const st = document.createElement('style'); st.id = 'wcCss'; st.textContent = `.wc-wrap{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:#0006;padding:16px}
+.wc{position:relative;width:min(560px,100%);background:linear-gradient(160deg,#0f1b33,#0a1224);color:#fff;border:1px solid #ffffff2a;border-radius:18px;padding:30px clamp(18px,5vw,40px) 26px;text-align:center;box-shadow:0 20px 50px #0009;font-family:system-ui,sans-serif}
+.wc h2{margin:0 0 16px;font:italic 700 clamp(24px,4.4vw,34px)/1.2 Georgia,'Playfair Display',serif;color:#f2d79a}
+.wc p{margin:0 0 12px;font-size:17px;line-height:1.5}.wc .wc-note{font-style:italic;color:#b9c0cf;font-size:15px}
+.wc .wc-go{display:inline-block;margin:10px 0 18px;padding:15px 36px;border-radius:999px;background:#ead8a4;color:#1d1a12;font:600 15px system-ui;letter-spacing:.14em;text-decoration:none}
+.wc .wc-row{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}.wc .wc-mail{color:#f2d79a;font-weight:600;font-size:17px}
+.wc .wc-copy{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid #ffffff44;background:#0d1628;color:#fff;font:15px system-ui;cursor:pointer}
+.wc .wc-x{position:absolute;top:10px;right:14px;width:36px;height:36px;border:0;background:none;color:#cfd5e2;font-size:26px;cursor:pointer}`; document.head.appendChild(st); }
+  ui = document.createElement('div'); ui.className = 'wc-wrap';
+  ui.innerHTML = `<div class="wc" role="dialog" aria-modal="true" aria-label="Wishes for decorations, features and story updates">
+    <button type="button" class="wc-x" aria-label="Close">×</button>
+    <h2>Wishes for decorations, features and story updates</h2>
+    <p>Is there a decoration, a feature or a turn in the story you would love to see? Tell Santa!</p>
+    <p class="wc-note">We read every wish. New decorations, features and story updates are added when time allows – so keep an eye on your tree.</p>
+    <a class="wc-go" href="mailto:${SANTA}?subject=${encodeURIComponent('A wish for The Santa Tree')}">WRITE TO SANTA</a>
+    <div class="wc-row"><span class="wc-mail">${SANTA}</span><button type="button" class="wc-copy">Copy address</button></div></div>`;
+  document.body.appendChild(ui); app.onModal && app.onModal(true);
+  const close = () => { if (!ui) return; ui.remove(); ui = null; app.onModal && app.onModal(false); };
+  ui.querySelector('.wc-x').onclick = close; ui.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === ui) close(); });
+  ui.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  const cp = ui.querySelector('.wc-copy'); cp.onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(SANTA) : Promise.reject()).then(() => { cp.textContent = 'Copied'; }, () => { cp.textContent = SANTA; }); };
+  ui.querySelector('.wc-go').focus();
+}
 export function openMaker() {
   if (ui) return;
   if (!document.getElementById('cmCss')) { const st = document.createElement('style'); st.id = 'cmCss'; st.textContent = CSS; document.head.appendChild(st); }
@@ -353,9 +385,12 @@ const _sp = new THREE.Vector3();
 export function spots(out, px, pz) {
   if (!door || door.open < 0.6 || ui || !extraHits.length || !inside(px, pz)) return;
   extraHits[0].getWorldPosition(_sp); out.push({ key: 'card', text: 'Click the card to send a message', x: _sp.x, y: _sp.y + 0.12, z: _sp.z, range: 5 });
+  if (heartHits[0]) { heartHits[0].getWorldPosition(_sp); out.push({ key: 'heart', text: 'Touch the heart to wish for something new', x: _sp.x, y: _sp.y + 0.36, z: _sp.z, range: 5 }); }
 }
 export function handleClick(ray) {
   if (!door || door.open < 0.6 || !tableHit) return false;
+  const hh = heartHits.length && ray.intersectObjects(heartHits, false)[0];
+  if (hh && hh.distance < 5) { openWishCloud(); return true; }
   const h = ray.intersectObjects([tableHit, ...(signHit ? [signHit] : []), ...extraHits], false)[0];
   if (!h || h.distance > 5) return false;
   openMaker(); return true;

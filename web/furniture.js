@@ -223,7 +223,7 @@ let ctx = null;
 // 5 Dec: the book on the sofa table: the blue velvet prayer book, or Mathilda's pink velvet "Invisible Power · Whispers"
 export const BOOKS = [{ key: 'blue', name: 'The blue velvet prayer book' }, { key: 'pink', name: 'Invisible Power · Whispers (pink velvet)' }];
 const BOOK_KEY = 'stm-manor-book', bookMats = new Map(), bookOrig = new Map();
-let bookChoice = 'blue'; try { bookChoice = localStorage.getItem(BOOK_KEY) || 'blue'; } catch (e) {}
+let bookChoice = 'blue';   // 5 Dec (evening): both books lie on the table now; the blue one keeps its own cover
 export const getBook = () => bookChoice;
 export function setBook(k) { bookChoice = k; try { localStorage.setItem(BOOK_KEY, k); } catch (e) {} dressBook(); }
 // 5 Dec: a button over the open book swaps it for the other one (the blue prayer book ⇄ the pink Invisible Power · Whispers)
@@ -301,7 +301,18 @@ export function hallReady(c) {
   });
   loadModel('Sofa', g => { g.rotation.y = Math.PI; sofa.add(g); tune(g, sofaM); });
   loadModel('Plank_Table', g => { g.rotation.y = Math.PI; table.add(g); tune(g, tableM); g.traverse(o => { if (o.isMesh && /Reclaimed/.test(o.material.name)) { o.material.emissive = new THREE.Color(0x0d0a07); o.material.color.multiplyScalar(0.86);   /* 5 Dec: the wood is the photo itself now */ } }); });   // 5 Dec: the reclaimed-oak block table (Blender, furniture_c.py)
-  loadModel('Prayer_Book', g => { bookMesh.add(g); tune(g, tableM); g.traverse(o => { if (o.isMesh) { o.userData.book = true; bookMats.set(o.material.name, o.material); } }); dressBook(); });
+  loadModel('Prayer_Book', g => { bookMesh.add(g); tune(g, tableM); g.traverse(o => { if (o.isMesh) { o.userData.book = 'blue'; bookMats.set(o.material.name, o.material); } });
+    // 5 Dec (evening): the pink velvet "Invisible Power · Whispers" lies on top of the blue prayer book, each opens its own
+    try {
+    const ud = new Map(); g.traverse(o => { ud.set(o.name + '|' + o.id, o.userData); o.userData = {}; }); const pg = g.clone(true); g.traverse(o => { o.userData = ud.get(o.name + '|' + o.id) || {}; });   // (userData links back to the table: not copyable)
+    const fu = [...ud.values()].find(u => u.furniture); if (!pinkTex) pinkTex = { velvet: velvetTexture('#95285d'), cover: pinkCover() };
+    pg.traverse(o => { if (!o.isMesh) return; o.userData.book = 'pink'; if (fu) o.userData.furniture = fu.furniture; const m = o.material.clone(), n = m.name; o.material = m;
+      if (n === 'Book_Velvet') { m.map = pinkTex.velvet; m.color.set(0xffffff); if (m.sheenColor) m.sheenColor.setRGB(1, 0.55, 0.8); }
+      else if (n === 'Book_Cover') { m.map = pinkTex.cover; m.color.set(0xffffff); }
+      else if (n === 'Satin_Ribbon') { m.map = null; m.color.set(0x172745); } });
+    bookMesh.updateWorldMatrix(true, true); const bb = new THREE.Box3().setFromObject(g), inv = bookMesh.matrixWorld.clone().invert(); bb.applyMatrix4(inv);
+    pg.position.set(0.02, bb.max.y - bb.min.y + 0.002, -0.01); pg.rotation.y = -0.45; bookMesh.add(pg);
+    } catch (e) { console.warn('pink book', e && e.stack); } });
   // ---- two bouquets at the front of the balcony and the walnut chest against the gallery wall
   new THREE.TextureLoader().load('st/hall/bouquet.webp', t => {
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
@@ -436,7 +447,7 @@ export function turn(ray, level) {
 export function handleClick(ray) {
   if (!ctx) return false;
   const h = pick(ray); if (!h) return false;
-  if (h.object.userData.book) { if (bookChoice === 'pink') PowerBook.show(ctx); else openBook(); showSwap(); return true; }
+  if (h.object.userData.book) { if (h.object.userData.book === 'pink') PowerBook.show(ctx); else openBook(); return true; }
   return false;
 }
 // walking: furniture and the balcony pieces block the way
