@@ -12,12 +12,16 @@ import * as Doors from './doors.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as Looks from './looks.js';
 
-const IN = 9.5, OUT = 18.5, MID = (IN + OUT) / 2, T = 0.2;      // |x| of the inner and outer walls (interior faces)
+const IN = 9.5, OUT = 18.5, MID = (IN + OUT) / 2, T = 0.2;      // |x| of the inner and outer walls (interior faces), ground floor
+// 5 Dec: upstairs the hall has side galleries (gallery.js), so the upstairs rooms start further out
+export const IN1 = 10.9;
+const inOf = level => level ? IN1 : IN, midOf = level => (inOf(level) + OUT) / 2;
 const PART_F = -2.0, PART_B = -2.2;                              // the partition between front and back rooms (two faces)
 const FRONT = 5.8, BACK = -11.4;                                 // window walls (interior faces)
 const FLOORS = [{ level: 0, y0: 0, h: 3.45 }, { level: 1, y0: 3.6, h: 3.7 }];
 const CON = { w: 2.48, h: 2.85 };                                // the doorway between front and back room
 let doors = [], rooms = [], conLeaves = [];
+const curtainSets = [], curtainMeshes = [], loose = [];   // 5 Dec: the bedroom's curtains can be drawn
 
 // ---------------------------------------------------------------- textures
 function canvasTex(w, h, draw, rx = 1, ry = 1) {
@@ -130,6 +134,7 @@ function onFace(B, m, axis, at, inward, u0, u1, v0, v1, d, off = 0) {
 }
 
 function buildRoom(B, M, room) {
+  const IN = inOf(room.level), MID = midOf(room.level);
   const { s, y0, h, zWin, zCon, hallDoor } = room, top = y0 + h;
   const xi = s * IN, xo = s * OUT, xl = Math.min(xi, xo), xr = Math.max(xi, xo);
   const zl = Math.min(zWin, zCon), zr = Math.max(zWin, zCon), zin = Math.sign(zCon - zWin);   // zin: from the window wall into the room
@@ -199,9 +204,12 @@ function buildRoom(B, M, room) {
           const cg = new THREE.PlaneGeometry(cw, ch, 18, 1), p = cg.attributes.position;
           for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, 0.045 * Math.sin((x / cw + 0.5) * Math.PI * 7) + 0.05); }
           cg.computeVertexNormals();
-          if (w.axis === 'x') { cg.rotateY(w.inward > 0 ? Math.PI / 2 : -Math.PI / 2); cg.translate(w.at + w.inward * 0.12, cb + ch / 2, cu); }
-          else { if (w.inward < 0) cg.rotateY(Math.PI); cg.translate(cu, cb + ch / 2, w.at + w.inward * 0.12); }
-          B.add(M.curtain, cg);
+          if (w.axis === 'x') cg.rotateY(w.inward > 0 ? Math.PI / 2 : -Math.PI / 2); else if (w.inward < 0) cg.rotateY(Math.PI);
+          const px = w.axis === 'x' ? w.at + w.inward * 0.12 : cu, pz = w.axis === 'x' ? cu : w.at + w.inward * 0.12;
+          if (room.ownCurtains) {   // 5 Dec: curtains you can draw: their own meshes, slid and widened over the window
+            const m = new THREE.Mesh(cg, M.curtain); m.position.set(px, cb + ch / 2, pz); m.renderOrder = 2; m.userData.curtain = true;
+            curtainSets.push({ mesh: m, axis: w.axis, open: cu, shut: c.c + side * c.w / 4, k: (c.w / 2 + 0.12) / cw, t: 0, target: 0, room: room.name }); curtainMeshes.push(m); loose.push(m);
+          } else { cg.translate(px, cb + ch / 2, pz); B.add(M.curtain, cg); }
         }
         onFace(B, M.brass, w.axis, w.at, w.inward, o0 - 0.6, o1 + 0.6, top - 0.45, top - 0.42, 0.03, 0.2);
         const vg = new THREE.PlaneGeometry(c.w + 1.1, 0.34, 40, 1), vp = vg.attributes.position;
@@ -261,10 +269,27 @@ function whiteMats(M) {
 const LABELS = { bedroom: 'The white bedroom', dining: 'The dining room', kitchen: 'The kitchen', salon: 'The Christmas salon', library: 'The library' };
 function roomLabel(r) { return LABELS[r.name] || `The ${r.s < 0 ? 'west' : 'east'} ${r.front ? 'front' : 'back'} room${r.level ? ' upstairs' : ''}`; }
 export function roomIdAt(x, z, level) { const r = roomAt(x, z, level); return r ? r.name : null; }
+// a click on a bedroom curtain draws the curtains of that window (or opens them)
+export function curtainClick(ray) {
+  const h = ray.intersectObjects(curtainMeshes, false)[0]; if (!h || h.distance > 7) return null;
+  const set = curtainSets.find(c => c.mesh === h.object), shut = set.target ? 0 : 1;
+  for (const c of curtainSets) if (c.room === set.room && c.axis === set.axis && Math.abs(c.shut - set.shut) < 1.6 && Math.abs((c.axis === 'x' ? c.mesh.position.x : c.mesh.position.z) - (set.axis === 'x' ? set.mesh.position.x : set.mesh.position.z)) < 0.01) c.target = shut;
+  return shut ? 'The curtains are drawn' : 'The curtains are open';
+}
+export function tick(dt) {
+  for (const c of curtainSets) {
+    if (c.t === c.target) continue;
+    c.t = c.target > c.t ? Math.min(1, c.t + dt * 1.2) : Math.max(0, c.t - dt * 1.2);
+    const e = c.t * c.t * (3 - 2 * c.t), u = c.open + (c.shut - c.open) * e, k = 1 + (c.k - 1) * e;
+    if (c.axis === 'x') { c.mesh.position.z = u; c.mesh.scale.z = k; } else { c.mesh.position.x = u; c.mesh.scale.x = k; }
+  }
+}
+export let shared = null;   // the rooms' materials, for the side galleries (gallery.js)
 export const obstacles = [];   // {x0, x1, z0, z1, level}: furniture you walk round
 export function hallReady({ scene, hallDoors }) {
-  const M = mats(), B = new Bin(), group = new THREE.Group(); group.name = 'Side_Rooms';
+  const M = mats(), B = new Bin(), group = new THREE.Group(); group.name = 'Side_Rooms'; shared = M;
   Curtains.sideReady(M.curtain); Doors.paint(M.leaf, M.panel);
+  let bedroomCurtain = null;
   doors = hallDoors.filter(d => d.wing);
   const byName = n => doors.find(d => d.name === n);
   for (const s of [-1, 1]) {
@@ -272,7 +297,7 @@ export function hallReady({ scene, hallDoors }) {
     for (const F of FLOORS) {
       const fr = { s, level: F.level, y0: F.y0, h: F.h, zWin: FRONT, zCon: PART_F, front: true, name: `${side}-front-${F.level}` };
       const bk = { s, level: F.level, y0: F.y0, h: F.h, zWin: BACK, zCon: PART_B, front: false, name: `${side}-back-${F.level}` };
-      const dFront = F.level === 0 ? byName(`the ${side} wing`) : null;
+      const dFront = byName(F.level === 0 ? `the ${side} wing` : `the ${side} upstairs room`);   // 5 Dec: upstairs, the new door off the gallery
       const dBack = F.level === 0 ? byName(`the room under the ${side} stairs`) : byName(`the ${side} balcony room`);
       if (dFront) fr.hallDoor = { z: dFront.z, w: dFront.w + 0.02, h: dFront.h + 0.02 };
       if (dBack) bk.hallDoor = { z: dBack.z, w: dBack.w + 0.02, h: dBack.h + 0.02 };
@@ -285,7 +310,7 @@ export function hallReady({ scene, hallDoors }) {
         fr.M = bk.M = kitchenMats(M);
       }
       if (s < 0 && F.level === 1) {   // 5 Dec: the west back room upstairs is the white bedroom (bedroom.js): white walls, white sheer curtains
-        Object.assign(bk, { name: 'bedroom', noSideWindows: true }); bk.M = whiteMats(M);
+        Object.assign(bk, { name: 'bedroom', ownCurtains: true }); bk.M = whiteMats(M); bedroomCurtain = bk.M.curtain;
       }
       for (const r of [fr, bk]) {   // each room its own wall and floor material, so each can get its own wallpaper and floor (looks.js)
         const base = r.M || M; r.M = { ...base, wall: base.wall.clone(), floor: base.floor.clone() };
@@ -299,7 +324,8 @@ export function hallReady({ scene, hallDoors }) {
     view(18, s * MID, BACK - 6, 0);
     view(34, s * (OUT + 6), (FRONT + BACK) / 2, -s * Math.PI / 2);
   }
-  B.build(group); conLeaves.forEach(L => group.add(L));
+  if (bedroomCurtain) { bedroomCurtain.userData.sheer = true; Curtains.sideReady(bedroomCurtain); }   // the curtain colour in the remote applies here too
+  B.build(group); conLeaves.forEach(L => group.add(L)); loose.forEach(m => group.add(m));
   scene.add(group);
   return group;
 }
@@ -307,17 +333,17 @@ export function hallReady({ scene, hallDoors }) {
 // ---------------------------------------------------------------- walking
 function roomAt(x, z, level) {
   const ax = Math.abs(x);
-  if (ax < IN) return null;
+  if (ax < inOf(level)) return null;
   return rooms.find(r => r.level === level && Math.sign(x) === r.s && (r.front ? z > (PART_F + PART_B) / 2 : z <= (PART_F + PART_B) / 2)) || null;
 }
 // null: not ours (the hall decides) · true/false: may stand here
 export function allows(x, z, level) {
   if (!rooms.length) return null;
-  const ax = Math.abs(x), s = Math.sign(x);
-  if (ax <= 8.8) return null;
-  if (ax < 9.95) {   // the hall doorways
+  const ax = Math.abs(x), s = Math.sign(x), IN_ = inOf(level), MID = midOf(level);
+  if (ax <= IN_ - 0.7) return null;
+  if (ax < IN_ + 0.45) {   // the hall doorways
     for (const d of doors) if (d.level === level && Math.sign(d.x) === s && d.open >= 0.6 && Math.abs(z - d.z) < d.w / 2 - 0.3) return true;
-    return ax <= 9.0 ? null : false;
+    return ax <= IN_ - 0.5 ? null : false;
   }
   if (ax > OUT - 0.3) return false;
   for (const o of obstacles) if (o.level === level && x > o.x0 - 0.25 && x < o.x1 + 0.25 && z > o.z0 - 0.25 && z < o.z1 + 0.25) return false;
@@ -326,7 +352,7 @@ export function allows(x, z, level) {
   const lo = Math.min(r.zWin, r.zCon) + 0.3, hi = Math.max(r.zWin, r.zCon) - 0.3;
   return z > lo && z < hi;
 }
-export function inside(x, z) { return rooms.length > 0 && Math.abs(x) > IN; }
+export function inside(x, z, level = 0) { return rooms.length > 0 && Math.abs(x) > inOf(level); }
 // doors from the hall open by themselves as you come up to them
 export function autoOpen(px, pz, level) {
   for (const d of doors) {
@@ -339,6 +365,6 @@ export const JUMPS = {
   'The kitchen': [-11.0, -4.0, -1.9, 0],
   'The Christmas salon': [11.2, 0.4, 1.5708, 0],
   'The library': [11.0, -4.0, 1.9, 0],
-  'The white bedroom': [-10.3, -9.0, -1.4, 1],
+  'The white bedroom': [-11.7, -9.0, -1.4, 1],
   'East rooms, upstairs': [14, -7.5, 0, 1]
 };

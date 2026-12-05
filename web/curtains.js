@@ -7,7 +7,7 @@ export const COLOURS = [
   { key: 'red', name: 'Deep red', hex: '#8e1f2a' }, { key: 'sage', name: 'Sage green', hex: '#7f9a76' }, { key: 'blue', name: 'Midnight blue', hex: '#2b4272', k: 0.55 },
   { key: 'rose', name: 'Dusty rose', hex: '#c98f93' }, { key: 'ivory', name: 'Cream', hex: '#efe6d2' }];
 let cur = ''; try { cur = localStorage.getItem(KEY) || ''; } catch (e) {}
-let side = null, sideStd = null, hall = [], hallAvg = null, refresh = () => {};
+let sides = [], hall = [], hallAvg = null, refresh = () => {};
 function fabric(hex) {
   const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'), col = new THREE.Color(hex);
   const dk = col.clone().multiplyScalar(0.72).getStyle(), lt = col.clone().lerp(new THREE.Color(1, 1, 1), 0.22).getStyle();
@@ -20,14 +20,15 @@ export function get() { return cur; }
 export function set(k) { cur = k; try { localStorage.setItem(KEY, k); } catch (e) {} apply(); }
 function apply() {
   const c = COLOURS.find(x => x.key === cur);
-  if (side) { if (side.map !== sideStd.map) side.map.dispose(); if (c) { side.map = fabric(c.hex); side.color.set(0xffffff); side.emissive.set(new THREE.Color(c.hex).multiplyScalar(0.45)); } else { side.map = sideStd.map; side.color.copy(sideStd.color); side.emissive.copy(sideStd.emissive); } side.needsUpdate = true; }
+  for (const { mat: side, std: sideStd } of sides) { if (side.map && side.map !== sideStd.map) side.map.dispose(); if (c) { side.map = fabric(c.hex); side.color.set(0xffffff); side.emissive.set(new THREE.Color(c.hex).multiplyScalar(0.45)); } else { side.map = sideStd.map; side.color.copy(sideStd.color); side.emissive.copy(sideStd.emissive); }
+    if (side.userData.sheer) side.opacity = c ? 0.9 : 0.5; side.needsUpdate = true; }
   if (hall.length && hallAvg) {
     const t = new THREE.Color(1, 1, 1);
     if (c) { const want = new THREE.Color(c.hex); t.setRGB(Math.min(8, want.r / hallAvg.r), Math.min(8, want.g / hallAvg.g), Math.min(8, want.b / hallAvg.b)).multiplyScalar(0.85 * (c.k || 1)); }
     hall.forEach(m => m.userData.tint = t); refresh();
   }
 }
-export function sideReady(mat) { side = mat; sideStd = { map: mat.map, color: mat.color.clone(), emissive: mat.emissive.clone() }; apply(); }
+export function sideReady(mat) { sides.push({ mat, std: { map: mat.map, color: mat.color.clone(), emissive: mat.emissive.clone() } }); apply(); }
 // the hall's baked curtain materials; refresh() re-applies the hall's light (lights.js multiplies in the tint)
 export function hallReady(mats, refreshFn) {
   hall = mats; refresh = refreshFn; if (!mats.length) return;

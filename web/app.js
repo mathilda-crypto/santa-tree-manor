@@ -25,6 +25,7 @@ import * as Cottages from './cottages.js';
 import * as Kitchen from './kitchen.js';
 import * as Salon from './salon.js';
 import * as Bedroom from './bedroom.js';
+import * as Gallery from './gallery.js';
 const NOFLOW = { dy: 0, speed: 1 }, calmMotion = matchMedia('(prefers-reduced-motion: reduce)').matches; let bedroomFlow = NOFLOW;
 import * as Looks from './looks.js';
 import * as HallFire from './hallfire.js';
@@ -403,6 +404,7 @@ function toGLB(json) {
   Runner.hallReady({ scene: boutique, meshes: hallMeshes, env });
   Runner.cellarReady({ scene: boutique, env });
   Wings.hallReady({ scene: boutique, hallDoors });
+  Gallery.build({ scene: boutique, hallMeshes, mats: Wings.shared });   // 5 Dec: the side galleries upstairs
   Kitchen.build({ scene: boutique, env });
   Salon.build({ scene: boutique, env });
   Bedroom.build({ scene: boutique, env });
@@ -412,10 +414,10 @@ function toGLB(json) {
   Looks.register('library', 'The library', { floors: [{ mat: Salon.floorMats.library, sx: 2.2, sy: 2.2 }] });
   { // the hall itself: its sage walls and its oak floor (baked; they get world-placed patterns)
     const by = n => { const ms = hallMeshes.filter(o => o.userData.matName === n); return ms.length ? [{ mat: ms[0].material, meshes: ms }] : []; };
-    Looks.register('hall', 'The hall', { walls: by('Wall_Sage'), floors: by('Oak_Floor') });
+    Looks.register('hall', 'The hall', { walls: [...by('Wall_Sage'), ...Gallery.lookWalls], floors: by('Oak_Floor') });
   }
   Object.assign(SCENES.boutique.jumps, Wings.JUMPS, {
-    'West front room, upstairs': [-14, 2.0, Math.PI, 1], 'East front room, upstairs': [14, 2.0, Math.PI, 1],
+    'West front room, upstairs': [-14, 2.0, Math.PI, 1], 'East front room, upstairs': [14, 2.0, Math.PI, 1], 'West gallery': [-9.95, -3.2, Math.PI, 1], 'East gallery': [9.95, -3.2, Math.PI, 1],
     'The studio': [-4.69, -8.9, 0, 0, 'the studio'], 'The stone room': [4.69, -8.9, 0, 0, 'the stone room'], 'The lift': [0, -8.9, 0, 0],
     'The fireplace': [3.9, -5.0, 1.5708, 0] }); fillJumps();
   Paint.hallReady({ scene: boutique, hallMeshes, renderer });
@@ -471,6 +473,7 @@ function hallAllowed(x, z) {
   const wa = Wings.allows(x, z, hall.level);
   if (wa !== null) return wa ? { ok: true, onStair: false, level: hall.level } : { ok: false };
   if (hall.level === 1) {
+    if (Gallery.on(x, z)) return { ok: true, onStair: false, level: 1 };   // 5 Dec: the side galleries
     if (Math.abs(x) > 9.0 || z < HALL.upBack || Furn.blocks(x, z, 1)) return { ok: false };
     if (z <= balcEdge(x) - 0.35 || (Math.abs(x) > 6.9 && z <= HALL.stTop)) return { ok: true, onStair: false, level: 1 };
     if (band && z >= HALL.stTop - 0.05) return { ok: true, onStair: true, level: 1 };
@@ -605,8 +608,11 @@ const HALL_DOORS = [
   { x: 9.375, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 0, out: [1, 0], level: 0, name: 'the east wing', wing: true },
   { x: -9.375, z: -7.97, axis: 'z', w: 2.14, h: 2.72, y0: 0, out: [-1, 0], level: 0, name: 'the room under the west stairs', wing: true },
   { x: 9.375, z: -7.97, axis: 'z', w: 2.14, h: 2.72, y0: 0, out: [1, 0], level: 0, name: 'the room under the east stairs', wing: true },
-  { x: -9.375, z: -9.3, axis: 'z', w: 2.38, h: 2.72, y0: 3.6, out: [-1, 0], level: 1, name: 'the west balcony room', wing: true },
-  { x: 9.375, z: -9.3, axis: 'z', w: 2.38, h: 2.72, y0: 3.6, out: [1, 0], level: 1, name: 'the east balcony room', wing: true },
+  // 5 Dec: upstairs the doors stand in the side galleries' walls (gallery.js): the balcony rooms at the back, and new doors over the wing doors
+  { x: -10.8, z: -9.3, axis: 'z', w: 2.38, h: 2.72, y0: 3.6, out: [-1, 0], level: 1, name: 'the west balcony room', wing: true },
+  { x: 10.8, z: -9.3, axis: 'z', w: 2.38, h: 2.72, y0: 3.6, out: [1, 0], level: 1, name: 'the east balcony room', wing: true },
+  { x: -10.8, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 3.6, out: [-1, 0], level: 1, name: 'the west upstairs room', wing: true },
+  { x: 10.8, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 3.6, out: [1, 0], level: 1, name: 'the east upstairs room', wing: true },
   { x: 0, z: -12.555, axis: 'x', w: 2.36, h: 2.72, y0: 3.6, out: [0, -1], level: 1, name: 'the upper gallery' }
 ];
 const clickable = [];            // meshes a click can open
@@ -661,7 +667,7 @@ function intoAquarium(side) {
 function leaveAquarium() {
   fadeTo(() => { setScene('boutique', aquaSide * 7.9, -2.1, 0); hall.level = 0; hall.onStair = false; hall.basement = true; }, '', 0, '#050d20');
 }
-function toggleDoor(d) { if (d.target && ((d.wing && Wings.inside(player.x, player.z)) || (d.stones && Stones.inside(player.x, player.z)) || (d.cards && Cards.inside(player.x, player.z)))) return; d.target = d.target ? 0 : 1; }
+function toggleDoor(d) { if (d.target && ((d.wing && Wings.inside(player.x, player.z, hall.level)) || (d.stones && Stones.inside(player.x, player.z)) || (d.cards && Cards.inside(player.x, player.z)))) return; d.target = d.target ? 0 : 1; }
 function wallDist(d) { return d.axis === 'x' ? Math.abs(player.z - d.z) : Math.abs(player.x - d.x); }
 function alongDist(d) { return d.axis === 'x' ? Math.abs(player.x - d.x) : Math.abs(player.z - d.z); }
 function intoVoid(d) {
@@ -701,6 +707,7 @@ function doAction() {
   else if (k === 'lift-in') Lift.stepIn();
   else if (k === 'stone') Stones.pick();
   else if (k === 'card') Cards.openMaker();
+  else if (k === 'bedIn' || k === 'bedOut') { glide = Bedroom.glideFor(k === 'bedIn' ? 'in' : 'out'); hint.textContent = k === 'bedIn' ? 'Bounce gently… walk about on the bed' : ''; }
   else if (k === 'aqua-up') leaveAquarium();
   else if (k === 'ride') Lift.goDown();
   else if (k === 'lift-up') Lift.goUp();
@@ -799,6 +806,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'giftroom') { Lift.giftClick(ray); return; }
   if (active === 'aquarium') return;
   { const msg = Lights.handleClick(ray, active); if (msg) { hint.textContent = msg; return; } }
+  if (active === 'boutique') { const msg = Wings.curtainClick(ray); if (msg) { hint.textContent = msg; return; } }   // 5 Dec: draw the bedroom curtains
   if (active === 'garden') {
     { const hh = Heli.hits(ray); if (hh && hh.distance < 18 && !Heli.busy()) { Heli.start(); return; } }
     const hit = ray.intersectObjects([...doors, gardenDoorHit], true)[0];
@@ -837,6 +845,7 @@ function tryMove(dx, dz) {
     return;
   }
   for (const [nx, nz] of [[player.x + dx, player.z + dz], [player.x + dx, player.z], [player.x, player.z + dz]]) {
+    if (!Bedroom.canStep(player.x, player.z, nx, nz, hall.level)) continue;   // the bed's drapes: in and out at the opening
     const r = hallAllowed(nx, nz);
     if (r.ok) { player.x = nx; player.z = nz; hall.onStair = r.onStair; hall.level = r.level; hall.basement = !!r.basement; return; }
   }
@@ -950,12 +959,13 @@ function frame() {
     else if (!best && boutiqueReady && Deco.nearPedestal(player.x, player.z, hall.level)) { label = Deco.wishLabel(); kind = label ? 'wish' : ''; }
     Lift.nowOut();
     if (boutiqueReady && hall.level === 0 && Stones.nearBowl(player.x, player.z)) { best = null; if (!Stones.picking()) { kind = 'stone'; label = 'Pick your stone (E)'; } }
+    if (boutiqueReady && !hall.onStair && !glide) { const b = Bedroom.action(player.x, player.z, hall.level); if (b) { best = null; kind = b === 'in' ? 'bedIn' : 'bedOut'; label = b === 'in' ? 'Climb into the bed (E)' : 'Climb out of the bed (E)'; } }
     if (boutiqueReady && hall.level === 0 && Cards.nearTable(player.x, player.z)) { best = null; if (!Cards.busy()) { kind = 'card'; label = 'Make a Christmas card at the easel (E)'; } }
     if (!hall.basement) Wings.autoOpen(player.x, player.z, hall.level);
     if (best && (best.stones || best.cards || best.wing)) {
       nearDoor = best;
       if (best.open < 0.6) { kind = 'open'; label = 'Open the door (E)'; }
-      else if (!Stones.inside(player.x, player.z) && !Cards.inside(player.x, player.z) && !Wings.inside(player.x, player.z)) { kind = 'open'; label = 'Close the door (E)'; }
+      else if (!Stones.inside(player.x, player.z) && !Cards.inside(player.x, player.z) && !Wings.inside(player.x, player.z, hall.level)) { kind = 'open'; label = 'Close the door (E)'; }
     } else if (best && best.lift) {
       nearDoor = best;
       if (best.open < 0.6) { kind = 'open'; label = 'Open the door (E)'; } else { kind = 'lift-in'; label = 'Step into the lift (E)'; }
@@ -1009,7 +1019,7 @@ function frame() {
   }
   Deco.tick(t);
   if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); Flowers.tick(camera); }
-  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); HallFire.tick(t); }
+  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); HallFire.tick(t); Wings.tick(dt); }
   if (active === 'aquarium') Aqua.tick(dt, player);
   if (active === 'boutique') tickCellarGlow(t);
   if (active !== 'boutique' && Deco.trayOpen()) Deco.closeTray();
@@ -1053,10 +1063,10 @@ function lookRoomHere() {
   if (active !== 'boutique' || hall.basement) return null;
   if (Cards.inside(player.x, player.z)) return 'cardroom';
   if (Stones.inside(player.x, player.z)) return null;
-  if (Math.abs(player.x) > 9.5) return Wings.roomIdAt(player.x, player.z, hall.level);
+  if (Wings.inside(player.x, player.z, hall.level)) return Wings.roomIdAt(player.x, player.z, hall.level) || 'hall';
   return 'hall';
 }
 Remote.setup({ plan: { here: () => ({ scene: active, x: player.x, z: player.z, yaw: player.yaw, level: hall.level }), go: jumpTo }, setNight, isNight: () => night.on, comfort: Comfort, flowers: Flowers, doors: Doors, weather: Weather, curtains: { COLOURS: Curtains.COLOURS, get: Curtains.get, set: Curtains.set }, carpets: { STAIRS: Runner.STAIRS, COLOURS: Runner.COLOURS, get: Runner.get, set: Runner.set }, looks: { here: () => { const id = lookRoomHere(); return id && Looks.room(id); }, set: (id, k, v) => Looks.set(id, k, v), WALLS: Looks.WALLS, FLOORS: Looks.FLOORS } }); Remote.scene(active);
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
-window.__manor = { Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
+window.__manor = { Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };

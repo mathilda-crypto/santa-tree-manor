@@ -6,8 +6,29 @@ import * as THREE from 'three';
 import { load } from './roomsets.js';
 import * as Lights from './lights.js';
 
-export const BED = { x: -14.2, z: -6.9, y: 3.6, mat: 2.2, rim: 2.68 };
-const ROOM = { x0: -18.5, x1: -9.5, z0: -11.4, z1: -2.2, level: 1 };
+export const BED = { x: -14.7, z: -6.9, y: 3.6, mat: 2.2, rim: 2.68 };
+const ROOM = { x0: -18.5, x1: -10.9, z0: -11.4, z1: -2.2, level: 1 };
+// the opening in the drapes: turned towards the door from the gallery (Blender +x -> three (cos, -sin))
+const GAP_RY = 0.56, GAP = { x: Math.cos(GAP_RY), z: -Math.sin(GAP_RY) }, DRAPE_R = 2.8, GAP_COS = Math.cos(0.5);
+const inOpening = (x, z) => { const dx = x - BED.x, dz = z - BED.z, d = Math.hypot(dx, dz) || 1; return (dx * GAP.x + dz * GAP.z) / d > GAP_COS; };
+// may you step from (x0, z0) to (x1, z1): through the drapes only at the opening
+export function canStep(x0, z0, x1, z1, level) {
+  if (level !== ROOM.level || x1 > ROOM.x1 + 0.5) return true;
+  const a = Math.hypot(x0 - BED.x, z0 - BED.z) < DRAPE_R, b = Math.hypot(x1 - BED.x, z1 - BED.z) < DRAPE_R;
+  return a === b || inOpening(x1, z1);
+}
+// by the opening: climb in; on the bed: climb out
+export function action(x, z, level) {
+  if (level !== ROOM.level || x > ROOM.x1) return null;
+  const d = Math.hypot(x - BED.x, z - BED.z);
+  if (d < BED.mat) return 'out';
+  if (d > DRAPE_R - 0.3 && d < DRAPE_R + 1.6 && inOpening(x, z)) return 'in';
+  return null;
+}
+export function glideFor(kind) {
+  return kind === 'in' ? { x: BED.x + GAP.x * 0.5, z: BED.z + GAP.z * 0.5, yaw: Math.atan2(-GAP.x, GAP.z) }
+                       : { x: BED.x + GAP.x * 3.5, z: BED.z + GAP.z * 3.5, yaw: Math.atan2(GAP.x, -GAP.z) };
+}
 let t = 0, roomK = 0, bedK = 0, rimK = 0, moving = 0;
 
 function tex(w, h, draw, rx = 1, ry = 1) {
@@ -34,7 +55,7 @@ export function build({ scene, env }) {
   load('Bedroom_Set', 'bedroom').then(set => {
     const put = (name, x, z, ry = 0) => { const src = set.getObjectByName(name); if (!src) return; const o = src.clone(true); o.position.set(x, BED.y, z); o.rotation.y = ry;
       o.traverse(m => { if (m.isMesh) { m.material = M[m.material.name] || m.material; if (m.material === M.BR_Sheer) m.renderOrder = 2; } }); g.add(o); };
-    put('Bed', BED.x, BED.z); put('Canopy', BED.x, BED.z); put('Chandelier', BED.x, BED.z);
+    put('Bed', BED.x, BED.z); put('Canopy', BED.x, BED.z, GAP_RY); put('Chandelier', BED.x, BED.z);   // the opening in the drapes faces the door
     put('Pouf', -10.7, -3.1); put('Pouf', -17.6, -3.0);
   });
   Lights.register({ id: 'bChand', name: 'the chandelier in the white bedroom', scene: 'boutique', meshes: Lights.hits(g, [[BED.x, BED.y + 2.85, BED.z, 0.75]]),

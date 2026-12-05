@@ -14,10 +14,10 @@ const SPOTS = [
   { name: 'Balcony wall, left', p: [-3.1, 5.75, -12.43], n: [0, 0, 1], w: 1.6, h: 1.5, start: 'lucia' },
   { name: 'Balcony wall, right', p: [3.1, 5.75, -12.43], n: [0, 0, 1], w: 1.6, h: 1.5, start: 'candle' },
   { name: 'Balcony wall, far right', p: [6.2, 5.75, -12.43], n: [0, 0, 1], w: 1.7, h: 1.4, start: 'harbour' },
-  { name: 'Left wall, over the bookcases', p: [-9.25, 5.5, 3.775], n: [1, 0, 0], w: 1.8, h: 1.4, start: 'boathouse' },
-  { name: 'Left wall, over the door', p: [-9.25, 5.5, 0.38], n: [1, 0, 0], w: 1.8, h: 1.4, start: 'ornaments' },
-  { name: 'Right wall, over the bookcases', p: [9.25, 5.5, 3.775], n: [-1, 0, 0], w: 1.8, h: 1.4, start: 'paperstars' },
-  { name: 'Right wall, over the door', p: [9.25, 5.5, 0.38], n: [-1, 0, 0], w: 1.8, h: 1.4, start: 'ember' }
+  { name: 'Left wall, over the bookcases', p: [-9.25, 5.5, 4.1], n: [1, 0, 0], w: 1.8, h: 1.4, start: 'boathouse' },
+  { name: 'Left gallery, by the stairs', p: [-10.68, 5.5, -4.4], n: [1, 0, 0], w: 1.8, h: 1.4, start: 'ornaments' },
+  { name: 'Right wall, over the bookcases', p: [9.25, 5.5, 4.1], n: [-1, 0, 0], w: 1.8, h: 1.4, start: 'paperstars' },
+  { name: 'Right gallery, by the stairs', p: [10.68, 5.5, -4.4], n: [-1, 0, 0], w: 1.8, h: 1.4, start: 'ember' }
 ];
 const KEY = 'stm-manor-paintings';
 
