@@ -174,7 +174,8 @@ export function build({ scene, wings, colliders, env }) {
           [['stand', 4, 6, 12], ['front', 4, 6, 12], ['step', 2, 3, 6], ['sniff', 2.5, 4, 8], ['jump', 0.8, 1.2, 2], ['sleep', 1, 10, 16]]);
         cut('grey', -1.35, INs.z0 + 2.58, 1, new THREE.Color(1.0, 0.88, 0.74), { front: [2.2, 0, 0, 0.33, 0.55], stand: [2.15, 0, -0.75, 0], back: [2.25, 0.1, -0.9, 0], lie: [1.5, 0, -0.9, 0] },
           [['front', 7, 10, 22], ['stand', 2, 5, 9], ['back', 1.5, 4, 8], ['lie', 0.5, 8, 14]]);
-      } else new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('st/horses3d/Horses_3D.glb', g => {
+      } else fetch('st/horses3d/Horses_3D.json').then(r => r.json()).then(j => { const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => {
         // [sideways in the stable, towards the aisle, turn (0 = head east, -π/2 = head to the aisle), size]
         const place = { Mare: [-4.75, INs.z0 + 1.05, -0.38, 0.85], Foal: [-4.35, INs.z0 + 2.35, -1.5708, 1], Grey: [-1.4, INs.z0 + 2.05, -1.5708, 0.85] };
         for (const who in place) { const o = g.scene.getObjectByName(who); if (!o) continue; const [u, z, ry, k] = place[who];
@@ -191,7 +192,7 @@ export function build({ scene, wings, colliders, env }) {
             ph: Math.random() * 6, sp: who === 'Foal' ? 1.9 : 1.15, ry0: ry, r0: {}, flick: 4 + Math.random() * 6, fl: 0, side: 1 });
           const H3 = real3d[real3d.length - 1]; for (const k of ['body', 'tail', 'earL', 'earR']) if (H3[k]) H3.r0[k] = { r: H3[k].rotation.clone(), s: H3[k].scale.clone() };
         }
-      });
+      }); }).catch(e => console.warn('horses', e));
     }
   }).catch(e => console.warn('houses', e));
   H = { glows, horses, cuts, groups, lights: [gl, sp, st1], gym, stab };
