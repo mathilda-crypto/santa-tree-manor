@@ -15,12 +15,9 @@ const smooth = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t
 export const xi = z => z <= ZC ? XP : z >= ZE ? X0 : XP + (X0 - XP) * smooth((z - ZC) / (ZE - ZC));   // the balcony's inner edge
 export const xo = () => XG;
 // may you stand here on the upper floor (|x| beyond the balcony's own limit)
-export function on(x, z) {
+export function on(x, z) {   // 5 Dec (later): one straight gallery set into each side wall, from the back balcony to its end near the front
   const ax = Math.abs(x);
-  if (z >= -12.0 && z <= ZR - 0.25 && ax > 9.0 && ax <= XG - 0.35 && (z < -6.17 || ax > 9.6)) return true;   // set into the wall (5 Dec: no early 'no', so the junction below is reachable)
-  if (z >= ZJ + 0.05 && z <= ZR - 0.05 && ax >= XP + 0.35 && ax <= XG - 0.35) return true;            // where the two meet
-  if (z >= ZJ + 0.05 && z <= ZE && ax >= xi(z) + 0.35 && ax <= 9.05) return true;                      // out over the hall
-  return false;
+  return z >= -12.0 && z <= ZE - 0.25 && ax > 9.0 && ax <= XG - 0.35 && (z < -6.17 || ax > 9.6);
 }
 
 // ---------------------------------------------------------------- cutting the baked hall
@@ -61,7 +58,7 @@ function clipMesh(mesh, box) {
 // ---------------------------------------------------------------- building
 export const lookWalls = [];
 export function build({ scene, hallMeshes, mats }) {
-  for (const box of [{ ax: 9.05, y0: YF, z0: Z0 - 0.2, z1: ZR }, { ax: 9.05, y0: YF, y1: YF + 2.78, z0: 0.38 - 1.21, z1: 0.38 + 1.21 }])
+  for (const box of [{ ax: 9.05, y0: YF, z0: Z0 - 0.2, z1: ZE }])
     for (const m of hallMeshes) clipMesh(m, box);   // the upper side walls along the stairs, and the opening of the new door
   const g = new THREE.Group(); g.name = 'Side_Galleries'; scene.add(g);
   const L = (color, emissive, extra = {}) => new THREE.MeshLambertMaterial({ color, emissive, ...extra });
@@ -94,40 +91,28 @@ export function build({ scene, hallMeshes, mats }) {
   for (const s of [-1, 1]) {
     const X = v => s * v;
     const M = pts => pts.map(([x, z]) => [X(x), z]);
-    // set into the wall along the stairs: floor, slab, ceiling
-    const rec = [[X0 - 0.02, Z0], [XG + 0.02, Z0], [XG + 0.02, ZR], [X0 - 0.02, ZR]];
+    // 5 Dec (later): straight: set into the side wall all the way, from the back to its end near the front
+    const rec = [[X0 - 0.02, Z0], [XG + 0.02, Z0], [XG + 0.02, ZE], [X0 - 0.02, ZE]];
     flat(M(rec), YF + 0.003, floor); flat(M(rec), YC - 0.002, ceil);
-    // out over the hall in front of the stairs: the balcony, its slab (white edges and underside) and its floor
-    const N = 24, curve = []; for (let i = N; i >= 0; i--) { const z = ZC + (ZE - ZC) * i / N; curve.push([xi(z), z]); }
-    const out = [[X0 + 0.02, ZJ], [X0 + 0.02, ZE], ...curve, [XP, ZJ]];
-    flat(M(out), YF + 0.003, floor); slab(M(out), white);
     const wallStrip = (z0, z1, y0, y1) => { if (z1 - z0 < 0.001 || y1 - y0 < 0.001) return; const q = new THREE.PlaneGeometry(z1 - z0, y1 - y0); q.rotateY(-s * Math.PI / 2); q.translate(X(XG), (y0 + y1) / 2, (z0 + z1) / 2);
       const p = q.attributes.position, uv = q.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getZ(i) / 2.2, p.getY(i) / 2.2); add(q, wall); };
-    wallStrip(Z0, DOOR_B.z - DOOR_B.w / 2, YF, YC); wallStrip(DOOR_B.z - DOOR_B.w / 2, DOOR_B.z + DOOR_B.w / 2, YF + DOOR_B.h, YC); wallStrip(DOOR_B.z + DOOR_B.w / 2, ZR, YF, YC);
-    for (const [zz, dir] of [[Z0 + 0.001, 1], [ZR - 0.001, -1]]) { const q = new THREE.PlaneGeometry(XG - X0 + 0.04, YC - YF); if (dir < 0) q.rotateY(Math.PI); q.translate(X((X0 + XG) / 2), (YF + YC) / 2, zz); add(q, wall); }
+    const doorsHere = [DOOR_B, DOOR_U].sort((a, b) => a.z - b.z);
+    { let z = Z0; for (const d of doorsHere) { wallStrip(z, d.z - d.w / 2, YF, YC); wallStrip(d.z - d.w / 2, d.z + d.w / 2, YF + d.h, YC); z = d.z + d.w / 2; } wallStrip(z, ZE, YF, YC); }
+    for (const [zz, dir] of [[Z0 + 0.001, 1], [ZE - 0.001, -1]]) { const q = new THREE.PlaneGeometry(XG - X0 + 0.04, YC - YF); if (dir < 0) q.rotateY(Math.PI); q.translate(X((X0 + XG) / 2), (YF + YC) / 2, zz); add(q, wall); }
     const along = (z0, z1, y0, y1, d, m) => { if (z1 - z0 < 0.01) return; const b = new THREE.BoxGeometry(d, y1 - y0, z1 - z0); b.translate(X(XG - d / 2), (y0 + y1) / 2, (z0 + z1) / 2); add(b, m); };
     const across = (zz, y0, y1, d, m, dir) => { const b = new THREE.BoxGeometry(XG - X0, y1 - y0, d); b.translate(X((X0 + XG) / 2), (y0 + y1) / 2, zz + dir * d / 2); add(b, m); };
-    along(Z0, DOOR_B.z - DOOR_B.w / 2 - 0.13, YF, YF + 0.2, 0.025, white); along(DOOR_B.z + DOOR_B.w / 2 + 0.13, ZR, YF, YF + 0.2, 0.025, white);
-    for (const [y0, y1, d, m] of [[YC - 0.26, YC, 0.07, trim], [YC - 0.33, YC - 0.26, 0.035, band], [YC - 0.36, YC - 0.33, 0.05, trim]]) { along(Z0, ZR, y0, y1, d, m); across(Z0, y0, y1, d, m, 1); across(ZR, y0, y1, d, m, -1); }
-    across(Z0, YF, YF + 0.2, 0.025, white, 1); across(ZR, YF, YF + 0.2, 0.025, white, -1);
-    // the balcony room door in the gallery wall: architraves, head and reveals
-    { const d = DOOR_B, z0 = d.z - d.w / 2, z1 = d.z + d.w / 2, top = YF + d.h;
+    { let z = Z0; for (const d of doorsHere) { along(z, d.z - d.w / 2 - 0.13, YF, YF + 0.2, 0.025, white); z = d.z + d.w / 2 + 0.13; } along(z, ZE, YF, YF + 0.2, 0.025, white); }
+    for (const [y0, y1, d, m] of [[YC - 0.26, YC, 0.07, trim], [YC - 0.33, YC - 0.26, 0.035, band], [YC - 0.36, YC - 0.33, 0.05, trim]]) { along(Z0, ZE, y0, y1, d, m); across(Z0, y0, y1, d, m, 1); across(ZE, y0, y1, d, m, -1); }
+    across(Z0, YF, YF + 0.2, 0.025, white, 1); across(ZE, YF, YF + 0.2, 0.025, white, -1);
+    // both doors in the gallery wall: architraves, head and reveals through to the rooms
+    for (const d of doorsHere) { const z0 = d.z - d.w / 2, z1 = d.z + d.w / 2, top = YF + d.h;
       for (const zz of [z0 - 0.065, z1 + 0.065]) along(zz - 0.065, zz + 0.065, YF, top + 0.13, 0.035, white);
       along(z0 - 0.18, z1 + 0.18, top + 0.13, top + 0.2, 0.06, white); along(z0 - 0.22, z1 + 0.22, top + 0.2, top + 0.24, 0.09, white);
       for (const zz of [z0, z1]) { const r = new THREE.BoxGeometry(0.45, d.h, 0.02); r.translate(X(XG + 0.2), YF + d.h / 2, zz); add(r, white); }
       { const r = new THREE.BoxGeometry(0.45, 0.02, d.w); r.translate(X(XG + 0.2), top, d.z); add(r, white); } }
-    // the new door in the hall wall, straight above the wing door: architraves and a head like the doors below, reveals through to the room
-    { const d = DOOR_U, z0 = d.z - d.w / 2, z1 = d.z + d.w / 2, top = YF + d.h, at = (x0, y0, z0_, w, h, dd) => { const b = new THREE.BoxGeometry(dd, h, w); b.translate(X(x0), y0, z0_); add(b, white); };
-      for (const zz of [z0 - 0.07, z1 + 0.07]) at(X0 - 0.02, YF + (d.h + 0.14) / 2, zz, 0.14, d.h + 0.14, 0.05);
-      at(X0 - 0.03, top + 0.17, d.z, d.w + 0.42, 0.08, 0.07); at(X0 - 0.04, top + 0.23, d.z, d.w + 0.52, 0.04, 0.09);
-      for (const zz of [z0, z1]) at(X0 + 0.22, YF + d.h / 2, zz, 0.02, d.h, 0.48);
-      at(X0 + 0.22, top, d.z, d.w, 0.02, 0.48); at(X0 + 0.22, YF + 0.006, d.z, d.w, 0.012, 0.48); }
-    // the edges: along the stairs, then round the balcony and back into the wall
-    rail([[X0 + 0.06, -6.17], [X0 + 0.06, ZJ + 0.06]], X);
-    const path = [[X0 + 0.06, ZJ + 0.06], [XP + 0.06, ZJ + 0.06], [XP + 0.06, ZC]];
-    for (let i = 1; i <= N; i++) { const z = ZC + (ZE - ZC) * i / N, x = xi(z) + 0.06; if (x > X0 - 0.12) break; path.push([x, z]); }
-    rail(path, X);
-    { const f = new THREE.BoxGeometry(0.08, 0.4, -6.17 - ZJ); f.translate(X(X0 + 0.02), YF - 0.17, (-6.17 + ZJ) / 2); add(f, white); }   // the white edge along the stairs
+    // the edge over the hall: one straight rail and a white fascia from the top of the stairs to the end
+    rail([[X0 + 0.06, -6.17], [X0 + 0.06, ZE - 0.06]], X);
+    { const f = new THREE.BoxGeometry(0.08, 0.4, ZE + 6.17); f.translate(X(X0 + 0.02), YF - 0.17, (ZE - 6.17) / 2); add(f, white); }
   }
   return g;
 }

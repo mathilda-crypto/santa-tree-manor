@@ -16,7 +16,7 @@ const IN = 9.5, OUT = 18.5, MID = (IN + OUT) / 2, T = 0.2;      // |x| of the in
 // 5 Dec: upstairs the hall has side galleries (gallery.js), so the upstairs rooms start further out
 export const IN1 = 10.9;
 // upstairs the back rooms start beyond the gallery set into the wall; the front rooms stay at the hall wall (the balcony is in the hall)
-const inOf = (level, front) => level && !front ? IN1 : IN, midOf = (level, front) => (inOf(level, front) + OUT) / 2, conMid = level => midOf(level, false);
+const inOf = (level, front) => level ? IN1 : IN,   /* 5 Dec (later): upstairs all four rooms start beyond the straight gallery */ midOf = (level, front) => (inOf(level, front) + OUT) / 2, conMid = level => midOf(level, false);
 const isFront = z => z > (PART_F + PART_B) / 2;
 const PART_F = -2.0, PART_B = -2.2;                              // the partition between front and back rooms (two faces)
 const FRONT = 5.8, BACK = -11.4;                                 // window walls (interior faces)
@@ -361,7 +361,7 @@ export function hallReady({ scene, hallDoors }) {
         Object.assign(bk, { name: 'xin', noWindows: true, noSideWindows: true, noLooks: true }); bk.M = xinMats(M); xinM = bk.M;
       }
       if (s > 0 && F.level === 1) {   // 5 Dec: the east front room upstairs is the Think, Feel & Dream room (tfdroom.js): warm cream panels, herringbone oak
-        Object.assign(fr, { name: 'tfd' }); fr.M = tfdMats(M);
+        Object.assign(fr, { name: 'tfd' }); fr.M = tfdMats(M); fr.con = bk.con = { w: CON.w, h: CON.h, leaves: false };   // an open arch to the X-In room (no folded leaves over the shelves)
       }
       if (s < 0 && F.level === 1) {   // 5 Dec: the west front room upstairs is the travel room (travel.js), its own room: no opening to the bedroom
         const shut = { w: 0, h: 0, leaves: false }; Object.assign(fr, { name: 'travel', noWindows: true, con: shut }); bk.con = shut; fr.M = travelMats(M);
@@ -427,6 +427,6 @@ export const JUMPS = {
   'The library': [11.0, -4.0, 1.9, 0],
   'The white bedroom': [-11.7, -9.0, -1.4, 1],
   'The X-In room': [11.8, -9.0, 1.5708, 1],
-  'The Think, Feel & Dream room': [10.6, 0.38, 1.5708, 1],
-  'The travel room': [-10.6, 0.38, -1.5708, 1]
+  'The Think, Feel & Dream room': [11.7, 0.38, 1.5708, 1],
+  'The travel room': [-11.7, 0.38, -1.5708, 1]
 };

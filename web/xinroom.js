@@ -136,7 +136,7 @@ export function tick(dt, x, z, level, active) {
   t += dt;
   if (screenMat) { const m = screenMat.map; m.offset.set(0.02 + 0.018 * Math.sin(t * 0.05), 0.02 + 0.01 * Math.sin(t * 0.037)); }
   const inside = active && level === 1 && roomIdAt(x, z, 1) === 'xin';
-  tickLoungers(dt);
+  tickLoungers(dt); miniControl(x, z, inside);
   if (inside && !ui) showUi(); else if (!inside && ui) { ui.remove(); ui = null; if (lpanel) { lpanel.remove(); lpanel = null; } }
 }
 function showUi() {
@@ -160,10 +160,32 @@ function showView(i) {
   else { const t = new THREE.CanvasTexture(pic); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(0.96, 0.96); t.offset.set(0.02, 0.02); screenMat.map = t; }
   screenMat.needsUpdate = true;
 }
+// ---- 5 Dec (later): a small control on the lounger you stand by: ↺ ↻ turn it, ▲ ▼ sit it up / lay it down (no words)
+let cam = null, mini = null, miniL = null;
+export function setCamera(c) { cam = c; }
+const ORDER = [2, 0, 1];   // lying flat → reclining → sitting up
+function miniControl(px, pz, show) {
+  if (!mini) {
+    mini = document.createElement('div'); mini.className = 'xin-mini'; mini.hidden = true;
+    mini.innerHTML = '<button type="button" data-a="l" aria-label="Turn left">↺</button><button type="button" data-a="u" aria-label="Sit up">▲</button><button type="button" data-a="d" aria-label="Lay down">▼</button><button type="button" data-a="r" aria-label="Turn right">↻</button>';
+    const st = document.createElement('style'); st.textContent = '.xin-mini{position:fixed;z-index:4;display:flex;gap:4px;transform:translate(-50%,-100%);padding:4px;border-radius:999px;background:rgba(251,246,236,.82);box-shadow:0 3px 10px #0004}.xin-mini[hidden]{display:none}.xin-mini button{width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;border:1px solid #cdb68c;background:#fffaf0;color:#5a4630;font-size:16px;cursor:pointer}';
+    document.head.appendChild(st); document.body.appendChild(mini); mini.addEventListener('pointerdown', e => e.stopPropagation());
+    mini.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); const L = miniL; if (!L) return; const a = b.dataset.a;
+      if (a === 'l' || a === 'r') L.ry += (a === 'l' ? 1 : -1) * Math.PI / 8;
+      else { const k = ORDER.indexOf(L.pose); L.pose = ORDER[Math.max(0, Math.min(2, k + (a === 'u' ? 1 : -1)))]; }
+      placeLounger(L); saveLoungers(); });
+  }
+  let best = null, bd = 3.0; if (show) for (const L of loungers) { const d = Math.hypot(L.x - px, L.z - pz); if (d < bd) { bd = d; best = L; } }
+  miniL = best; if (!best || !cam) { mini.hidden = true; return; }
+  _mp.set(best.x, R.y0 + 1.0, best.z).project(cam);
+  if (_mp.z > 1 || Math.abs(_mp.x) > 1.1 || Math.abs(_mp.y) > 1.1) { mini.hidden = true; return; }
+  mini.hidden = false; mini.style.left = ((_mp.x + 1) / 2 * innerWidth) + 'px'; mini.style.top = ((1 - _mp.y) / 2 * innerHeight) + 'px';
+}
+const _mp = new THREE.Vector3();
 // ---- the loungers: turn them, sit them up, recline, lie flat
 const POSES = [0, -0.55, 0.5];   // recline (as made), sitting up, lying flat: the back's turn about its hinge
 function placeLounger(L) {
-  L.o.rotation.y = L.ry; L.o.position.set(L.x, R.y0, L.z);
+  if (L.ryCur === undefined) L.ryCur = L.ry; L.o.position.set(L.x, R.y0, L.z);
   const c = Math.abs(Math.cos(L.ry)), sn = Math.abs(Math.sin(L.ry)), hx = c * 1.08 + sn * 0.42, hz = sn * 1.08 + c * 0.42;
   Object.assign(L.ob, { x0: L.x - hx, x1: L.x + hx, z0: L.z - hz, z1: L.z + hz });
 }
@@ -173,7 +195,6 @@ const _sp = new THREE.Vector3();
 export function spots(out, px, pz) {
   if (!built || !ui) return;
   if (screenMesh) { screenMesh.getWorldPosition(_sp); out.push({ key: 'xin-screen', text: 'Click the screen for the next view', x: _sp.x, y: _sp.y + SCREEN.h / 2 - 0.15, z: _sp.z, range: 9.5 }); }
-  if (!lpanel) for (const L of loungers) out.push({ key: 'xin-lounger', text: 'Click a lounger to turn or recline it', x: L.x, y: R.y0 + 1.0, z: L.z, range: 4.5 });
 }
 export function handleClick(ray) {
   if (!built || !ui) return null;   // only while you are in the room
@@ -182,8 +203,7 @@ export function handleClick(ray) {
     return 'On the screen: ' + Screens.VIEWS[view].name + ' (' + (view + 1) + ' of ' + Screens.VIEWS.length + ') · click for the next';
   }
   let best = null; for (const L of loungers) { const h = ray.intersectObject(L.o, true)[0]; if (h && h.distance < 8 && (!best || h.distance < best.d)) best = { L, d: h.distance }; }
-  if (!best) return null;
-  openPanel(best.L); return 'The lounger: turn it, sit it up or lay it down';
+  return null;   // 5 Dec (later): the loungers have their own little arrows instead (mini control)
 }
 function openPanel(L) {
   picked = L;
@@ -202,5 +222,6 @@ function openPanel(L) {
   }
 }
 export function tickLoungers(dt) {
-  for (const L of loungers) { const want = POSES[L.pose] || 0; L.cur += (want - L.cur) * Math.min(1, dt * 3); L.pivot.rotation.z = L.cur; }
+  for (const L of loungers) { const want = POSES[L.pose] || 0; L.cur += (want - L.cur) * Math.min(1, dt * 3); L.pivot.rotation.z = L.cur;
+    if (L.ryCur === undefined) L.ryCur = L.ry; L.ryCur += (L.ry - L.ryCur) * Math.min(1, dt * 5); L.o.rotation.y = L.ryCur; }
 }

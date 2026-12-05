@@ -10,7 +10,7 @@ import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Screens from './screens.js';
 import { obstacles } from './siderooms.js';
 
-const ROOM = { x0: -18.5, x1: -9.5, z0: -2.0, z1: 5.8, y0: 3.6, h: 3.7 }, C = { x: -14.0, z: 1.9 };
+const ROOM = { x0: -18.5, x1: -10.9, z0: -2.0, z1: 5.8, y0: 3.6, h: 3.7 }, C = { x: -14.0, z: 1.9 };
 const PICS = [0, 1, 2, 4, 5, 6, 8, 9];   // which of the painted views hang here
 const KEY = 'stm-manor-trips';
 let wasIn = false, globe = null, spin = 0.12, pics = [], hitGlobe = [], panel = null, trips = [], t = 0, built = false;
@@ -31,7 +31,7 @@ function showPanel(on) {
 }
 function draw() {
   if (!panel) return;
-  panel.innerHTML = `<h3>✈ My travel plan</h3><p>Click a picture to add it · click the globe to spin it</p>${trips.length ? `<ol>${trips.map(n => `<li>${n}</li>`).join('')}</ol><button data-clear>Clear the list</button>` : '<p><em>No trips planned yet.</em></p>'}`;
+  panel.innerHTML = `<h3>✈ Santa travel plan</h3><p>Click a picture to add it · click the globe to spin it</p>${trips.length ? `<ol>${trips.map(n => `<li>${n}</li>`).join('')}</ol><button data-clear>Clear the list</button>` : '<p><em>No trips planned yet.</em></p>'}`;
 }
 
 export function build({ scene, env }) {
@@ -70,7 +70,7 @@ export function build({ scene, env }) {
       else if (n === 'Gold' || n === 'Brass') out = gold;
       else if (n === 'Glow') out = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.0, 1.7, 1.25) });
       else if (n === 'Earth') out = new THREE.MeshStandardMaterial({ map: m.map, roughness: 0.25, metalness: 0.3, envMap: env || null, envMapIntensity: 0.8, emissive: 0xffffff, emissiveMap: m.map, emissiveIntensity: 0.28 });
-      else if (n === 'White') out = new THREE.MeshStandardMaterial({ color: 0xf5f3ee, roughness: 0.25, envMap: env || null, envMapIntensity: 0.5, emissive: 0x6e6c68 });
+      else if (n === 'White') out = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, envMap: env || null, envMapIntensity: 0.7, emissive: 0x9a9893 });
       else if (n === 'Marble') out = L(0xf2efe9, 0.6);
       else out = new THREE.MeshLambertMaterial({ color: m.color, emissive: m.color.clone().multiplyScalar(0.45) });
       return (mats[n] = out); };
@@ -82,9 +82,13 @@ export function build({ scene, env }) {
       for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).normalize(); uv[2 * i] = 0.5 + Math.atan2(-v.z, v.x) / (2 * Math.PI); uv[2 * i + 1] = 0.5 - Math.asin(Math.max(-1, Math.min(1, v.y))) / Math.PI; }
       geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); } gObj.traverse(m => { if (m.isMesh) hitGlobe.push(m); });
     const cz = ROOM.z0 + 0.33; put('TR_Case', C.x, cz); obstacles.push({ x0: C.x - 2.45, x1: C.x + 2.45, z0: ROOM.z0, z1: ROOM.z0 + 0.7, level: 1 });
-    put('TR_Bike', C.x - 1.4, cz, 0, y0 + 0.745); put('TR_Moto', C.x + 0.4, cz, 0, y0 + 0.745); put('TR_Heli', C.x + 1.6, cz, 0, y0 + 0.745);
-    put('TR_Jet', C.x - 1.2, cz, 0, y0 + 1.462); put('TR_Car', C.x + 1.0, cz, 0.15, y0 + 1.462);
-    put('TR_Rocket', C.x + 3.05, ROOM.z0 + 0.45); obstacles.push({ x0: C.x + 2.75, x1: C.x + 3.35, z0: ROOM.z0, z1: ROOM.z0 + 0.8, level: 1 });
+    // 5 Dec (later): the models bigger, a little forward and lit inside the case, against a darker back so the white and gold show
+    const M15 = (o, k) => { if (o) o.scale.setScalar(k); return o; };
+    M15(put('TR_Bike', C.x - 1.45, cz - 0.04, 0, y0 + 0.745), 1.35); M15(put('TR_Moto', C.x + 0.25, cz - 0.04, 0.2, y0 + 0.745), 1.6); M15(put('TR_Heli', C.x + 1.55, cz - 0.04, -0.3, y0 + 0.745), 1.35);
+    M15(put('TR_Jet', C.x - 1.15, cz - 0.04, 0.15, y0 + 1.462), 1.4); M15(put('TR_Car', C.x + 1.05, cz - 0.04, 0.25, y0 + 1.462), 1.5);
+    { const back = new THREE.Mesh(new THREE.PlaneGeometry(4.7, 1.95), new THREE.MeshLambertMaterial({ color: 0x5a4a3a, emissive: 0x2a2018 })); back.position.set(C.x, y0 + 1.76, ROOM.z0 + 0.05); g.add(back);
+      for (const yy of [1.15, 1.85]) { const l = new THREE.PointLight(0xfff0d8, 1.6, 2.6, 1.5); l.position.set(C.x, y0 + yy, cz + 0.05); g.add(l); } }
+    put('TR_Rocket', C.x + 2.75, ROOM.z0 + 0.45); obstacles.push({ x0: C.x + 2.45, x1: C.x + 3.05, z0: ROOM.z0, z1: ROOM.z0 + 0.8, level: 1 });
   }).catch(e => console.warn('travel set', e));
   built = true;
   return g;

@@ -10,7 +10,7 @@ import * as Lights from './lights.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 
-export const ROOM = { x0: 9.5, x1: 18.5, z0: -2.0, z1: 5.8, y0: 3.6, h: 3.7 };
+export const ROOM = { x0: 10.9, x1: 18.5, z0: -2.0, z1: 5.8, y0: 3.6, h: 3.7 };
 const C = { x: 14.0, z: 1.9 };   // the middle of the sitting group
 let built = false, t = 0, bub = null;
 
@@ -81,7 +81,7 @@ export function build({ scene, env, door }) {
   rug.rotation.x = -Math.PI / 2; rug.position.set(C.x, y0 + 0.012, C.z); g.add(rug);
   // light: the chandelier, and the warm glow of the shelves
   const main = new THREE.PointLight(0xffd9a0, 3.2, 12, 1.3); main.position.set(C.x, y0 + 2.6, C.z); g.add(main);
-  const shelfL = new THREE.PointLight(0xffc780, 1.4, 5, 1.6); shelfL.position.set(11.0, y0 + 1.4, -1.2); g.add(shelfL);
+  const shelfL = new THREE.PointLight(0xffc780, 1.4, 5, 1.6); shelfL.position.set(12.1, y0 + 1.4, -1.2); g.add(shelfL);
   const nicheL = new THREE.PointLight(0xffc780, 1.0, 4, 1.6); nicheL.position.set(17.6, y0 + 1.6, C.z); g.add(nicheL);
   const glows = [];
   fetch('st/tfd/TFD_Set.json').then(r => r.json()).then(j => new Promise((ok, no) => {
@@ -116,9 +116,9 @@ export function build({ scene, env, door }) {
     put('TFD_Niche', ROOM.x1 - 0.17, C.z, -Math.PI / 2);
     put('TFD_Desk', 16.95, -0.15, -Math.PI / 2); put('TFD_Chair', 17.65, -0.15, -Math.PI / 2); block(16.55, 18.0, -0.85, 0.55);
     put('TFD_Vitrine', ROOM.x1 - 0.27, 5.15, -Math.PI / 2); block(17.9, ROOM.x1, 4.55, 5.75);
-    put('TFD_Shelves', 11.0, ROOM.z0 + 0.2, 0, y0, 0.82); block(9.9, 12.1, ROOM.z0, ROOM.z0 + 0.4);   // clear of the folded leaves of the opening to the X-In room
+    put('TFD_Shelves', 12.1, ROOM.z0 + 0.2, 0, y0, 0.82); block(11.0, 13.2, ROOM.z0, ROOM.z0 + 0.4);   // clear of the folded leaves of the opening to the X-In room
     // garlands, the chandelier, candles on the sills
-    put('TFD_Garland', 11.0, ROOM.z0 + 0.25, 0, y0 + 2.32, 0.82);
+    put('TFD_Garland', 12.1, ROOM.z0 + 0.25, 0, y0 + 2.32, 0.82);
     put('TFD_Garland', ROOM.x1 - 0.2, C.z, Math.PI / 2, y0 + 2.98, 0.6);
     put('TFD_Garland', ROOM.x1 - 0.27, 5.15, Math.PI / 2, y0 + 2.4, 0.45);
     put('TFD_Chandelier', C.x, C.z, 0, y0 + ROOM.h);

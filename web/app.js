@@ -432,7 +432,7 @@ function toGLB(json) {
   Kitchen.build({ scene: boutique, env });
   Salon.build({ scene: boutique, env });
   Bedroom.build({ scene: boutique, env, door: hallDoors.find(d => d.name === 'the west balcony room') });
-  Xin.build({ scene: boutique, env });   // 5 Dec: the X-In room upstairs on the right
+  Xin.build({ scene: boutique, env }); Xin.setCamera(camera);   // 5 Dec: the X-In room upstairs on the right
   Tfd.build({ scene: boutique, env, door: hallDoors.find(d => d.name === 'the east upstairs room') });   // 5 Dec: the Think, Feel & Dream room, with green bubbles under its door
   Travel.build({ scene: boutique, env });   // 5 Dec: the travel room upstairs on the left
   HallFire.build({ scene: boutique, env });
@@ -463,10 +463,10 @@ function toGLB(json) {
     onModal: on => { modal = on; keys.clear(); held.clear(); },
     arriveFloor: lv => fadeTo(() => { player.x = 0; player.z = lv ? -11.3 + Lift.UP.dz : -11.3; player.yaw = Math.PI; hall.level = lv; hall.onStair = false; hall.basement = false; liftDoor.open = liftDoor.target = 0; liftDoor2.open = liftDoor2.target = 0; Lift.arrived(lv); }, '', 0, '#151a12'),
     arriveRoof: () => fadeTo(() => { Lift.leave(); busy = false; setScene('garden', Roof.START.x, Roof.HOUSE.z1 - 0.4, Roof.START.yaw); roof.y = Roof.DECK.y; roof.air = false; roof.t = 0; glide = { x: Roof.START.x, z: Roof.START.z, yaw: Roof.START.yaw }; hint.textContent = 'On the roof of the manor! Walk to the edge and off it to glide down into the garden'; }, 'The roof', 500, '#151a12'),
-    arriveGift: () => fadeTo(() => { setScene('giftroom', 0, 0, 0); Lift.inGift(); }, 'Santa’s private gift room', 500, '#151a12'),
+    arriveGift: () => fadeTo(() => { setScene('giftroom', 0, 2.9, 0); Lift.inGift(); }, 'Santa’s private gift room', 500, '#151a12'),
     leaveGift: () => fadeTo(() => { setScene('boutique', 0, -11.3, Math.PI); hall.level = 0; hall.onStair = false; hall.basement = false; liftDoor.open = 0; liftDoor.target = 0; Lift.startUp(); }, '', 0, '#151a12')
   });
-  SCENES.giftroom = { scene: Lift.giftScene(), exposure: 1.0, bloom: 0.1, eye: 0, speed: 0, jumps: { 'Santa’s gift room': [0, 0, 0] } };
+  SCENES.giftroom = { scene: Lift.giftScene(), exposure: 1.0, bloom: 0.12, eye: 1.6, speed: 2.0, jumps: { 'Santa’s gift room': [0, 2.9, 0] } };   // 5 Dec: a room you walk round
   fillJumps();
 }, err => fail('The boutique could not be loaded: ' + (err && err.message || err)));
   } catch (err) { fail('The boutique could not be loaded: ' + (err && err.message || err)); }
@@ -649,8 +649,8 @@ const HALL_DOORS = [
   // 5 Dec: upstairs the doors stand in the side galleries' walls (gallery.js): the balcony rooms at the back, and new doors over the wing doors
   { x: -10.8, z: -9.3, axis: 'z', w: 2.38, h: 2.72, y0: 3.6, out: [-1, 0], level: 1, name: 'the west balcony room', wing: true },
   { x: 10.8, z: -9.3, axis: 'z', w: 2.38, h: 2.72, y0: 3.6, out: [1, 0], level: 1, name: 'the east balcony room', wing: true },
-  { x: -9.375, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 3.6, out: [-1, 0], level: 1, name: 'the west upstairs room', wing: true },   // right above the wing door
-  { x: 9.375, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 3.6, out: [1, 0], level: 1, name: 'the east upstairs room', wing: true },
+  { x: -10.8, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 3.6, out: [-1, 0], level: 1, name: 'the west upstairs room', wing: true },   // 5 Dec: in the straight gallery wall   // right above the wing door
+  { x: 10.8, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 3.6, out: [1, 0], level: 1, name: 'the east upstairs room', wing: true },
   { x: 0, z: -12.555, axis: 'x', w: 2.36, h: 2.72, y0: 3.6, out: [0, -1], level: 1, name: 'the lift upstairs', lift2: true, swingToHall: true }   // 5 Dec: the lift stops here too
 ];
 const clickable = [];            // meshes a click can open
@@ -739,6 +739,7 @@ function doAction() {
   if (busy) return;
   const k = actionBtn.dataset.kind;
   if (k === 'open-garden') doorTarget = 1;
+  else if (k === 'hatch') { const up = Lift.hatchToggle(); hint.textContent = up ? 'It is dark up here… something for later' : 'Back down in the gift room'; }
   else if (k === 'enter') enterBoutique();
   else if (k === 'open' && nearDoor) toggleDoor(nearDoor);
   else if (k === 'through' && nearDoor) intoVoid(nearDoor);
@@ -912,6 +913,7 @@ function blocked(x, z, list, pad = 0.3) {
 }
 function tryMove(dx, dz) {
   if (active === 'aquarium') { [player.x, player.z] = Aqua.clamp(player.x + dx, player.z + dz); return; }
+  if (active === 'giftroom') { for (const [nx, nz] of [[player.x + dx, player.z + dz], [player.x + dx, player.z], [player.x, player.z + dz]]) if (Lift.giftAllows(nx, nz)) { player.x = nx; player.z = nz; return; } return; }
   if (active === 'garden' && roof.y !== null) {   // 5 Dec: on the roof top, and gliding down from it
     const nx = player.x + dx, nz = player.z + dz;
     if (roof.air) { if (Math.hypot(nx, nz + 6) <= FOREST_R + 8) { player.x = nx; player.z = nz; } return; }
@@ -969,7 +971,7 @@ function frame() {
   if (Lift.riding()) busy = true;
   // movement
   let walking = false;
-  if (!busy && !inVoid && !modal && !glide && !flying && active !== 'giftroom') {
+  if (!busy && !inVoid && !modal && !glide && !flying && !(active === 'giftroom' && Lift.headInHatch())) {
     const want = new Set([...keys, ...held]);
     const turn = (want.has('turnR') ? 1 : 0) - (want.has('turnL') ? 1 : 0);
     if (turn) player.yaw += turn * 1.7 * dt;
@@ -982,7 +984,6 @@ function frame() {
       tryMove((s * cos + f * sin) * sp, (s * sin - f * cos) * sp);
     }
   }
-  if (active === 'giftroom') player.pitch = Math.max(-0.38, Math.min(0.38, player.pitch));
   // 5 Dec: the white bedroom: you float a little as you come in, and bounce on the bed
   bedroomFlow = active === 'boutique' && !hall.onStair && !hall.basement ? Bedroom.lift(player.x, player.z, hall.level, dt, walking, calmMotion) : NOFLOW;
   { // 5 Dec: inside the small houses in the garden: "Coming soon" for now
@@ -999,7 +1000,7 @@ function frame() {
       if (roof.y <= under + 0.001 && under < 1.0) { roof.y = null; roof.air = false; hint.textContent = 'You glided down into the garden'; }
     }
   }
-  const eyeY = bedroomFlow.dy + S.eye + (active === 'garden' ? (roof.y !== null ? roof.y + (roof.air ? 0.06 * Math.sin(roof.t * 2.2) : 0) : gardenHeight(player.x, player.z)) : active === 'giftroom' ? 0 : active === 'aquarium' ? Aqua.floorY(player.z) : hallFloor() + Lift.dY());
+  const eyeY = bedroomFlow.dy + S.eye + (active === 'garden' ? (roof.y !== null ? roof.y + (roof.air ? 0.06 * Math.sin(roof.t * 2.2) : 0) : gardenHeight(player.x, player.z)) : active === 'giftroom' ? Lift.giftEye(dt) : active === 'aquarium' ? Aqua.floorY(player.z) : hallFloor() + Lift.dY());
   camera.position.set(player.x, eyeY, player.z);
   // while the dove flies, the view follows it gently
   const w = active === 'boutique' && Deco.watchPoint();
@@ -1038,7 +1039,9 @@ function frame() {
     if (roof.y === null && !busy && boutiqueReady && doorOpen > 0.7 && player.z < 1.15 && Math.abs(player.x) < 1.7) enterBoutique();
     if (roof.y !== null) { kind = ''; label = ''; if (!roof.air && !glide && Roof.byDoor(player.x, player.z)) { kind = 'roofLift'; label = 'Take the lift back down (E)'; } }
   } else if (active === 'giftroom') {
-    if (!busy) { kind = 'lift-up'; label = 'Take the lift back up (E)'; }
+    if (!busy && Lift.headInHatch()) { kind = 'hatch'; label = 'Come back down (E)'; }
+    else if (!busy && Lift.underHatch(player.x, player.z)) { kind = 'hatch'; label = 'Stick your head into the hatch (E)'; }
+    else if (!busy && Lift.nearLiftDown(player.x, player.z)) { kind = 'lift-up'; label = 'Take the lift back up (E)'; }
   } else if (Lift.inCabin(player.x, player.z) && hall.level === 0) {
     Lift.nowIn(); if (!busy && !Lift.panelOpen()) { kind = 'ride'; label = 'Choose a floor (E)'; }
   } else if (Lift.inCabinUp(player.x, player.z) && hall.level === 1 && !hall.onStair) {
@@ -1060,7 +1063,7 @@ function frame() {
     Lift.nowOut();
     if (boutiqueReady && hall.level === 0 && Stones.nearBowl(player.x, player.z)) { best = null; if (!Stones.picking()) { kind = 'stone'; label = 'Pick your stone (E)'; } }
     if (boutiqueReady && Flowers.carried() && !Wings.inside(player.x, player.z, hall.level)) { best = null; if (hall.onStair) { kind = ''; label = ''; } else { kind = 'putFlowers'; label = 'Put the flowers down here (E)'; } }
-    if (boutiqueReady && !hall.onStair && !glide) { const b = Bedroom.action(player.x, player.z, hall.level); if (b) { best = null; kind = b === 'in' ? 'bedIn' : 'bedOut'; label = b === 'in' ? 'Climb into the bed (E)' : 'Climb out of the bed (E)'; } }
+    if (boutiqueReady && !hall.onStair && !glide) { const b = Bedroom.action(player.x, player.z, hall.level); if (b) { best = null; kind = b === 'in' ? 'bedIn' : 'bedOut'; label = b === 'in' ? 'Climb into the jump bed (E)' : 'Climb out of the jump bed (E)'; } }
     if (boutiqueReady && hall.level === 0 && Cards.nearTable(player.x, player.z)) best = null;   // 5 Dec: no prompt here; the 'Send a message' sign on the table opens the card maker
     if (best && (best.stones || best.cards || best.wing)) {   // rooms: 5 Dec: the doors open by themselves as you walk up (autoDoors)
       nearDoor = best;

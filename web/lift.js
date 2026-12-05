@@ -141,40 +141,109 @@ function setSlide(v, v2 = v) { if (!slideL) return; slideL.position.x = -0.58 - 
   if (slideL2) { slideL2.position.x = -0.58 - 1.12 * (1 - v2); slideR2.position.x = 0.58 + 1.12 * (1 - v2); } }
 
 // ------------------------------------------------------------------ Santa's private gift room (photo room)
-function buildGiftRoom() {
+function buildGiftRoom() {   // 5 Dec (later): a real room you can walk round, built from the photos' own shelves and cabinets
   gift = new THREE.Scene(); gift.background = new THREE.Color(0x151a12);
-  const R = 2, PW = 2 * R, PH = PW * 941 / 1672, loader = new THREE.TextureLoader();
-  const wall = (file, rotY) => {
-    const m = new THREE.MeshBasicMaterial({ toneMapped: false, color: 0xffffff });
-    loader.load('st/giftroom/' + file, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.map = t; m.needsUpdate = true; });
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), m);
-    p.position.set(Math.sin(rotY) * -R, 0, Math.cos(rotY) * -R); p.rotation.y = rotY; gift.add(p); return p;
-  };
-  const north = wall('north.webp', 0), west = wall('west.webp', Math.PI / 2); const south = wall('south_lift.webp', Math.PI); const east = wall('east.webp', -Math.PI / 2);
-  // 5 Dec: things to open, as on thesantatree.com (hatch.js): the present on the table, the drawers, the two tall cabinets.
-  // Spots in % of the photo: [kind, left, top, width, height]
-  const HOT = { north: [['present', 42.8, 51, 9, 14]],
-    east: [['drawer', 21.5, 69, 18, 6], ['drawer', 42, 69, 16, 6], ['drawer', 61, 69, 18, 6], ['cabinet', 42.2, 17.5, 16, 49.5]],
-    west: [['drawer', 23.6, 68.5, 17.7, 6.5], ['drawer', 44, 68.5, 15, 6.5], ['drawer', 61.6, 68.5, 17.4, 6.5], ['arcade', 43, 19, 16, 48]] };
+  const G = GR, H = G.h, loader = new THREE.TextureLoader();
+  const photo = (file, cb) => { const m = new THREE.MeshBasicMaterial({ toneMapped: false, color: 0xffffff }); loader.load('st/giftroom/' + file, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.map = t; m.needsUpdate = true; cb && cb(t); }); return m; };
+  const tex = (w, h, draw, rx = 1, ry = 1) => { const t = canvasTex(w, h, draw); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; };
+  const B = (c, map) => new THREE.MeshBasicMaterial({ color: c, map: map || null, toneMapped: false });
+  const add = (geo, m, x, y, z, ry = 0, rx = 0, parent = gift) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); parent.add(o); return o; };
+  // walls: olive panelling (as in the photos), a warm carpet, a dark green coffered ceiling with a hatch over the lift
+  const panel = tex(512, 512, (g, w, h) => { g.fillStyle = '#3b3a14'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 6; g.strokeRect(40, 40, w - 80, h * 0.55 - 40); g.strokeRect(40, h * 0.62, w - 80, h * 0.3);
+    g.strokeStyle = 'rgba(150,150,80,.25)'; g.lineWidth = 3; g.strokeRect(46, 46, w - 92, h * 0.55 - 52); g.strokeRect(46, h * 0.62 + 6, w - 92, h * 0.3 - 12);
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,220,140,.08)'); gr.addColorStop(1, 'rgba(0,0,0,.15)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 1, 1);
+  const carpet = tex(256, 256, (g, w, h) => { g.fillStyle = '#d8ad86'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { g.fillStyle = Math.random() > 0.5 ? 'rgba(255,240,220,.18)' : 'rgba(120,80,50,.12)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }, 6, 6);
+  const wallM = B(0xffffff, panel); panel.repeat.set(1, 1);
+  const wallAt = (w, x, z, ry) => { const t = panel.clone(); t.needsUpdate = true; t.repeat.set(w / 1.6, 1); const m = B(0xffffff, t); return add(new THREE.PlaneGeometry(w, H), m, x, H / 2, z, ry); };
+  wallAt(2 * G.x, 0, G.n, 0); wallAt(2 * G.x, 0, G.s, Math.PI); wallAt(G.s - G.n, G.x, (G.n + G.s) / 2, -Math.PI / 2); wallAt(G.s - G.n, -G.x, (G.n + G.s) / 2, Math.PI / 2);
+  add(new THREE.PlaneGeometry(2 * G.x, G.s - G.n), B(0xffffff, carpet), 0, 0, (G.n + G.s) / 2, 0, -Math.PI / 2);
+  { const cm = B(0x2b2a0d), hx = 0.7, hz0 = G.hatch.z - 0.45, hz1 = G.hatch.z + 0.45;   // the ceiling, with a hole for the hatch
+    const piece = (x0, x1, z0, z1) => add(new THREE.PlaneGeometry(x1 - x0, z1 - z0), cm, (x0 + x1) / 2, H, (z0 + z1) / 2, 0, Math.PI / 2);
+    piece(-G.x, G.x, G.n, hz0); piece(-G.x, G.x, hz1, G.s); piece(-G.x, -hx, hz0, hz1); piece(hx, G.x, hz0, hz1);
+    const beam = B(0x35340f); for (let x = -G.x + 1.6; x < G.x; x += 1.6) add(new THREE.BoxGeometry(0.16, 0.16, G.s - G.n), beam, x, H - 0.08, (G.n + G.s) / 2);
+    for (let z = G.n + 1.6; z < G.s - 0.2; z += 1.6) add(new THREE.BoxGeometry(2 * G.x, 0.16, 0.16), beam, 0, H - 0.08, z);
+    const wood = B(0x6b3d1e), dark = B(0x050403);   // the hatch: a walnut frame, the lid hanging open, and darkness up inside
+    for (const [w, d, x, z] of [[1.5, 0.08, 0, hz0], [1.5, 0.08, 0, hz1], [0.08, 0.98, -hx, G.hatch.z], [0.08, 0.98, hx, G.hatch.z]]) add(new THREE.BoxGeometry(w, 0.14, d), wood, x, H - 0.05, z);
+    const lid = new THREE.Group(); lid.position.set(0, H - 0.02, hz1); lid.rotation.x = -1.25; gift.add(lid); add(new THREE.BoxGeometry(1.36, 0.05, 0.86), wood, 0, 0, -0.43, 0, 0, lid);
+    for (const x of [-0.5, 0.5]) add(new THREE.BoxGeometry(0.1, 0.06, 0.12), B(0xc9a456), x, 0.03, -0.05, 0, 0, lid);
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.6, 0.9), new THREE.MeshBasicMaterial({ color: 0x030303, side: THREE.BackSide })); shaft.position.set(0, H + 0.8, G.hatch.z); gift.add(shaft); }
+  // the shelf walls from the photos: east (cabinet in the middle) and west (the arcade cabinet in the middle); the arched niche north
+  const unit = (file, w, h, x, z, ry) => add(new THREE.PlaneGeometry(w, h), photo(file), x, h / 2, z, ry);
+  const EU = { w: 5.2, h: 5.2 * 595 / 1045 }, WU = { w: 5.2, h: 5.2 * 585 / 975 };
+  const east = unit('crops/g_east_unit.webp', EU.w, EU.h, G.x - 0.01, -0.3, -Math.PI / 2), west = unit('crops/g_west_unit.webp', WU.w, WU.h, -G.x + 0.01, -0.3, Math.PI / 2);
+  { const niche = unit('crops/g_niche.webp', 3.4, 3.4 * 238 / 535, 0, G.n + 0.01, 0); niche.position.y = 1.05 + 3.4 * 238 / 535 / 2;
+    add(new THREE.PlaneGeometry(3.4, 1.05), B(0x221f0a), 0, 0.525, G.n + 0.012); }   // below the niche, behind the table
+  // spots to open (in % of the unit pictures): [kind, left, top, width, height]
   const hm = new THREE.MeshBasicMaterial({ visible: false });
-  for (const [name, w] of [['north', north], ['east', east], ['west', west]]) for (const [kind, l, tp, ww, hh] of HOT[name]) {
-    const h = new THREE.Mesh(new THREE.PlaneGeometry(ww / 100 * PW, hh / 100 * PH), hm);
-    h.position.set((l + ww / 2) / 100 * PW - PW / 2, PH / 2 - (tp + hh / 2) / 100 * PH, 0.01); h.userData.open = kind; w.add(h); giftHits.push(h);
-  }
-  // fill above and below the photos: green panelled ceiling, warm carpet
-  const cap = (c, y, rx) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(PW, PW), new THREE.MeshBasicMaterial({ color: c, toneMapped: false })); p.rotation.x = rx; p.position.y = y; gift.add(p); };
-  cap(0x252c1b, PH / 2, Math.PI / 2); cap(0xc2ad8a, -PH / 2, -Math.PI / 2);
-  // the lift doors in the green south wall (photo pixels 668–1004 × 330–742 of 1672 × 941)
-  const px = (x, y) => new THREE.Vector3((x / 1672 - 0.5) * PW, (0.5 - y / 941) * PH, 0.004);
-  const a = px(668, 330), b = px(1004, 742), lw = (b.x - a.x) / 2, lh = a.y - b.y;
+  const spots = (mesh, w, h, list) => { for (const [kind, l, t, ww, hh] of list) { const p = new THREE.Mesh(new THREE.PlaneGeometry(ww / 100 * w, hh / 100 * h), hm); p.position.set((l + ww / 2) / 100 * w - w / 2, h / 2 - (t + hh / 2) / 100 * h, 0.02); p.userData.open = kind; mesh.add(p); giftHits.push(p); } };
+  spots(east, EU.w, EU.h, [['cabinet', 38.3, 0, 26.3, 81], ['drawer', 3.8, 82, 31, 10], ['drawer', 38.8, 82, 26, 10], ['drawer', 68.5, 82, 31, 10]]);
+  spots(west, WU.w, WU.h, [['arcade', 35.9, 0, 28.2, 78], ['drawer', 3, 82, 31, 10], ['drawer', 37.4, 82, 26, 10], ['drawer', 67, 82, 31, 10]]);
+  // brass wall lights with candles either side of the niche
+  const brass = new THREE.MeshStandardMaterial({ color: 0xd4ad5c, metalness: 0.9, roughness: 0.3, emissive: 0x3a2808 });
+  const flameM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.8, 1.0), toneMapped: false }), candleM = B(0xf4ecd8);
+  for (const x of [-2.4, 2.4]) { add(new THREE.BoxGeometry(0.06, 0.18, 0.06), brass, x, 1.95, G.n + 0.05);
+    for (const dx of [-0.13, 0.13]) { add(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 8), candleM, x + dx, 2.18, G.n + 0.1); add(new THREE.SphereGeometry(0.022, 8, 6), flameM, x + dx, 2.31, G.n + 0.1); add(new THREE.BoxGeometry(0.28, 0.02, 0.04), brass, x, 2.06, G.n + 0.1); } }
+  // the pendant: a brass bowl of light
+  { const bowl = new THREE.Mesh(new THREE.LatheGeometry([[0.001, 0], [0.45, 0.02], [0.5, 0.14], [0.001, 0.16]].map(([a, b]) => new THREE.Vector2(a, b)), 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.0, 1.7, 1.2), toneMapped: false }));
+    bowl.position.set(0, H - 0.75, -0.3); gift.add(bowl); add(new THREE.TorusGeometry(0.5, 0.025, 8, 40), brass, 0, H - 0.6, -0.3, 0, Math.PI / 2); add(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 6), brass, 0, H - 0.3, -0.3); }
+  gift.add(new THREE.HemisphereLight(0xfff0d8, 0x4a3a1a, 1.6));
+  const pl = new THREE.PointLight(0xffd9a0, 4, 10, 1.4); pl.position.set(0, H - 0.9, -0.3); gift.add(pl);
+  // the oval table: a walnut top on a fluted olive drum with brass bands, and the presents on it
+  { const T = G.table, g = new THREE.Group(); g.position.set(T.x, 0, T.z); g.scale.set(T.rx, 1, T.rz); gift.add(g);
+    const flutes = tex(1024, 128, (q, w, h) => { for (let i = 0; i < 96; i++) { const gr = q.createLinearGradient(i * w / 96, 0, (i + 1) * w / 96, 0); gr.addColorStop(0, '#2a2a0c'); gr.addColorStop(0.5, '#4a4a1c'); gr.addColorStop(1, '#22220a'); q.fillStyle = gr; q.fillRect(i * w / 96, 0, w / 96 + 1, h); } });
+    const L = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e });
+    add(new THREE.CylinderGeometry(1, 1, 0.78, 96, 1, true), new THREE.MeshLambertMaterial({ map: flutes, emissive: 0x1a1a08 }), 0, 0.47, 0, 0, 0, g);
+    add(new THREE.CylinderGeometry(1.02, 1.04, 0.07, 96), brass, 0, 0.035, 0, 0, 0, g);
+    add(new THREE.CylinderGeometry(1.05, 1.05, 0.06, 96), brass, 0, 0.87, 0, 0, 0, g);
+    add(new THREE.CylinderGeometry(1.08, 1.08, 0.05, 96), L(0x7a4320, 0x2a1408), 0, 0.925, 0, 0, 0, g); }
+  const papers = {
+    cream: tex(256, 256, (q, w, h) => { q.fillStyle = '#efe4cc'; q.fillRect(0, 0, w, h); q.strokeStyle = 'rgba(160,140,90,.45)'; q.lineWidth = 2; for (let i = 0; i < 26; i++) { const x = Math.random() * w, y = Math.random() * h; q.beginPath(); q.ellipse(x, y, 9, 4, Math.random() * 3, 0, 7); q.stroke(); q.beginPath(); q.moveTo(x, y); q.quadraticCurveTo(x + 10, y + 12, x + 4, y + 22); q.stroke(); } }),
+    red: tex(64, 64, (q, w, h) => { const gr = q.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#8e1622'); gr.addColorStop(1, '#6a0d16'); q.fillStyle = gr; q.fillRect(0, 0, w, h); }),
+    green: tex(64, 64, (q, w, h) => { const gr = q.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#2f5a2a'); gr.addColorStop(1, '#1f401c'); q.fillStyle = gr; q.fillRect(0, 0, w, h); }),
+    gold: tex(128, 128, (q, w, h) => { q.fillStyle = '#d9b876'; q.fillRect(0, 0, w, h); q.strokeStyle = 'rgba(150,110,40,.5)'; for (let i = 0; i < 40; i++) { q.beginPath(); q.arc(Math.random() * w, Math.random() * h, 4 + Math.random() * 6, 0, 3); q.stroke(); } }) };
+  const ribbons = { red: 0x8a1520, green: 0x234a22, cream: 0xf0e6cc, gold: 0xc9a456 };
+  const present = (x, z, w, d, h, paper, rib, ry, open) => {
+    const g = new THREE.Group(); g.position.set(G.table.x + x, 0.95, G.table.z + z); g.rotation.y = ry; gift.add(g);
+    const pm = new THREE.MeshLambertMaterial({ map: papers[paper], emissive: 0x2a2418 }), rm = new THREE.MeshLambertMaterial({ color: ribbons[rib], emissive: new THREE.Color(ribbons[rib]).multiplyScalar(0.25) });
+    const box = add(new THREE.BoxGeometry(w, h, d), pm, 0, h / 2, 0, 0, 0, g);
+    add(new THREE.BoxGeometry(w + 0.004, h + 0.004, d * 0.16), rm, 0, h / 2, 0, 0, 0, g); add(new THREE.BoxGeometry(w * 0.16, h + 0.004, d + 0.004), rm, 0, h / 2, 0, 0, 0, g);
+    const s = Math.min(w, d) * 0.32; for (const k of [-1, 1]) { const lp = add(new THREE.SphereGeometry(1, 12, 8), rm, k * s * 0.75, h + s * 0.35, 0, 0, 0, g); lp.scale.set(s * 0.8, s * 0.42, s * 0.35); lp.rotation.z = k * 0.4; }
+    add(new THREE.SphereGeometry(s * 0.3, 10, 8), rm, 0, h + s * 0.25, 0, 0, 0, g);
+    if (open) { box.userData.open = open; giftHits.push(box); }
+    return g;
+  };
+  present(-0.4, 0.05, 0.62, 0.55, 0.6, 'cream', 'red', 0.1, 'present');   // the big one: the golden toothbrush and toothpaste
+  present(0.45, -0.2, 0.5, 0.45, 0.42, 'green', 'green', -0.2); present(-1.15, 0.2, 0.5, 0.38, 0.22, 'red', 'cream', 0.3);
+  present(-0.75, 0.55, 0.45, 0.32, 0.18, 'gold', 'gold', -0.1); present(0.35, 0.5, 0.62, 0.34, 0.2, 'red', 'cream', 0.05);
+  present(1.0, 0.1, 0.34, 0.34, 0.3, 'cream', 'green', 0.4); present(-0.2, -0.5, 0.4, 0.3, 0.25, 'gold', 'red', 0.3);
+  { const bw = new THREE.Mesh(new THREE.LatheGeometry([[0.001, 0], [0.08, 0], [0.03, 0.04], [0.03, 0.16], [0.18, 0.22], [0.2, 0.25], [0.001, 0.25]].map(([a, b]) => new THREE.Vector2(a, b)), 28), brass); bw.position.set(G.table.x + 1.35, 0.95, G.table.z - 0.15); gift.add(bw);
+    for (let i = 0; i < 6; i++) { const a = i * 1.05; add(new THREE.SphereGeometry(0.065, 14, 10), brass, G.table.x + 1.35 + Math.cos(a) * 0.09, 1.25 + (i > 3 ? 0.07 : 0), G.table.z - 0.15 + Math.sin(a) * 0.09); } }
+  // the lift doors in the south wall: a brass frame and the two olive leaves (they fold back when the lift opens)
+  const south = new THREE.Group(); south.position.set(0, 0, G.s - 0.01); south.rotation.y = Math.PI; gift.add(south);
+  const lw = 0.8, lh = 2.4; add(new THREE.PlaneGeometry(1.9, 2.75), B(0x3a2f12), 0, 2.75 / 2, -0.002, 0, 0, south);
+  for (const [w, h, x, y] of [[1.84, 0.08, 0, lh + 0.04], [0.08, lh, -lw - 0.04, lh / 2], [0.08, lh, lw + 0.04, lh / 2]]) add(new THREE.BoxGeometry(w, h, 0.05), brass, x, y, 0.02, 0, 0, south);
+  add(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 1.8, 1.4), toneMapped: false }), 0, lh + 0.2, 0.03, 0, 0, south);
   const leafTex = olivePanel(256, 512);
   giftLeaves = [0, 1].map(k => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(lw, lh), new THREE.MeshBasicMaterial({ map: leafTex, toneMapped: false, color: new THREE.Color(0.86, 0.84, 0.8) }));
-    m.position.set(a.x + lw / 2 + k * lw, (a.y + b.y) / 2, 0.004); south.add(m); m.userData.home = m.position.x; m.userData.dir = k ? 1 : -1;
+    m.position.set(-lw / 2 + k * lw, lh / 2, 0.004); south.add(m); m.userData.home = m.position.x; m.userData.dir = k ? 1 : -1;
     const edge = new THREE.Mesh(new THREE.PlaneGeometry(0.012, lh), new THREE.MeshBasicMaterial({ color: 0xc9a456, toneMapped: false })); edge.position.set(k ? -lw / 2 + 0.006 : lw / 2 - 0.006, 0, 0.001); m.add(edge);
     return m;
   });
 }
+// 5 Dec (later): the gift room's size and what you walk round
+export const GR = { x: 3.9, n: -3.9, s: 3.9, h: 3.3, table: { x: 0, z: -0.6, rx: 1.75, rz: 0.95 }, hatch: { z: 1.9 } };
+export function giftAllows(x, z) {
+  const G = GR, T = G.table;
+  if (Math.abs(x) > G.x - 0.55 || z < G.n + 0.45 || z > G.s - 0.35) return false;
+  return ((x - T.x) / (T.rx + 0.38)) ** 2 + ((z - T.z) / (T.rz + 0.38)) ** 2 > 1;
+}
+export const nearLiftDown = (x, z) => Math.abs(x) < 1.1 && z > GR.s - 1.3;
+export const underHatch = (x, z) => Math.abs(x) < 0.6 && Math.abs(z - GR.hatch.z) < 0.45;
+let head = 0, headTarget = 0;
+export function hatchToggle() { headTarget = headTarget ? 0 : 1; return headTarget; }
+export const headInHatch = () => headTarget === 1;
+export function giftEye(dt) { head += (headTarget - head) * Math.min(1, dt * 2.2); return head * 1.95; }
 export const giftScene = () => gift;
 // ------------------------------------------------------------------ opening things in the gift room (closed → opening → open)
 const giftHits = [];
@@ -196,7 +265,8 @@ function openThing(kind) {
     .grg p{margin:16px 0 0;max-width:min(84vw,620px);text-align:center;color:#f6ecd6;font:italic 19px/1.4 Georgia,serif;opacity:0;transition:opacity .6s}.grg.done p{opacity:1}
     .grg button{position:absolute;top:14px;right:14px;min-width:44px;min-height:44px;border-radius:22px;font-size:22px}`; document.head.appendChild(st); }
   giftUI = document.createElement('div'); giftUI.className = 'grg ' + kind; giftUI.setAttribute('role', 'dialog'); giftUI.setAttribute('aria-label', OPENTX[kind][0]);
-  giftUI.innerHTML = `<div class="box">${[1, 2, 3].map(n => `<img alt="" src="st/giftroom/${kind}${n}.webp"${n === 1 ? ' class="on"' : ''}>`).join('')}</div><p>${OPENTX[kind][1]}</p><button type="button" aria-label="Close">×</button>`;
+  const seq = kind === 'arcade' ? [2, 2, 3] : [1, 2, 3];   // 5 Dec: the arcade's first picture showed a different cabinet
+  giftUI.innerHTML = `<div class="box">${seq.map((n, i) => `<img alt="" src="st/giftroom/${kind}${n}.webp"${i === 0 ? ' class="on"' : ''}>`).join('')}</div><p>${OPENTX[kind][1]}</p><button type="button" aria-label="Close">×</button>`;
   document.body.appendChild(giftUI); requestAnimationFrame(() => giftUI && giftUI.classList.add('on'));
   const im = giftUI.querySelectorAll('img'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const step = (i, ms) => giftTimers.push(setTimeout(() => { im[i - 1].classList.remove('on'); im[i].classList.add('on'); }, ms));
@@ -206,7 +276,7 @@ function openThing(kind) {
     if (!giftUI) return; giftTimers.forEach(clearTimeout); giftTimers = [];
     const g = giftUI; giftUI = null; g.classList.remove('on'); setTimeout(() => g.remove(), 400);
   };
-  giftUI.addEventListener('click', close);
+  giftUI.addEventListener('click', e => { if (!e.target.closest('.box') || e.target.closest('button[aria-label="Close"]')) close(); });   // 5 Dec: touching the machine does not close it
   if (kind === 'arcade') giftTimers.push(setTimeout(() => giftUI && arcadeLive(giftUI.querySelector('.box')), reduce ? 0 : 2200));
   const esc = e => { if (e.key === 'Escape') { close(); removeEventListener('keydown', esc); } }; addEventListener('keydown', esc);
 }
@@ -285,7 +355,7 @@ export function tick(dt) {
   giftOpen += (giftOpenTarget - giftOpen) * Math.min(1, dt * 2.4); if (giftLeaves) poseGift();
 }
 // called by app when the fade into the gift room is done / back in the cabin at the bottom
-export function inGift() { state = 'gift'; dy = -DROP; giftOpen = 0; giftOpenTarget = 0; }
+export function inGift() { state = 'gift'; dy = -DROP; giftOpen = 0; giftOpenTarget = 0; head = 0; headTarget = 0; }
 export function startUp() { state = 'up'; t = 0; dy = -DROP; slide = 1; slideTarget = 1; giftOpenTarget = 0; }
 export function nowIn() { if (state === 'idle') state = 'in'; }
 export function nowOut() { if (state === 'in') state = 'idle'; }
@@ -362,6 +432,7 @@ function arcadeLive(box) {
   html += '<div class="arc-tip">Touch a red joystick</div>';
   L.innerHTML = html; box.appendChild(L);
   const sl = L.querySelector('.sl');
+  arcadeGame(L, sl); return;
   L.querySelectorAll('.arc-stick').forEach(b => b.addEventListener('click', e => {
     e.stopPropagation(); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
     sl.classList.remove('flyR', 'flyL'); void sl.offsetWidth; sl.classList.add(b.dataset.d === 'L' ? 'flyL' : 'flyR');
@@ -369,3 +440,45 @@ function arcadeLive(box) {
   sl.addEventListener('animationend', e => { if (/arcFly/.test(e.animationName)) sl.classList.remove('flyR', 'flyL'); });
 }
 export const _openThing = openThing;   // for tests
+// 5 Dec: the North Star Arcade can be played: hold the left red joystick to fly Santa up, the right one to fly him down
+// (or ↑ ↓ / W S). Catch the stars (1 point) and the presents (5), miss the snow clouds. 40 seconds a round.
+function arcadeGame(L, sl) {
+  const scr = L.querySelector('.arc-scr'), cv = document.createElement('canvas'); cv.width = 480; cv.height = 300;
+  Object.assign(cv.style, { position: 'absolute', inset: '0', width: '100%', height: '100%' }); scr.insertBefore(cv, scr.querySelector('.scan'));
+  const tip = L.querySelector('.arc-tip'); tip.textContent = 'Hold a red joystick to play: left flies up, right flies down';
+  const g = cv.getContext('2d'), santa = new Image(); santa.src = 'st/giftroom/santa_fly.webp';
+  let y = 150, vy = 0, items = [], score = 0, best = 0, t = 0, left = 40, playing = false, last = 0, up = false, down = false, msg = 'Press a joystick to start';
+  try { best = +localStorage.getItem('stm-arcade-best') || 0; } catch (e) {}
+  const start = () => { if (playing) return; playing = true; score = 0; left = 40; items = []; sl.style.display = 'none'; msg = ''; };
+  L.querySelectorAll('.arc-stick').forEach(b => {
+    const k = b.dataset.d === 'L' ? 'u' : 'd', set = v => { if (k === 'u') up = v; else down = v; };
+    b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); set(true); start(); b.classList.add('hit'); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { set(false); b.classList.remove('hit'); }));
+    b.addEventListener('click', e => e.stopPropagation());
+  });
+  const key = (e, v) => { if (!document.body.contains(cv)) return; if (/^(ArrowUp|w|W)$/.test(e.key)) { up = v; if (v) start(); e.preventDefault(); } if (/^(ArrowDown|s|S)$/.test(e.key)) { down = v; if (v) start(); e.preventDefault(); } };
+  const kd = e => key(e, true), ku = e => key(e, false); addEventListener('keydown', kd); addEventListener('keyup', ku);
+  const frame = now => {
+    if (!document.body.contains(cv)) { removeEventListener('keydown', kd); removeEventListener('keyup', ku); return; }
+    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; t += dt;
+    g.clearRect(0, 0, 480, 300);
+    if (playing) {
+      vy += ((up ? -220 : 0) + (down ? 220 : 0) - vy) * Math.min(1, dt * 6); y = Math.max(40, Math.min(270, y + vy * dt));
+      left -= dt; if (Math.random() < dt * 2.4) items.push({ x: 500, y: 30 + Math.random() * 250, k: Math.random() < 0.62 ? 'star' : Math.random() < 0.6 ? 'gift' : 'cloud', v: 120 + Math.random() * 90 });
+      for (const it of items) { it.x -= it.v * dt; if (!it.hit && Math.abs(it.x - 110) < 34 && Math.abs(it.y - y) < 30) { it.hit = true; if (it.k === 'star') score += 1; else if (it.k === 'gift') score += 5; else score = Math.max(0, score - 3); } }
+      items = items.filter(it => it.x > -30 && !it.hit);
+      if (left <= 0) { playing = false; best = Math.max(best, score); try { localStorage.setItem('stm-arcade-best', best); } catch (e) {} msg = `Ho ho ho! ${score} points · best ${best} · press a joystick to play again`; }
+    }
+    for (const it of items) {
+      if (it.k === 'star') { g.fillStyle = '#ffe98a'; g.shadowColor = '#fff3b0'; g.shadowBlur = 12; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 14, a = i * Math.PI / 5 + t * 2; g.lineTo(it.x + Math.cos(a) * r, it.y + Math.sin(a) * r); } g.fill(); g.shadowBlur = 0; }
+      else if (it.k === 'gift') { g.fillStyle = '#c41e2e'; g.fillRect(it.x - 12, it.y - 12, 24, 24); g.fillStyle = '#f7d774'; g.fillRect(it.x - 2, it.y - 12, 4, 24); g.fillRect(it.x - 12, it.y - 2, 24, 4); }
+      else { g.fillStyle = 'rgba(210,225,245,.85)'; for (const [dx, dy, r] of [[-12, 4, 12], [0, -4, 15], [13, 4, 11]]) { g.beginPath(); g.arc(it.x + dx, it.y + dy, r, 0, 7); g.fill(); } }
+    }
+    if (playing && santa.complete) g.drawImage(santa, 40, y - 32, 140, 64);
+    g.fillStyle = '#fff6d8'; g.font = 'bold 18px Georgia, serif'; g.textAlign = 'left';
+    if (playing) { g.fillText(`★ ${score}`, 14, 24); g.textAlign = 'right'; g.fillText(`${Math.ceil(left)} s`, 466, 24); }
+    else { g.textAlign = 'center'; g.font = 'italic 17px Georgia, serif'; g.fillText(msg, 240, 150); }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
