@@ -14,6 +14,8 @@ import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 let H = null, t = 0;
 const HORSES_3D = false;   // option 1 for later: true shows the Blender horses again (or a real 3D model in their place)
 const cuts = [];           // the picture horses
+const REAL_HORSES = true;  // 5 Dec (evening): the 3D horses from Mathilda's model (Blender: horses3d/horses.blend → st/horses3d/Horses_3D.glb)
+const real3d = [];
 function setPose(c, p) { const d = c.poses[p], tx = c.tex[p]; if (!d || !tx) return false;
   c.pose = p; c.mat.map = tx; c.mat.needsUpdate = true; c.card.visible = true; c.h = d[0]; c.w = d[0] * tx.image.width / tx.image.height;
   c.pivot.position.x = c.x0 + d[1]; c.pz = c.z0 + d[2]; c.pivot.position.z = c.pz; c.card.rotation.x = d[3]; c.maxYaw = d[4] || 0; return true; }
@@ -165,18 +167,37 @@ export function build({ scene, wings, colliders, env }) {
         for (const p in poses) loader.load(`st/horses/${who}-${p}.webp`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; c.tex[p] = t; if (p === plan[0][0]) setPose(c, p); });
         cuts.push(c); return c; };
       // pose: [height in m, sideways shift, shift towards the aisle, lean towards you, the most it turns (0 = all the way)]; plan: [pose, how often, seconds from–to]
-      cut('mare', -4.95, INs.z0 + 1.25, -1, new THREE.Color(1.0, 0.84, 0.68), { stand: [2.15, 0, 0, 0], front: [2.2, 0.3, 0.3, 0], walk: [1.85, 0, 0, 0], graze: [1.72, 0, 0, 0], lie: [1.5, 0, 0.2, 0] },
-        [['stand', 5, 9, 18], ['front', 3, 6, 12], ['walk', 2, 4, 8], ['graze', 2, 6, 12], ['lie', 0.6, 10, 18]]);
-      cut('foal', -4.2, INs.z0 + 2.45, -1, new THREE.Color(1.0, 0.86, 0.72), { stand: [1.3, 0, 0, 0], front: [1.32, 0, 0, 0], step: [1.2, 0, 0, 0], sniff: [1.25, -0.1, 0, 0], jump: [1.3, 0, -0.3, 0], sleep: [0.55, 0, -0.2, 0] },
-        [['stand', 4, 6, 12], ['front', 4, 6, 12], ['step', 2, 3, 6], ['sniff', 2.5, 4, 8], ['jump', 0.8, 1.2, 2], ['sleep', 1, 10, 16]]);
-      cut('grey', -1.35, INs.z0 + 2.58, 1, new THREE.Color(1.0, 0.88, 0.74), { front: [2.2, 0, 0, 0.33, 0.55], stand: [2.15, 0, -0.75, 0], back: [2.25, 0.1, -0.9, 0], lie: [1.5, 0, -0.9, 0] },
-        [['front', 7, 10, 22], ['stand', 2, 5, 9], ['back', 1.5, 4, 8], ['lie', 0.5, 8, 14]]);
+      if (!REAL_HORSES) {
+        cut('mare', -4.95, INs.z0 + 1.25, -1, new THREE.Color(1.0, 0.84, 0.68), { stand: [2.15, 0, 0, 0], front: [2.2, 0.3, 0.3, 0], walk: [1.85, 0, 0, 0], graze: [1.72, 0, 0, 0], lie: [1.5, 0, 0.2, 0] },
+          [['stand', 5, 9, 18], ['front', 3, 6, 12], ['walk', 2, 4, 8], ['graze', 2, 6, 12], ['lie', 0.6, 10, 18]]);
+        cut('foal', -4.2, INs.z0 + 2.45, -1, new THREE.Color(1.0, 0.86, 0.72), { stand: [1.3, 0, 0, 0], front: [1.32, 0, 0, 0], step: [1.2, 0, 0, 0], sniff: [1.25, -0.1, 0, 0], jump: [1.3, 0, -0.3, 0], sleep: [0.55, 0, -0.2, 0] },
+          [['stand', 4, 6, 12], ['front', 4, 6, 12], ['step', 2, 3, 6], ['sniff', 2.5, 4, 8], ['jump', 0.8, 1.2, 2], ['sleep', 1, 10, 16]]);
+        cut('grey', -1.35, INs.z0 + 2.58, 1, new THREE.Color(1.0, 0.88, 0.74), { front: [2.2, 0, 0, 0.33, 0.55], stand: [2.15, 0, -0.75, 0], back: [2.25, 0.1, -0.9, 0], lie: [1.5, 0, -0.9, 0] },
+          [['front', 7, 10, 22], ['stand', 2, 5, 9], ['back', 1.5, 4, 8], ['lie', 0.5, 8, 14]]);
+      } else new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('st/horses3d/Horses_3D.glb', g => {
+        // [sideways in the stable, towards the aisle, turn (0 = head east, -π/2 = head to the aisle), size]
+        const place = { Mare: [-4.75, INs.z0 + 1.05, -0.38, 0.85], Foal: [-4.35, INs.z0 + 2.35, -1.5708, 1], Grey: [-1.4, INs.z0 + 2.05, -1.5708, 0.85] };
+        for (const who in place) { const o = g.scene.getObjectByName(who); if (!o) continue; const [u, z, ry, k] = place[who];
+          o.position.set(stab.cx + u, Y + 0.02, z); o.rotation.y = ry; o.scale.setScalar(k);
+          o.traverse(m => { if (!m.isMesh) return; const vc = !!m.geometry.attributes.color, c = m.material.color.clone();
+            const mt = new THREE.MeshLambertMaterial({ color: c, vertexColors: vc, emissive: vc ? new THREE.Color(0.42, 0.4, 0.38) : c.clone().multiplyScalar(0.42) });
+            if (vc) mt.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * vColor.rgb;'); };
+            m.material = mt; });
+          sG.add(o);
+          o.updateMatrixWorld(true);
+          const piv = (name, top) => { const m = o.getObjectByName(name); if (!m) return null; const inv = o.matrixWorld.clone().invert(), b = new THREE.Box3().setFromObject(m).applyMatrix4(inv), c = b.getCenter(new THREE.Vector3());
+            const pv = new THREE.Group(); pv.position.set(top ? b.max.x - 0.08 / k : c.x, top ? b.max.y : b.min.y, c.z); o.add(pv); pv.updateMatrixWorld(true); pv.attach(m); return pv; };   // ears turn at their base, the tail at its root
+          real3d.push({ who, o, body: o.getObjectByName(who + '_Body'), tail: piv(who + '_Tail', true), earL: piv(who + '_EarL'), earR: piv(who + '_EarR'),
+            ph: Math.random() * 6, sp: who === 'Foal' ? 1.9 : 1.15, ry0: ry, r0: {}, flick: 4 + Math.random() * 6, fl: 0, side: 1 });
+          const H3 = real3d[real3d.length - 1]; for (const k of ['body', 'tail', 'earL', 'earR']) if (H3[k]) H3.r0[k] = { r: H3[k].rotation.clone(), s: H3[k].scale.clone() };
+        }
+      });
     }
   }).catch(e => console.warn('houses', e));
   H = { glows, horses, cuts, groups, lights: [gl, sp, st1], gym, stab };
 }
 // for testing: what the picture horses are doing; pose(who, p) sets one
-export function horseState() { return cuts.map(c => ({ who: c.who, pose: c.pose, loaded: Object.keys(c.tex).length, x: +c.pivot.position.x.toFixed(2), z: +c.pivot.position.z.toFixed(2), yaw: +c.pivot.rotation.y.toFixed(2), lean: c.card.rotation.x })); }
+export function horseState() { if (REAL_HORSES) return real3d.map(h => ({ who: h.who, pose: '3d', loaded: 1, x: +h.o.position.x.toFixed(2), z: +h.o.position.z.toFixed(2), yaw: +h.o.rotation.y.toFixed(2) })); return cuts.map(c => ({ who: c.who, pose: c.pose, loaded: Object.keys(c.tex).length, x: +c.pivot.position.x.toFixed(2), z: +c.pivot.position.z.toFixed(2), yaw: +c.pivot.rotation.y.toFixed(2), lean: c.card.rotation.x })); }
 export function horsePose(who, p) { const c = cuts.find(k => k.who === who); if (c && setPose(c, p)) { c.timer = 30; c.fade = 1; c.next = ''; return true; } return false; }
 export function tick(dt, px, pz, active) {
   if (!H) return; t += dt;
@@ -189,6 +210,15 @@ export function tick(dt, px, pz, active) {
     if (h.neck) h.neck.rotation.z = h.n0 + 0.05 * s + (n > 0.85 ? (n - 0.85) * 1.6 : 0);
     if (h.head) h.head.rotation.z = 0.06 * Math.sin(t * 0.9 + h.ph);
     if (h.tail) h.tail.rotation.y = 0.25 * Math.sin(t * 1.7 + h.ph) * (Math.sin(t * 0.4 + h.ph) > 0.3 ? 1 : 0.2);
+  }
+  for (const h of real3d) {   // the 3D horses breathe, swish their tails, flick an ear now and then
+    const br = Math.sin(t * h.sp + h.ph);
+    if (h.body) h.body.scale.set(h.r0.body.s.x, h.r0.body.s.y * (1 + 0.004 * br), h.r0.body.s.z * (1 + 0.012 * br));
+    if (h.tail) h.tail.rotation.x = h.r0.tail.r.x + (0.05 + 0.22 * Math.max(0, Math.sin(t * 0.37 + h.ph))) * Math.sin(t * 2.3 + h.ph);
+    h.flick -= dt; if (h.flick <= 0) { h.flick = 2 + Math.random() * 7; h.fl = 1; h.side = Math.random() < 0.5 ? 1 : -1; }
+    h.fl = Math.max(0, h.fl - dt * 2.2); const e = Math.sin(h.fl * Math.PI) * 0.45;
+    if (h.earL) h.earL.rotation.z = h.r0.earL.r.z - (h.side > 0 ? e : 0); if (h.earR) h.earR.rotation.z = h.r0.earR.r.z - (h.side < 0 ? e : 0);
+    if (h.who === 'Grey') { const want = Math.max(-0.22, Math.min(0.22, Math.atan2(px - h.o.position.x, pz - h.o.position.z) * 0.3)); h.o.rotation.y += (h.ry0 + want - h.o.rotation.y) * Math.min(1, dt * 1.5); }
   }
   for (const c of cuts) {   // the picture horses: turn to you, breathe, and now and then take another pose
     if (!c.pose) continue;
