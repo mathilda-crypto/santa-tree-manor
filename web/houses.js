@@ -182,7 +182,7 @@ export function build({ scene, wings, colliders, env }) {
           o.position.set(stab.cx + u, Y + 0.02, z); o.rotation.y = ry; o.scale.setScalar(k);
           o.traverse(m => { if (!m.isMesh) return; const vc = !!m.geometry.attributes.color, c = m.material.color.clone();
             const mt = new THREE.MeshLambertMaterial({ color: c, vertexColors: vc, emissive: vc ? new THREE.Color(0.42, 0.4, 0.38) : c.clone().multiplyScalar(0.42) });
-            if (vc) mt.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * vColor.rgb;'); };
+            if (vc) mt.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * vColor.rgb * diffuse;'); };
             m.material = mt; });
           sG.add(o);
           o.updateMatrixWorld(true);
