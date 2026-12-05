@@ -68,6 +68,15 @@ button:focus-visible,select:focus-visible{outline:2px solid #695541;outline-offs
 .deco-book{padding-left:20px;margin:6px 0 0}.deco-book li{margin:0 0 10px}.deco-book em{display:block;font-size:12.5px;color:#7a5a1c}
 @media(max-width:650px){.deco-tray{left:10px;right:10px;width:auto;bottom:168px}.deco-card{height:58px}.deco-card img{max-height:50px}.deco-cards{gap:4px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* 5 Dec (evening): the navigation panel and the title in the Santa Tree style: near-black, soft gold edges, gold text */
+nav.panel{background:rgba(7,11,22,.9);border:1px solid rgba(227,183,91,.42);border-radius:18px;padding:9px;gap:8px;box-shadow:0 10px 34px rgba(0,0,0,.45)}
+nav.panel button,nav.panel select{background:rgba(255,255,255,.05);border:1px solid rgba(227,183,91,.32);color:#f3e2b5;border-radius:12px}
+nav.panel button:hover,nav.panel select:hover{background:rgba(246,220,154,.14);border-color:rgba(227,183,91,.6)}
+nav.panel button[aria-pressed=true]{background:rgba(246,220,154,.24);color:#fff3cf}
+nav.panel button:focus-visible,nav.panel select:focus-visible{outline:2px solid #f6dc9a}
+nav.panel select option,nav.panel select optgroup{background:#0b1226;color:#f1e6c8}
+header.panel{background:rgba(7,11,22,.78);border:1px solid rgba(227,183,91,.34);border-radius:14px}
+header.panel h1{color:#f6dc9a}header.panel #hint{color:#e6dcc4}
 #action.corner{left:14px;bottom:14px;transform:none}
 @media(max-width:650px){#action.corner{bottom:auto;top:auto;left:10px;bottom:150px}}
 </style>

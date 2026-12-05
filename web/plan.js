@@ -4,7 +4,7 @@
 const KEY = 'stm-manor-found';
 // [id, label, scene, jump name, x0, z0, x1, z1]: rectangles in the walkthrough's own metres (x across, z towards the garden)
 const LEVELS = {
-  garden: { name: 'Garden', box: [-31, -20.5, 31, 43], places: [
+  garden: { name: 'Garden', box: [-38, -20.5, 38, 43], places: [
     ['manor', 'The manor', 'garden', 'Front steps', -14, -19.1, 14, 0.7],
     ['wingW', 'West side house', 'garden', 'The west side house', -29.3, -7, -16.9, 0],
     ['wingE', 'East side house', 'garden', 'The east side house', 16.9, -7, 29.3, 0],
@@ -20,7 +20,7 @@ const LEVELS = {
     ['kitchen', 'Kitchen', 'boutique', 'The kitchen', -18.5, -11.4, -9.5, -2.2],
     ['salon', 'Christmas salon', 'boutique', 'The Christmas salon', 9.5, -2.0, 18.5, 5.8],
     ['library', 'Library', 'boutique', 'The library', 9.5, -11.4, 18.5, -2.2],
-    ['cards', 'Studio', 'boutique', 'The studio', -8.9, -14.2, -1.45, -10.3],
+    ['cards', 'Christmas cards (the studio)', 'boutique', 'The studio', -8.9, -14.2, -1.45, -10.3],
     ['lift', 'Lift', 'boutique', 'The lift', -1.2, -12.2, 1.2, -10.3],
     ['stones', 'Stone room', 'boutique', 'The stone room', 3.25, -13.25, 6.13, -10.3],
     ['aqua', 'Aquarium (down the cellar stairs)', 'aquarium', 'The aquarium ball pit', -1, -1, -1, -1]] },
@@ -29,9 +29,9 @@ const LEVELS = {
     ['galW', 'West gallery', 'boutique', 'West gallery', -10.69, -6.2, -7.85, 2.9],
     ['galE', 'East gallery', 'boutique', 'East gallery', 7.85, -6.2, 10.69, 2.9],
     ['westUpB', 'The white bedroom', 'boutique', 'The white bedroom', -18.5, -11.4, -10.9, -2.2],
-    ['westUpF', 'West front room', 'boutique', 'West front room, upstairs', -18.5, -2.0, -9.5, 5.8],
+    ['westUpF', 'The travel room', 'boutique', 'The travel room', -18.5, -2.0, -9.5, 5.8],
     ['eastUpB', 'The X-In room', 'boutique', 'The X-In room', 10.9, -11.4, 18.5, -2.2],
-    ['eastUpF', 'East front room', 'boutique', 'East front room, upstairs', 9.5, -2.0, 18.5, 5.8]] }
+    ['eastUpF', 'The Think, Feel & Dream room', 'boutique', 'The Think, Feel & Dream room', 9.5, -2.0, 18.5, 5.8]] }
 };
 let found = new Set(); try { found = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
 const all = () => Object.values(LEVELS).flatMap(L => L.places);
@@ -45,36 +45,52 @@ function placeAt(scene, x, z, level) {
 }
 export function track(scene, x, z, level) { const id = placeAt(scene, x, z, level); if (id && !found.has(id)) { found.add(id); try { localStorage.setItem(KEY, JSON.stringify([...found])); } catch (e) {} } return id; }
 // draws one level into the element; go(scene, jumpName) moves you there
+// 5 Dec (evening): in the Santa Tree colours (navy and gold); no names written on the plan: hover a room (or tap it once on
+// a phone) to see its name under the map, click (or tap again) to go there
 export function draw(el, levelKey, here, go) {
   const L = LEVELS[levelKey], [bx0, bz0, bx1, bz1] = L.box, W = 340, H = Math.round(W * (bz1 - bz0) / (bx1 - bx0));
   const X = x => (x - bx0) / (bx1 - bx0) * W, Z = z => (z - bz0) / (bz1 - bz0) * H;
   const cur = here ? placeAt(here.scene, here.x, here.z, here.level) : null;
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${L.name}: tap a room to go there" class="pl-svg">`;
-  if (levelKey === 'garden') s += `<circle cx="${X(0)}" cy="${Z(-6)}" r="${X(40.5) - X(0)}" fill="#e9eef3" stroke="#c7d0da"/>`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${L.name}: choose a room to go there" class="pl-svg">`;
+  s += '<defs><pattern id="st" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 2.5h5" stroke="rgba(227,183,91,.55)"/></pattern><radialGradient id="plGlow"><stop offset="0" stop-color="#f6dc9a" stop-opacity=".55"/><stop offset="1" stop-color="#f6dc9a" stop-opacity="0"/></radialGradient></defs>';
+  if (levelKey === 'garden') s += `<circle cx="${X(0)}" cy="${Z(-6)}" r="${X(40.5) - X(0)}" fill="rgba(170,200,235,.07)" stroke="rgba(227,183,91,.25)"/>`;
   for (const p of L.places) {
     const [id, label, , , x0, z0, x1, z1] = p; if (x0 === x1) continue;
     const f = found.has(id), on = id === cur;
-    s += `<g class="pl-room${on ? ' here' : ''}" tabindex="0" role="button" data-id="${id}" aria-label="${label}${f ? '' : ' (not found yet)'}${on ? ', you are here' : ''}">
-      <rect x="${X(x0) + 1}" y="${Z(z0) + 1}" width="${X(x1) - X(x0) - 2}" height="${Z(z1) - Z(z0) - 2}" rx="3" fill="${on ? '#f3d9a0' : f ? '#efe3cc' : '#fbf8f2'}" stroke="${on ? '#9a6b2f' : '#a79c8e'}" stroke-width="${on ? 2 : 1}" ${f ? '' : 'stroke-dasharray="4 3"'}/>
-      <text x="${(X(x0) + X(x1)) / 2}" y="${(Z(z0) + Z(z1)) / 2 + 4}" text-anchor="middle" font-size="${X(x1) - X(x0) < 48 ? 8.5 : 11}" opacity="${f || on ? 1 : 0.6}">${X(x1) - X(x0) < 48 ? label.split(' ')[0] : label}${f ? ' ✓' : ''}</text></g>`;
+    s += `<g class="pl-room${on ? ' here' : ''}${f ? ' found' : ''}" tabindex="0" role="button" data-id="${id}" data-name="${label}" aria-label="${label}${f ? '' : ' (not found yet)'}${on ? ', you are here' : ''}"><title>${label}</title>
+      <rect x="${X(x0) + 1.5}" y="${Z(z0) + 1.5}" width="${X(x1) - X(x0) - 3}" height="${Z(z1) - Z(z0) - 3}" rx="5"/>
+      ${f && !on ? `<circle cx="${(X(x0) + X(x1)) / 2}" cy="${(Z(z0) + Z(z1)) / 2}" r="2.2" class="pl-dot"/>` : ''}</g>`;
   }
-  if (levelKey === 'ground') {   // the stairs, the cellar stairs and the front door, for orientation
-    for (const sx of [-1, 1]) s += `<rect x="${X(sx * 6.4 - (sx > 0 ? 0 : 2.8))}" y="${Z(-6.2)}" width="${X(2.8) - X(0)}" height="${Z(-1.9) - Z(-6.2)}" fill="url(#st)" opacity=".6"/>`;
+  if (levelKey === 'ground') {   // the stairs, and the cellar stairs down to the aquarium
+    for (const sx of [-1, 1]) s += `<rect x="${X(sx * 6.4 - (sx > 0 ? 0 : 2.8))}" y="${Z(-6.2)}" width="${X(2.8) - X(0)}" height="${Z(-1.9) - Z(-6.2)}" fill="url(#st)" opacity=".8" pointer-events="none"/>`;
     const aq = L.places.find(p => p[0] === 'aqua');
-    for (const sx of [-1, 1]) s += `<g class="pl-room" tabindex="0" role="button" data-id="aqua" aria-label="${aq[1]}"><rect x="${X(sx * 7.9 - 0.8)}" y="${Z(-6.65)}" width="${X(1.6) - X(0)}" height="${Z(-3.1) - Z(-6.65)}" fill="${found.has('aqua') ? '#cfe6ef' : '#eef5f8'}" stroke="#7aa5b8"/></g>`;
-    s += `<text x="${X(0)}" y="${Z(5.8) + 13}" text-anchor="middle" font-size="10" fill="#6b5a48">front door ▼ garden</text>`;
+    for (const sx of [-1, 1]) s += `<g class="pl-room pl-aqua${found.has('aqua') ? ' found' : ''}" tabindex="0" role="button" data-id="aqua" data-name="${aq[1]}" aria-label="${aq[1]}"><title>${aq[1]}</title><rect x="${X(sx * 7.9 - 0.8)}" y="${Z(-6.65)}" width="${X(1.6) - X(0)}" height="${Z(-3.1) - Z(-6.65)}" rx="3"/></g>`;
+    s += `<path d="M${X(0) - 6} ${Z(5.8) + 6} l6 6 6-6" fill="none" stroke="rgba(227,183,91,.7)" stroke-width="1.6"/>`;
   }
-  s += '<defs><pattern id="st" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 3h6" stroke="#a79c8e"/></pattern></defs>';
   // you are here: a gold arrow pointing the way you face
   if (here && (here.scene === 'garden') === (levelKey === 'garden') && here.scene !== 'aquarium' && here.scene !== 'giftroom' && (levelKey === 'garden' || (here.level ? 'upper' : 'ground') === levelKey)) {
     const deg = here.yaw * -180 / Math.PI;
-    s += `<g class="pl-me" transform="translate(${X(here.x)} ${Z(here.z)}) rotate(${deg})"><circle r="7" fill="#9a6b2f" opacity=".25"/><path d="M0 -8 L5 5 L0 2 L-5 5Z" fill="#9a6b2f" stroke="#fff" stroke-width="1"/></g>`;
+    s += `<g class="pl-me" transform="translate(${X(here.x)} ${Z(here.z)}) rotate(${deg})"><circle r="11" fill="url(#plGlow)"/><path d="M0 -8 L5 5 L0 2 L-5 5Z" fill="#f6dc9a" stroke="#0b1226" stroke-width="1"/></g>`;
   }
-  s += '</svg>';
+  s += '</svg><div class="pl-tip" aria-live="polite"></div>';
+  if (!document.getElementById('plCss')) { const st = document.createElement('style'); st.id = 'plCss'; st.textContent = `
+.pl-map svg{width:100%;height:auto;display:block;background:radial-gradient(ellipse at 50% 30%,#14213f,#0a1226 75%)!important;border:1px solid rgba(227,183,91,.35)!important;border-radius:14px!important}
+.pl-room{cursor:pointer;outline:none}.pl-room rect{fill:rgba(255,255,255,.03);stroke:rgba(227,183,91,.38);stroke-width:1;stroke-dasharray:4 3;transition:fill .15s}
+.pl-room.found rect{fill:rgba(227,183,91,.16);stroke:rgba(227,183,91,.6);stroke-dasharray:none}
+.pl-room.here rect{fill:rgba(246,220,154,.42);stroke:#f6dc9a;stroke-width:2;stroke-dasharray:none}
+.pl-room:hover rect,.pl-room:focus-visible rect,.pl-room.tip rect{fill:rgba(246,220,154,.32);stroke:#f6dc9a;stroke-dasharray:none}
+.pl-aqua rect{stroke:rgba(140,200,230,.7)}.pl-aqua.found rect{fill:rgba(140,200,230,.25)}
+.pl-dot{fill:#f6dc9a}
+.pl-tip{min-height:22px;margin-top:6px;text-align:center;font:600 13px Georgia,serif;color:#f6dc9a}`; document.head.appendChild(st); }
   el.innerHTML = s; el._st = { levelKey, cur, n: found.size, X, Z };
+  const tip = el.querySelector('.pl-tip'), touch = matchMedia('(hover: none)').matches;
+  const show = g => { el.querySelectorAll('.pl-room.tip').forEach(x => x.classList.remove('tip')); if (g) { g.classList.add('tip'); tip.textContent = g.dataset.name + (g.classList.contains('found') || g.classList.contains('here') ? '' : ' · not found yet'); } else tip.textContent = ''; };
   el.querySelectorAll('.pl-room').forEach(g => {
     const p = all().find(q => q[0] === g.dataset.id); const act = () => go(p[2], p[3]);
-    g.addEventListener('click', act); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
+    g.addEventListener('pointerenter', () => show(g)); g.addEventListener('pointerleave', () => { if (!touch) show(null); });
+    g.addEventListener('focus', () => show(g));
+    g.addEventListener('click', () => { if (touch && !g.classList.contains('tip')) { show(g); return; } act(); });   // on a phone: first tap names it, second goes
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
   });
 }
 // cheap update while the map is open: move the arrow; redraw only when the room or the found rooms change

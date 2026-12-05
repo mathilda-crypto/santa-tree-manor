@@ -40,34 +40,40 @@ const parquet = () => canvasTex(512, 512, (g, W) => {
 const drawers = [], bubbleSets = []; let doorGlows = [], noteEl = null;
 function noteTexture() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 600; const g = c.getContext('2d');
-  g.fillStyle = '#fbf5e6'; g.fillRect(0, 0, 1024, 600); g.strokeStyle = '#c9a24e'; g.lineWidth = 10; g.strokeRect(22, 22, 980, 556);
-  const gr = g.createLinearGradient(0, 200, 0, 420); gr.addColorStop(0, '#f3d27a'); gr.addColorStop(0.5, '#b8862b'); gr.addColorStop(1, '#e9c46a');
+  { const bg = g.createRadialGradient(512, 280, 60, 512, 300, 620); bg.addColorStop(0, '#4a1f2a'); bg.addColorStop(1, '#22090f'); g.fillStyle = bg; g.fillRect(0, 0, 1024, 600); }   // 5 Dec (evening): deep wine velvet, so the gold shines
+  g.strokeStyle = '#d8b25e'; g.lineWidth = 10; g.strokeRect(22, 22, 980, 556); g.lineWidth = 3; g.strokeRect(44, 44, 936, 512);
+  const gr = g.createLinearGradient(0, 200, 0, 420); gr.addColorStop(0, '#fff0b0'); gr.addColorStop(0.5, '#f0c25a'); gr.addColorStop(1, '#ffe08a');
   g.fillStyle = gr; g.textAlign = 'center'; g.font = 'italic 92px "Snell Roundhand","Brush Script MT","Segoe Script",cursive';
   g.fillText('Imagination takes', 512, 270); g.fillText('you everywhere', 512, 390);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
-function wordTexture(word) {
-  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
-  const gr = g.createRadialGradient(100, 90, 10, 128, 128, 124); gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(0.7, 'rgba(210,235,255,.12)'); gr.addColorStop(0.93, 'rgba(240,250,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(88, 70, 26, 12, -0.6, 0, 7); g.fill();
-  g.fillStyle = '#d9b25a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `italic 600 ${word.length > 8 ? 34 : 42}px Georgia, serif`; g.fillText(word, 128, 132);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+function wordTexture(word) {   // 5 Dec (evening): clear glass: almost no fill, a thin bright rim with a rainbow sheen, a sharp highlight; bigger gold words
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), R = 248;
+  const fill = g.createRadialGradient(256, 256, R * 0.55, 256, 256, R); fill.addColorStop(0, 'rgba(255,255,255,0.03)'); fill.addColorStop(0.82, 'rgba(220,240,255,0.08)'); fill.addColorStop(0.96, 'rgba(255,255,255,0.55)'); fill.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = fill; g.beginPath(); g.arc(256, 256, R, 0, 7); g.fill();
+  const rim = g.createLinearGradient(40, 40, 470, 470); for (const [o, col] of [[0, 'rgba(255,170,220,.55)'], [0.3, 'rgba(170,220,255,.5)'], [0.6, 'rgba(190,255,210,.45)'], [1, 'rgba(255,230,160,.55)']]) rim.addColorStop(o, col);
+  g.strokeStyle = rim; g.lineWidth = 5; g.beginPath(); g.arc(256, 256, R - 6, 0, 7); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.ellipse(168, 140, 52, 20, -0.65, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(352, 380, 18, 7, -0.65, 0, 7); g.fill();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; const fs = word.length > 8 ? 74 : 96; g.font = `italic 700 ${fs}px Georgia, serif`;
+  g.lineWidth = 7; g.strokeStyle = 'rgba(40,28,8,.55)'; g.strokeText(word, 256, 262);
+  const gold = g.createLinearGradient(0, 220, 0, 300); gold.addColorStop(0, '#fff0b8'); gold.addColorStop(0.5, '#f0c65a'); gold.addColorStop(1, '#c8902c'); g.fillStyle = gold; g.fillText(word, 256, 262);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 const WORDS = ['Imagination', 'Wonder', 'Vision'];
 function addWordBubbles(group, cz) {
   const tex = WORDS.map(wordTexture), set = [];
-  for (let i = 0; i < 9; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex[i % 3], transparent: true, depthWrite: false, toneMapped: false })); sp.visible = false; group.add(sp);
+  for (let i = 0; i < 7; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex[i % 3], transparent: true, depthWrite: false, toneMapped: false })); sp.visible = false; group.add(sp);
     set.push({ sp, life: -i * 0.9, cz }); }
   bubbleSets.push(set);
 }
 function tickBubbles(dt) {
   for (const set of bubbleSets) for (const b of set) {
     b.life += dt; if (b.life < 0) continue;
-    const T = 6.5; if (b.life > T || !b.x) { if (b.life > T) b.life = 0; b.x = (Math.random() - 0.5) * 0.6; b.z = b.cz + 0.2 + (Math.random() - 0.5) * 0.4; b.s = 0.14 + Math.random() * 0.08; b.ph = Math.random() * 6; }
+    const T = 6.5; if (b.life > T || !b.x) { if (b.life > T) b.life = 0; b.x = (Math.random() - 0.5) * 0.6; b.z = b.cz + 0.2 + (Math.random() - 0.5) * 0.4; b.s = 0.26 + Math.random() * 0.08; b.ph = Math.random() * 6; }
     const u = b.life / T, y = CAB.h - 0.15 - u * (CAB.h - 0.5);
     b.sp.position.set(b.x + Math.sin(b.life * 1.3 + b.ph) * 0.12, y, b.z + Math.cos(b.life * 1.1 + b.ph) * 0.06);
-    const s = b.s * Math.min(1, b.life * 2); b.sp.scale.set(s, s, 1); b.sp.material.opacity = Math.min(1, b.life * 1.5) * (u > 0.85 ? (1 - u) / 0.15 : 1); b.sp.visible = true;
+    const s = b.s * Math.min(1, b.life * 2); b.sp.scale.set(s, s, 1); b.sp.material.opacity = Math.min(1, b.life * 1.5) * (u > 0.85 ? (1 - u) / 0.15 : 1); b.sp.visible = true;   // (bigger since 5 Dec evening)
   }
 }
 function glowAt(scene, x, z, y) {
@@ -85,7 +91,7 @@ export function handleClick(ray) {
   if (!drawers.length) return null;
   for (const d of drawers) { const hits = []; d.g.traverse(m => { if (m.isMesh && m.name === 'drawerFront') hits.push(m); });
     const h = ray.intersectObjects(hits, false)[0]; if (!h || h.distance > 4) continue;
-    d.target = d.target ? 0 : 1; if (d.target) showNote(); return d.target ? 'The box under the seat opens…' : 'The box closes';
+    d.target = d.target ? 0 : 1; return d.target ? 'Inside the box: Imagination takes you everywhere · click the box to close it' : 'The box closes';
   }
   return null;
 }
@@ -129,7 +135,12 @@ export function hallReady(a) {
     const front = new THREE.Mesh(new THREE.BoxGeometry(W - 0.36, 0.36, 0.03), plain); front.position.set(0, 0.22, 0.235); front.name = 'drawerFront'; dr.add(front);
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), brass); knob.position.set(0, 0.24, 0.26); knob.name = 'drawerFront'; dr.add(knob);
     const tray = new THREE.Mesh(new THREE.BoxGeometry(W - 0.4, 0.02, 0.4), plain); tray.position.set(0, 0.06, 0.03); dr.add(tray);
-    const card = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), new THREE.MeshBasicMaterial({ map: noteTexture(), toneMapped: false })); card.rotation.x = -Math.PI / 2; card.position.set(0, 0.075, 0.03); card.name = 'drawerFront'; dr.add(card); }
+    // 5 Dec (evening): a real open box (sides and a back), the card propped up inside so the gold words read from where you stand
+    for (const sx of [-1, 1]) { const sd = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.3, 0.42), plain); sd.position.set(sx * (W - 0.42) / 2, 0.2, 0.03); sd.name = 'drawerFront'; dr.add(sd); }
+    { const bk = new THREE.Mesh(new THREE.BoxGeometry(W - 0.4, 0.3, 0.025), plain); bk.position.set(0, 0.2, -0.18); bk.name = 'drawerFront'; dr.add(bk); }
+    const cw = Math.min(0.78, W - 0.5), card = new THREE.Mesh(new THREE.PlaneGeometry(cw, cw * 0.586), new THREE.MeshBasicMaterial({ map: noteTexture(), toneMapped: false }));
+    card.rotation.x = -0.62; card.position.set(0, 0.07 + cw * 0.586 * 0.5 * Math.cos(0.62), -0.02); card.name = 'drawerFront'; dr.add(card);
+    const glow = new THREE.PointLight(0xffd88a, 0, 1.2, 2); glow.name = 'boxGlow'; glow.position.set(0, 0.45, 0.25); dr.add(glow); }
   cabin2 = cabin.clone(true); cabin2.position.set(0, UP.y, UP.dz); a.scene.add(cabin2);
   for (const c of [cabin, cabin2]) { drawers.push({ g: c.getObjectByName('seatDrawer'), open: 0, target: 0 }); addWordBubbles(c, cz); }
   doorGlows = [glowAt(a.scene, 0, -10.175 + 0.02, 0), glowAt(a.scene, 0, -12.555 + 0.02, UP.y)];   // olive green light under the lift doors
@@ -325,7 +336,7 @@ const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
 export function tick(dt) {
   if (!cabin) return;
   tickBubbles(dt);
-  for (const d of drawers) { d.open += (d.target - d.open) * Math.min(1, dt * 4); d.g.position.z = CAB.back + 0.27 + d.open * 0.38; }
+  for (const d of drawers) { d.open += (d.target - d.open) * Math.min(1, dt * 4); d.g.position.z = CAB.back + 0.27 + d.open * 0.42; const gl = d.g.getObjectByName('boxGlow'); if (gl) gl.intensity = 0.8 * d.open; }
   { const tw = 0.85 + 0.15 * Math.sin(performance.now() / 700); for (const g of doorGlows) { g.pool.material.opacity = 0.75 * tw; g.light.intensity = 1.4 * tw; } }
   t += dt;
   if (state === 'down') {

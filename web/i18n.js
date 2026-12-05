@@ -79,14 +79,30 @@ export function watch(...els) {
     const fix = () => { const s = el.textContent, v = t(s); if (v !== s) el.textContent = v; };
     new MutationObserver(fix).observe(el, { childList: true, characterData: true, subtree: true }); fix(); }
 }
-// the language button, top right
+// the language button, top right: a flag and the language code, as on thesantatree.com (5 Dec evening)
+const FLAG = {
+  en: '<rect width="24" height="16" fill="#012169"/><path d="M0 0L24 16M24 0L0 16" stroke="#fff" stroke-width="3.2"/><path d="M0 0L24 16M24 0L0 16" stroke="#C8102E" stroke-width="1.1"/><path d="M12 0V16M0 8H24" stroke="#fff" stroke-width="5.4"/><path d="M12 0V16M0 8H24" stroke="#C8102E" stroke-width="3.2"/>',
+  sv: '<rect width="24" height="16" fill="#006AA7"/><path d="M8.5 0V16M0 8H24" stroke="#FECC00" stroke-width="3"/>',
+  de: '<rect width="24" height="5.4" fill="#000"/><rect y="5.3" width="24" height="5.4" fill="#DD0000"/><rect y="10.6" width="24" height="5.4" fill="#FFCE00"/>',
+  fi: '<rect width="24" height="16" fill="#fff"/><path d="M8.2 0V16M0 8H24" stroke="#003580" stroke-width="3.4"/>',
+  nb: '<rect width="24" height="16" fill="#BA0C2F"/><path d="M8.5 0V16M0 8H24" stroke="#fff" stroke-width="4.6"/><path d="M8.5 0V16M0 8H24" stroke="#00205B" stroke-width="2.2"/>',
+  da: '<rect width="24" height="16" fill="#C8102E"/><path d="M8.5 0V16M0 8H24" stroke="#fff" stroke-width="2.6"/>',
+  es: '<rect width="24" height="16" fill="#AA151B"/><rect y="4" width="24" height="8" fill="#F1BF00"/>',
+  pt: '<rect width="24" height="16" fill="#FF0000"/><rect width="9.6" height="16" fill="#006600"/><circle cx="9.6" cy="8" r="3" fill="#FFE000" stroke="#FF0000" stroke-width=".6"/>'
+};
+const flag = l => `<span class="flag"><svg viewBox="0 0 24 16" preserveAspectRatio="none" aria-hidden="true">${FLAG[l] || FLAG.en}</svg></span>`;
 export function button() {
   const b = document.createElement('div'); b.className = 'lang-pick';
-  b.innerHTML = `<button type="button" aria-haspopup="listbox" aria-expanded="false" title="${t('Language')}">🌐 <span>${LANGS[I][1]}</span></button><ul role="listbox" hidden>${LANGS.map(([k, n]) => `<li role="option" data-l="${k}" aria-selected="${k === lang}">${n}</li>`).join('')}</ul>`;
+  b.innerHTML = `<button type="button" aria-haspopup="listbox" aria-expanded="false" title="${t('Language')}" aria-label="${t('Language')}: ${LANGS[I][1]}">${flag(lang)}<span class="code">${lang.toUpperCase().replace('NB', 'NO')}</span><svg class="chev" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><ul role="listbox" hidden>${LANGS.map(([k, n]) => `<li role="option" data-l="${k}" aria-selected="${k === lang}">${flag(k)}<span>${n}</span></li>`).join('')}</ul>`;
   const st = document.createElement('style');
-  st.textContent = `.lang-pick{position:fixed;top:12px;right:12px;z-index:6;font:14px system-ui,sans-serif}.lang-pick>button{min-height:40px;border-radius:20px;background:rgba(244,236,222,.92);border:1px solid #a79c8e;padding:0 14px;color:#2d241c}
-.lang-pick ul{position:absolute;right:0;top:46px;margin:0;padding:6px;list-style:none;background:#f4ecde;border:1px solid #a79c8e;border-radius:10px;box-shadow:0 8px 24px #0005;min-width:150px}
-.lang-pick li{padding:9px 12px;border-radius:7px;cursor:pointer;color:#2d241c}.lang-pick li:hover,.lang-pick li[aria-selected=true]{background:#e2d6c4}`;
+  st.textContent = `.lang-pick{position:fixed;top:12px;right:12px;z-index:6;font:700 11px system-ui,sans-serif}
+.lang-pick>button{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 11px 0 9px;border-radius:18px;border:1px solid rgba(227,183,91,.5);background:rgba(8,16,34,.82);color:#f6dc9a;cursor:pointer;letter-spacing:.14em}
+.lang-pick>button:hover{background:rgba(30,40,64,.92)}.lang-pick>button:focus-visible{outline:2px solid #f6dc9a;outline-offset:3px}
+.lang-pick .flag{width:22px;height:15px;border-radius:2.5px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.25);display:block;flex:none}.lang-pick .flag svg{display:block;width:100%;height:100%}
+.lang-pick .chev{width:9px;height:9px;opacity:.8}
+.lang-pick ul{position:absolute;right:0;top:44px;margin:0;padding:6px;list-style:none;background:rgba(7,14,32,.97);border:1px solid rgba(227,183,91,.5);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.55);min-width:200px}
+.lang-pick li{display:flex;align-items:center;gap:11px;min-height:40px;padding:6px 12px 6px 10px;border-radius:9px;cursor:pointer;color:#f1e6c8;font:600 14px system-ui,sans-serif;letter-spacing:0}
+.lang-pick li:hover{background:rgba(246,220,154,.12)}.lang-pick li[aria-selected=true]{background:rgba(246,220,154,.08);color:#f6dc9a}`;
   document.head.appendChild(st); document.body.appendChild(b);
   const btn = b.querySelector('button'), ul = b.querySelector('ul');
   btn.onclick = e => { e.stopPropagation(); ul.hidden = !ul.hidden; btn.setAttribute('aria-expanded', String(!ul.hidden)); };

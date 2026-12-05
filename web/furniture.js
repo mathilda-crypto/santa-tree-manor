@@ -233,7 +233,10 @@ function showSwap() { swapB.textContent = bookChoice === 'pink' ? '📘 Show the
   const w = [...document.querySelectorAll('.ip-wrap,.pb-wrap')]; const obs = new MutationObserver(() => { if (w.every(x => x.hidden)) { swapB.hidden = true; obs.disconnect(); } }); w.forEach(x => obs.observe(x, { attributes: true, attributeFilter: ['hidden'] })); }
 swapB.onclick = () => { document.querySelectorAll('.ip-wrap,.pb-wrap').forEach(x => x.hidden = true); ctx && ctx.onModal(false); setBook(bookChoice === 'pink' ? 'blue' : 'pink');
   setTimeout(() => { if (bookChoice === 'pink') PowerBook.show(ctx); else openBook(); showSwap(); }, 60); };
-let pinkTex = null;
+let pinkTex = null, bookSpots = [];
+// 5 Dec (evening): the names float over the two books as you come near
+const _bs = new THREE.Vector3();
+export function spots(out, px, pz, level) { if (level !== 0) return; for (const b of bookSpots) { b.o.getWorldPosition(_bs); if (Math.hypot(_bs.x - px, _bs.z - pz) < 3.2) out.push({ key: b.key, text: b.text, x: _bs.x, y: _bs.y + 0.16, z: _bs.z, range: 3.2 }); } }
 function pinkCover() {   // the pink velvet cover with the gold star and title, as on the book
   const c = document.createElement('canvas'); c.width = 512; c.height = 384; const g = c.getContext('2d');
   const gr = g.createLinearGradient(0, 0, 512, 384); gr.addColorStop(0, '#b23c73'); gr.addColorStop(0.52, '#95285d'); gr.addColorStop(1, '#761444'); g.fillStyle = gr; g.fillRect(0, 0, 512, 384);
@@ -279,7 +282,7 @@ export function hallReady(c) {
   const glassTop = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, envMap: env, envMapIntensity: 1, depthWrite: false, side: THREE.DoubleSide });
   const glassEdge = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, transparent: true, opacity: 0.67, envMap: env });
   const table = new THREE.Group();
-  bookMesh = new THREE.Group(); bookMesh.position.set(0.12, 0.342, 0.05);   /* 5 Dec: on the oak block table */ bookMesh.rotation.y = 0.35; table.add(bookMesh);
+  bookMesh = new THREE.Group(); bookMesh.scale.setScalar(1.3); bookMesh.position.set(0.12, 0.342, 0.05);   /* 5 Dec: on the oak block table */ bookMesh.rotation.y = 0.35; table.add(bookMesh);
 
   const place = (g, name, def, hx, hz, oz) => {
     const p = S[name] || def; g.position.set(p.x, 0, p.z); g.rotation.y = p.r;
@@ -311,7 +314,8 @@ export function hallReady(c) {
       else if (n === 'Book_Cover') { m.map = pinkTex.cover; m.color.set(0xffffff); }
       else if (n === 'Satin_Ribbon') { m.map = null; m.color.set(0x172745); } });
     bookMesh.updateWorldMatrix(true, true); const bb = new THREE.Box3().setFromObject(g), inv = bookMesh.matrixWorld.clone().invert(); bb.applyMatrix4(inv);
-    pg.position.set(0.02, bb.max.y - bb.min.y + 0.002, -0.01); pg.rotation.y = -0.45; bookMesh.add(pg);
+    pg.position.set(-0.42, 0, 0.1); pg.rotation.y = -0.55; bookMesh.add(pg); g.position.x = 0.12;   // 5 Dec (evening): side by side, not stacked
+    bookSpots = [{ o: g, key: 'bookBlue', text: 'The blue prayer book · click to open' }, { o: pg, key: 'bookPink', text: 'Invisible Power · Whispers · click to open' }];
     } catch (e) { console.warn('pink book', e && e.stack); } });
   // ---- two bouquets at the front of the balcony and the walnut chest against the gallery wall
   new THREE.TextureLoader().load('st/hall/bouquet.webp', t => {

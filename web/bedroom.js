@@ -79,8 +79,40 @@ function tickGlimmer(dt) {
   }
   geo.attributes.position.needsUpdate = true;
 }
-export function tick(dt) { tickGlimmer(dt); }
+export function tick(dt) { tickGlimmer(dt); tickHearts(dt); }
+// 5 Dec (evening): Mathilda's glass hearts, "It's my life", sail slowly down through the room and fade before the floor
+const HEART_COLS = ['pink', 'blue', 'green', 'yellow', 'violet', 'orange', 'sky', 'teal'];
+let hearts = null, heartTex = [], heartT = 0, inRoomNow = false;
+function buildHearts(scene) {
+  const L = new THREE.TextureLoader();
+  heartTex = HEART_COLS.map(c => L.load(`st/bedroom/hearts/${c}.webp`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }));
+  hearts = { g: new THREE.Group(), list: [] }; hearts.g.name = 'Falling_Hearts'; hearts.g.visible = false; scene.add(hearts.g);
+}
+const TOP = ROOM_Y0() + 3.45, FADE_AT = ROOM_Y0() + 2.0, GONE_AT = ROOM_Y0() + 0.9;
+function ROOM_Y0() { return 3.6; }
+function spawnHeart(yTop) {
+  const i = Math.floor(Math.random() * HEART_COLS.length), m = new THREE.SpriteMaterial({ map: heartTex[i], transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false });
+  const sp = new THREE.Sprite(m), size = 0.44 + Math.random() * 0.14; sp.scale.set(size, size * 0.87, 1);
+  let x, z; do { x = ROOM.x0 + 0.6 + Math.random() * (ROOM.x1 - ROOM.x0 - 1.2); z = ROOM.z0 + 0.6 + Math.random() * (ROOM.z1 - ROOM.z0 - 1.2); } while (Math.hypot(x - BED.x, z - BED.z) < DRAPE_R + 0.35);   // in the open room, not behind the sheer drapes
+  sp.position.set(x, yTop, z); hearts.g.add(sp);
+  hearts.list.push({ sp, x, z, v: 0.16 + Math.random() * 0.08, ph: Math.random() * 6, sw: 0.12 + Math.random() * 0.12 });
+}
+function tickHearts(dt) {
+  if (!hearts) return;
+  hearts.g.visible = inRoomNow; if (!inRoomNow) return;
+  heartT += dt;
+  if (hearts.list.length < 14 && heartT > 0.8) { heartT = 0; spawnHeart(TOP); }
+  for (let i = hearts.list.length - 1; i >= 0; i--) {
+    const h = hearts.list[i], p = h.sp.position; p.y -= h.v * dt; h.ph += dt;
+    p.x = h.x + Math.sin(h.ph * 0.9) * h.sw; p.z = h.z + Math.cos(h.ph * 0.7) * h.sw * 0.6;   // a soft sway, like a leaf
+    h.sp.material.rotation = Math.sin(h.ph * 1.1) * 0.22;
+    const fin = Math.min(1, (TOP - p.y) / 0.5), fout = Math.max(0, Math.min(1, (p.y - GONE_AT) / (FADE_AT - GONE_AT)));
+    h.sp.material.opacity = Math.min(fin, fout) * 0.95;
+    if (p.y < GONE_AT) { hearts.g.remove(h.sp); h.sp.material.dispose(); hearts.list.splice(i, 1); }
+  }
+}
 export function build({ scene, env, door }) {
+  buildHearts(scene);
   if (door) buildGlimmer(scene, door);
   const L = (color, emissive, extra = {}) => new THREE.MeshLambertMaterial({ color, emissive, ...extra });
   const tx = cotton();
@@ -110,6 +142,8 @@ export function build({ scene, env, door }) {
 export function lift(x, z, level, dt, isMoving, calm) {
   t += dt;
   const inRoom = level === ROOM.level && x > ROOM.x0 && x < ROOM.x1 && z > ROOM.z0 && z < ROOM.z1;
+  if (inRoom && !inRoomNow && hearts && !hearts.list.length) for (let k = 0; k < 6; k++) { spawnHeart(TOP - k * 0.42); }   // the room is already full of them as you come in
+  inRoomNow = inRoom;
   const d = Math.hypot(x - BED.x, z - BED.z), onMat = inRoom && d < BED.mat, onRim = inRoom && !onMat && d < BED.rim;
   const k = Math.min(1, dt * 2.5);
   roomK += ((inRoom ? 1 : 0) - roomK) * Math.min(1, dt * 1.2);

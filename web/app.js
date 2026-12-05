@@ -558,8 +558,10 @@ composer.addPass(gardenPass); composer.addPass(hallPass); composer.addPass(rende
 // 5 Dec (evening): a shorter Jump list, as Mathilda chose (every place still has its jump for the floor plan)
 const JUMP_MENU = {
   Outside: [['garden', 'Garden gate'], ['garden', 'The helipad'], ['garden', 'The west side house'], ['garden', 'The east side house']],
-  Inside: [['boutique', 'Entrance'], ['boutique', 'The Santa Tree'], ['boutique', 'Balcony'], ['boutique', 'The kitchen'], ['boutique', 'The dining room'], ['boutique', 'The lift'], ['boutique', 'The stone room'], ['boutique', 'The studio', 'Christmas cards'],
-    ['boutique', 'The Christmas salon'], ['boutique', 'The library'], ['boutique', 'The X-In room'], ['boutique', 'The Think, Feel & Dream room'], ['boutique', 'The white bedroom'], ['boutique', 'The travel room'], ['giftroom', 'Santa’s gift room'], ['aquarium', 'The aquarium ball pit']],
+  Downstairs: [['boutique', 'Entrance'], ['boutique', 'The Santa Tree'], ['boutique', 'The kitchen'], ['boutique', 'The dining room'], ['boutique', 'The Christmas salon'], ['boutique', 'The library'],
+    ['boutique', 'The studio', 'Christmas cards'], ['boutique', 'The lift'], ['boutique', 'The stone room']],
+  Upstairs: [['boutique', 'Balcony'], ['boutique', 'The X-In room'], ['boutique', 'The Think, Feel & Dream room'], ['boutique', 'The white bedroom'], ['boutique', 'The travel room']],
+  Below: [['giftroom', 'Santa’s gift room'], ['aquarium', 'The aquarium ball pit']],
 };
 function fillJumps() {
   const opt = ([sc, k, label]) => SCENES[sc] && SCENES[sc].jumps[k] ? `<option value="${sc}|${k}">${label || k}</option>` : '';
@@ -1131,7 +1133,7 @@ function frame() {
     Labels.action(actionBtn, camera, at);
     const hs = [];
     if (started && !busy && !modal && !inVoid && !flying) {
-      if (active === 'boutique' && boutiqueReady) { Xin.spots(hs, player.x, player.z); Travel.spots(hs, player.x, player.z); Cards.spots(hs, player.x, player.z); Flowers.hintSpots(hs, player.x, player.z); }
+      if (active === 'boutique' && boutiqueReady) { Xin.spots(hs, player.x, player.z); Travel.spots(hs, player.x, player.z); Cards.spots(hs, player.x, player.z); Flowers.hintSpots(hs, player.x, player.z); Furn.spots(hs, player.x, player.z, hall.level); }
       if (active !== 'giftroom' && active !== 'aquarium') Lights.spots(hs, active, camera.position);
     }
     Labels.hints(camera, hs, false, dt); Labels.tick(dt); }

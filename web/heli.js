@@ -58,7 +58,21 @@ function buildHud() {
   document.body.appendChild(hud);
   const st = document.createElement('style'); st.textContent = `.heli-hud{left:50%;transform:translateX(-50%);top:14px;padding:8px 12px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100vw - 20px)}
 .heli-hud[hidden]{display:none}.heli-hud b{font:600 14px Didot,Georgia,serif}.heli-hud .hh-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.heli-hud button{min-height:44px;touch-action:none}.heli-hud .hh-fast[aria-pressed=true]{background:#e9cf8a}
-.heli-hud small{font-size:11.5px;color:#5d5045}body.touchui .heli-hud small{display:none}@media(max-width:650px){.heli-hud{top:auto;bottom:calc(var(--navh,150px) + 160px)}}`; document.head.appendChild(st);
+.heli-hud small{font-size:11.5px;color:#5d5045}body.touchui .heli-hud small{display:none}@media(max-width:650px){.heli-hud{top:auto;bottom:calc(var(--navh,150px) + 160px)}}
+.heli-hud,.hh-mini{background:rgba(7,11,22,.9);border:1px solid rgba(227,183,91,.42);border-radius:18px;color:#f3e2b5;box-shadow:0 10px 34px rgba(0,0,0,.45)}
+.heli-hud{cursor:grab;padding:10px 14px 9px}.heli-hud.dragging{cursor:grabbing}.heli-hud b{color:#f6dc9a;letter-spacing:.02em}
+.heli-hud button,.hh-mini{background:rgba(255,255,255,.05);border:1px solid rgba(227,183,91,.32);color:#f3e2b5;border-radius:12px;cursor:pointer}
+.heli-hud button:hover,.hh-mini:hover{background:rgba(246,220,154,.14)}.heli-hud .hh-fast[aria-pressed=true]{background:rgba(246,220,154,.28);color:#fff3cf}
+.heli-hud small{color:rgba(236,217,166,.7)}.heli-hud .hh-x{position:absolute;top:6px;right:8px;min-height:30px;min-width:30px;padding:0;border:0;background:none;font-size:18px;color:#e9d9ad}
+.heli-hud .hh-grip{position:absolute;left:10px;top:7px;font-size:14px;color:rgba(236,217,166,.55);pointer-events:none}
+body.heli-on header.panel{display:none}`; document.head.appendChild(st);
+  // 5 Dec (evening): drag the flight panel anywhere on the screen (by its frame, not the buttons)
+  { const grip = document.createElement('span'); grip.className = 'hh-grip'; grip.textContent = '⠿'; grip.setAttribute('aria-hidden', 'true'); hud.appendChild(grip);
+    let d = null;
+    hud.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); e.stopPropagation(); const r = hud.getBoundingClientRect(); d = { dx: e.clientX - r.left, dy: e.clientY - r.top }; hud.classList.add('dragging'); hud.setPointerCapture(e.pointerId); });
+    hud.addEventListener('pointermove', e => { if (!d) return; const r = hud.getBoundingClientRect(), x = Math.max(4, Math.min(innerWidth - r.width - 4, e.clientX - d.dx)), y = Math.max(4, Math.min(innerHeight - r.height - 4, e.clientY - d.dy));
+      Object.assign(hud.style, { left: x + 'px', top: y + 'px', bottom: 'auto', transform: 'none' }); });
+    const end = () => { d = null; hud.classList.remove('dragging'); }; hud.addEventListener('pointerup', end); hud.addEventListener('pointercancel', end); }
   hud.querySelectorAll('[data-h]').forEach(b => { const k = b.dataset.h;
     b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); btnHeld.add(k); b.setPointerCapture?.(e.pointerId); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, () => btnHeld.delete(k))); });
@@ -76,17 +90,18 @@ function buildHud() {
 export function start() { if (H.mode !== 'parked') return; H.mode = 'spinup'; H.t = 0; H.camYaw = H.yaw + Math.PI; H.camPitch = 0.1;   /* you see its front while it starts, then the view swings round behind */ hud.hidden = false; say('The engine starts… the rotor is speeding up'); }
 export function land() { if (H.mode === 'flying') { H.mode = 'landing'; H.t = 0; setFast(false); say('Flying back home to land'); } }
 // 5 Dec: back on the pad at once (when you jump somewhere else, or press Reset): the panel goes away
-export function abort() { if (H.mode === 'parked') return; H.mode = 'parked'; H.x = PAD.x; H.z = PAD.z; H.y = 0; H.speed = 0; H.vy = 0; H.yaw = PARK; H.rotor = 0; setFast(false); hud.hidden = true; mini.hidden = true; place(); }
+export function abort() { document.body.classList.remove('heli-on'); if (H.mode === 'parked') return; H.mode = 'parked'; H.x = PAD.x; H.z = PAD.z; H.y = 0; H.speed = 0; H.vy = 0; H.yaw = PARK; H.rotor = 0; setFast(false); hud.hidden = true; mini.hidden = true; place(); }
 let mini = null, setFast = () => {};
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // want: the set of held keys ('forward', 'back', 'turnL', 'turnR', 'left', 'right', 'up', 'down', 'fast'); joy: the joystick
 export function update(dt, want, joy, dragging) {
+  document.body.classList.toggle('heli-on', H.mode !== 'parked');
   if (rotorM) rotorM.rotation.y += H.rotor * 7.5 * dt;
   if (rotorT) rotorT.rotation.x += H.rotor * 16 * dt;
   if (H.mode === 'parked') { H.rotor = Math.max(0, H.rotor - dt * 0.4); return; }
   H.t += dt;
   const up = want.has('up') || btnHeld.has('up'), down = want.has('down') || btnHeld.has('down');
-  if (H.mode === 'spinup') { H.rotor = Math.min(1, H.t / 3); if (H.t > 3.2) { H.mode = 'flying'; H.t = 0; say('Lift off! Climb with R or ▲, fly with the arrows or the joystick'); } }
+  if (H.mode === 'spinup') { H.rotor = Math.min(1, H.t / 3); if (H.t > 3.2) { H.mode = 'flying'; H.t = 0; /* 5 Dec (evening): no 'Lift off' message */ } }
   else if (H.mode === 'flying') {
     const f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0) - joy.y, turn = (want.has('turnR') || want.has('right') ? 1 : 0) - (want.has('turnL') || want.has('left') ? 1 : 0) + joy.x;
     const top = want.has('fast') || btnHeld.has('fast') || fastOn ? 140 : 70;

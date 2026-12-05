@@ -25,15 +25,37 @@ const CSS = `
 #remote .tabs button[aria-selected=true]{background:#695541;color:#fbf5e8;border-color:#695541}
 #remote [data-tab][hidden]{display:none}
 #remote .pl-levels{display:flex;gap:4px;margin-bottom:6px}#remote .pl-levels button{flex:1;min-height:36px;font-size:12.5px}
-#remote .pl-levels button[aria-pressed=true]{background:var(--ctl-on);font-weight:600}
-#remote .pl-map svg{width:100%;height:auto;display:block;background:#f7f2ea;border:1px solid #cbbfac;border-radius:8px}
 #remote .pl-room{cursor:pointer}#remote .pl-room text{fill:#3a2f26;font-family:"Avenir Next",system-ui,sans-serif;pointer-events:none}
-#remote .pl-room:hover rect,#remote .pl-room:focus rect{fill:#f6e2b8;stroke:#695541}#remote .pl-room:focus{outline:none}
 #remote .pl-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}#remote .pl-list button{min-height:34px;font-size:12px;padding:0 8px}
 #remoteBtn .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media(max-width:650px){#remote{left:10px;right:10px;width:auto;bottom:170px}}`;
+@media(max-width:650px){#remote{left:10px;right:10px;width:auto;bottom:170px}}
+/* 5 Dec (evening): the Santa Tree look: near-black panel, gold headings, round coloured tab buttons, dark pill controls */
+#remote{background:rgba(7,11,22,.95);border:1px solid rgba(227,183,91,.42);border-radius:20px;color:#f1e6c8;padding:16px 18px 18px}
+#remote h2{color:#f6dc9a;font:600 18px Georgia,serif}#remote h2 button{background:none;border:1px solid rgba(227,183,91,.45);border-radius:50%;color:#f6dc9a}
+#remote h3{color:#e3b75b;font:700 12px system-ui,sans-serif;letter-spacing:.12em}
+#remote section{border-top:1px solid rgba(227,183,91,.16)}
+#remote button,#remote select{background:rgba(255,255,255,.05);border:1px solid rgba(227,183,91,.3);color:#f1e6c8;border-radius:12px}
+#remote button:hover,#remote select:hover{background:rgba(246,220,154,.13)}
+#remote button[aria-pressed=true]{background:linear-gradient(#f3dc9a,#d9b766);color:#2b2112;border-color:#e8c77c}
+#remote select option{background:#0b1226;color:#f1e6c8}#remote label{color:#e6dcc4}#remote input[type=range]{accent-color:#e3b75b}
+#remote small{color:rgba(236,217,166,.6)}
+#remote .tabs{display:flex;gap:14px;justify-content:center;margin:6px 0 12px;padding:10px 12px;border:1px solid rgba(227,183,91,.3);border-radius:18px;background:rgba(255,255,255,.03)}
+#remote .tabs button{width:48px;height:48px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;color:#fff;border:2px solid rgba(255,255,255,.22);box-shadow:inset 0 -6px 10px rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.4)}
+#remote .tabs button.rt-map{background:radial-gradient(circle at 35% 30%,#7bd57a,#2f8f3c)}#remote .tabs button.rt-light{background:radial-gradient(circle at 35% 30%,#4a5ea8,#1c2552)}
+#remote .tabs button.rt-rooms{background:radial-gradient(circle at 35% 30%,#ef6b5f,#a8232a)}#remote .tabs button.rt-set{background:radial-gradient(circle at 35% 30%,#ffb35c,#d9661c)}
+#remote .tabs button[aria-selected=true]{border-color:#f6dc9a;box-shadow:0 0 0 3px rgba(246,220,154,.35),0 3px 8px rgba(0,0,0,.4);transform:translateY(-1px)}
+#remote .tabs button:hover{filter:brightness(1.12)}
+#remote .rc-map .pl-levels button{border-radius:999px}#remote .pl-levels button[aria-pressed=true]{background:linear-gradient(#f3dc9a,#d9b766);color:#2b2112;font-weight:600}`;
 let panel = null, btn = null, sceneName = 'garden', tab = 'map', mapLevel = null, pushed = false;
 const TABS = [['map', 'Map'], ['light', 'Lights & sky'], ['rooms', 'Rooms'], ['set', 'Settings']];
+// 5 Dec (evening): round coloured buttons for the tabs, as on thesantatree.com (the name shows when you hover)
+const sv = d => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const TAB_ICON = {
+  map: sv('<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>'),
+  light: sv('<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>'),
+  rooms: sv('<path d="M12 3a9 9 0 1 0 0 18c1.3 0 1.8-1 1.3-2-.6-1.2.2-2.5 1.6-2.5H17a4 4 0 0 0 4-4C21 7 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10.5" cy="7" r="1.2" fill="currentColor"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor"/>'),
+  set: sv('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>')
+};
 
 let opts = {};
 export function setup(o = {}) {
@@ -44,7 +66,7 @@ export function setup(o = {}) {
   const nav = document.querySelector('nav'); nav.insertBefore(btn, nav.querySelector('#jump'));
   panel = document.createElement('section'); panel.id = 'remote'; panel.className = 'panel'; panel.hidden = true; panel.setAttribute('aria-label', 'Remote control');
   panel.innerHTML = `<h2>Remote control <button type="button" class="rc-x" aria-label="Close">×</button></h2>
-    <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button type="button" role="tab" data-go="${k}" aria-selected="false">${n}</button>`).join('')}</div>
+    <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button type="button" role="tab" data-go="${k}" aria-selected="false" aria-label="${n}" title="${n}" class="rt-${k}">${TAB_ICON[k]}</button>`).join('')}</div>
     <section data-tab="map" class="rc-map"><div class="pl-levels" role="group" aria-label="Floor"></div><div class="pl-map"></div><small class="pl-count"></small></section>
     <section data-tab="set"><h3>Music</h3><div class="row"><button type="button" class="rc-mus" aria-pressed="true">On</button><input type="range" class="rc-vol" min="0" max="1" step="0.05" aria-label="Volume"></div><small class="rc-now"></small></section>
     <section data-tab="light"><h3>Night</h3><div class="row"><button type="button" class="rc-night wide" aria-pressed="false"></button></div><small>Night turns off every light, inside and out, and lets the house go dark. Press again for the lights to come back.</small></section>
@@ -118,7 +140,7 @@ function drawMap(light) {
   lvBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lv)));
   const go = (sc, name) => { open(false); P.go(sc, name); };
   if (light) { Plan.update($('.pl-map'), lv, here, go); } else Plan.draw($('.pl-map'), lv, here, go);
-  const c = Plan.counts(); $('.pl-count').textContent = `Tap a room to go there. You have found ${c.found} of ${c.total} places.`;
+  const c = Plan.counts(); $('.pl-count').textContent = `${c.found} of ${c.total} places found`;
 }
 function refresh() {
   const $ = s => panel.querySelector(s);

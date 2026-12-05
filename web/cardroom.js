@@ -14,7 +14,13 @@ import * as Looks from './looks.js';
 const DOOR_X = -4.69, R = { x0: -8.9, x1: -1.45, front: -10.3, back: -14.2, h: 2.9 };
 const EASEL = { x: -5.8, z: -13.45, ry: 0.18 };                    // the easel, facing the door a little turned
 const TABLE = { x: -5.25, z: -13.4, hx: 1.05, hz: 0.42 };          // the easel and the side table together
+// 5 Dec (evening): the eight Santa Tree cards (thesantatree.com) as ready-made cards: the whole design is the card,
+// your name and message go on a small note at the foot. [key, name, picture, small picture, ready-made]
 const PICS = [
+  ['st7', 'Ice tree, yellow', 'st/cards/card7.webp', 'st/cards/t7.webp', true], ['st8', 'Copper tree, green', 'st/cards/card8.webp', 'st/cards/t8.webp', true],
+  ['st1', 'Gold tinsel', 'st/cards/card1.webp', 'st/cards/t1.webp', true], ['st2', 'Icy blue tinsel', 'st/cards/card2.webp', 'st/cards/t2.webp', true],
+  ['st3', 'Wine red tinsel', 'st/cards/card3.webp', 'st/cards/t3.webp', true], ['st4', 'Candle, green', 'st/cards/card4.webp', 'st/cards/t4.webp', true],
+  ['st5', 'Frosted tree, blue', 'st/cards/card5.webp', 'st/cards/t5.webp', true], ['st6', 'Ivory Santa, red', 'st/cards/card6.webp', 'st/cards/t6.webp', true],
   ['pink', 'Pink blossoms', 'st/hall/cards/pink.webp'], ['daisies', 'White daisies', 'st/hall/cards/daisies.webp'], ['pastel', 'Pastel flowers', 'st/hall/cards/pastel.webp'],
   ['anemones', 'Anemones', 'st/hall/stones/anemones.webp'], ['birch', 'Birch woods', 'st/hall/paint/birch-bare.webp'], ['candle', 'Christmas Eve candle', 'st/hall/paint/candle-bare.webp'],
   ['harbour', 'Christmas at the harbour', 'st/hall/paint/harbour-bare.webp'], ['lucia', 'Lucia before dawn', 'st/hall/paint/lucia-bare.webp'], ['ornaments', 'Ornament party', 'st/hall/paint/ornaments-bare.webp'],
@@ -45,6 +51,7 @@ const FORMATS = { card: ['Card (5 × 7)', 600, 840], post: ['Post (square)', 840
 // today's quote from The Santa Tree's quote bank (the day of December; after the 25th, the pool)
 function todaysQuote() { const Q = window.QUOTE_BANK; if (!Q || !Q.length) return null; const d = new Date(), i = d.getMonth() === 11 && d.getDate() <= 25 ? d.getDate() - 1 : 24 + (d.getDate() % Math.max(1, Q.length - 24)); const q = Q[i] || Q[0]; return { t: (q.t.en || '').replace(/\n/g, ' '), a: q.a }; }
 function drawCard(g, W, H, c, im) {
+  if ((PICS.find(p => p[0] === c.pic) || [])[4]) return drawReady(g, W, H, c, im);
   const [bg, ink, accent] = PAPERS[c.paper] || PAPERS.cream;
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   const m = W * 0.08, pw = W - 2 * m, ph = H * (c.quote ? 0.5 : 0.56) * (W > H ? 0.86 : 1);
@@ -77,6 +84,24 @@ function drawCard(g, W, H, c, im) {
     for (const l of out.slice(0, 3)) { g.fillText(l, W / 2, qy); qy += W * 0.045; }
     g.font = `${W * 0.028}px Georgia, serif`; g.fillText('— ' + q.a, W / 2, qy + W * 0.005);
   }
+}
+// a ready-made Santa Tree card: the design fills the card (a soft blurred copy fills any edge), the note at the foot
+function drawReady(g, W, H, c, im) {
+  g.fillStyle = '#0b1226'; g.fillRect(0, 0, W, H);
+  if (im) {
+    const rc = Math.max(W / im.width, H / im.height); g.save(); g.filter = 'blur(' + Math.round(W * 0.03) + 'px)'; g.drawImage(im, (W - im.width * rc) / 2, (H - im.height * rc) / 2, im.width * rc, im.height * rc); g.restore();
+    const r = Math.min(W / im.width, H / im.height), w = im.width * r, h = im.height * r; g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+  }
+  const lines = []; if (c.to) lines.push(['Dear ' + c.to + ',', 'italic']);
+  g.font = `${W * 0.04}px Georgia, serif`;
+  if (c.msg) for (const para of c.msg.split('\n')) { let line = ''; for (const w2 of para.split(' ')) { const t2 = line ? line + ' ' + w2 : w2; if (g.measureText(t2).width > W * 0.74 && line) { lines.push([line, '']); line = w2; } else line = t2; } if (line) lines.push([line, '']); }
+  if (c.from) lines.push(['– ' + c.from, 'italic']);
+  if (!lines.length) return;
+  const L = lines.slice(0, 5), lh = W * 0.052, bh = L.length * lh + W * 0.06, by = H - bh - W * 0.05;
+  g.fillStyle = 'rgba(251,246,234,.93)'; g.strokeStyle = '#c9a45c'; g.lineWidth = Math.max(1, W * 0.004);
+  const x0 = W * 0.09, bw = W * 0.82; g.beginPath(); g.roundRect ? g.roundRect(x0, by, bw, bh, W * 0.02) : g.rect(x0, by, bw, bh); g.fill(); g.stroke();
+  g.fillStyle = '#3a2c22'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; let y = by + W * 0.03 + lh * 0.8;
+  for (const [t, st] of L) { g.font = `${st} ${W * 0.04}px Georgia, serif`; g.fillText(t, W / 2, y); y += lh; }
 }
 async function cardTexture(c, W = 300, H = 420) {
   const im = await loadImg(c.pic);
@@ -312,12 +337,12 @@ export function openWishCloud() {
 export function openMaker() {
   if (ui) return;
   if (!document.getElementById('cmCss')) { const st = document.createElement('style'); st.id = 'cmCss'; st.textContent = CSS; document.head.appendChild(st); }
-  const c = { pic: 'pink', greet: 'God Jul', msg: '', to: '', from: '', paper: 'cream', fmt: 'card', frame: true, quote: false };
+  const c = { pic: 'st7', greet: 'God Jul', msg: '', to: '', from: '', paper: 'cream', fmt: 'card', frame: true, quote: false };
   ui = document.createElement('div'); ui.className = 'cm-wrap';
   ui.innerHTML = `<div class="cm" role="dialog" aria-label="Make a Christmas card">
     <h2>Make a Christmas card <button type="button" class="cm-x" aria-label="Close">×</button></h2>
     <div>
-      <label>Picture</label><div class="pics">${PICS.map(([k, n, s]) => `<button type="button" data-k="${k}" title="${n}" aria-label="${n}" style="background-image:url(${s})"></button>`).join('')}</div>
+      <label>Picture</label><div class="pics">${PICS.map(([k, n, s, t]) => `<button type="button" data-k="${k}" title="${n}" aria-label="${n}" style="background-image:url(${t || s})"></button>`).join('')}</div>
       <label for="cmGreet">Greeting</label><select id="cmGreet">${GREETINGS.map(g => `<option>${g}</option>`).join('')}</select>
       <div class="row"><div><label for="cmTo">To</label><input id="cmTo" maxlength="40" placeholder="Name"></div><div><label for="cmFrom">From</label><input id="cmFrom" maxlength="40" placeholder="Your name"></div></div>
       <label for="cmMsg">Message</label><textarea id="cmMsg" maxlength="220" placeholder="Wishing you a calm and happy Christmas…"></textarea>
