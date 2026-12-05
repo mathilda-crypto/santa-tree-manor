@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { createDoveGlobe } from './dove.js';
 import * as Books from './bookcases.js';
+import * as Lights from './lights.js';
 
 const W = window;
 const LANGS = ['en', 'sv', 'de', 'fi', 'nb', 'da', 'es', 'pt'];
@@ -76,7 +77,38 @@ const HALL_DECO = [
   ['silver-reindeer', 'Silver Reindeer']
 ];
 const HALL_ITEMS = new Map(HALL_DECO.map(([slug, name]) => ['h:' + slug, { key: 'h:' + slug, kind: 'hang', name, svg: () => `<img src="hall/deco/${slug}.webp">` }]));
+// 5 Dec: clip-on candles. White ones stand on one shelf of every bookcase and come back when you take them, until the
+// Santa Tree has 20. On the silver tray you choose each candle's colour before you clip it on.
+const CANDLE_MAX = 20, TRAY_MAX = 7;
+export const CANDLE_COLOURS = [['white', 'White', '#f4efe4'], ['red', 'Red', '#b3202c'], ['gold', 'Gold', '#d9b25c'], ['green', 'Green', '#2f6b45'], ['blue', 'Blue', '#3d5d9a'], ['pink', 'Pink', '#e7a5b6']];
+const CANDLE = { key: 'candle', kind: 'hang', name: 'Candle' };
+const candleTex = new Map();
+function candlePicture(col = 'white') {   // a candle in a little brass clip, drawn (the flame is a separate glow)
+  if (candleTex.has(col)) return candleTex.get(col);
+  const hex = (CANDLE_COLOURS.find(c => c[0] === col) || CANDLE_COLOURS[0])[2];
+  const c = document.createElement('canvas'); c.width = 48; c.height = 160; const g = c.getContext('2d');
+  const base = new THREE.Color(hex), lt = base.clone().lerp(new THREE.Color(1, 1, 1), 0.35).getStyle(), dk = base.clone().multiplyScalar(0.72).getStyle();
+  const gr = g.createLinearGradient(14, 0, 34, 0); gr.addColorStop(0, dk); gr.addColorStop(0.4, lt); gr.addColorStop(1, dk);
+  g.fillStyle = gr; g.fillRect(16, 18, 16, 118);
+  g.beginPath(); g.ellipse(24, 18, 8, 3, 0, 0, 7); g.fillStyle = lt; g.fill();                       // the top
+  g.fillStyle = lt; g.beginPath(); g.moveTo(29, 18); g.quadraticCurveTo(33, 30, 30, 40); g.lineTo(28, 20); g.fill();   // a drip
+  g.fillStyle = '#2a1d14'; g.fillRect(23, 8, 2, 11);                                                     // the wick
+  const br = g.createLinearGradient(8, 0, 40, 0); br.addColorStop(0, '#8a6424'); br.addColorStop(0.5, '#f0d08a'); br.addColorStop(1, '#8a6424');
+  g.fillStyle = br; g.fillRect(10, 134, 28, 10); g.beginPath(); g.moveTo(14, 144); g.lineTo(34, 144); g.lineTo(28, 158); g.lineTo(20, 158); g.fill();   // the clip
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const out = { tex: t, aspect: 160 / 48, url: c.toDataURL() }; candleTex.set(col, out); return out;
+}
+let flameTex = null;
+function flameTexture() {
+  if (flameTex) return flameTex;
+  const c = document.createElement('canvas'); c.width = 32; c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(16, 40, 1, 16, 40, 22); gr.addColorStop(0, 'rgba(255,250,225,1)'); gr.addColorStop(0.35, 'rgba(255,200,90,.9)'); gr.addColorStop(1, 'rgba(255,140,40,0)');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(16, 4); g.bezierCurveTo(26, 26, 26, 52, 16, 56); g.bezierCurveTo(6, 52, 6, 26, 16, 4); g.fill();
+  flameTex = new THREE.CanvasTexture(c); return flameTex;
+}
+const flames = []; let candlesLit = true;
 function itemOf(k) {
+  if (k === 'candle') return CANDLE;
   if (HALL_ITEMS.has(k)) return HALL_ITEMS.get(k);
   try { const it = D.item(k); return OK_KINDS.has(it.kind) ? it : null; } catch (e) { return null; }
 }
@@ -128,7 +160,8 @@ function pictureURL(it) {
   }
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
-function loadPicture(it) {
+function loadPicture(it, col) {
+  if (it.key === 'candle') return Promise.resolve(candlePicture(col));
   if (texCache.has(it.key)) return texCache.get(it.key);
   const p = new Promise((res, rej) => {
     const im = new Image(); im.decoding = 'async';
@@ -190,9 +223,10 @@ let wishGlow = null, globe = null;
 
 export function hallReady(c) {
   ctx = c;
-  { const ok = new Set(allKeys()); S.placed = S.placed.filter(p => ok.has(p.k)); }
+  { const ok = new Set([...allKeys(), 'candle']); S.placed = S.placed.filter(p => ok.has(p.k)); }
   S.placed.forEach(p => spawn(p));
   fillShelves();
+  Lights.register({ id: 'treeCandles', name: 'the candles on the Santa Tree', scene: 'boutique', meshes: [], set: on => { candlesLit = on; flames.forEach(f => f.visible = on); } });
   buildQuoteCards();
   removeCloche(c.hallMeshes);
   globe = createDoveGlobe({ scene: c.scene, env: c.env, facing: -Math.PI / 2 + 0.55,
@@ -229,6 +263,18 @@ function fillShelves() {
     if (onTree.has(k)) return;
     shelfSprite(sl);
   });
+  const start = Math.ceil(allKeys().length / 8) * 8;   // the next shelf round: one place in each of the eight bookcases
+  candleSlots = slots.slice(start, start + 8); candleSlots.forEach(sl => { sl.key = 'candle'; sl.candle = true; });
+  refillCandles();
+}
+let candleSlots = [];
+const candlesUsed = () => S.placed.filter(p => p.k === 'candle').length + trayItems.filter(t => t.k === 'candle').length;
+function refillCandles() {
+  let left = CANDLE_MAX - candlesUsed();
+  for (const sl of candleSlots) {
+    if (sl.sprite) { if (left <= 0) { ctx.scene.remove(sl.sprite); shelfSprites.splice(shelfSprites.indexOf(sl.sprite), 1); sl.sprite = null; } else left--; continue; }
+    if (left > 0) { shelfSprite(sl); left--; }
+  }
 }
 function shelfSprite(sl) {
   const it = itemOf(sl.key); if (!it) return;
@@ -238,28 +284,57 @@ function shelfSprite(sl) {
   loadPicture(it).then(({ tex, aspect }) => {
     mat.map = tex; mat.needsUpdate = true;
     let w = 0.3, h = w * aspect; if (h > 0.4) { h = 0.4; w = h / aspect; }
+    if (it.key === 'candle') { h = 0.24; w = h / aspect; }
     sp.scale.set(w, h, 1); sp.visible = true;
   }).catch(() => { });
 }
 function takeFromShelf(sp) {
+  if (trayItems.length >= TRAY_MAX) { setHint(`The tray is full: ${TRAY_MAX} pieces. Hang them on the Santa Tree first.`); return; }
   const sl = sp.userData.slot; ctx.scene.remove(sp); shelfSprites.splice(shelfSprites.indexOf(sp), 1); sl.sprite = null;
-  carry(sl.key);
+  trayItems.push({ k: sl.key, c: 'white' }); sel = trayItems.length - 1; renderSilver();
+  setHint(trayItems.length >= TRAY_MAX ? 'The tray is full. Click the Santa Tree to hang the piece that is lit up on the tray.' : `On the tray: ${trayItems.length} of ${TRAY_MAX}. Take more, or click the Santa Tree to hang them.`);
+  if (sl.candle) setTimeout(refillCandles, 1200);   // a new white candle comes onto the shelf
 }
-function putBack(k) { const sl = slots.find(s => s.key === k); if (sl && !sl.sprite) shelfSprite(sl); }
+function putBack(k) { if (k === 'candle') { refillCandles(); return; } const sl = slots.find(s => s.key === k); if (sl && !sl.sprite) shelfSprite(sl); }
 
-// ------------------------------------------------------------------ carrying a decoration
-const hand = document.createElement('div'); hand.className = 'panel deco-hand'; hand.hidden = true; document.body.appendChild(hand);
-let carrying = null;
-function carry(k) {
-  carrying = k; const it = itemOf(k);
-  hand.innerHTML = `<img alt=""><div><b>${esc(nameOf(it))}</b><span>${it.kind === 'hang' ? 'Click on the Santa Tree to hang it' : 'Click on the floor around the tree to place it'}</span></div><button class="deco-btn">Put back</button>`;
-  loadPicture(it).then(r => hand.querySelector('img').src = r.url).catch(() => { });
-  hand.querySelector('button').onclick = () => drop();
-  hand.hidden = false;
+// ------------------------------------------------------------------ the silver tray (5 Dec): up to seven pieces at a time
+let trayItems = [], sel = 0, carrying = null;
+const silver = document.createElement('section'); silver.className = 'deco-silver'; silver.hidden = true; silver.setAttribute('aria-label', 'The silver tray'); document.body.appendChild(silver);
+{ const st = document.createElement('style'); st.textContent = `
+.deco-silver{position:fixed;left:14px;bottom:86px;z-index:3;width:min(430px,calc(100vw - 28px));pointer-events:none}
+.deco-silver[hidden]{display:none}
+.deco-silver .plate{position:relative;aspect-ratio:720/275;background:url(st/hall/silver_tray.webp) center/contain no-repeat;filter:drop-shadow(0 8px 14px #0008);pointer-events:auto}
+.deco-silver .items{position:absolute;left:15%;right:15%;top:22%;bottom:24%;display:flex;align-items:center;justify-content:center;gap:2%}
+.deco-silver .it{flex:0 1 13%;aspect-ratio:1;min-width:0;min-height:0;padding:2px;border:0;border-radius:50%;background:radial-gradient(#fffdf7cc,#e8e4dccc);box-shadow:0 2px 5px #0005;display:grid;place-items:center;cursor:pointer}
+.deco-silver .it{overflow:hidden;position:relative}.deco-silver .it img{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain;pointer-events:none}
+.deco-silver .it.sel{outline:3px solid #c99a3e;background:radial-gradient(#fff6dd,#f0d9a0)}
+.deco-silver .it.empty{background:transparent;box-shadow:inset 0 0 0 1.5px #9b9ea566;cursor:default}
+.deco-silver .bar{margin-top:6px;padding:8px 10px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;pointer-events:auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px}
+.deco-silver .bar b{font:600 14px Didot,Georgia,serif;flex:1 1 100%}
+.deco-silver .sw{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #a79c8e}
+.deco-silver .sw[aria-pressed=true]{box-shadow:0 0 0 3px #695541}
+.deco-silver .bar .deco-btn{min-height:36px}
+@media(max-width:650px){.deco-silver{left:10px;right:10px;width:auto;bottom:calc(var(--navh,150px) + 150px)}}`; document.head.appendChild(st); }
+function renderSilver() {
+  carrying = trayItems.length ? trayItems[Math.min(sel, trayItems.length - 1)].k : null;
+  silver.hidden = !trayItems.length; if (!trayItems.length) return;
+  sel = Math.min(sel, trayItems.length - 1);
+  const cur = trayItems[sel], it = itemOf(cur.k);
+  silver.innerHTML = `<div class="plate"><div class="items">${Array.from({ length: TRAY_MAX }, (_, i) => i < trayItems.length
+      ? `<button type="button" class="it${i === sel ? ' sel' : ''}" data-i="${i}" aria-label="${esc(nameOf(itemOf(trayItems[i].k)))}${i === sel ? ' (next to hang)' : ''}"><img alt=""></button>`
+      : '<span class="it empty"></span>').join('')}</div></div>
+    <div class="bar"><b>${esc(cur.k === 'candle' ? `${(CANDLE_COLOURS.find(c => c[0] === cur.c) || CANDLE_COLOURS[0])[1]} candle` : nameOf(it))}</b>
+      <span>${it.kind === 'hang' ? 'Click the Santa Tree to hang it.' : 'Click the floor round the tree to stand it there.'} ${trayItems.length} of ${TRAY_MAX} on the tray.</span>
+      ${cur.k === 'candle' ? CANDLE_COLOURS.map(([k, n, h]) => `<button type="button" class="sw" data-c="${k}" style="background:${h}" aria-label="${n}" aria-pressed="${cur.c === k}" title="${n}"></button>`).join('') : ''}
+      <button type="button" class="deco-btn" data-a="one">Put this back</button><button type="button" class="deco-btn" data-a="all">Put all back</button></div>`;
+  silver.querySelectorAll('.it[data-i]').forEach((b, i) => { const t = trayItems[i]; loadPicture(itemOf(t.k), t.c).then(r => b.querySelector('img').src = r.url).catch(() => { }); b.onclick = () => { sel = i; renderSilver(); }; });
+  silver.querySelectorAll('.sw').forEach(b => b.onclick = () => { cur.c = b.dataset.c; renderSilver(); });
+  silver.querySelector('[data-a=one]').onclick = () => { const [t] = trayItems.splice(sel, 1); putBack(t.k); renderSilver(); };
+  silver.querySelector('[data-a=all]').onclick = () => drop();
+  silver.addEventListener('pointerdown', e => e.stopPropagation());
 }
-function drop() { if (carrying) putBack(carrying); carrying = null; hand.hidden = true; }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && carrying && sheet.hidden) drop(); });
-export const isCarrying = () => !!carrying;
+function drop() { const was = trayItems; trayItems = []; was.forEach(t => putBack(t.k)); renderSilver(); setHint(''); }
+export const isCarrying = () => trayItems.length > 0;
 export function showQuoteBook() { showBook(); }
 
 // the tree's outline: how far the branches reach at every height (10 cm bands), so ornaments hang on the outside
@@ -278,6 +353,12 @@ function treeOutline() {
   for (let b = 1; b < 59; b++) outline[b] = Math.max(outline[b], (outline[b - 1] + outline[b + 1]) / 2);
   return outline;
 }
+// a candle stands up from its clip: clip it right at the branch tips at its own height
+function onTheTips(x, y, z) {
+  const o = treeOutline(), b = Math.max(0, Math.min(59, Math.floor(y * 10)));
+  const dx = x - TREE.x, dz = z - TREE.z, d = Math.hypot(dx, dz) || 1, r = Math.min(Math.max(d, o[b] * 0.9), o[b] + 0.02);
+  return [TREE.x + dx / d * r, y, TREE.z + dz / d * r];
+}
 function onTheOutside(x, y, z) {
   const o = treeOutline(), b = Math.max(0, Math.min(59, Math.floor((y - 0.1) * 10)));
   let r = Math.max(o[b], o[Math.min(59, b + 1)], o[Math.min(59, b + 2)]) + 0.1;   // the sprite hangs from its top: clear the branches below it too
@@ -287,16 +368,22 @@ function onTheOutside(x, y, z) {
 }
 function spawn(p) {
   const it = itemOf(p.k); if (!it) return;
-  if (it.kind === 'hang' && ctx.treeMeshes.length) { const q = onTheOutside(...p.p); p.p = q.map(v => +v.toFixed(3)); }
+  if (it.kind === 'hang' && ctx.treeMeshes.length) { const q = (p.k === 'candle' ? onTheTips : onTheOutside)(...p.p); p.p = q.map(v => +v.toFixed(3)); }
   const mat = new THREE.SpriteMaterial({ transparent: true, alphaTest: 0.08, toneMapped: false, depthWrite: true });
   const sp = new THREE.Sprite(mat);
   const floor = it.kind !== 'hang';
-  sp.center.set(0.5, floor ? 0 : 1);
+  sp.center.set(0.5, floor || p.k === 'candle' ? 0 : 1);
   sp.position.set(p.p[0], p.p[1], p.p[2]);
   sp.userData.placed = p; sp.visible = false;
   ctx.scene.add(sp); sprites.push(sp);
-  loadPicture(it).then(({ tex, aspect }) => {
+  if (p.k === 'candle') {   // a clip-on candle with a flickering flame
+    const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(2.2, 1.6, 1.0) }));
+    f.center.set(0.5, 0.15); f.position.set(p.p[0], p.p[1] + 0.262, p.p[2]); f.scale.set(0.06, 0.12, 1); f.visible = candlesLit; f.userData.ph = Math.random() * 6;
+    ctx.scene.add(f); flames.push(f); sp.userData.flame = f;
+  }
+  loadPicture(it, p.c).then(({ tex, aspect }) => {
     mat.map = tex; mat.needsUpdate = true;
+    if (p.k === 'candle') { sp.scale.set(0.27 / aspect, 0.27, 1); sp.visible = true; return; }
     const w = floor ? Math.min(1.25, Math.max(0.45, (it.w || 14) * 0.052)) : Math.min(0.62, 0.46 * (it.w || 1));
     sp.scale.set(w, w * aspect, 1); sp.visible = true;
   }).catch(() => { });
@@ -370,20 +457,22 @@ export function handleClick(ray, level) {
     if (it.kind === 'hang') {
       const hits = ray.intersectObjects(ctx.treeMeshes, false);
       const h = hits.find(h => Math.hypot(h.point.x - TREE.x, h.point.z - TREE.z) < TREE.r && h.point.y > 0.5 && h.point.y < 5.0);
-      if (h) point = new THREE.Vector3(...onTheOutside(h.point.x, h.point.y, h.point.z));
+      if (h) point = new THREE.Vector3(...(carrying === 'candle' ? onTheTips : onTheOutside)(h.point.x, h.point.y, h.point.z));
     } else {
       const t = -ray.ray.origin.y / ray.ray.direction.y;
       if (t > 0) { const p = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t); const r = Math.hypot(p.x - TREE.x, p.z - TREE.z); if (r < 3.0 && r > 0.55) point = p.setY(0.005); }
     }
     if (!point) {
-      // clicking another shelf piece swaps what you carry
+      // clicking another shelf piece puts it on the tray too
       const sh = ray.intersectObjects(shelfSprites, false)[0];
-      if (sh && sh.distance < 9) { const was = carrying; carrying = null; putBack(was); takeFromShelf(sh.object); return true; }
+      if (sh && sh.distance < 9) { takeFromShelf(sh.object); return true; }
       setHint(it.kind === 'hang' ? 'Aim at the branches of the Santa Tree' : 'Aim at the floor around the tree'); return true;
     }
-    const p = { k: carrying, p: [+point.x.toFixed(3), +point.y.toFixed(3), +point.z.toFixed(3)] };
+    const t = trayItems[sel], p = { k: carrying, p: [+point.x.toFixed(3), +point.y.toFixed(3), +point.z.toFixed(3)] };
+    if (t.k === 'candle') p.c = t.c;
     S.placed.push(p); save(); spawn(p); ctx.sparkle && ctx.sparkle(point);
-    carrying = null; hand.hidden = true; setHint('');
+    trayItems.splice(sel, 1); if (sel >= trayItems.length) sel = 0; renderSilver();
+    setHint(trayItems.length ? `${trayItems.length} more on the tray` : '');
     return true;
   }
   // 2) take a decoration from a shelf, or off the tree (it goes back to its shelf)
@@ -394,7 +483,8 @@ export function handleClick(ray, level) {
     const sp = th.object, p = sp.userData.placed;
     S.placed = S.placed.filter(q => q !== p); save();
     ctx.scene.remove(sp); sprites.splice(sprites.indexOf(sp), 1);
-    putBack(p.k); setHint('Back on its shelf'); return true;
+    if (sp.userData.flame) { ctx.scene.remove(sp.userData.flame); flames.splice(flames.indexOf(sp.userData.flame), 1); }
+    putBack(p.k); setHint(p.k === 'candle' ? 'The candle is out. A new one waits on the shelf.' : 'Back on its shelf'); return true;
   }
   // 3) a hidden quote card
   const qh = ray.intersectObjects(quoteCards, false)[0];
@@ -402,13 +492,13 @@ export function handleClick(ray, level) {
   // 4) the wish pedestal
   if (level === 0) {
     const ph = ray.intersectObject(ctx.pedestalHit, false)[0];
-    if (ph && ph.distance < 9) { openWish(); return true; }
+    if (ph && ph.distance < 2.6) { openWish(); return true; }
   }
   return false;
 }
 
 export function nearTree() { return false; }
-export function nearPedestal(x, z, level) { return level === 0 && Math.hypot(x - PEDESTAL.x, z - PEDESTAL.z) < 3.6; }
+export function nearPedestal(x, z, level) { return level === 0 && Math.hypot(x - PEDESTAL.x, z - PEDESTAL.z) < 1.9; }   // 5 Dec: the wish is offered only right by the pedestal
 
 // ------------------------------------------------------------------ hidden quote cards
 const CARD_SPOTS = [      // x, y, z, facing yaw (0 = faces +z) – or ['drawer', bookcase, drawer]: hidden in a bookcase drawer
@@ -499,6 +589,7 @@ function buildWishGlow() {
 }
 function refreshWish() { if (wishGlow) wishGlow.visible = !!S.wish; }
 export function tick(t) {
+  for (const f of flames) { const k = 0.85 + 0.12 * Math.sin(t * 9 + f.userData.ph) + 0.06 * Math.sin(t * 23 + f.userData.ph * 2); f.scale.set(0.06 * (0.9 + 0.1 * k), 0.12 * k, 1); }
   if (globe) globe.tick(t);
   if (wishGlow) wishGlow.visible = false;
   if (wishGlow && wishGlow.visible) { const k = 0.85 + 0.15 * Math.sin(t * 1.6); wishGlow.scale.set(0.8 * k, 0.8 * k, 1); wishGlow.material.opacity = 0.6 + 0.25 * k; }
@@ -535,3 +626,5 @@ export function openWish() {
     setTimeout(() => ctx.sparkle && ctx.sparkle(new THREE.Vector3(PEDESTAL.x, 1.55, PEDESTAL.z)), 1450);
   }, 3400);
 }
+// for the automatic tests
+export const _test = { shelf: () => shelfSprites, take: sp => takeFromShelf(sp), tray: () => trayItems, setSel: i => { sel = i; renderSilver(); }, colour: c => { trayItems[sel].c = c; renderSilver(); } };
