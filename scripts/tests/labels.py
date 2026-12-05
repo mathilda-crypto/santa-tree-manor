@@ -18,10 +18,14 @@ async def main():
         await pg.wait_for_timeout(2000); res = []
         def check(name, good, info): res.append(good); print(("PASS " if good else "FAIL ") + name, info)
         # the helicopter: the prompt is at the helicopter, in the upper half of the screen, not at the bottom centre
-        await pg.evaluate("__manor.jumpTo('garden','The helipad')"); await pg.wait_for_timeout(6000); a = await pg.evaluate(ACT)
+        await pg.evaluate("__manor.jumpTo('garden','The helipad')")
+        for i in range(20):
+            await pg.wait_for_timeout(1000)
+            if await pg.evaluate("Math.hypot(__manor.player.x-17.5,__manor.player.z-17.6)<0.3"): break
+        await pg.wait_for_timeout(3500); a = await pg.evaluate(ACT)
         check("prompt at the helicopter", (not a["hidden"]) and a["at"] and a["y"] < a["vh"] * 0.6, a)
         # turn your back to it: back at the bottom centre
-        await pg.evaluate("__manor.player.yaw += Math.PI"); await pg.wait_for_timeout(1200); a = await pg.evaluate(ACT)
+        await pg.evaluate("__manor.player.x = 23; __manor.player.yaw += Math.PI"); await pg.wait_for_timeout(1200); a = await pg.evaluate(ACT)   # close to the pad (the jump spot is 13 m away since 5 Dec evening)
         check("behind you: bottom centre", (not a["hidden"]) and not a["at"] and abs(a["x"] - a["vw"] / 2) < 4 and a["y"] > a["vh"] * 0.6, a)
         # the front doors
         await pg.evaluate("__manor.jumpTo('garden','Front steps')"); await pg.wait_for_timeout(3000); a = await pg.evaluate(ACT)

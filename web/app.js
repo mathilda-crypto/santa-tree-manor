@@ -201,7 +201,7 @@ for (let i = forest.length - 1; i >= 0; i--) { const [x, z, h] = forest[i]; if (
 for (let z = 44; z < ROAD_Z1 + 10; z += 2.6) for (const sd of [-1, 1]) { const h = 6 + rnd() * 5; forest.push([roadX(z) + sd * (3.4 + h * 0.42 + rnd() * 1.5), z + rnd() * 1.5, h]); }
 for (let i = 0; i < 160; i++) { const z = 45 + rnd() * (ROAD_Z1 - 40), sd = rnd() < 0.5 ? -1 : 1, h = 6 + rnd() * 6; forest.push([roadX(z) + sd * (4 + h * 0.42 + rnd() * 16), z, h]); }
 for (let i = forest.length - 1; i >= 0; i--) if (Math.hypot(forest[i][0] - Heli.PAD.x, forest[i][1] - Heli.PAD.z) < 26) forest.splice(i, 1);   // 5 Dec: a clearing for the helipad
-const deco = [[-8, 22, 4.7], [8, 22, 4.7], [-7.3, 7.2, 3.8], [7.3, 7.2, 3.8], [-26.5, 9.3, 3.2], [21.6, 9.0, 3.2],   /* 5 Dec: the east one moved off the helipad */ [-15, 8.4, 2.9], [15, 8.4, 2.9]];
+const deco = [[-8, 22, 4.7], [8, 22, 4.7], [-7.3, 7.2, 3.8], [7.3, 7.2, 3.8], [-26.5, 9.3, 3.2], [23.6, 20.2, 3.2],   /* 5 Dec (evening): the east one stands in the helipad view, front right of the pad */ [-15, 8.4, 2.9], [15, 8.4, 2.9]];
 const allTrees = forest;   // 5 Dec: the decorated garden spruces are the Blender model (gardenmodels.js)
 const imG = new THREE.InstancedMesh(pineG, std(0x1f3b2c, { roughness: 0.9 }), allTrees.length);
 const imS = new THREE.InstancedMesh(pineS, std(0xe9eefa, { roughness: 0.95, side: THREE.DoubleSide }), allTrees.length);
@@ -536,7 +536,7 @@ function hallFloor() {
 // ================================================================ STATE / NAV
 const SCENES = {
   garden: { scene: garden, exposure: 0.95, bloom: 0.38, eye: 1.7, speed: 4.2,
-    jumps: { 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0], 'The helipad': [22.5, 17, Math.PI / 2] } },
+    jumps: { 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0], 'The helipad': [17.5, 17.6, Math.PI / 2] } },
   aquarium: { scene: Aqua.build(), exposure: 1.0, bloom: 0.55, eye: 1.6, speed: 2.6, jumps: { 'The aquarium ball pit': [0, -3.6, Math.PI] } },
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
     jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.3, 3.2, 1.43, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
@@ -818,6 +818,12 @@ document.addEventListener('fullscreenchange', () => fullBtn.setAttribute('aria-p
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 let drag = null, furnDrag = false, sledDrag = null, flowerDrag = false, cafeDrag = false;
 // may a café piece stand here: inside the garden, not on you, clear of everything else
+// 5 Dec (evening): the helicopter can also be started from the 'Helipad' jump spot, a few metres back, while you look at it
+function heliInSight() {
+  if (!Heli.near(Heli.PAD.x, Heli.PAD.z)) return false;   // not parked
+  const dx = Heli.PAD.x - player.x, dz = Heli.PAD.z - player.z, d = Math.hypot(dx, dz);
+  return d < 14.5 && (dx * Math.sin(player.yaw) - dz * Math.cos(player.yaw)) / d > 0.85;
+}
 // 5 Dec (evening): 'Make a wish' only while the whole glass globe with the dove is on the screen
 const _gv = new THREE.Vector3();
 function globeInView() {
@@ -1047,7 +1053,7 @@ function frame() {
     if (!busy && !flying && road && player.z > ROAD_Z1 - 8) intoForest(true);
     roadDark.style.opacity = road ? Math.min(1, Math.max(0, (player.z - 48) / (ROAD_Z1 - 8 - 48))) ** 1.4 : 0;
     const nearFront = Math.hypot(player.x, player.z - 2.2) < 5 && player.z > 0.6;
-    if (!flying && Heli.near(player.x, player.z)) { kind = 'heli'; label = 'Start the helicopter (E)'; }
+    if (!flying && (Heli.near(player.x, player.z) || heliInSight())) { kind = 'heli'; label = 'Start the helicopter (E)'; }
     else if (flying) { kind = ''; }
     else if (nearFront && doorOpen < 0.5 && !doorTarget) { kind = 'open-garden'; label = 'Open the doors (E)'; }
     else if (nearFront) { kind = 'enter'; label = boutiqueReady ? 'Step inside (E)' : `The hall is being decorated… ${Math.round(boutiqueProgress * 100)}%`; }
