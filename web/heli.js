@@ -4,6 +4,7 @@
 // joystick and the Up and Down buttons. "Land at the manor" flies you back and sets you down on the pad.
 // The model is st/heli/Helicopter.json; the parts named Rotor_Main and Rotor_Tail spin, so a new model drops straight in.
 import * as THREE from 'three';
+import { heli as heliSound, stopHeli } from './helisound.js';   // 5 Dec (night): the helicopter's sound
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import { t as T } from './i18n.js';
@@ -90,7 +91,7 @@ body.heli-on header.panel{display:none}`; document.head.appendChild(st);
 export function start() { if (H.mode !== 'parked') return; H.mode = 'spinup'; H.t = 0; H.camYaw = H.yaw + Math.PI; H.camPitch = 0.1;   /* you see its front while it starts, then the view swings round behind */ hud.hidden = false; say('The engine starts… the rotor is speeding up'); }
 export function land() { if (H.mode === 'flying') { H.mode = 'landing'; H.t = 0; setFast(false); say('Flying back home to land'); } }
 // 5 Dec: back on the pad at once (when you jump somewhere else, or press Reset): the panel goes away
-export function abort() { document.body.classList.remove('heli-on'); if (H.mode === 'parked') return; H.mode = 'parked'; H.x = PAD.x; H.z = PAD.z; H.y = 0; H.speed = 0; H.vy = 0; H.yaw = PARK; H.rotor = 0; setFast(false); hud.hidden = true; mini.hidden = true; place(); }
+export function abort() { stopHeli(true); document.body.classList.remove('heli-on'); if (H.mode === 'parked') return; H.mode = 'parked'; H.x = PAD.x; H.z = PAD.z; H.y = 0; H.speed = 0; H.vy = 0; H.yaw = PARK; H.rotor = 0; setFast(false); hud.hidden = true; mini.hidden = true; place(); }
 let mini = null, setFast = () => {};
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // want: the set of held keys ('forward', 'back', 'turnL', 'turnR', 'left', 'right', 'up', 'down', 'fast'); joy: the joystick
@@ -98,7 +99,8 @@ export function update(dt, want, joy, dragging) {
   document.body.classList.toggle('heli-on', H.mode !== 'parked');
   if (rotorM) rotorM.rotation.y += H.rotor * 7.5 * dt;
   if (rotorT) rotorT.rotation.x += H.rotor * 16 * dt;
-  if (H.mode === 'parked') { H.rotor = Math.max(0, H.rotor - dt * 0.4); return; }
+  if (H.mode === 'parked') { H.rotor = Math.max(0, H.rotor - dt * 0.4); if (H.rotor > 0.01) heliSound(H.rotor, 0, 0); else stopHeli(); return; }
+  try { heliSound(H.rotor, H.speed, H.vy); } catch (e) {}
   H.t += dt;
   const up = want.has('up') || btnHeld.has('up'), down = want.has('down') || btnHeld.has('down');
   if (H.mode === 'spinup') { H.rotor = Math.min(1, H.t / 3); if (H.t > 3.2) { H.mode = 'flying'; H.t = 0; /* 5 Dec (evening): no 'Lift off' message */ } }
