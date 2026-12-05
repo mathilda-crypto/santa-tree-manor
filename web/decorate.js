@@ -298,12 +298,14 @@ function takeFromShelf(sp) {
 function putBack(k) { if (k === 'candle') { refillCandles(); return; } const sl = slots.find(s => s.key === k); if (sl && !sl.sprite) shelfSprite(sl); }
 
 // ------------------------------------------------------------------ the silver tray (5 Dec): up to seven pieces at a time
-let trayItems = [], sel = 0, carrying = null;
+let trayItems = [], sel = 0, carrying = null, trayPos = null;
+function placeTray() { if (!trayPos) return; Object.assign(silver.style, { left: trayPos.x + 'px', top: trayPos.y + 'px', bottom: 'auto' }); }
 const silver = document.createElement('section'); silver.className = 'deco-silver'; silver.hidden = true; silver.setAttribute('aria-label', 'The silver tray'); document.body.appendChild(silver);
 { const st = document.createElement('style'); st.textContent = `
 .deco-silver{position:fixed;left:14px;bottom:86px;z-index:3;width:min(430px,calc(100vw - 28px));pointer-events:none}
 .deco-silver[hidden]{display:none}
-.deco-silver .plate{position:relative;aspect-ratio:720/275;background:url(st/hall/silver_tray.webp) center/contain no-repeat;filter:drop-shadow(0 8px 14px #0008);pointer-events:auto}
+.deco-ghost{position:fixed;z-index:9;width:70px;height:70px;object-fit:contain;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 6px 10px #0007)}
+.deco-silver .plate{cursor:grab;position:relative;aspect-ratio:720/275;background:url(st/hall/silver_tray.webp) center/contain no-repeat;filter:drop-shadow(0 8px 14px #0008);pointer-events:auto}
 .deco-silver .items{position:absolute;left:15%;right:15%;top:22%;bottom:24%;display:flex;align-items:center;justify-content:center;gap:2%}
 .deco-silver .it{flex:0 1 13%;aspect-ratio:1;min-width:0;min-height:0;padding:2px;border:0;border-radius:50%;background:radial-gradient(#fffdf7cc,#e8e4dccc);box-shadow:0 2px 5px #0005;display:grid;place-items:center;cursor:pointer}
 .deco-silver .it{overflow:hidden;position:relative}.deco-silver .it img{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain;pointer-events:none}
@@ -327,7 +329,24 @@ function renderSilver() {
       <span>${it.kind === 'hang' ? 'Click the Santa Tree to hang it.' : 'Click the floor round the tree to stand it there.'} ${trayItems.length} of ${TRAY_MAX} on the tray.</span>
       ${cur.k === 'candle' ? CANDLE_COLOURS.map(([k, n, h]) => `<button type="button" class="sw" data-c="${k}" style="background:${h}" aria-label="${n}" aria-pressed="${cur.c === k}" title="${n}"></button>`).join('') : ''}
       <button type="button" class="deco-btn" data-a="one">Put this back</button><button type="button" class="deco-btn" data-a="all">Put all back</button></div>`;
-  silver.querySelectorAll('.it[data-i]').forEach((b, i) => { const t = trayItems[i]; loadPicture(itemOf(t.k), t.c).then(r => b.querySelector('img').src = r.url).catch(() => { }); b.onclick = () => { sel = i; renderSilver(); }; });
+  silver.querySelectorAll('.it[data-i]').forEach((b, i) => { const t = trayItems[i]; loadPicture(itemOf(t.k), t.c).then(r => b.querySelector('img').src = r.url).catch(() => { });
+    b.onpointerdown = e => {   // 5 Dec: drag the piece off the tray and drop it on the tree (a plain click picks it as the next one)
+      e.preventDefault(); e.stopPropagation(); const sx = e.clientX, sy = e.clientY; let ghost = null;
+      const mv = ev => { if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) { ghost = b.querySelector('img').cloneNode(); ghost.className = 'deco-ghost'; document.body.appendChild(ghost); }
+        if (ghost) { ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; } };
+      const up = ev => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
+        if (!ghost) { sel = i; renderSilver(); return; }
+        ghost.remove(); sel = i; carrying = trayItems[i].k;
+        const over = document.elementFromPoint(ev.clientX, ev.clientY);
+        if (over && over.id === 'c' && ctx.rayXY) { if (!placeWith(ctx.rayXY(ev.clientX, ev.clientY))) renderSilver(); } else renderSilver(); };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); }; });
+  { const plate = silver.querySelector('.plate'); plate.onpointerdown = e => {   // drag the plate itself about the screen
+      if (e.target.closest('.it')) return; e.preventDefault(); e.stopPropagation();
+      const r = silver.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top;
+      const mv = ev => { trayPos = { x: Math.max(0, Math.min(innerWidth - r.width, ev.clientX - ox)), y: Math.max(0, Math.min(innerHeight - 60, ev.clientY - oy)) }; placeTray(); };
+      const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); }; }
+  placeTray();
   silver.querySelectorAll('.sw').forEach(b => b.onclick = () => { cur.c = b.dataset.c; renderSilver(); });
   silver.querySelector('[data-a=one]').onclick = () => { const [t] = trayItems.splice(sel, 1); putBack(t.k); renderSilver(); };
   silver.querySelector('[data-a=all]').onclick = () => drop();
@@ -384,7 +403,7 @@ function spawn(p) {
   loadPicture(it, p.c).then(({ tex, aspect }) => {
     mat.map = tex; mat.needsUpdate = true;
     if (p.k === 'candle') { sp.scale.set(0.27 / aspect, 0.27, 1); sp.visible = true; return; }
-    const w = floor ? Math.min(1.25, Math.max(0.45, (it.w || 14) * 0.052)) : Math.min(0.62, 0.46 * (it.w || 1));
+    const bow = /bow/.test(p.k), w = floor ? Math.min(1.25, Math.max(0.45, (it.w || 14) * 0.052)) : bow ? Math.min(0.62, 0.46 * (it.w || 1)) : Math.min(0.34, 0.26 * (it.w || 1));   // 5 Dec: smaller on the tree (the bows stay as they were)
     sp.scale.set(w, w * aspect, 1); sp.visible = true;
   }).catch(() => { });
   return sp;
@@ -451,7 +470,11 @@ function renderTray() {
 export function handleClick(ray, level) {
   if (!ctx) return false;
   // 1) a decoration in hand: hang it on the tree or stand it on the floor
-  if (carrying) {
+  if (carrying) return placeWith(ray);
+  return pickOrRemove(ray, level);
+}
+function placeWith(ray) {
+  {
     const it = itemOf(carrying);
     let point = null;
     if (it.kind === 'hang') {
@@ -475,6 +498,8 @@ export function handleClick(ray, level) {
     setHint(trayItems.length ? `${trayItems.length} more on the tray` : '');
     return true;
   }
+}
+function pickOrRemove(ray, level) {
   // 2) take a decoration from a shelf, or off the tree (it goes back to its shelf)
   const sh = ray.intersectObjects(shelfSprites, false)[0];
   const th = ray.intersectObjects(sprites, false)[0];
@@ -498,6 +523,24 @@ export function handleClick(ray, level) {
 }
 
 export function nearTree() { return false; }
+let mover = null;
+export function grab(ray) {
+  if (!ctx || carrying) return false;
+  const th = ray.intersectObjects(sprites, false)[0]; if (!th || th.distance > 9) return false;
+  mover = { sp: th.object, moved: false }; return true;
+}
+export function moveTo(ray) {
+  if (!mover) return;
+  const sp = mover.sp, p = sp.userData.placed, it = itemOf(p.k); let q = null;
+  if (it.kind === 'hang') { const h = ray.intersectObjects(ctx.treeMeshes, false).find(h => Math.hypot(h.point.x - TREE.x, h.point.z - TREE.z) < TREE.r && h.point.y > 0.5 && h.point.y < 5.0); if (h) q = (p.k === 'candle' ? onTheTips : onTheOutside)(h.point.x, h.point.y, h.point.z); }
+  else { const t = -ray.ray.origin.y / ray.ray.direction.y; if (t > 0) { const v = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t), r = Math.hypot(v.x - TREE.x, v.z - TREE.z); if (r < 3.0 && r > 0.55) q = [v.x, 0.005, v.z]; } }
+  if (!q) return;
+  p.p = q.map(v => +(+v).toFixed(3)); sp.position.set(...p.p); if (sp.userData.flame) sp.userData.flame.position.set(p.p[0], p.p[1] + 0.262, p.p[2]);
+  mover.moved = true; setHint('Move it where you like it on the tree');
+}
+// true when the press was a drag (then it is not a click)
+export function release() { if (!mover) return false; const m = mover; mover = null; if (m.moved) { save(); setHint(''); } return m.moved; }
+export const moving = () => !!mover;
 export function nearPedestal(x, z, level) { return level === 0 && Math.hypot(x - PEDESTAL.x, z - PEDESTAL.z) < 1.9; }   // 5 Dec: the wish is offered only right by the pedestal
 
 // ------------------------------------------------------------------ hidden quote cards

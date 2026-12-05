@@ -66,6 +66,16 @@ export function build(garden, wings) {
       for (const k of [-1, 1]) add(new THREE.BoxGeometry(0.12, wh + 0.2, 0.04), M.trim, x + k * (ww / 2 + 0.06), y0 + wh / 2, z1 - 0.02);
       add(new THREE.BoxGeometry(ww + 0.36, 0.12, 0.04), M.trim, x, y0 + wh + 0.06, z1 - 0.02);
     }
+    // 5 Dec: the deeper west house has windows in its back wall too
+    if (s < 0) for (const dx of [-4.6, -2.4, 2.4, 4.6]) {
+      const x = cx + dx, y0 = 1.25, wh = 2.35, ww = 1.25, zb = z0 + 0.06;
+      add(new THREE.PlaneGeometry(ww, wh), M.glass, x, y0 + wh / 2, zb);
+      for (const k of [-0.5, 0, 0.5]) add(new THREE.BoxGeometry(0.06, wh, 0.05), M.frame, x + k * (ww - 0.06), y0 + wh / 2, zb + 0.02);
+      for (const k of [0, 1 / 3, 2 / 3, 1]) add(new THREE.BoxGeometry(ww, 0.06, 0.05), M.frame, x, y0 + k * wh, zb + 0.02);
+      add(new THREE.BoxGeometry(ww + 0.3, 0.05, 0.25), M.trim, x, y0 - 0.03, zb + 0.1);
+      for (const k of [-1, 1]) add(new THREE.BoxGeometry(0.12, wh + 0.2, 0.04), M.trim, x + k * (ww / 2 + 0.06), y0 + wh / 2, zb + 0.03);
+      add(new THREE.BoxGeometry(ww + 0.36, 0.12, 0.04), M.trim, x, y0 + wh + 0.06, zb + 0.03);
+    }
     // a ceiling rose
     Looks.register(s < 0 ? 'cottage-west' : 'cottage-east', `The ${s < 0 ? 'west' : 'east'} side house`, { walls: [{ mat: Mw, sx: 1, sy: 1 }], floors: [{ mat: Mf, sx: 1, sy: 1 }] });
     const rose = new THREE.CylinderGeometry(0.4, 0.46, 0.05, 36); add(rose, M.trim, (x0 + x1) / 2, top - 0.025, (z0 + z1) / 2);

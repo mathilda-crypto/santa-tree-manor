@@ -309,7 +309,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
     for (const sx of [-1, 1]) F.box(M.white, 0.25, oh, 0.25, x + sx * (ow / 2 + 0.12), y0, 0.1);
   }
   for (const s of [-1, 1]) {
-    const cx = s * 23.1, w = 12.4, d = 7, h = 5.0, PLW = 0.5;
+    const cx = s * 23.1, w = 12.4, d = s < 0 ? 10 : 7, h = 5.0, PLW = 0.5;   // 5 Dec: the gym & spa house (west) is 3 m deeper
     K.put(M.step, boxUV(w + 0.3, PLW, d + 0.3, 1), cx, PLW / 2, -d / 2);
     // the walls, 0.3 thick, with the front doorway and the balcony doorway open (5 Dec: you can go in)
     const T = 0.3, slab = (x0, x1, y0, y1, z0, z1) => K.put(M.wall, boxUV(x1 - x0, y1 - y0, z1 - z0, 4), (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
@@ -326,6 +326,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
       for (let x = -len / 2 + 0.2; x <= len / 2 - 0.2; x += 0.42) F.box(M.cream, 0.15, 0.15, 0.1, x, h - 0.58, 0.36);
     }
     hipRoof(cx, -d / 2, w + 1.0, d + 1.0, h + 0.08, 2.6);
+    if (s < 0) { const Fb = face(cx, -d, Math.PI); for (const x of [-4.6, -2.4, 2.4, 4.6]) windowAt(x, 1.25, 1.25, 2.35, 0.02, false, false, false, Fb); }   // 5 Dec: windows in its back wall
     // front: the door in the middle, two windows either side, lanterns, a stone step and the wreath
     const frontLeaf = oakLeafPivot(Fr, -0.75, 1, 1.5, 3.3, PLW, -0.06); doorSurround(Fr, 0, 1.5, 3.3, PLW);
     for (const x of [-4.6, -2.4, 2.4, 4.6]) windowAt(cx + x, 1.25, 1.25, 2.35, 0.02, false, true, false);
@@ -378,8 +379,8 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
   // a wooden kick-sled by the left terrace wall, and a red parasol with snow on the right
   {
     const sx = -6.2, sz = 5.4;
-    const px = 7.0, pz = 5.6;
-    spots.sled = { x: sx, z: sz }; spots.parasol = { x: px, z: pz };   // 5 Dec: the Blender kick-sled and parasol set
+    const px = 9.2, pz = 5.3;   // 5 Dec: a little further from the spruce
+    spots.sled = { x: sx, z: sz }; spots.sledHome = { x: sx, z: sz, ry: 0.12 }; spots.parasol = { x: px, z: pz };   // 5 Dec: the Blender kick-sled and parasol set
     // the table and chairs under the parasol can be moved: their colliders come from cafe.js
     try { const sv = JSON.parse(localStorage.getItem('stm-manor-sled') || 'null'); if (sv) Object.assign(spots.sled, sv); } catch (e) {}
     colliderGate({ get x() { return spots.sled.x; }, get z() { return spots.sled.z; }, r: 0.7 });   // 5 Dec: the sled can be pulled about

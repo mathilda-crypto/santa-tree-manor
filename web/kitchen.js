@@ -122,16 +122,7 @@ export function build({ scene, env }) {
   // the range and its brass hood
   put('Kitchen_Range', OW, 0, rangeZ, -S * Math.PI / 2);
   ob(OW, OW - S * (RUN_D + 0.05), runZ0, runZ1);
-  // the run under the back windows with the sink
-  const BW = -11.4, bz = BW + RUN_D / 2, bx0 = X(17.85), bx1 = X(10.2);
-  for (let x = Math.min(bx0, bx1); x < Math.max(bx0, bx1) - 0.01; x += 0.8) {
-    put('Kitchen_Base', x + 0.4, 0, BW, 0);
-  }
-  box(M.marble, Math.abs(bx1 - bx0), 0.04, RUN_D + 0.04, (bx0 + bx1) / 2, CT + 0.02, bz + 0.02);
-  box(M.marble, Math.abs(bx1 - bx0), 0.24, 0.02, (bx0 + bx1) / 2, CT + 0.14, BW + 0.01);
-  box(M.steel, 0.7, 0.03, 0.42, X(14), CT + 0.035, bz);   // the sink
-  { const fx = X(14), fz = BW + 0.12; cyl(M.brass, 0.018, 0.018, 0.34, fx, CT + 0.2, fz, 10); const arc = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.016, 8, 16, Math.PI), M.brass); arc.position.set(fx, CT + 0.37, fz + 0.11); arc.rotation.y = Math.PI / 2; g.add(arc); }
-  ob(bx0, bx1, BW, BW + RUN_D + 0.05);
+  // 5 Dec: the run under the back windows (and its sink) is taken away, so the windows are free
   // the olive island with a marble top, three boucle stools on the dining-room side, three glass pendants
   const IX = X(14.0), IZ = -6.4;
   put('Kitchen_Island', IX, 0, IZ);

@@ -64,11 +64,11 @@ function tickGlow(G, dt, open) {
 
 export function build({ scene, wings, colliders, env }) {
   const gym = wings.find(w => w.s < 0), stab = wings.find(w => w.s > 0);
-  const Y = gym.PLW, IN = { z0: -gym.d + gym.T, z1: -gym.T }, HALF = gym.w / 2 - gym.T, CEIL = gym.h - 0.18;   // just under the side house's own ceiling (and its rose)
+  const Y = gym.PLW, IN = { z0: -gym.d + gym.T, z1: -gym.T }, INs = { z0: -stab.d + stab.T, z1: -stab.T }, HALF = gym.w / 2 - gym.T, CEIL = gym.h - 0.18;   // just under the side house's own ceiling (and its rose)
   const L = (c, k = 0.45, extra = {}) => extra.map ? new THREE.MeshLambertMaterial({ color: c, emissive: 0xffffff, emissiveMap: extra.map, emissiveIntensity: k, ...extra }) : new THREE.MeshLambertMaterial({ color: c, emissive: new THREE.Color(c).multiplyScalar(k), ...extra });   // textured: lit by its own picture, so it keeps its colours
   const groups = [];
   const room = (W, floorMat, backMat, endMat, ceilMat) => {   // the inside of one house: floor, back wall, inner end wall, ceiling
-    const g = new THREE.Group(); scene.add(g); groups.push(g);
+    const g = new THREE.Group(); scene.add(g); groups.push(g); const IN = { z0: -W.d + W.T, z1: -W.T };
     const plane = (w, h, m) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
     const f = plane(2 * HALF, IN.z1 - IN.z0, floorMat); f.rotation.x = -Math.PI / 2; f.position.set(W.cx, Y + 0.012, (IN.z0 + IN.z1) / 2); g.add(f);
     const b = plane(2 * HALF, CEIL - Y, backMat); b.position.set(W.cx, (Y + CEIL) / 2, IN.z0 + 0.045); g.add(b);
@@ -85,8 +85,8 @@ export function build({ scene, wings, colliders, env }) {
     for (const z of [IN.z0 + 0.04, IN.z1 - 0.04]) { const s = new THREE.Mesh(new THREE.BoxGeometry(2 * HALF, 0.03, 0.03), cove); s.position.set(gym.cx, CEIL - 0.06, z); gG.add(s); } }
   // ---- the stable (east)
   const sG = room(stab, L(0xffffff, 0.3, { map: bricks() }), L(0xffffff, 0.42, { map: plaster() }), L(0xffffff, 0.42, { map: plaster() }), L(0xffffff, 0.3, { map: ceilBoards() }));
-  const gl = new THREE.PointLight(0xffd6a0, 3.0, 13, 1.4); gl.position.set(gym.cx - 2.0, Y + 3.3, -3.5); gG.add(gl);
-  const sp = new THREE.PointLight(0xffe2b8, 2.2, 10, 1.4); sp.position.set(gym.cx + 3.2, Y + 3.0, -3.6); gG.add(sp);
+  const gl = new THREE.PointLight(0xffd6a0, 3.0, 13, 1.4); gl.position.set(gym.cx - 2.4, Y + 3.3, -5.0); gG.add(gl);
+  const sp = new THREE.PointLight(0xffe2b8, 2.4, 11, 1.4); sp.position.set(gym.cx + 3.2, Y + 3.0, -5.0); gG.add(sp);
   const st1 = new THREE.PointLight(0xffb060, 3.0, 13, 1.4); st1.position.set(stab.cx - 1.5, Y + 2.9, -2.6); sG.add(st1);
   // the light out of the doors: lilac from the gym, warm brown from the stable
   const glows = [{ G: doorGlow(scene, gym.cx, 0, 0, new THREE.Color(0.78, 0.55, 1.0)), W: gym }, { G: doorGlow(scene, stab.cx, 0, 0, new THREE.Color(0.95, 0.55, 0.22)), W: stab }];
@@ -110,41 +110,41 @@ export function build({ scene, wings, colliders, env }) {
       o.position.set(W.cx + u, y, z); o.rotation.y = ry; if (sc !== 1) o.scale.multiplyScalar(sc); o.traverse(m => { if (m.isMesh) m.material = own(m.material); }); (W === gym ? gG : sG).add(o); return o; };
     const block = (W, u0, u1, z0, z1) => colliders.push({ x0: W.cx + Math.min(u0, u1), x1: W.cx + Math.max(u0, u1), z0, z1 });
     // the gym (west: u < 0 is the outer end)
-    put('GY_Rack', gym, -5.15, IN.z0 + 0.08); block(gym, -5.9, -4.4, IN.z0, IN.z0 + 0.5);
-    put('GY_Climb', gym, -2.6, IN.z0 + 0.05); block(gym, -4.2, -1.0, IN.z0, IN.z0 + 0.25);
-    put('GY_Treadmill', gym, -4.4, -2.1, Math.PI); block(gym, -5.4, -3.4, -2.55, -1.65);
-    put('GY_Bike', gym, -4.4, -4.3, Math.PI); block(gym, -4.95, -3.85, -4.55, -4.05);
-    put('GY_Rower', gym, -2.3, -1.3, Math.PI); block(gym, -3.5, -1.1, -1.55, -1.05);
-    put('GY_Hammock', gym, -1.9, -3.6, 0, CEIL, 1); { const h = gG.children[gG.children.length - 1]; h.scale.y = 1.2; }
-    put('GY_Bag', gym, -0.2, -4.6, 0, CEIL); { const b = gG.children[gG.children.length - 1]; b.scale.y = 1.12; } colliders.push({ x: gym.cx - 0.2, z: -4.6, r: 0.25 });
-    put('GY_Mat', gym, -0.7, -2.6, Math.PI / 2);
+    put('GY_Rack', gym, -HALF + 0.08, -2.4, Math.PI / 2); block(gym, -5.9, -5.35, -3.15, -1.65);   // on the outer end wall, by the front
+    put('GY_Climb', gym, -HALF + 0.05, IN.z0 + 1.75, Math.PI / 2); block(gym, -5.9, -4.6, IN.z0 + 0.1, IN.z0 + 3.4);   // on the outer end wall, at the back
+    put('GY_Treadmill', gym, -3.6, -1.6, Math.PI); block(gym, -4.6, -2.6, -2.05, -1.15);
+    put('GY_Bike', gym, -4.1, -5.9, Math.PI / 2 + 0.3); block(gym, -4.45, -3.75, -6.5, -5.3);
+    put('GY_Rower', gym, -2.0, -3.2, Math.PI); block(gym, -3.2, -0.8, -3.45, -2.95);
+    put('GY_Hammock', gym, -2.4, -6.4, 0, CEIL, 1); { const h = gG.children[gG.children.length - 1]; h.scale.y = 1.2; }
+    put('GY_Bag', gym, -0.3, -5.2, 0, CEIL); { const b = gG.children[gG.children.length - 1]; b.scale.y = 1.12; } colliders.push({ x: gym.cx - 0.3, z: -5.2, r: 0.25 });
+    put('GY_Mat', gym, -1.2, -7.9, Math.PI / 2); put('GY_Mat', gym, -3.6, -4.2, Math.PI / 2);
     put('GY_Bench', gym, -0.1, IN.z0 + 0.35); block(gym, -0.9, 0.7, IN.z0, IN.z0 + 0.6);
-    put('GY_Plant', gym, -5.5, -0.75); put('GY_Plant', gym, 0.45, -1.2, 0.5);
+    put('GY_Plant', gym, -5.5, -0.75); put('GY_Plant', gym, 0.45, -1.2, 0.5); put('GY_Plant', gym, -3.5, IN.z0 + 0.35, 1.2);
     // the glass wall and the spa (u > 0.8)
-    put('SP_Glass', gym, 0.82, (IN.z0 - 1.9) / 2 + 0.0); block(gym, 0.75, 0.9, IN.z0, -1.95);
-    put('SP_Pool', gym, 2.6, -4.85); block(gym, 1.3, 3.9, -6.6, -3.1);
-    put('SP_Sauna', gym, 5.0, IN.z0 + 1.1); block(gym, 4.1, 5.9, IN.z0, -4.45);
+    { const gl = put('SP_Glass', gym, 0.82, (IN.z0 - 1.9) / 2); if (gl) gl.scale.z = (-1.9 - IN.z0) / 4.8; } block(gym, 0.75, 0.9, IN.z0, -1.95);   // as long as the deeper room
+    put('SP_Pool', gym, 2.45, -5.9); block(gym, 1.15, 3.75, -7.65, -4.15);
+    put('SP_Sauna', gym, HALF - 1.1, -7.2, -Math.PI / 2); block(gym, 3.7, 5.9, -8.1, -6.3);   // against the inner end wall, its glass door to the pool
     put('SP_Lounger', gym, 4.85, -3.55); put('SP_Lounger', gym, 4.85, -2.55); block(gym, 3.9, 5.9, -3.95, -2.15);
     { const sh = put('SP_Towels', gym, HALF - 0.22, -1.15, -Math.PI / 2); if (sh) sh.traverse(m => {   // 6 Dec: the shelf was two closed boxes (walnut, and a black one inside it) that hid the towels: take their fronts off
         if (!m.isMesh || !/^(Case|Inner)/.test(m.name) || !m.geometry.index) return;
         const g = m.geometry.clone(), nz = g.attributes.normal, ix = g.index.array, keep = [];
         for (let i = 0; i < ix.length; i += 3) if (!(nz.getZ(ix[i]) > 0.9 && nz.getZ(ix[i + 1]) > 0.9 && nz.getZ(ix[i + 2]) > 0.9)) keep.push(ix[i], ix[i + 1], ix[i + 2]);
         g.setIndex(keep); m.geometry = g; m.material = m.material.clone(); m.material.side = THREE.DoubleSide; }); }; block(gym, 5.4, 5.9, -1.7, -0.6);
-    for (const [u, z] of [[1.45, -3.2], [3.75, -3.2], [1.45, -6.45]]) put('SP_Candle', gym, u, z, 0, Y + 0.55);
+    for (const [u, z] of [[1.3, -4.3], [3.6, -4.3], [1.3, -7.5]]) put('SP_Candle', gym, u, z, 0, Y + 0.55);
     // the stable (east: u > 0 is the outer end)
-    put('ST_Stall', stab, -4.4, IN.z0 + 1.5); put('ST_StallOpen', stab, -1.4, IN.z0 + 1.5); put('ST_Stall', stab, 1.6, IN.z0 + 1.5);
-    block(stab, -5.9, 3.15, IN.z0, IN.z0 + 3.05);
-    for (let u = -5.2; u <= 5.3; u += 1.3) put('ST_Beam', stab, u, (IN.z0 + IN.z1) / 2, 0, CEIL);
-    for (const u of [-2.9, 0.1, 3.1]) put('ST_Lantern', stab, u, IN.z0 + 3.0, Math.PI, Y + 2.75);
-    put('ST_Halter', stab, -2.62, IN.z0 + 3.04, 0, Y + 2.1);
-    put('ST_Blanket', stab, -0.0, IN.z0 + 3.08, 0, Y + 1.42);
-    put('ST_Hay', stab, 4.0, IN.z0 + 0.4); block(stab, 3.5, 5.5, IN.z0, IN.z0 + 0.8);
+    put('ST_Stall', stab, -4.4, INs.z0 + 1.5); put('ST_StallOpen', stab, -1.4, INs.z0 + 1.5); put('ST_Stall', stab, 1.6, INs.z0 + 1.5);
+    block(stab, -5.9, 3.15, INs.z0, INs.z0 + 3.05);
+    for (let u = -5.2; u <= 5.3; u += 1.3) put('ST_Beam', stab, u, (INs.z0 + INs.z1) / 2, 0, CEIL);
+    for (const u of [-2.9, 0.1, 3.1]) put('ST_Lantern', stab, u, INs.z0 + 3.0, Math.PI, Y + 2.75);
+    put('ST_Halter', stab, -2.62, INs.z0 + 3.04, 0, Y + 2.1);
+    put('ST_Blanket', stab, -0.0, INs.z0 + 3.08, 0, Y + 1.42);
+    put('ST_Hay', stab, 4.0, INs.z0 + 0.4); block(stab, 3.5, 5.5, INs.z0, INs.z0 + 0.8);
     put('ST_Basket', stab, 5.3, -0.95); colliders.push({ x: stab.cx + 5.3, z: -0.95, r: 0.35 });
-    put('ST_Saddle', stab, 3.2, IN.z0 + 1.6, Math.PI / 2, Y + 1.3);
+    put('ST_Saddle', stab, 3.2, INs.z0 + 1.6, Math.PI / 2, Y + 1.3);
     // 6 Dec: the horses are now picture cut-outs from Mathilda's pose sheet (st/horses/*.webp), like the kitten: upright cards
     // that turn towards you, breathe, and now and then change pose. The Blender horses stay in the set, hidden, in case we
     // switch to a real 3D model later (HORSES_3D = true shows them again instead of the pictures).
-    const mare = put('HR_Mare', stab, -4.75, IN.z0 + 1.35, -0.55), foal = put('HR_Foal', stab, -3.75, IN.z0 + 2.15, Math.PI - 0.45), grey = put('HR_Grey', stab, -1.35, IN.z0 + 1.75, -Math.PI / 2);
+    const mare = put('HR_Mare', stab, -4.75, INs.z0 + 1.35, -0.55), foal = put('HR_Foal', stab, -3.75, INs.z0 + 2.15, Math.PI - 0.45), grey = put('HR_Grey', stab, -1.35, INs.z0 + 1.75, -Math.PI / 2);
     for (const [h, ph, sp] of [[mare, 0, 0.6], [foal, 2, 1.1], [grey, 4, 0.8]]) if (h) { h.visible = HORSES_3D; if (HORSES_3D) horses.push({ neck: h.getObjectByName('Neck'), tail: h.getObjectByName('Tail'), head: h.getObjectByName('Head'), ph, sp, n0: h.getObjectByName('Neck').rotation.z }); }
     if (!HORSES_3D) {
       // the left stall gets a low door with no bars over it, so the foal can be seen (it is shorter than the stall wall)
@@ -165,11 +165,11 @@ export function build({ scene, wings, colliders, env }) {
         for (const p in poses) loader.load(`st/horses/${who}-${p}.webp`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; c.tex[p] = t; if (p === plan[0][0]) setPose(c, p); });
         cuts.push(c); return c; };
       // pose: [height in m, sideways shift, shift towards the aisle, lean towards you, the most it turns (0 = all the way)]; plan: [pose, how often, seconds from–to]
-      cut('mare', -4.95, IN.z0 + 1.25, -1, new THREE.Color(1.0, 0.84, 0.68), { stand: [2.15, 0, 0, 0], front: [2.2, 0.3, 0.3, 0], walk: [1.85, 0, 0, 0], graze: [1.72, 0, 0, 0], lie: [1.5, 0, 0.2, 0] },
+      cut('mare', -4.95, INs.z0 + 1.25, -1, new THREE.Color(1.0, 0.84, 0.68), { stand: [2.15, 0, 0, 0], front: [2.2, 0.3, 0.3, 0], walk: [1.85, 0, 0, 0], graze: [1.72, 0, 0, 0], lie: [1.5, 0, 0.2, 0] },
         [['stand', 5, 9, 18], ['front', 3, 6, 12], ['walk', 2, 4, 8], ['graze', 2, 6, 12], ['lie', 0.6, 10, 18]]);
-      cut('foal', -4.2, IN.z0 + 2.45, -1, new THREE.Color(1.0, 0.86, 0.72), { stand: [1.3, 0, 0, 0], front: [1.32, 0, 0, 0], step: [1.2, 0, 0, 0], sniff: [1.25, -0.1, 0, 0], jump: [1.3, 0, -0.3, 0], sleep: [0.55, 0, -0.2, 0] },
+      cut('foal', -4.2, INs.z0 + 2.45, -1, new THREE.Color(1.0, 0.86, 0.72), { stand: [1.3, 0, 0, 0], front: [1.32, 0, 0, 0], step: [1.2, 0, 0, 0], sniff: [1.25, -0.1, 0, 0], jump: [1.3, 0, -0.3, 0], sleep: [0.55, 0, -0.2, 0] },
         [['stand', 4, 6, 12], ['front', 4, 6, 12], ['step', 2, 3, 6], ['sniff', 2.5, 4, 8], ['jump', 0.8, 1.2, 2], ['sleep', 1, 10, 16]]);
-      cut('grey', -1.35, IN.z0 + 2.58, 1, new THREE.Color(1.0, 0.88, 0.74), { front: [2.2, 0, 0, 0.33, 0.55], stand: [2.15, 0, -0.75, 0], back: [2.25, 0.1, -0.9, 0], lie: [1.5, 0, -0.9, 0] },
+      cut('grey', -1.35, INs.z0 + 2.58, 1, new THREE.Color(1.0, 0.88, 0.74), { front: [2.2, 0, 0, 0.33, 0.55], stand: [2.15, 0, -0.75, 0], back: [2.25, 0.1, -0.9, 0], lie: [1.5, 0, -0.9, 0] },
         [['front', 7, 10, 22], ['stand', 2, 5, 9], ['back', 1.5, 4, 8], ['lie', 0.5, 8, 14]]);
     }
   }).catch(e => console.warn('houses', e));

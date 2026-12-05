@@ -10,6 +10,7 @@ import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import { obstacles } from './siderooms.js';
 import { placer } from './roomsets.js';
 import * as Lights from './lights.js';
+import * as Wings from './siderooms.js';
 
 let fire = [], fireLight = null, glowMat = null, fireOn = true, ember = null;
 export const floorMats = {};
@@ -183,7 +184,12 @@ export function build({ scene, env }) {
   // the light switches
   const candleOn = M.candle.color.clone(), candleOff = new THREE.Color(0.85, 0.82, 0.76), starOn = M.star.color.clone();
   Lights.register({ id: 'sFire', name: 'the fire', scene: 'boutique', meshes: Lights.hits(g, [[18.2, 0.55, 1.9, 0.6]]), set: on => { fireOn = on; fire.forEach(f => f.visible = on); if (ember) ember.visible = on; if (fireLight) fireLight.intensity = on ? 3.2 : 0; } });
-  Lights.register({ id: 'sLamp', name: 'the lamp in the salon', scene: 'boutique', meshes: Lights.hits(g, [[17.6, 1.1, 0.15, 0.3]]), set: on => { salonLamp.visible = on; salonLight.intensity = on ? 2.6 : 0.5; } });
+  // 5 Dec: the salon's lights: the lamp by the window (or the switch by the door) dims the whole room – walls, floor, furniture
+  const dimmed = [], seen = new Set();
+  const dim = on => { const rm = Wings.matsOf('salon'); [rm && rm.wall, rm && rm.floor, ...Object.values(M)].forEach(m => { if (m && m.emissive && !seen.has(m)) { seen.add(m); dimmed.push({ m, e: m.emissive.clone() }); } });
+    dimmed.forEach(d => d.m.emissive.copy(d.e).multiplyScalar(on ? 1 : 0.32)); };
+  const sw = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, 0.09), L(0xf4efe4, 0x7a766e)); sw.position.set(9.52, 1.25, 1.85); g.add(sw);
+  Lights.register({ id: 'sLamp', name: 'the lights in the salon', scene: 'boutique', meshes: [...Lights.hits(g, [[17.6, 1.1, 0.15, 0.3]]), sw], set: on => { salonLamp.visible = on; salonLight.intensity = on ? 2.6 : 0.25; dim(on); } });
   Lights.register({ id: 'sTree', name: 'the candles and the lights on the tree', scene: 'boutique', meshes: Lights.hits(g, [[17.2, 1.7, 4.6, 1.0], [18.2, 1.75, 1.9, 0.35]]), set: on => { M.candle.color.copy(on ? candleOn : candleOff); M.star.color.copy(on ? starOn : new THREE.Color(0.75, 0.7, 0.62)); } });
   Lights.register({ id: 'lLamps', name: 'the lamps in the library', scene: 'boutique', meshes: Lights.hits(g, [[12.3, 1.1, -10.55, 0.3], [11.66, 1.38, -9.6, 0.3]]), set: on => { libLamp.visible = on; floorBulb.visible = on; libLight.intensity = on ? 3.2 : 0.5; } });
   return g;

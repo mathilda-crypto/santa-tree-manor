@@ -171,12 +171,13 @@ export function hallReady(a) {
       easel.position.set(EASEL.x, 0, EASEL.z); easel.rotation.y = EASEL.ry; room.add(easel);
       table.position.set(EASEL.x + 1.1, 0, EASEL.z + 0.2); table.rotation.y = -0.35; room.add(table);
       { // 5 Dec: a little folded card on the table: "Send a message" – click it to make and send your card
-        table.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(table), top = bb.max.y;
+        table.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(table);
+        let top = 0.75, best = 0; table.traverse(o => { if (!o.isMesh) return; const b = new THREE.Box3().setFromObject(o), a = (b.max.x - b.min.x) * (b.max.z - b.min.z); if (a > best) { best = a; top = b.max.y; bb.copy(b); } });   // 5 Dec: on the table top itself, not on top of the brush jar
         const tx = canvasTex(512, 256, (q, w, h) => { q.fillStyle = '#fbf6ea'; q.fillRect(0, 0, w, h); q.strokeStyle = '#b8954f'; q.lineWidth = 8; q.strokeRect(10, 10, w - 20, h - 20);
           q.fillStyle = '#8e1c22'; q.textAlign = 'center'; q.font = 'italic 600 62px Georgia, serif'; q.fillText(T('Send a message'), w / 2, 128); q.font = '44px Georgia, serif'; q.fillStyle = '#3b6b3a'; q.fillText('✉  ✦  ❄', w / 2, 200); });
         const m = new THREE.MeshBasicMaterial({ map: tx, side: THREE.DoubleSide }), tent = new THREE.Group();
         for (const k of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.17), m); p.position.set(0, 0.075, k * 0.03); p.rotation.x = -k * 0.36; if (k < 0) p.rotation.y = Math.PI; tent.add(p); extraHits.push(p); }
-        tent.position.set(bb.min.x + 0.32, top, bb.max.z - 0.28); tent.rotation.y = 0.75; room.add(tent); }
+        tent.position.set((bb.min.x + bb.max.x) / 2 - 0.05, top + 0.002, (bb.min.z + bb.max.z) / 2 + 0.12); tent.rotation.y = 0.75; room.add(tent); }
       showNewest();
     });
   }).catch(e => console.warn('studio set', e));

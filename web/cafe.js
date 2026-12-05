@@ -21,13 +21,22 @@ export function setup(src, garden, spot, onAdded) {
     const p = { name: 'chair' + i, obj: c, r: 0.34, x: c.position.x, z: c.position.z, ry: c.rotation.y };
     p.r0 = c.rotation.y; p.a0 = Math.atan2(spot.x - p.x, spot.z - p.z); pieces.push(p);
   }
+  // 5 Dec: a nicer start: the two chairs either side of the table, both facing it
+  pieces.slice(1).forEach((p, i) => { const a = 0.3 + (i ? Math.PI * 0.62 : -Math.PI * 0.38); p.x = spot.x + Math.sin(a) * 0.85; p.z = spot.z + Math.cos(a) * 0.85; face(p, true); });
+  for (const p of pieces) p.home = { x: p.x, z: p.z, ry: p.ry };
   try { const sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv) for (const p of pieces) if (sv[p.name]) Object.assign(p, sv[p.name]); } catch (e) {}
   for (const p of pieces) { p.obj.position.x = p.x; p.obj.position.z = p.z; p.obj.rotation.y = p.ry; onAdded(p.obj); }
 }
-function face(p) {   // a chair close to the table turns towards it
+function face(p, force) {   // a chair close to the table turns towards it (5 Dec: the right way round – its seat to the table)
   if (p === table || p.r0 === undefined) return;
-  const d = Math.hypot(table.x - p.x, table.z - p.z); if (d > 3) return;
-  p.ry = p.r0 + (Math.atan2(table.x - p.x, table.z - p.z) - p.a0); p.obj.rotation.y = p.ry;
+  const d = Math.hypot(table.x - p.x, table.z - p.z); if (d > 3 && !force) return;
+  p.ry = p.r0 + (Math.atan2(table.x - p.x, table.z - p.z) - p.a0) + FLIP; p.obj.rotation.y = p.ry;
+}
+const FLIP = Math.PI;
+// 5 Dec: Reset puts the table and chairs back where they started
+export function reset() {
+  for (const p of pieces) if (p.home) { Object.assign(p, p.home); p.obj.position.x = p.x; p.obj.position.z = p.z; p.obj.rotation.y = p.ry; }
+  try { localStorage.removeItem(KEY); } catch (e) {}
 }
 export function grab(ray) {
   if (!pieces.length) return false;

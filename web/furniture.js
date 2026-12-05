@@ -226,6 +226,13 @@ const BOOK_KEY = 'stm-manor-book', bookMats = new Map(), bookOrig = new Map();
 let bookChoice = 'blue'; try { bookChoice = localStorage.getItem(BOOK_KEY) || 'blue'; } catch (e) {}
 export const getBook = () => bookChoice;
 export function setBook(k) { bookChoice = k; try { localStorage.setItem(BOOK_KEY, k); } catch (e) {} dressBook(); }
+// 5 Dec: a button over the open book swaps it for the other one (the blue prayer book ⇄ the pink Invisible Power · Whispers)
+const swapB = document.createElement('button'); swapB.type = 'button'; swapB.className = 'book-swap'; swapB.hidden = true; document.body.appendChild(swapB);
+{ const st = document.createElement('style'); st.textContent = '.book-swap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:12;min-height:42px;border-radius:21px;padding:0 18px;font:15px Georgia,serif;background:#fbf0d9;border:1px solid #ac8b59;color:#3a2a20;cursor:pointer;box-shadow:0 6px 18px #0006}.book-swap[hidden]{display:none}'; document.head.appendChild(st); }
+function showSwap() { swapB.textContent = bookChoice === 'pink' ? '📘 Show the blue prayer book instead' : '📕 Show the pink book instead'; swapB.hidden = false;
+  const w = [...document.querySelectorAll('.ip-wrap,.pb-wrap')]; const obs = new MutationObserver(() => { if (w.every(x => x.hidden)) { swapB.hidden = true; obs.disconnect(); } }); w.forEach(x => obs.observe(x, { attributes: true, attributeFilter: ['hidden'] })); }
+swapB.onclick = () => { document.querySelectorAll('.ip-wrap,.pb-wrap').forEach(x => x.hidden = true); ctx && ctx.onModal(false); setBook(bookChoice === 'pink' ? 'blue' : 'pink');
+  setTimeout(() => { if (bookChoice === 'pink') PowerBook.show(ctx); else openBook(); showSwap(); }, 60); };
 let pinkTex = null;
 function pinkCover() {   // the pink velvet cover with the gold star and title, as on the book
   const c = document.createElement('canvas'); c.width = 512; c.height = 384; const g = c.getContext('2d');
@@ -429,7 +436,7 @@ export function turn(ray, level) {
 export function handleClick(ray) {
   if (!ctx) return false;
   const h = pick(ray); if (!h) return false;
-  if (h.object.userData.book) { if (bookChoice === 'pink') PowerBook.show(ctx); else openBook(); return true; }
+  if (h.object.userData.book) { if (bookChoice === 'pink') PowerBook.show(ctx); else openBook(); showSwap(); return true; }
   return false;
 }
 // walking: furniture and the balcony pieces block the way

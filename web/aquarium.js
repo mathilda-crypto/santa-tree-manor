@@ -161,6 +161,17 @@ function swimPos(f, a) {
   if (f.side) return [f.side * (11.9 + f.depth + Math.cos(a) * 1.32), f.height + Math.sin(a * 2 + f.phase) * 0.24, 20 + Math.sin(a) * 19.5];
   return [Math.sin(a) * 10.8, f.height + Math.sin(a * 2 + f.phase) * 0.24, 42.5 + f.depth + Math.cos(a) * 1.5];
 }
+// 5 Dec: click a ball and it jumps up and flies off to somewhere else in the hall (click as many as you like)
+export function handleClick(ray) {
+  if (!balls) return null;
+  const h = ray.intersectObject(balls, false)[0]; if (!h || h.instanceId === undefined || h.distance > 14) return null;
+  const b = ballData[h.instanceId]; if (b.fly) return 'Whee!';
+  const r = (a, c) => a + Math.random() * (c - a), start = [b.x, 0.2, b.z], path = [start, [b.x + r(-1, 1), r(2.6, 4.2), b.z + r(-1, 1)]];
+  for (let k = 0; k < 2 + (Math.random() * 2 | 0); k++) path.push([r(-9.5, 9.5), r(1.6, 5.8), r(3, 38)]);
+  const end = [r(-9.5, 9.5), 0.15, r(2, 38)]; path.push([end[0], 1.2, end[2]], end);
+  b.fly = { t: 0, dur: 2.4 + path.length * 0.45, path, end };
+  return ['Up it goes!', 'Whee!', 'Off it flies!', 'Look at it go!'][Math.random() * 4 | 0];
+}
 export function tick(dt, player) {
   if (!scene) return;
   t += dt;
@@ -185,6 +196,15 @@ export function tick(dt, player) {
   // the balls bob, flicker and roll away from the visitor
   const px = player ? player.x : 0, pz = player ? player.z : -99;
   ballData.forEach((b, i) => {
+    if (b.fly) {   // 5 Dec: a ball you clicked: up it jumps and flies round the hall, then lands somewhere new
+      const f = b.fly; f.t += dt / f.dur; const u = Math.min(1, f.t), P = f.path, n = P.length - 1, k = Math.min(n - 1, Math.floor(u * n)), w = u * n - k;
+      const p0 = P[Math.max(0, k - 1)], p1 = P[k], p2 = P[k + 1], p3 = P[Math.min(n, k + 2)];
+      const cr = (a0, a1, a2, a3) => 0.5 * ((2 * a1) + (-a0 + a2) * w + (2 * a0 - 5 * a1 + 4 * a2 - a3) * w * w + (-a0 + 3 * a1 - 3 * a2 + a3) * w * w * w);
+      const fx = cr(p0[0], p1[0], p2[0], p3[0]), fy = cr(p0[1], p1[1], p2[1], p3[1]), fz = cr(p0[2], p1[2], p2[2], p3[2]);
+      M.compose(V.set(fx, fy, fz), Q.setFromAxisAngle(up, b.rot + t * 6), S.setScalar(b.r * (1 + 0.25 * Math.sin(u * Math.PI)))); balls.setMatrixAt(i, M);
+      if (u >= 1) { b.x = f.end[0]; b.z = f.end[2]; b.fly = null; }
+      return;
+    }
     const dx = b.x - px, dz = b.z - pz, d = Math.hypot(dx, dz) || 1, push = Math.max(0, 1.23 - d);
     const x = b.x + Math.sin(t * 1.55 + b.ph) * 0.075 + dx / d * push * 0.63, z = b.z + Math.cos(t * 1.4 + b.ph) * 0.06 + dz / d * push * 0.63;
     const y = 0.12 + Math.sin(t * 2.1 + b.ph) * 0.095 + Math.sin(t * 1.7 - b.z * 0.56) * 0.055 + push * 0.21;

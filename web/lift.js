@@ -36,6 +36,65 @@ const parquet = () => canvasTex(512, 512, (g, W) => {
   }
 });
 
+// ---- 5 Dec: the gold note in the box under the seat, the word bubbles from the lamp, the olive light under the doors
+const drawers = [], bubbleSets = []; let doorGlows = [], noteEl = null;
+function noteTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 600; const g = c.getContext('2d');
+  g.fillStyle = '#fbf5e6'; g.fillRect(0, 0, 1024, 600); g.strokeStyle = '#c9a24e'; g.lineWidth = 10; g.strokeRect(22, 22, 980, 556);
+  const gr = g.createLinearGradient(0, 200, 0, 420); gr.addColorStop(0, '#f3d27a'); gr.addColorStop(0.5, '#b8862b'); gr.addColorStop(1, '#e9c46a');
+  g.fillStyle = gr; g.textAlign = 'center'; g.font = 'italic 92px "Snell Roundhand","Brush Script MT","Segoe Script",cursive';
+  g.fillText('Imagination takes', 512, 270); g.fillText('you everywhere', 512, 390);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function wordTexture(word) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(100, 90, 10, 128, 128, 124); gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(0.7, 'rgba(210,235,255,.12)'); gr.addColorStop(0.93, 'rgba(240,250,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(88, 70, 26, 12, -0.6, 0, 7); g.fill();
+  g.fillStyle = '#d9b25a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `italic 600 ${word.length > 8 ? 34 : 42}px Georgia, serif`; g.fillText(word, 128, 132);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const WORDS = ['Imagination', 'Wonder', 'Vision'];
+function addWordBubbles(group, cz) {
+  const tex = WORDS.map(wordTexture), set = [];
+  for (let i = 0; i < 9; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex[i % 3], transparent: true, depthWrite: false, toneMapped: false })); sp.visible = false; group.add(sp);
+    set.push({ sp, life: -i * 0.9, cz }); }
+  bubbleSets.push(set);
+}
+function tickBubbles(dt) {
+  for (const set of bubbleSets) for (const b of set) {
+    b.life += dt; if (b.life < 0) continue;
+    const T = 6.5; if (b.life > T || !b.x) { if (b.life > T) b.life = 0; b.x = (Math.random() - 0.5) * 0.6; b.z = b.cz + 0.2 + (Math.random() - 0.5) * 0.4; b.s = 0.14 + Math.random() * 0.08; b.ph = Math.random() * 6; }
+    const u = b.life / T, y = CAB.h - 0.15 - u * (CAB.h - 0.5);
+    b.sp.position.set(b.x + Math.sin(b.life * 1.3 + b.ph) * 0.12, y, b.z + Math.cos(b.life * 1.1 + b.ph) * 0.06);
+    const s = b.s * Math.min(1, b.life * 2); b.sp.scale.set(s, s, 1); b.sp.material.opacity = Math.min(1, b.life * 1.5) * (u > 0.85 ? (1 - u) / 0.15 : 1); b.sp.visible = true;
+  }
+}
+function glowAt(scene, x, z, y) {
+  const k = document.createElement('canvas'); k.width = 256; k.height = 128; const q = k.getContext('2d'), gr = q.createRadialGradient(128, 0, 4, 128, 0, 128);
+  gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = gr; q.fillRect(0, 0, 256, 128);
+  const col = new THREE.Color(0.62, 0.78, 0.28);
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(k), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col }));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(x, y + 0.012, z + 0.65); scene.add(pool);
+  const line = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.035), new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(1.8), toneMapped: false })); line.position.set(x, y + 0.02, z + 0.03); scene.add(line);
+  const light = new THREE.PointLight(0x9fc84a, 1.4, 4, 1.6); light.position.set(x, y + 0.4, z + 0.6); scene.add(light);
+  return { pool, light, line };
+}
+// a click on the box under the seat opens it (and shows the card up close); again closes it
+export function handleClick(ray) {
+  if (!drawers.length) return null;
+  for (const d of drawers) { const hits = []; d.g.traverse(m => { if (m.isMesh && m.name === 'drawerFront') hits.push(m); });
+    const h = ray.intersectObjects(hits, false)[0]; if (!h || h.distance > 4) continue;
+    d.target = d.target ? 0 : 1; if (d.target) showNote(); return d.target ? 'The box under the seat opens…' : 'The box closes';
+  }
+  return null;
+}
+function showNote() {
+  if (!noteEl) { noteEl = document.createElement('div'); noteEl.className = 'lift-note'; noteEl.innerHTML = '<p>Imagination takes<br>you everywhere</p>';
+    const st = document.createElement('style'); st.textContent = '.lift-note{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) scale(.96);z-index:7;background:#fbf5e6;border:3px solid #c9a24e;border-radius:6px;padding:28px 46px;box-shadow:0 18px 50px #0007;opacity:0;transition:opacity .8s,transform .8s;pointer-events:auto;cursor:pointer}.lift-note.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.lift-note p{margin:0;font:italic 46px "Snell Roundhand","Brush Script MT","Segoe Script",cursive;line-height:1.25;text-align:center;background:linear-gradient(180deg,#f3d27a,#a87a22 55%,#e9c46a);-webkit-background-clip:text;background-clip:text;color:transparent}';
+    document.head.appendChild(st); document.body.appendChild(noteEl); noteEl.onclick = () => noteEl.classList.remove('on'); }
+  noteEl.classList.add('on'); clearTimeout(noteEl._t); noteEl._t = setTimeout(() => noteEl.classList.remove('on'), 6000);
+}
 export function hallReady(a) {
   app = a; const env = a.env;
   cabin = new THREE.Group(); a.scene.add(cabin);
@@ -65,7 +124,15 @@ export function hallReady(a) {
   let nLeaf = 0; const mkLeaf = () => { const g = new THREE.Group(); g.name = nLeaf++ ? 'slideR' : 'slideL'; const p = new THREE.Mesh(new THREE.BoxGeometry(1.16, 2.74, 0.04), leaf); p.position.y = 1.37; g.add(p);
     for (const e of [-0.57, 0.57]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.02, 2.74, 0.05), brass); b.position.set(e, 1.37, 0); g.add(b); } cabin.add(g); return g; };
   slideL = mkLeaf(); slideR = mkLeaf(); slideL.position.z = slideR.position.z = CAB.front - 0.05;
+  // 5 Dec: the box under the seat opens: a drawer slides out with a card in gold handwriting
+  { const dr = new THREE.Group(); dr.name = 'seatDrawer'; dr.position.set(0, 0, CAB.back + 0.27); cabin.add(dr);
+    const front = new THREE.Mesh(new THREE.BoxGeometry(W - 0.36, 0.36, 0.03), plain); front.position.set(0, 0.22, 0.235); front.name = 'drawerFront'; dr.add(front);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), brass); knob.position.set(0, 0.24, 0.26); knob.name = 'drawerFront'; dr.add(knob);
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(W - 0.4, 0.02, 0.4), plain); tray.position.set(0, 0.06, 0.03); dr.add(tray);
+    const card = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), new THREE.MeshBasicMaterial({ map: noteTexture(), toneMapped: false })); card.rotation.x = -Math.PI / 2; card.position.set(0, 0.075, 0.03); card.name = 'drawerFront'; dr.add(card); }
   cabin2 = cabin.clone(true); cabin2.position.set(0, UP.y, UP.dz); a.scene.add(cabin2);
+  for (const c of [cabin, cabin2]) { drawers.push({ g: c.getObjectByName('seatDrawer'), open: 0, target: 0 }); addWordBubbles(c, cz); }
+  doorGlows = [glowAt(a.scene, 0, -10.175 + 0.02, 0), glowAt(a.scene, 0, -12.555 + 0.02, UP.y)];   // olive green light under the lift doors
   slideL2 = cabin2.getObjectByName('slideL'); slideR2 = cabin2.getObjectByName('slideR');
   setSlide(0);
   buildGiftRoom();
@@ -187,6 +254,9 @@ function poseGift() {   // the leaves fold back into the frame, each towards its
 const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
 export function tick(dt) {
   if (!cabin) return;
+  tickBubbles(dt);
+  for (const d of drawers) { d.open += (d.target - d.open) * Math.min(1, dt * 4); d.g.position.z = CAB.back + 0.27 + d.open * 0.38; }
+  { const tw = 0.85 + 0.15 * Math.sin(performance.now() / 700); for (const g of doorGlows) { g.pool.material.opacity = 0.75 * tw; g.light.intensity = 1.4 * tw; } }
   t += dt;
   if (state === 'down') {
     // turn to face the doors, doors close (hall doors too), then a slow ride down with a little sway

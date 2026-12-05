@@ -201,7 +201,7 @@ for (let i = forest.length - 1; i >= 0; i--) { const [x, z, h] = forest[i]; if (
 for (let z = 44; z < ROAD_Z1 + 10; z += 2.6) for (const sd of [-1, 1]) { const h = 6 + rnd() * 5; forest.push([roadX(z) + sd * (3.4 + h * 0.42 + rnd() * 1.5), z + rnd() * 1.5, h]); }
 for (let i = 0; i < 160; i++) { const z = 45 + rnd() * (ROAD_Z1 - 40), sd = rnd() < 0.5 ? -1 : 1, h = 6 + rnd() * 6; forest.push([roadX(z) + sd * (4 + h * 0.42 + rnd() * 16), z, h]); }
 for (let i = forest.length - 1; i >= 0; i--) if (Math.hypot(forest[i][0] - Heli.PAD.x, forest[i][1] - Heli.PAD.z) < 26) forest.splice(i, 1);   // 5 Dec: a clearing for the helipad
-const deco = [[-8, 22, 4.7], [8, 22, 4.7], [-7.3, 7.2, 3.8], [7.3, 7.2, 3.8], [-26.5, 9.3, 3.2], [26.5, 9.3, 3.2], [-15, 8.4, 2.9], [15, 8.4, 2.9]];
+const deco = [[-8, 22, 4.7], [8, 22, 4.7], [-7.3, 7.2, 3.8], [7.3, 7.2, 3.8], [-26.5, 9.3, 3.2], [21.6, 9.0, 3.2],   /* 5 Dec: the east one moved off the helipad */ [-15, 8.4, 2.9], [15, 8.4, 2.9]];
 const allTrees = forest;   // 5 Dec: the decorated garden spruces are the Blender model (gardenmodels.js)
 const imG = new THREE.InstancedMesh(pineG, std(0x1f3b2c, { roughness: 0.9 }), allTrees.length);
 const imS = new THREE.InstancedMesh(pineS, std(0xe9eefa, { roughness: 0.95, side: THREE.DoubleSide }), allTrees.length);
@@ -450,7 +450,7 @@ function toGLB(json) {
   Paint.hallReady({ scene: boutique, hallMeshes, renderer });
   Deco.hallReady({ scene: boutique, camera, env, treeMeshes, ornamentMeshes, hallMeshes, pedestalHit,
     setHint: t => hint.textContent = t, defaultHint: () => 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors',
-    onModal: on => { modal = on; keys.clear(); held.clear(); }, sparkle });
+    onModal: on => { modal = on; keys.clear(); held.clear(); }, sparkle, rayXY: (x, y) => rayAt({ clientX: x, clientY: y }) });
   Furn.hallReady({ scene: boutique, camera, env, setHint: t => hint.textContent = t, onModal: on => { modal = on; keys.clear(); held.clear(); } });
   Flowers.hallReady({ scene: boutique, bouquets: Furn.billboards, blockers: Furn.blockers, say: t => { hint.textContent = t; } });
   Stones.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.stones), setHint: t => hint.textContent = t });
@@ -561,6 +561,7 @@ function fillJumps() {
 }
 function setScene(name, x, z, yaw, keepPitch) {
   roof.y = null; roof.air = false;
+  if (name !== 'garden') Heli.abort();   // 5 Dec: the helicopter (and its panel) wait on the pad
   active = name; const S = SCENES[name];
   renderPass.scene = S.scene; renderer.toneMappingExposure = S.exposure; bloom.strength = S.bloom;
   bloom.threshold = name === 'garden' ? 0.92 : name === 'aquarium' ? 0.55 : 0.985;
@@ -781,13 +782,16 @@ fastBtn.addEventListener('click', () => { fast = !fast; fastBtn.setAttribute('ar
 // 5 Dec: Reset takes you back to where the visit starts, at the garden gate; the language button sits top right
 { const rb = document.createElement('button'); rb.id = 'reset'; rb.textContent = '⟲ ' + I18n.t('Reset'); rb.title = 'Back to the start, at the garden gate';
   fastBtn.before(rb);
-  rb.addEventListener('click', () => { canvas.focus(); if (Heli.busy() || busy) { location.reload(); return; } document.querySelectorAll('.cm-wrap,.xin-ui.xin-lp').forEach(e => e.remove()); jumpTo('garden', 'Garden gate'); }); }
+  rb.addEventListener('click', () => { canvas.focus(); if (busy) { location.reload(); return; } Heli.abort(); document.querySelectorAll('.cm-wrap,.xin-ui.xin-lp').forEach(e => e.remove());
+    { const S = facadeSpots.sled, H = facadeSpots.sledHome, o = facadeSpots.sledObj; if (S && H) { Object.assign(S, H); if (o) { o.position.x = H.x; o.position.z = H.z; o.rotation.y = H.ry; } } try { localStorage.removeItem('stm-manor-sled'); } catch (e) {} }   // the sled home again
+    Cafe.reset();   // and the café table and chairs
+    jumpTo('garden', 'Garden gate'); }); }
 fastBtn.textContent = I18n.t('Fast walk'); fullBtn.textContent = I18n.t('Full screen'); { const bb = $('#book'); if (bb) bb.textContent = I18n.t('❦ Quote book'); }
 I18n.button(); I18n.watch(hint, actionBtn, document.getElementById('caption'));
 // 5 Dec: the welcome: "The Santa Tree – Santa's house up north, preparing for Christmas", then "Welcome in"; a click closes it
 function showIntro() {
   const el = document.createElement('div'); el.className = 'intro'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', I18n.t('The Santa Tree'));
-  el.innerHTML = `<div class="i1"><h2>${I18n.t('The Santa Tree')}</h2><p>${I18n.t('Santa’s house up north, preparing for Christmas')}</p></div><div class="i2"><h2>${I18n.t('Welcome in')}</h2></div><small>${I18n.t('Click anywhere to begin')}</small>`;
+  el.innerHTML = `<div class="i1"><h2>${I18n.t('The Santa Tree')}</h2><p>${I18n.t('Santa’s house up north, preparing for Christmas')}</p></div><div class="i2"><h2>${I18n.t('Come in from the cold')}</h2><p>${I18n.t('For some warmth, a little wonder, and room to dream.')}</p></div><small>${I18n.t('Click anywhere to begin')}</small>`;
   const st = document.createElement('style');
   st.textContent = `.intro{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(20,24,34,.55),rgba(10,12,18,.82));cursor:pointer;transition:opacity 1.2s;color:#fbf3e2;text-align:center;font-family:Georgia,serif}
 .intro>div{grid-area:1/1;opacity:0;transition:opacity 1.4s;padding:0 24px}.intro h2{font:italic 600 clamp(40px,7vw,84px) Georgia,serif;margin:0 0 12px;text-shadow:0 4px 30px #000a;letter-spacing:.01em}
@@ -840,6 +844,7 @@ canvas.addEventListener('pointerdown', e => {
   // sofa and table: drag them over the floor instead of turning the view
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && Furn.grab(rayAt(e), hall.onStair ? -1 : hall.level)) { furnDrag = true; drag = null; return; }
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && Flowers.grab(rayAt(e), hall.onStair ? -1 : hall.level)) { flowerDrag = true; drag = null; return; }
+  if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && Deco.grab(rayAt(e))) { drag = null; return; }   // 5 Dec: a decoration on the tree: drag it about
   if (active === 'garden' && !busy && !modal && !Heli.busy()) { const m = Cafe.grab(rayAt(e)); if (m) { cafeDrag = true; drag = null; hint.textContent = m; return; } }
   if (active === 'garden' && !busy && !modal && sledGrab(rayAt(e))) { drag = null; return; }
   drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
@@ -848,6 +853,7 @@ canvas.addEventListener('dblclick', e => { if (active === 'boutique' && !modal &
 canvas.addEventListener('pointermove', e => {
   if (furnDrag) { Furn.move(rayAt(e)); return; }
   if (flowerDrag) { Flowers.move(rayAt(e)); return; }
+  if (Deco.moving()) { Deco.moveTo(rayAt(e)); return; }
   if (sledDrag) { sledMove(rayAt(e)); return; }
   if (cafeDrag) { Cafe.move(rayAt(e), cafeOk); return; }
   if (!drag || drag.id !== e.pointerId) return;
@@ -861,6 +867,7 @@ canvas.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clie
 canvas.addEventListener('pointerup', e => {
   if (furnDrag) { furnDrag = false; Furn.drop(); downAt = null; return; }
   if (flowerDrag) { flowerDrag = false; Flowers.drop(); downAt = null; return; }
+  if (Deco.moving() && Deco.release()) { downAt = null; return; }   // dragged: not a click
   if (cafeDrag) { cafeDrag = false; Cafe.drop(); downAt = null; return; }
   if (sledDrag) { sledDrag = null; downAt = null; const S = facadeSpots.sled; try { localStorage.setItem('stm-manor-sled', JSON.stringify({ x: S.x, z: S.z, ry: S.ry })); } catch (e) {} return; }
   if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6 || busy || inVoid || modal) return;
@@ -868,7 +875,8 @@ canvas.addEventListener('pointerup', e => {
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   if (active === 'giftroom') { Lift.giftClick(ray); return; }
-  if (active === 'aquarium') return;
+  if (active === 'aquarium') { const msg = Aqua.handleClick(ray); if (msg) { hint.textContent = msg; Labels.sayAt(msg, e.clientX, e.clientY, 'aqua-ball'); } return; }   // 5 Dec: the flying balls
+  if (active === 'boutique') { const msg = Lift.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 5 Dec: the box under the seat in the lift
   if (active === 'boutique') { const msg = Xin.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.startsWith('The lounger') ? 'xin-lounger' : 'xin-screen'); return; } }   // 5 Dec: the X-In screen and loungers
   if (active === 'boutique') { const msg = Travel.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.includes('globe') ? 'tr-globe' : 'tr-pic'); return; } }   // 5 Dec: the globe and the travel pictures
   { const msg = Lights.handleClick(ray, active); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, 'lamp'); return; } }
@@ -889,6 +897,7 @@ canvas.addEventListener('pointerup', e => {
   if (!hit) return;
   const d = hit.object.userData.door;
   if (hit.distance > 9 || d.level !== hall.level) { hint.textContent = 'Walk a little closer to open that door'; return; }
+  if (d.lift || d.lift2) { d.target = 1; return; }   // 5 Dec: the lift doors just open; you step in (no old 'coming soon' note)
   if (d.open > 0.6 && wallDist(d) < 2.2 && !d.stones && !d.cards && !d.wing) intoVoid(d); else toggleDoor(d);
 });
 ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => { drag = null; if (furnDrag && t === 'pointercancel') { furnDrag = false; Furn.drop(); } }));
@@ -1190,4 +1199,4 @@ function lookRoomHere() {
 Remote.setup({ book: { BOOKS: Furn.BOOKS, get: Furn.getBook, set: Furn.setBook }, plan: { here: () => ({ scene: active, x: player.x, z: player.z, yaw: player.yaw, level: hall.level }), go: jumpTo }, setNight, isNight: () => night.on, comfort: Comfort, flowers: Flowers, doors: Doors, weather: Weather, curtains: { COLOURS: Curtains.COLOURS, get: Curtains.get, set: Curtains.set }, carpets: { STAIRS: Runner.STAIRS, COLOURS: Runner.COLOURS, get: Runner.get, set: Runner.set }, looks: { here: () => { const id = lookRoomHere(); return id && Looks.room(id); }, set: (id, k, v) => Looks.set(id, k, v), WALLS: Looks.WALLS, FLOORS: Looks.FLOORS } }); Remote.scene(active);
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
-window.__manor = { Houses, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
+window.__manor = { Deco, Houses, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };

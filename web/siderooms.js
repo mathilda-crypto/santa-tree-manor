@@ -409,6 +409,7 @@ export function allows(x, z, level) {
   const lo = Math.min(r.zWin, r.zCon) + 0.3, hi = Math.max(r.zWin, r.zCon) - 0.3;
   return z > lo && z < hi;
 }
+export function matsOf(name) { const r = rooms.find(q => q.name === name); return r ? r.M : null; }   // 5 Dec: a room's own wall and floor (the salon's lights dim them)
 export function inside(x, z, level = 0) { return rooms.length > 0 && Math.abs(x) > inOf(level, isFront(z)); }
 // doors from the hall open by themselves as you come up to them
 export function autoOpen(px, pz, level) {
