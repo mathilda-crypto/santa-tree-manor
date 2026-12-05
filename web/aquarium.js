@@ -3,6 +3,7 @@
 // which drift aside as you wade through. Both long walls are glass, with the sea behind: schools of fish, sharks,
 // kelp, bubbles and moving light from above, and one more tank across the far end.
 import * as THREE from 'three';
+import * as Lights from './lights.js';
 
 const PAL = [0x63c9ff, 0xa279ff, 0xf985f0, 0xffd17b, 0x546fff];
 const FISH = [0xff8b38, 0xffdf49, 0x33d9fb, 0xff75bd, 0x8b8dff];
@@ -81,7 +82,8 @@ export function build() {
   add(new THREE.PlaneGeometry(IN * 2 + 10, 5), sand, 0, -0.4, END + 2.5, -Math.PI / 2);
   add(new THREE.PlaneGeometry(IN * 2, 6.75), new THREE.MeshPhysicalMaterial({ color: 0x8fe0ff, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false }), 0, 3.78, END);
   for (let i = -2; i <= 2; i++) add(new THREE.BoxGeometry(0.14, 6.75, 0.14), std(0x706378, { emissive: 0x15121a }), i * 4.6, 3.78, END);
-  for (const [x, z] of [[-6, 10], [6, 10], [-6, 26], [6, 26], [0, 38]]) { const l = new THREE.PointLight(0x7fd6ff, 18, 22, 1.4); l.position.set(x, 6, z); scene.add(l); }
+  const aqL = [];
+  for (const [x, z] of [[-6, 10], [6, 10], [-6, 26], [6, 26], [0, 38]]) { const l = new THREE.PointLight(0x7fd6ff, 18, 22, 1.4); l.position.set(x, 6, z); scene.add(l); aqL.push(l); }
 
   // kelp: blades that sway in the tanks
   const kelpG = new THREE.PlaneGeometry(0.32, 1, 1, 8); kelpG.translate(0, 0.5, 0);
@@ -148,7 +150,9 @@ export function build() {
   }
   balls.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(balls);
   // a soft glow over the pit
-  for (const z of [6, 16, 26, 36]) { const l = new THREE.PointLight(0xa58cff, 10, 14, 1.6); l.position.set(0, 1.2, z); scene.add(l); }
+  for (const z of [6, 16, 26, 36]) { const l = new THREE.PointLight(0xa58cff, 10, 14, 1.6); l.position.set(0, 1.2, z); scene.add(l); aqL.push(l); }
+  const aqBase = aqL.map(l => l.intensity);
+  Lights.register({ id: 'aquaLights', name: 'the aquarium lights', scene: 'aquarium', meshes: [], set: v => aqL.forEach((l, i) => l.intensity = aqBase[i] * (v ? 1 : 0.12)) });
   return scene;
 }
 

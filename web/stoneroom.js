@@ -3,6 +3,8 @@
 // of Nordic pebbles on a marble column. The visitor is asked to pick a stone; one rises, glowing, and tells them what it brings.
 // The blue light also shows under the door while it is closed, and spills out across the hall floor when it is open.
 import * as THREE from 'three';
+import * as Lights from './lights.js';
+let blueOn = true;
 
 const DOOR_X = 4.69, R = { x0: 3.25, x1: 6.13, front: -10.3, back: -13.25, h: 2.9 };
 const PED = new THREE.Vector3(DOOR_X, 0, -12.15);
@@ -98,6 +100,7 @@ export function hallReady(a) {
   const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mp, 3));
   motes = new THREE.Points(mg, new THREE.PointsMaterial({ map: radial('rgba(200,230,255,1)', 'rgba(100,160,255,0)'), size: 0.07, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(1.2, 1.6, 2.6), toneMapped: false }));
   room.add(motes);
+  Lights.register({ id: 'stoneLight', name: 'the blue light', scene: 'boutique', meshes: [], set: v => { blueOn = v; fill.intensity = v ? 2.5 : 0.4; aura.visible = v; motes.visible = v; if (!v) light.intensity = 0.6; } });
 
   // the blue light under the door (a thin bright line) and spilling across the hall floor
   glowLine = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.07), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.85, 2.2), transparent: true, depthWrite: false, toneMapped: false }));
@@ -186,7 +189,7 @@ export function tick(dt) {
   glowLine.material.opacity = (0.75 + 0.25 * Math.sin(t * 1.7)) * (1 - o * 0.6);
   spill.material.opacity = Math.min(1, (0.85 + o * 0.15) * k); spill.scale.set(1, 1 + o * 0.9, 1); spill.position.z = -10.05 + 0.8 * (1 + o * 0.9);
   if (!room.visible) return;
-  light.intensity = 6 + Math.sin(t * 1.3) * 1.2; aura.scale.setScalar(0.7 * k + 0.05);
+  if (blueOn) light.intensity = 6 + Math.sin(t * 1.3) * 1.2; aura.scale.setScalar(0.7 * k + 0.05);
   const p = motes.geometry.attributes.position;
   for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (0.08 + (i % 5) * 0.02); if (y > R.h) y = 0.1; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(t * 0.7 + i) * dt * 0.03); }
   p.needsUpdate = true;

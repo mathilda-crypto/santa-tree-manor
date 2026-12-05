@@ -25,6 +25,10 @@ import * as Kitchen from './kitchen.js';
 import * as Salon from './salon.js';
 import * as Looks from './looks.js';
 import * as HallFire from './hallfire.js';
+import * as Curtains from './curtains.js';
+import * as Weather from './weather.js';
+import * as Comfort from './comfort.js';
+import * as Plan from './plan.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), hint = $('#hint'), actionBtn = $('#action'), fadeEl = $('#fade');
@@ -38,7 +42,7 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 } catch (e) { fail('This walkthrough needs WebGL. Try another browser or device.'); throw e; }
-const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+let DPR = Math.min(window.devicePixelRatio || 1, 1.5);
 renderer.setPixelRatio(DPR);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.AgXToneMapping;
@@ -65,9 +69,9 @@ function canvasTex(w, h, draw, repeat = [1, 1]) {
 // ================================================================ GARDEN
 const garden = new THREE.Scene();
 garden.background = null;   // 5 Dec: a sky dome instead, so the hall can show through the open front doors
-{ const sky = new THREE.Mesh(new THREE.SphereGeometry(320, 24, 12), new THREE.MeshBasicMaterial({ color: 0x070b18, side: THREE.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -10; garden.add(sky); }
+const skyDome = (() => { const sky = new THREE.Mesh(new THREE.SphereGeometry(320, 24, 12), new THREE.MeshBasicMaterial({ color: 0x070b18, side: THREE.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -10; garden.add(sky); return sky; })();
 garden.fog = new THREE.FogExp2(0x0b1226, 0.016);
-garden.add(new THREE.HemisphereLight(0x8fa6d9, 0x2b2f45, 0.9));
+const gardenHemi = new THREE.HemisphereLight(0x8fa6d9, 0x2b2f45, 0.9); garden.add(gardenHemi);
 const moon = new THREE.DirectionalLight(0xb9c8ff, 0.9); moon.position.set(-30, 50, 20); garden.add(moon);
 
 const snowTex = canvasTex(256, 256, (g, w, h) => {
@@ -208,9 +212,10 @@ facadeSpots.wallLamps.forEach((m, k) => {
 });
 
 // --- sky: stars + moon
+let starPts = null;
 { const pos = []; for (let i = 0; i < 1400; i++) { const a = rnd() * Math.PI * 2, e = 0.08 + rnd() * 1.4, r = 180; pos.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  garden.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdfe6ff, size: 0.7, sizeAttenuation: true, fog: false }))); }
+  starPts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdfe6ff, size: 0.7, sizeAttenuation: true, fog: false })); garden.add(starPts); }
 // 5 Dec: the moon goes through its phases, full to a thin crescent and back again, every five minutes
 const moonCv = document.createElement('canvas'); moonCv.width = moonCv.height = 192;
 const moonTex = new THREE.CanvasTexture(moonCv); moonTex.colorSpace = THREE.SRGBColorSpace;
@@ -241,6 +246,7 @@ const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new
 const flake = canvasTex(32, 32, (g) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); });
 const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ map: flake, size: 0.12, transparent: true, depthWrite: false, color: 0xffffff }));
 snow.frustumCulled = false; garden.add(snow);
+Weather.setup({ garden, sky: skyDome, stars: starPts, hemi: gardenHemi, moon, moonDisc, snow, snowGeo, SNOW, windowMats: facadeSpots.windowMats });
 
 function gardenHeight(x, z) {
   for (const W of facadeSpots.wings) {   // 5 Dec: inside the side houses (and on their balconies) the floor is 0.5 up; the door step 0.25
@@ -386,13 +392,17 @@ function toGLB(json) {
   Kitchen.build({ scene: boutique, env });
   Salon.build({ scene: boutique, env });
   HallFire.build({ scene: boutique, env });
+  Curtains.hallReady(hallMeshes.filter(m => m.userData.matName === 'Curtain_Gold').map(m => m.material), Lights.refreshHall);
   Looks.register('salon', 'The Christmas salon', { floors: [{ mat: Salon.floorMats.salon, sx: 2.2, sy: 2.2 }] });
   Looks.register('library', 'The library', { floors: [{ mat: Salon.floorMats.library, sx: 2.2, sy: 2.2 }] });
   { // the hall itself: its sage walls and its oak floor (baked; they get world-placed patterns)
     const by = n => { const ms = hallMeshes.filter(o => o.userData.matName === n); return ms.length ? [{ mat: ms[0].material, meshes: ms }] : []; };
     Looks.register('hall', 'The hall', { walls: by('Wall_Sage'), floors: by('Oak_Floor') });
   }
-  Object.assign(SCENES.boutique.jumps, Wings.JUMPS); fillJumps();
+  Object.assign(SCENES.boutique.jumps, Wings.JUMPS, {
+    'West front room, upstairs': [-14, 2.0, Math.PI, 1], 'East front room, upstairs': [14, 2.0, Math.PI, 1],
+    'The card room': [-4.69, -8.9, 0, 0, 'the card room'], 'The stone room': [4.69, -8.9, 0, 0, 'the stone room'], 'The lift': [0, -8.9, 0, 0],
+    'The fireplace': [3.9, -5.0, 1.5708, 0] }); fillJumps();
   Paint.hallReady({ scene: boutique, hallMeshes, renderer });
   Deco.hallReady({ scene: boutique, camera, env, treeMeshes, ornamentMeshes, hallMeshes, pedestalHit,
     setHint: t => hint.textContent = t, defaultHint: () => 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors',
@@ -476,7 +486,7 @@ function hallFloor() {
 // ================================================================ STATE / NAV
 const SCENES = {
   garden: { scene: garden, exposure: 0.95, bloom: 0.38, eye: 1.7, speed: 4.2,
-    jumps: { 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6] } },
+    jumps: { 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0] } },
   aquarium: { scene: Aqua.build(), exposure: 1.0, bloom: 0.55, eye: 1.6, speed: 2.6, jumps: { 'The aquarium ball pit': [0, -3.6, Math.PI] } },
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
     jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.3, 3.2, 1.43, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
@@ -505,6 +515,7 @@ function setScene(name, x, z, yaw, keepPitch) {
   bloom.threshold = name === 'garden' ? 0.92 : name === 'aquarium' ? 0.55 : 0.985;
   player.x = x; player.z = z; player.yaw = yaw; if (!keepPitch) player.pitch = name === 'boutique' ? 0.1 : -0.02;
   hint.textContent = name === 'garden' ? 'Drag to look · ↑ ↓ to walk · ← → to turn · Shift to go faster' : name === 'giftroom' ? 'Santa’s private gift room · drag to look around · click the present, the drawers and the cabinets' : name === 'aquarium' ? 'The aquarium ball pit · wade through the glowing balls · walk back up the steps to return' : 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors';
+  if (document.body.classList.contains('touchui') && name === 'garden') hint.textContent = 'Drag to look · push the round joystick to walk';
   fillJumps();
   const bb = document.getElementById('book'); if (bb) bb.hidden = name !== 'boutique';
   Paint.setVisible(name === 'boutique');
@@ -512,8 +523,16 @@ function setScene(name, x, z, yaw, keepPitch) {
 }
 jumpSel.addEventListener('change', () => {
   const [sc, name] = jumpSel.value.split('|'); jumpSel.value = ''; canvas.focus();
-  const j = sc && SCENES[sc] && SCENES[sc].jumps[name]; if (!j || busy) return;
-  const go = () => { player.x = j[0]; player.z = j[1]; player.yaw = j[2]; hall.level = j[3] || 0; hall.onStair = false; hall.basement = false; };
+  jumpTo(sc, name);
+});
+// go to a named place (from the Jump menu or the floor plan); j = [x, z, yaw, level, door to open]
+let pendingJump = null;
+function jumpTo(sc, name) {
+  const j = sc && SCENES[sc] && SCENES[sc].jumps[name]; if (!j) return;
+  if (busy) { pendingJump = [sc, name]; return; }   // in the middle of a fade or a door: go as soon as it is done
+  pendingJump = null;
+  const go = () => { player.x = j[0]; player.z = j[1]; player.yaw = j[2]; hall.level = j[3] || 0; hall.onStair = false; hall.basement = false;
+    if (j[4]) { const d = hallDoors.find(h => h.name === j[4]); if (d) d.target = 1; } };
   if (sc === active && !(window.__lift && window.__lift.away())) { go(); return; }
   if (sc === 'boutique' && !boutiqueReady) { hint.textContent = `The hall is still loading… ${Math.round(boutiqueProgress * 100)}%`; return; }
   fadeTo(() => {
@@ -522,7 +541,7 @@ jumpSel.addEventListener('change', () => {
     if (sc !== active) { setScene(sc, j[0], j[1], j[2]); if (sc === 'boutique') hallDoors.forEach(d => { d.target = 0; d.open = 0; }); else { doorOpen = 0; doorTarget = 0; } }
     go(); if (sc === 'giftroom') Lift.inGift();
   }, sc === 'boutique' ? 'The Santa Tree Hall' : sc === 'giftroom' ? 'Santa’s private gift room' : sc === 'aquarium' ? 'The aquarium ball pit' : '');
-});
+}
 
 let busy = false, glide = null;
 const captionEl = document.getElementById('caption');
@@ -751,8 +770,8 @@ canvas.addEventListener('pointermove', e => {
   if (furnDrag) { Furn.move(rayAt(e)); return; }
   if (sledDrag) { sledMove(rayAt(e)); return; }
   if (!drag || drag.id !== e.pointerId) return;
-  player.yaw -= (e.clientX - drag.x) * 0.0045;   /* 5 Dec: drag the view like in the other walkthroughs */
-  player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch + (e.clientY - drag.y) * 0.0035));
+  player.yaw -= (e.clientX - drag.x) * 0.0045 * Comfort.lookK();   /* 5 Dec: drag the view like in the other walkthroughs */
+  player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch + (e.clientY - drag.y) * 0.0035 * Comfort.lookK()));
   drag.x = e.clientX; drag.y = e.clientY;
 });
 let downAt = null;
@@ -816,13 +835,19 @@ function resize() {
   bloom.resolution.set(w * DPR / 2, h * DPR / 2);
 }
 addEventListener('resize', resize); resize();
+// 5 Dec: picture quality: high (sharp, glow), balanced (normal sharpness), low (softer picture, no glow, less snow) for older phones
+Comfort.setup({ apply: lv => { DPR = lv === 'high' ? Math.min(window.devicePixelRatio || 1, 1.5) : lv === 'balanced' ? Math.min(window.devicePixelRatio || 1, 1.0) : 0.7;
+  renderer.setPixelRatio(DPR); bloom.enabled = lv !== 'low'; Weather.setDensity(lv === 'low' ? 0.4 : lv === 'balanced' ? 0.7 : 1); resize(); }, say: m => { hint.textContent = m; } });
 setScene('garden', 0, 34, 0);
 
 const clock = new THREE.Clock();
 const tmpV = new THREE.Vector3();
 let started = false;
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const raw = clock.getDelta(), dt = Math.min(raw, 0.05), t = clock.elapsedTime;
+  Comfort.tick(raw);
+  if (pendingJump && !busy) jumpTo(...pendingJump);
+  if ((frame.n = (frame.n || 0) + 1) % 30 === 0 && started) Plan.track(active, player.x, player.z, hall.level);
   // the moon's phase (redrawn about twice a second) and night mode (everything dark)
   { const ph = Math.round((0.5 - 0.5 * Math.cos(2 * Math.PI * t / 300)) * 0.9 * 120) / 120; if (active === 'garden' && ph !== moonPhase) { moonPhase = ph; drawMoon(ph * Math.PI); } }
   { const now = performance.now(), rd = Math.min(1, (now - (night.t || now)) / 1000); night.t = now; night.cur += (night.target - night.cur) * (1 - Math.exp(-rd * 3)); }
@@ -841,9 +866,9 @@ function frame() {
     const want = new Set([...keys, ...held]);
     const turn = (want.has('turnR') ? 1 : 0) - (want.has('turnL') ? 1 : 0);
     if (turn) player.yaw += turn * 1.7 * dt;
-    let f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0), s = (want.has('right') ? 1 : 0) - (want.has('left') ? 1 : 0);
-    if (f || s) {
-      const sp = S.speed * (fast || want.has('fast') ? 3.4 : 1) * dt, len = Math.hypot(f, s);
+    let f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0) - Comfort.joy.y, s = (want.has('right') ? 1 : 0) - (want.has('left') ? 1 : 0) + Comfort.joy.x;
+    if (Math.abs(f) > 0.01 || Math.abs(s) > 0.01) {
+      const sp = S.speed * (fast || want.has('fast') ? 3.4 : 1) * dt, len = Math.max(1, Math.hypot(f, s));
       f /= len; s /= len;
       const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
       tryMove((s * cos + f * sin) * sp, (s * sin - f * cos) * sp);
@@ -930,6 +955,7 @@ function frame() {
       for (const p of dd.pivots) p.rotation.y = p.userData.dir * dd.open * 1.45;
     }
     doors[0].rotation.y = -doorOpen * 1.45; doors[1].rotation.y = doorOpen * 1.45;
+    Weather.tick(dt);
     const arr = snowGeo.attributes.position.array;
     for (let i = 0; i < SNOW; i++) {
       let y = arr[i * 3 + 1] - snowVel[i] * dt; let x = arr[i * 3] + Math.sin(t * 0.7 + i) * 0.15 * dt;
@@ -988,7 +1014,7 @@ requestAnimationFrame(frame);
 const night = { target: 1, cur: 1, on: false };
 function setNight(on) {
   night.on = on; night.target = on ? 0.03 : 1;
-  for (const sc of ['garden', 'boutique']) Lights.allLights(sc, !on);
+  for (const sc of ['garden', 'boutique', 'aquarium']) Lights.allLights(sc, !on);
   try { localStorage.setItem('stm-manor-night', on ? '1' : '0'); } catch (e) {}
 }
 // which room you are standing in, for the walls and floor in the remote
@@ -1000,7 +1026,7 @@ function lookRoomHere() {
   if (Math.abs(player.x) > 9.5) return Wings.roomIdAt(player.x, player.z, hall.level);
   return 'hall';
 }
-Remote.setup({ setNight, isNight: () => night.on, carpets: { STAIRS: Runner.STAIRS, COLOURS: Runner.COLOURS, get: Runner.get, set: Runner.set }, looks: { here: () => { const id = lookRoomHere(); return id && Looks.room(id); }, set: (id, k, v) => Looks.set(id, k, v), WALLS: Looks.WALLS, FLOORS: Looks.FLOORS } }); Remote.scene(active);
+Remote.setup({ plan: { here: () => ({ scene: active, x: player.x, z: player.z, yaw: player.yaw, level: hall.level }), go: jumpTo }, setNight, isNight: () => night.on, comfort: Comfort, weather: Weather, curtains: { COLOURS: Curtains.COLOURS, get: Curtains.get, set: Curtains.set }, carpets: { STAIRS: Runner.STAIRS, COLOURS: Runner.COLOURS, get: Runner.get, set: Runner.set }, looks: { here: () => { const id = lookRoomHere(); return id && Looks.room(id); }, set: (id, k, v) => Looks.set(id, k, v), WALLS: Looks.WALLS, FLOORS: Looks.FLOORS } }); Remote.scene(active);
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
-window.__manor = { facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
+window.__manor = { jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };

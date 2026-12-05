@@ -2,8 +2,9 @@
 // weathered oak beam for a mantel, a pale stone hearth, a black steel frame round the firebox, and a fire that flickers.
 // It stands against the side of the right-hand staircase, facing into the hall.
 import * as THREE from 'three';
+import * as Lights from './lights.js';
 
-let flames = [], glow = null, light = null;
+let flames = [], glow = null, light = null, on = true;
 function tex(src, rx, ry, rot = 0) { const t = new THREE.TextureLoader().load(src); t.colorSpace = THREE.SRGBColorSpace; t.rotation = rot; t.center.set(0.5, 0.5); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; }
 // a box whose uvs are in metres (so the stone keeps its size on every face)
 function boxM(w, h, d) {
@@ -41,9 +42,11 @@ export function build({ scene, env }) {
   const wax = new THREE.MeshLambertMaterial({ color: 0xf2ead8, emissive: 0x6a6252 }), flame = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.0, 1.2, 0.45) });
   for (const [x, h] of [[-0.55, 0.22], [-0.42, 0.16], [0.5, 0.2]]) { put(new THREE.CylinderGeometry(0.04, 0.04, h, 16), wax, x, 1.305 + h / 2, D + 0.12); const f = put(new THREE.SphereGeometry(0.014, 8, 6), flame, x, 1.305 + h + 0.02, D + 0.12); f.scale.y = 1.8; }
   light = new THREE.PointLight(0xff8a3a, 3, 6, 1.8); light.position.set(X - 0.9, 0.7, Z); scene.add(light);
+  Lights.register({ id: 'hallFire', name: 'the fire', scene: 'boutique', meshes: Lights.hits(scene, [[X - 0.5, 0.65, Z, 0.55]]), set: v => { on = v; flames.forEach(f => f.visible = v); glow.visible = v; light.intensity = v ? 3 : 0; } });
   return g;
 }
 export function tick(t) {
+  if (!on) return;
   for (let i = 0; i < flames.length; i++) { const f = flames[i], k = 0.7 + 0.4 * Math.sin(t * (5.7 + i * 0.7) + i * 1.9) + 0.15 * Math.sin(t * 12 + i); f.scale.set(1, k, 1); f.position.y = 0.32 + 0.16 * k; }
   if (light) light.intensity = 2.6 + 0.9 * Math.sin(t * 8.1) * Math.sin(t * 3.3);
 }

@@ -7,6 +7,7 @@
 // through. Doors from the hall: the wing doors (ground, front), the doors under the stairs (ground, back) and the balcony
 // doors (upstairs, back). The upstairs front room is reached through the upstairs back room. The rooms are empty for now.
 import * as THREE from 'three';
+import * as Curtains from './curtains.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as Looks from './looks.js';
 
@@ -253,6 +254,7 @@ export function roomIdAt(x, z, level) { const r = roomAt(x, z, level); return r 
 export const obstacles = [];   // {x0, x1, z0, z1, level}: furniture you walk round
 export function hallReady({ scene, hallDoors }) {
   const M = mats(), B = new Bin(), group = new THREE.Group(); group.name = 'Side_Rooms';
+  Curtains.sideReady(M.curtain);
   doors = hallDoors.filter(d => d.wing);
   const byName = n => doors.find(d => d.name === n);
   for (const s of [-1, 1]) {

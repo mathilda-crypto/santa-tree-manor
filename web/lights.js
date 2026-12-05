@@ -53,10 +53,11 @@ function applyHall() {
   let on = 0, all = 0;
   for (const h of hall) { const lit = state[h.id] !== false; if (h.flames) h.flames.visible = lit; on += lit ? h.w : 0; all += h.w; }
   const f = 0.3 + 0.7 * (on / all);           // the hall never goes fully dark: moonlight and the tree
-  baked.forEach(m => m.color.copy(m.userData.base).multiplyScalar(f));
+  baked.forEach(m => { m.color.copy(m.userData.base).multiplyScalar(f); if (m.userData.tint) m.color.multiply(m.userData.tint); });
   reflect.forEach(m => m.emissiveIntensity = m.userData.base * f);
 }
 // the garden lanterns: { glass material, point lights, extra glowing meshes }
+export function refreshHall() { applyHall(); }
 export function gardenReady({ glass, lights, hits }) {
   garden = { glass, lights, hits, base: glass.color.clone(), li: lights.map(l => l.intensity) };
   state = Object.keys(state).length ? state : load();
@@ -69,6 +70,9 @@ function applyGarden() {
   garden.lights.forEach((l, i) => l.intensity = lit ? garden.li[i] : 0);
 }
 // other rooms register their own switches: { meshes (click targets), set(on), id }
+// invisible click targets round a lamp: [[x, y, z, radius], ...]
+const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+export function hits(parent, pts) { return pts.map(([x, y, z, r]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), hitMat); m.position.set(x, y, z); parent.add(m); return m; }); }
 export function register(sw) { extra.push(sw); sw.set(state[sw.id] !== false); }
 
 export function handleClick(ray, scene) {
@@ -93,5 +97,7 @@ export function allLights(scene, on) {
 export function anyOn(scene) {
   if (scene === 'boutique') return hall.some(h => state[h.id] !== false) || extra.some(sw => sw.scene === scene && state[sw.id] !== false);
   if (scene === 'garden') return state.lanterns !== false || extra.some(sw => sw.scene === scene && state[sw.id] !== false);
-  return true;
+  return extra.some(sw => sw.scene === scene && state[sw.id] !== false);
+}
+export function hasLights(scene) { return scene === 'boutique' || scene === 'garden' || extra.some(sw => sw.scene === scene);
 }

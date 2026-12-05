@@ -1,14 +1,16 @@
-// The remote control (5 Dec): a button in the navigation bar that opens the settings — music, the lights in the room
-// you are in, the paintings in the hall — and later the floor plan.
+// The remote control (5 Dec): a button in the navigation bar that opens four tabs: the map (floor plan, tap a room to go
+// there), lights and sky (night, the lights, the weather outside), rooms (walls and floor, curtains, stair carpets, the
+// paintings) and settings (music and comfort). The phone's back button and Escape close it; M opens the map.
 import * as Music from './music.js';
 import * as Lights from './lights.js';
 import * as Paint from './paintings.js';
+import * as Plan from './plan.js';
 
 const ICON = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
   <rect x="7" y="2.5" width="10" height="19" rx="3"/><circle cx="12" cy="7" r="1.8"/><path d="M10 11.5h.01M14 11.5h.01M10 14.5h.01M14 14.5h.01M10 17.5h4"/></svg>`;
 const CSS = `
 #remoteBtn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
-#remote{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 74px);z-index:6;width:min(320px,calc(100vw - 28px));padding:14px 16px 16px;box-shadow:0 10px 34px #0007;max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px);overflow-y:auto}
+#remote{position:fixed;right:14px;width:min(380px,calc(100vw - 28px));bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--navh,74px) - 10px);z-index:6;padding:14px 16px 16px;box-shadow:0 10px 34px #0007;max-height:calc(100vh - 110px);max-height:calc(100dvh - var(--navh,74px) - 40px);overflow-y:auto}
 #remote h2{margin:0 0 6px;font:600 17px Georgia,serif;display:flex;justify-content:space-between;align-items:center}
 #remote h2 button{min-height:36px;min-width:36px;padding:0;font-size:18px}
 #remote section{padding:10px 0;border-top:1px solid #cbbfac}#remote section:first-of-type{border-top:0}
@@ -18,32 +20,60 @@ const CSS = `
 #remote input[type=range]{flex:1;accent-color:#695541}
 #remote small{display:block;color:#6b5f52;margin-top:4px}
 #remote .wide{width:100%}
-#remote .soon{opacity:.55}
+#remote .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:2px 0 8px}
+#remote .tabs button{min-height:40px;padding:0 4px;font-size:12.5px;font-weight:600}
+#remote .tabs button[aria-selected=true]{background:#695541;color:#fbf5e8;border-color:#695541}
+#remote [data-tab][hidden]{display:none}
+#remote .pl-levels{display:flex;gap:4px;margin-bottom:6px}#remote .pl-levels button{flex:1;min-height:36px;font-size:12.5px}
+#remote .pl-levels button[aria-pressed=true]{background:var(--ctl-on);font-weight:600}
+#remote .pl-map svg{width:100%;height:auto;display:block;background:#f7f2ea;border:1px solid #cbbfac;border-radius:8px}
+#remote .pl-room{cursor:pointer}#remote .pl-room text{fill:#3a2f26;font-family:"Avenir Next",system-ui,sans-serif;pointer-events:none}
+#remote .pl-room:hover rect,#remote .pl-room:focus rect{fill:#f6e2b8;stroke:#695541}#remote .pl-room:focus{outline:none}
+#remote .pl-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}#remote .pl-list button{min-height:34px;font-size:12px;padding:0 8px}
 #remoteBtn .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(max-width:650px){#remote{left:10px;right:10px;width:auto;bottom:170px}}`;
-let panel = null, btn = null, sceneName = 'garden';
+let panel = null, btn = null, sceneName = 'garden', tab = 'map', mapLevel = null, pushed = false;
+const TABS = [['map', 'Map'], ['light', 'Lights & sky'], ['rooms', 'Rooms'], ['set', 'Settings']];
 
 let opts = {};
 export function setup(o = {}) {
   opts = o;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   btn = document.createElement('button'); btn.id = 'remoteBtn'; btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'remote');
-  btn.title = 'Remote control: music, lights, paintings'; btn.innerHTML = ICON + '<span class="sr">Settings</span>';
+  btn.title = 'Remote control: map, lights and sky, rooms, settings (press M for the map)'; btn.innerHTML = ICON + '<span class="sr">Settings</span>';
   const nav = document.querySelector('nav'); nav.insertBefore(btn, nav.querySelector('#jump'));
   panel = document.createElement('section'); panel.id = 'remote'; panel.className = 'panel'; panel.hidden = true; panel.setAttribute('aria-label', 'Remote control');
   panel.innerHTML = `<h2>Remote control <button type="button" class="rc-x" aria-label="Close">×</button></h2>
-    <section><h3>Music</h3><div class="row"><button type="button" class="rc-mus" aria-pressed="true">On</button><input type="range" class="rc-vol" min="0" max="1" step="0.05" aria-label="Volume"></div><small class="rc-now"></small></section>
-    <section><h3>Night</h3><div class="row"><button type="button" class="rc-night wide" aria-pressed="false"></button></div><small>Night turns off every light, inside and out, and lets the house go dark. Press again for the lights to come back.</small></section>
-    <section><h3>Lights</h3><button type="button" class="rc-lights wide"></button><small>You can also click a lamp, a sconce, the chandelier or a lantern to turn it off or on.</small></section>
-    <section class="rc-looks"><h3>Walls and floor</h3><small class="rc-room"></small>
+    <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button type="button" role="tab" data-go="${k}" aria-selected="false">${n}</button>`).join('')}</div>
+    <section data-tab="map" class="rc-map"><div class="pl-levels" role="group" aria-label="Floor"></div><div class="pl-map"></div><small class="pl-count"></small></section>
+    <section data-tab="set"><h3>Music</h3><div class="row"><button type="button" class="rc-mus" aria-pressed="true">On</button><input type="range" class="rc-vol" min="0" max="1" step="0.05" aria-label="Volume"></div><small class="rc-now"></small></section>
+    <section data-tab="light"><h3>Night</h3><div class="row"><button type="button" class="rc-night wide" aria-pressed="false"></button></div><small>Night turns off every light, inside and out, and lets the house go dark. Press again for the lights to come back.</small></section>
+    <section data-tab="light"><h3>Lights</h3><button type="button" class="rc-lights wide"></button><small>You can also click a lamp, a sconce, the chandelier or a lantern to turn it off or on.</small></section>
+    <section data-tab="rooms" class="rc-looks"><h3>Walls and floor</h3><small class="rc-room"></small>
       <div class="row" style="margin-top:6px"><label for="rcWall" style="width:64px">Walls</label><select id="rcWall" class="rc-wall" style="flex:1"></select></div>
       <div class="row" style="margin-top:6px"><label for="rcFloor" style="width:64px">Floor</label><select id="rcFloor" class="rc-floor" style="flex:1"></select></div></section>
-    <section class="rc-carpets"><h3>Stair carpets</h3><div class="rc-crows"></div><small>Choose a velvet carpet for each set of stairs, or none.</small></section>
-    <section class="rc-paint"><h3>Paintings</h3><button type="button" class="rc-pbtn wide">Choose the paintings on the walls</button></section>
-    <section class="soon"><h3>Floor plan</h3><small>Coming soon: a map of the house and the rooms you have found.</small></section>`;
+    <section data-tab="light" class="rc-weather"><h3>Weather outside</h3>
+      <div class="row"><label for="rcTime" style="width:64px">Sky</label><select id="rcTime" class="rc-time" style="flex:1"></select></div>
+      <div class="row" style="margin-top:6px"><label for="rcWx" style="width:64px">Weather</label><select id="rcWx" class="rc-wx" style="flex:1"></select></div>
+      <small>Out in the garden: dusk turning to night, and snow that comes and goes. Choose to keep it one way.</small></section>
+    <section data-tab="rooms" class="rc-curtains"><h3>Curtains</h3><div class="row"><select class="rc-curt" aria-label="Curtain colour" style="flex:1"></select></div><small>The colour of the curtains all through the house.</small></section>
+    <section data-tab="rooms" class="rc-carpets"><h3>Stair carpets</h3><div class="rc-crows"></div><small>Choose a velvet carpet for each set of stairs, or none.</small></section>
+    <section data-tab="rooms" class="rc-paint"><h3>Paintings</h3><button type="button" class="rc-pbtn wide">Choose the paintings on the walls</button></section>
+    <section data-tab="set" class="rc-comfort"><h3>Comfort</h3>
+      <div class="row"><label for="rcQ" style="width:84px">Picture</label><select id="rcQ" class="rc-q" style="flex:1"></select></div>
+      <div class="row" style="margin-top:6px"><label for="rcLk" style="width:84px">Look speed</label><select id="rcLk" class="rc-lk" style="flex:1"></select></div>
+      <div class="row" style="margin-top:6px"><label for="rcSt" style="width:84px">Joystick</label><select id="rcSt" class="rc-st" style="flex:1"></select></div>
+      <small>Choose “Low” if the walk feels slow on an older phone. The joystick walks you about; drag anywhere else to look.</small></section>`;
   document.body.appendChild(panel);
   const $ = s => panel.querySelector(s);
-  const open = on => { panel.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) refresh(); };
+  open = (on, t) => {
+    if (t) tab = t; panel.hidden = !on; btn.setAttribute('aria-expanded', String(on));
+    if (on) { mapLevel = null; refresh(); if (!pushed) { try { history.pushState({ remote: 1 }, ''); pushed = true; } catch (e) {} } }
+    else if (pushed) { pushed = false; try { history.back(); } catch (e) {} }
+  };
+  addEventListener('popstate', () => { if (pushed) { pushed = false; panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
+  addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.target.closest?.('input,textarea,select') && !document.querySelector('.deco-sheet:not([hidden])')) open(panel.hidden || tab !== 'map', 'map'); });
+  panel.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.go; refresh(); });
   btn.addEventListener('click', () => open(panel.hidden));
   $('.rc-x').onclick = () => open(false);
   $('.rc-mus').onclick = () => { Music.setOn(!Music.isOn()); refresh(); };
@@ -55,6 +85,12 @@ export function setup(o = {}) {
     $('.rc-wall').onchange = e => { const r = L.here(); if (r) L.set(r.id, 'wall', e.target.value); };
     $('.rc-floor').onchange = e => { const r = L.here(); if (r) L.set(r.id, 'floor', e.target.value); };
   }
+  if (opts.comfort) { const C = opts.comfort, o = l => l.map(x => `<option value="${x.key}">${x.name}</option>`).join('');
+    $('.rc-q').innerHTML = o(C.QUALITY); $('.rc-lk').innerHTML = o(C.LOOK); $('.rc-st').innerHTML = o(C.STICK);
+    $('.rc-q').onchange = e => C.set('quality', e.target.value); $('.rc-lk').onchange = e => C.set('look', e.target.value); $('.rc-st').onchange = e => C.set('stick', e.target.value); }
+  if (opts.weather) { const W = opts.weather, o = l => l.map(x => `<option value="${x.key}">${x.name}</option>`).join('');
+    $('.rc-time').innerHTML = o(W.TIMES); $('.rc-wx').innerHTML = o(W.WEATHERS); $('.rc-time').onchange = e => W.set('time', e.target.value); $('.rc-wx').onchange = e => W.set('weather', e.target.value); }
+  if (opts.curtains) { $('.rc-curt').innerHTML = '<option value="">Gold (standard)</option>' + opts.curtains.COLOURS.map(c => `<option value="${c.key}">${c.name}</option>`).join(''); $('.rc-curt').onchange = e => opts.curtains.set(e.target.value); }
   if (opts.carpets) {
     const C = opts.carpets;
     $('.rc-crows').innerHTML = C.STAIRS.map(st => `<div class="row" style="margin-top:6px"><label for="rcC_${st.key}" style="width:110px">${st.name}</label><select id="rcC_${st.key}" data-k="${st.key}" style="flex:1"><option value="off">No carpet</option>${C.COLOURS.map(c => `<option value="${c.key}">${c.name}</option>`).join('')}</select></div>`).join('');
@@ -64,25 +100,45 @@ export function setup(o = {}) {
   $('.rc-pbtn').onclick = () => { open(false); Paint.openPanel(); };
   panel.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') open(false); });
   panel.addEventListener('pointerdown', e => e.stopPropagation());
+  setInterval(() => { if (!panel.hidden && tab === 'map') drawMap(true); }, 700);
   setInterval(() => { if (!panel.hidden) $('.rc-now').textContent = Music.isOn() ? 'Now playing: ' + Music.nowPlaying() : 'Music is off'; }, 1000);
+}
+let open = () => {};
+function drawMap(light) {
+  const $ = s => panel.querySelector(s), P = opts.plan; if (!P) return;
+  const here = P.here(), lv = mapLevel || Plan.levelFor(here);
+  const lvBox = $('.pl-levels');
+  if (!lvBox.children.length) { lvBox.innerHTML = Plan.LEVEL_KEYS.map(l => `<button type="button" data-l="${l.key}">${l.name}</button>`).join(''); lvBox.querySelectorAll('button').forEach(b => b.onclick = () => { mapLevel = b.dataset.l; drawMap(); }); }
+  lvBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lv)));
+  const go = (sc, name) => { open(false); P.go(sc, name); };
+  if (light) { Plan.update($('.pl-map'), lv, here, go); } else Plan.draw($('.pl-map'), lv, here, go);
+  const c = Plan.counts(); $('.pl-count').textContent = `Tap a room to go there. You have found ${c.found} of ${c.total} places.`;
 }
 function refresh() {
   const $ = s => panel.querySelector(s);
+  panel.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.go === tab)));
+  panel.querySelectorAll('[data-tab]').forEach(sec => { if (sec.dataset.tab !== tab) sec.hidden = true; else sec.hidden = false; });
+  if (tab === 'map') drawMap();
   $('.rc-mus').textContent = Music.isOn() ? 'On' : 'Off'; $('.rc-mus').setAttribute('aria-pressed', String(Music.isOn()));
   $('.rc-vol').value = Music.volume();
   $('.rc-now').textContent = Music.isOn() ? 'Now playing: ' + Music.nowPlaying() : 'Music is off';
-  const lightsHere = sceneName === 'boutique' || sceneName === 'garden';
+  const lightsHere = Lights.hasLights(sceneName);
   $('.rc-lights').disabled = !lightsHere;
-  $('.rc-lights').textContent = !lightsHere ? 'No lights to switch here' : Lights.anyOn(sceneName) ? 'Turn off the lights in this room' : 'Turn on the lights in this room';
-  $('.rc-paint').hidden = sceneName !== 'boutique';
+  { const where = sceneName === 'garden' ? 'in the garden' : sceneName === 'boutique' ? 'in the house' : 'here';
+    $('.rc-lights').textContent = !lightsHere ? 'No lights to switch here' : Lights.anyOn(sceneName) ? `Turn off all the lights ${where}` : `Turn on all the lights ${where}`; }
+  if (tab === 'rooms') $('.rc-paint').hidden = sceneName !== 'boutique';
   { const r = opts.looks && opts.looks.here();
-    $('.rc-looks').hidden = !opts.looks;
+    if (tab === 'rooms') $('.rc-looks').hidden = !opts.looks;
     $('.rc-room').textContent = r ? r.label : 'Walk into a room to change its walls and floor.';
     $('.rc-wall').disabled = !r || !r.hasWalls; $('.rc-floor').disabled = !r || !r.hasFloors;
     $('.rc-wall').value = r ? r.wall : ''; $('.rc-floor').value = r ? r.floor : ''; }
-  $('.rc-carpets').hidden = !opts.carpets || sceneName !== 'boutique';
+  if (opts.comfort) { const c = opts.comfort.get(); $('.rc-q').value = c.quality; $('.rc-lk').value = c.look; $('.rc-st').value = c.stick; }
+  if (tab === 'light') $('.rc-weather').hidden = !opts.weather; if (opts.weather) { const g = opts.weather.get(); $('.rc-time').value = g.time; $('.rc-wx').value = g.weather; }
+  if (tab === 'rooms') $('.rc-curtains').hidden = !opts.curtains; if (opts.curtains) $('.rc-curt').value = opts.curtains.get();
+  if (tab === 'rooms') $('.rc-carpets').hidden = !opts.carpets;
   if (opts.carpets) panel.querySelectorAll('.rc-crows select').forEach(sel => sel.value = opts.carpets.get(sel.dataset.k));
   const nt = opts.isNight && opts.isNight();
   $('.rc-night').textContent = nt ? '☀ Lights back on' : '☾ Night: all dark'; $('.rc-night').setAttribute('aria-pressed', String(!!nt));
 }
+export function openTab(t) { open(true, t); }
 export function scene(name) { sceneName = name; Music.scene(name); if (panel && !panel.hidden) refresh(); }

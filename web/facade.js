@@ -136,7 +136,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
   };
 
   // ---------------------------------------------------------------- main house: 28 m wide, two floors, central pavilion
-  const spots = { wreaths: [], urns: [], boxes: [], wings: [], wallLamps: [], lightGroups: [] }; let boxN = 0;   // where the Blender wreaths and urns go
+  const spots = { wreaths: [], urns: [], boxes: [], wings: [], wallLamps: [], lightGroups: [], windowMats: [M.roomStar, M.roomPlain] }; let boxN = 0;   // where the Blender wreaths and urns go
   const W = 28, D = 19.1, PL = 0.8, F1 = 5.0, EAVE = 11.0, PAV = 5.6;
   K.put(M.step, boxUV(W + 0.4, PL, D + 0.4, 1), 0, PL / 2, -D / 2);                                // plinth
   // 5 Dec: the entrance is a real opening — through the open doors you look into the hall itself (see app.js)
