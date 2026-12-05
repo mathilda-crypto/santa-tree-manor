@@ -1,0 +1,300 @@
+// The eight side rooms (5 Dec), after the "Empty Side Room" mock-up: four on each side of the hall, two on the ground floor
+// and two upstairs, a front room and a back room on each floor. Each room is in the hall's own style: sage plaster walls with
+// cream boiserie panels, white skirting, a cream cornice with a blue-grey band, pale oak floor boards, tall white windows with
+// gold curtains, and the hall's blue-grey doors.
+// The window walls face outwards: the front rooms look out over the front garden (the mock-up mirrored), the back rooms over
+// the back. Front and back room are joined by an open double doorway with the leaves folded flat back, so you simply walk
+// through. Doors from the hall: the wing doors (ground, front), the doors under the stairs (ground, back) and the balcony
+// doors (upstairs, back). The upstairs front room is reached through the upstairs back room. The rooms are empty for now.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const IN = 9.5, OUT = 18.5, MID = (IN + OUT) / 2, T = 0.2;      // |x| of the inner and outer walls (interior faces)
+const PART_F = -2.0, PART_B = -2.2;                              // the partition between front and back rooms (two faces)
+const FRONT = 5.8, BACK = -11.4;                                 // window walls (interior faces)
+const FLOORS = [{ level: 0, y0: 0, h: 3.45 }, { level: 1, y0: 3.6, h: 3.7 }];
+const CON = { w: 2.48, h: 2.85 };                                // the doorway between front and back room
+let doors = [], rooms = [];
+
+// ---------------------------------------------------------------- textures
+function canvasTex(w, h, draw, rx = 1, ry = 1) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t;
+}
+const rand = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+function plaster() {
+  return canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#c8ccae'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { const v = rand(); g.fillStyle = v > 0.5 ? `rgba(255,255,240,${0.04 * rand()})` : `rgba(80,90,60,${0.05 * rand()})`; const r = 2 + rand() * 10; g.beginPath(); g.arc(rand() * w, rand() * h, r, 0, 7); g.fill(); }
+  });
+}
+function boards() {
+  return canvasTex(512, 512, (g, w, h) => {
+    const n = 6, pw = w / n;
+    for (let i = 0; i < n; i++) {
+      const base = 214 + Math.floor(rand() * 18) - 9;
+      g.fillStyle = `rgb(${base},${base - 10},${base - 26})`; g.fillRect(i * pw, 0, pw, h);
+      for (let k = 0; k < 40; k++) { g.strokeStyle = `rgba(${120 + rand() * 40},${95 + rand() * 30},${60},${0.06 + rand() * 0.08})`; g.lineWidth = 0.6 + rand() * 1.4; const x = i * pw + rand() * pw; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + (rand() - 0.5) * 8, h / 3, x + (rand() - 0.5) * 8, 2 * h / 3, x + (rand() - 0.5) * 6, h); g.stroke(); }
+      const cut = rand() * h; g.fillStyle = 'rgba(90,70,50,.35)'; g.fillRect(i * pw, cut, pw, 2);          // board ends
+      g.fillStyle = 'rgba(90,70,50,.45)'; g.fillRect(i * pw, 0, 2, h);                                    // seams
+    }
+  });
+}
+function curtainTex() {
+  return canvasTex(64, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, 0);
+    gr.addColorStop(0, '#c99a3e'); gr.addColorStop(0.5, '#f0cf7c'); gr.addColorStop(1, '#c99a3e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(255,240,200,${rand() * 0.06})`; g.fillRect(rand() * w, rand() * h, 1, 4 + rand() * 10); }
+  });
+}
+// the view out of the windows: a snowy night with spruces and a few warm lights
+function nightView() {
+  return canvasTex(2048, 1024, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h * 0.62);
+    sky.addColorStop(0, '#060b22'); sky.addColorStop(0.7, '#132552'); sky.addColorStop(1, '#2c4377'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 700; i++) { const y = rand() * h * 0.55; g.fillStyle = `rgba(255,255,255,${0.3 + rand() * 0.7})`; const r = rand() < 0.08 ? 1.6 : 0.8; g.beginPath(); g.arc(rand() * w, y, r, 0, 7); g.fill(); }
+    const gy = h * 0.62;
+    // far forest
+    for (let i = 0; i < 90; i++) { const x = rand() * w, th = 40 + rand() * 90, tw = th * 0.42; g.fillStyle = `rgb(${18 + rand() * 8},${32 + rand() * 10},${48 + rand() * 12})`; g.beginPath(); g.moveTo(x, gy - th); g.lineTo(x + tw / 2, gy + 4); g.lineTo(x - tw / 2, gy + 4); g.fill(); }
+    // snow ground
+    const sn = g.createLinearGradient(0, gy, 0, h); sn.addColorStop(0, '#9fb2d6'); sn.addColorStop(1, '#dfe7f6'); g.fillStyle = sn; g.fillRect(0, gy, w, h - gy);
+    // near snowy spruces with fairy lights
+    for (let i = 0; i < 14; i++) {
+      const x = (i + 0.5) / 14 * w + (rand() - 0.5) * 60, base = gy + 30 + rand() * 60, th = 170 + rand() * 120, tw = th * 0.5;
+      for (let k = 0; k < 6; k++) {
+        const y1 = base - th * (k / 6), y0 = base - th * ((k + 1.6) / 6), ww = tw * (1 - k / 7);
+        g.fillStyle = '#1b3328'; g.beginPath(); g.moveTo(x, y0); g.lineTo(x + ww / 2, y1); g.lineTo(x - ww / 2, y1); g.fill();
+        g.fillStyle = 'rgba(235,242,255,.85)'; g.beginPath(); g.moveTo(x, y0 + 4); g.lineTo(x + ww / 2.4, y1 - 6); g.lineTo(x + ww / 2.8, y1 - 2); g.lineTo(x, y0 + 14); g.lineTo(x - ww / 2.8, y1 - 2); g.lineTo(x - ww / 2.4, y1 - 6); g.fill();
+      }
+      for (let k = 0; k < 22; k++) { const t = rand(), yy = base - th * t * 0.95, xx = x + (rand() - 0.5) * tw * (1 - t) * 0.9; g.fillStyle = 'rgba(255,205,120,.95)'; g.beginPath(); g.arc(xx, yy, 2.2, 0, 7); g.fill(); g.fillStyle = 'rgba(255,190,100,.18)'; g.beginPath(); g.arc(xx, yy, 7, 0, 7); g.fill(); }
+    }
+    // a lantern path glow
+    for (let i = 0; i < 8; i++) { const x = rand() * w, y = gy + 80 + rand() * 120; const rg = g.createRadialGradient(x, y, 0, x, y, 40); rg.addColorStop(0, 'rgba(255,200,120,.9)'); rg.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = rg; g.fillRect(x - 40, y - 40, 80, 80); }
+  });
+}
+
+// ---------------------------------------------------------------- materials (Lambert + emissive, to sit with the baked hall)
+function mats() {
+  const L = (color, emissive, extra = {}) => new THREE.MeshLambertMaterial({ color, emissive, ...extra });
+  const wallTex = plaster(), floorTex = boards();
+  return {
+    wall: L(0xa4aa8c, 0x868c70, { map: wallTex }),
+    trim: L(0xc9c2ae, 0xa8a18e),
+    white: L(0xd2cec4, 0xaeaaa2),
+    band: L(0x7d8f99, 0x56656e),
+    ceiling: L(0xcfcab9, 0xaaa594),
+    floor: L(0xcdc5b3, 0x9e9583, { map: floorTex }),
+    leaf: L(0x4a5656, 0x5b6a6a), panel: L(0x566463, 0x6c7d7b),
+    brass: new THREE.MeshStandardMaterial({ color: 0xc9a25a, metalness: 0.8, roughness: 0.35, emissive: 0x3a2a10 }),
+    glass: new THREE.MeshBasicMaterial({ color: 0x9fb4d8, transparent: true, opacity: 0.08, depthWrite: false }),
+    curtain: L(0xd4ae5e, 0x9c7c34, { map: curtainTex(), side: THREE.DoubleSide }),
+    view: new THREE.MeshBasicMaterial({ map: nightView(), fog: false }),
+    floorTex
+  };
+}
+
+// ---------------------------------------------------------------- geometry bins
+class Bin {
+  constructor() { this.parts = new Map(); }
+  add(mat, geo) { if (!this.parts.has(mat)) this.parts.set(mat, []); this.parts.get(mat).push(geo); }
+  box(mat, x0, x1, y0, y1, z0, z1) {   // an axis-aligned box from its extents
+    const g = new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0));
+    g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); this.add(mat, g); return g;
+  }
+  build(parent) {
+    for (const [m, list] of this.parts) { const g = mergeGeometries(list.map(x => x.index ? x.toNonIndexed() : x), false); const mesh = new THREE.Mesh(g, m); mesh.matrixAutoUpdate = false; parent.add(mesh); }
+  }
+}
+
+// A wall in the plane `at` of `axis` ('x': the plane x = at, running along z; 'z': the plane z = at, running along x),
+// `inward` = the sign of the direction from the wall into the room. `cuts`: openings {c, w, b, t} along the wall (c centre).
+function wallBox(B, M, axis, at, inward, lo, hi, y0, y1, cuts, thick = T) {
+  const a = at - inward * thick, bnd = (u0, u1, v0, v1, m = M.wall) => {
+    if (u1 - u0 < 0.001 || v1 - v0 < 0.001) return;
+    const g = axis === 'x' ? B.box(m, a, at, v0, v1, u0, u1) : B.box(m, u0, u1, v0, v1, a, at);
+    // world-scale UVs so the plaster does not stretch
+    const pos = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, (axis === 'x' ? pos.getZ(i) : pos.getX(i)) / 2.2, pos.getY(i) / 2.2);
+  };
+  const sorted = [...cuts].sort((p, q) => p.c - q.c); let u = lo;
+  for (const o of sorted) { const o0 = o.c - o.w / 2, o1 = o.c + o.w / 2; bnd(u, o0, y0, y1); bnd(o0, o1, y0, o.b); bnd(o0, o1, o.t, y1); u = o1; }
+  bnd(u, hi, y0, y1);
+}
+// a strip lying on the wall face: u0..u1 along, v0..v1 up, standing `d` off the face
+function onFace(B, m, axis, at, inward, u0, u1, v0, v1, d, off = 0) {
+  const f0 = at + inward * off, f1 = at + inward * (off + d);
+  if (axis === 'x') B.box(m, f0, f1, v0, v1, u0, u1); else B.box(m, u0, u1, v0, v1, f0, f1);
+}
+
+function buildRoom(B, M, room) {
+  const { s, y0, h, zWin, zCon, hallDoor } = room, top = y0 + h;
+  const xi = s * IN, xo = s * OUT, xl = Math.min(xi, xo), xr = Math.max(xi, xo);
+  const zl = Math.min(zWin, zCon), zr = Math.max(zWin, zCon), zin = Math.sign(zCon - zWin);   // zin: from the window wall into the room
+  const sill = y0 + 0.78, head = y0 + h - 0.62, ww = 1.5;
+  // the openings on each wall
+  const winCuts = [-2.7, 0, 2.7].map(k => ({ c: s * MID + k, w: ww, b: sill, t: head, win: true }));
+  const sideMid = (zl + zr) / 2, sideCuts = [-1.95, 1.95].map(k => ({ c: sideMid + k, w: ww, b: sill, t: head, win: true }));
+  const conCuts = [{ c: s * MID, w: CON.w, b: y0, t: y0 + CON.h, con: true }];
+  const inCuts = hallDoor ? [{ c: hallDoor.z, w: hallDoor.w, b: y0, t: y0 + hallDoor.h, hall: true }] : [];
+  const walls = [
+    { axis: 'z', at: zWin, inward: zin, lo: xl, hi: xr, cuts: winCuts },
+    { axis: 'z', at: zCon, inward: -zin, lo: xl, hi: xr, cuts: conCuts, thick: 0.1 },
+    { axis: 'x', at: xo, inward: -s, lo: zl, hi: zr, cuts: sideCuts },
+    { axis: 'x', at: xi, inward: s, lo: zl, hi: zr, cuts: inCuts, thick: 0.2 }
+  ];
+  for (const w of walls) {
+    // walls run a little past the corners so no seam shows
+    wallBox(B, M, w.axis, w.at, w.inward, w.lo - T, w.hi + T, y0 - 0.05, top + 0.1, w.cuts, w.thick);
+    // skirting and cornice along each bay, the boiserie panels between the openings
+    const doorsHere = w.cuts.filter(c => !c.win);
+    let u = w.lo; const bays = [];
+    for (const c of [...w.cuts].sort((p, q) => p.c - q.c)) { bays.push([u, c.c - c.w / 2 - 0.12, c]); u = c.c + c.w / 2 + 0.12; }
+    bays.push([u, w.hi, null]);
+    const skirtRuns = []; let su = w.lo;
+    for (const c of doorsHere.sort((p, q) => p.c - q.c)) { skirtRuns.push([su, c.c - c.w / 2 - 0.1]); su = c.c + c.w / 2 + 0.1; }
+    skirtRuns.push([su, w.hi]);
+    for (const [a, b] of skirtRuns) { onFace(B, M.white, w.axis, w.at, w.inward, a, b, y0, y0 + 0.2, 0.025); onFace(B, M.white, w.axis, w.at, w.inward, a, b, y0 + 0.2, y0 + 0.225, 0.012); }
+    onFace(B, M.trim, w.axis, w.at, w.inward, w.lo, w.hi, top - 0.26, top, 0.07);              // cornice
+    onFace(B, M.band, w.axis, w.at, w.inward, w.lo, w.hi, top - 0.33, top - 0.26, 0.035);        // blue-grey band (as in the hall)
+    onFace(B, M.trim, w.axis, w.at, w.inward, w.lo, w.hi, top - 0.36, top - 0.33, 0.05);
+    onFace(B, M.trim, w.axis, w.at, w.inward, w.lo, w.hi, top - 0.05, top, 0.16);
+    { let du = w.lo;                                                                              // dado rail, broken at the openings
+      for (const c of [...w.cuts].sort((p, q) => p.c - q.c)) { onFace(B, M.trim, w.axis, w.at, w.inward, du, c.c - c.w / 2 - 0.13, y0 + 0.95, y0 + 0.99, 0.03); du = c.c + c.w / 2 + 0.13; }
+      onFace(B, M.trim, w.axis, w.at, w.inward, du, w.hi, y0 + 0.95, y0 + 0.99, 0.03); }
+    for (const [a0, a1] of bays) {
+      const a = a0 + 0.18, b = a1 - 0.18; if (b - a < 0.5) continue;
+      for (const [v0, v1] of [[y0 + 0.32, y0 + 0.8], [y0 + 1.2, top - 0.62]]) {
+        const fw = 0.045, d = 0.018;
+        onFace(B, M.trim, w.axis, w.at, w.inward, a, b, v1 - fw, v1, d); onFace(B, M.trim, w.axis, w.at, w.inward, a, b, v0, v0 + fw, d);
+        onFace(B, M.trim, w.axis, w.at, w.inward, a, a + fw, v0, v1, d); onFace(B, M.trim, w.axis, w.at, w.inward, b - fw, b, v0, v1, d);
+      }
+    }
+    // the openings: architraves, reveals, windows
+    for (const c of w.cuts) {
+      const o0 = c.c - c.w / 2, o1 = c.c + c.w / 2, th = w.thick || T;
+      onFace(B, M.white, w.axis, w.at, w.inward, o0 - 0.13, o0, c.b - (c.win ? 0.06 : 0), c.t + 0.13, 0.035);
+      onFace(B, M.white, w.axis, w.at, w.inward, o1, o1 + 0.13, c.b - (c.win ? 0.06 : 0), c.t + 0.13, 0.035);
+      onFace(B, M.white, w.axis, w.at, w.inward, o0 - 0.18, o1 + 0.18, c.t + 0.13, c.t + 0.2, 0.06);
+      // reveals (the depth of the opening)
+      const back = -th;
+      onFace(B, M.white, w.axis, w.at, w.inward, o0 - 0.01, o0 + 0.01, c.b, c.t, th, back); onFace(B, M.white, w.axis, w.at, w.inward, o1 - 0.01, o1 + 0.01, c.b, c.t, th, back);
+      onFace(B, M.white, w.axis, w.at, w.inward, o0, o1, c.t - 0.01, c.t + 0.01, th, back);
+      if (c.win) {
+        onFace(B, M.white, w.axis, w.at, w.inward, o0 - 0.16, o1 + 0.16, c.b - 0.06, c.b, 0.16, -0.05);   // window board
+        const gz = -th * 0.55;   // glazing bars, set back in the opening
+        for (const k of [0, 0.5, 1]) { const u = o0 + 0.03 + k * (c.w - 0.06); onFace(B, M.white, w.axis, w.at, w.inward, u - 0.035, u + 0.035, c.b, c.t, 0.06, gz); }
+        for (const k of [0, 1 / 3, 2 / 3, 1]) { const v = c.b + 0.03 + k * (c.t - c.b - 0.06); onFace(B, M.white, w.axis, w.at, w.inward, o0, o1, v - 0.03, v + 0.03, 0.06, gz); }
+        const glass = new THREE.PlaneGeometry(c.w, c.t - c.b);
+        if (w.axis === 'x') glass.rotateY(Math.PI / 2);
+        glass.translate(w.axis === 'x' ? w.at + w.inward * gz : c.c, (c.b + c.t) / 2, w.axis === 'x' ? c.c : w.at + w.inward * gz);
+        B.add(M.glass, glass);
+        onFace(B, M.brass, w.axis, w.at, w.inward, c.c + 0.06, c.c + 0.1, (c.b + c.t) / 2 - 0.08, (c.b + c.t) / 2 + 0.08, 0.04, gz + 0.03);
+        // gold curtains, pleated, hanging from a brass pole, and a pleated valance
+        const ch = top - 0.42 - y0 - 0.05;
+        for (const side of [-1, 1]) {
+          const cw = 0.55, cu = side < 0 ? o0 - 0.22 : o1 + 0.22;
+          const cg = new THREE.PlaneGeometry(cw, ch, 18, 1), p = cg.attributes.position;
+          for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, 0.045 * Math.sin((x / cw + 0.5) * Math.PI * 7) + 0.05); }
+          cg.computeVertexNormals();
+          if (w.axis === 'x') { cg.rotateY(w.inward > 0 ? Math.PI / 2 : -Math.PI / 2); cg.translate(w.at + w.inward * 0.12, y0 + 0.05 + ch / 2, cu); }
+          else { if (w.inward < 0) cg.rotateY(Math.PI); cg.translate(cu, y0 + 0.05 + ch / 2, w.at + w.inward * 0.12); }
+          B.add(M.curtain, cg);
+        }
+        onFace(B, M.brass, w.axis, w.at, w.inward, o0 - 0.6, o1 + 0.6, top - 0.45, top - 0.42, 0.03, 0.2);
+        const vg = new THREE.PlaneGeometry(c.w + 1.1, 0.34, 40, 1), vp = vg.attributes.position;
+        for (let i = 0; i < vp.count; i++) { const x = vp.getX(i), y = vp.getY(i); vp.setZ(i, 0.03 * Math.sin(x * 22) + 0.06); if (y < 0) vp.setY(i, y - 0.05 * Math.abs(Math.sin(x * Math.PI / 0.62))); }
+        vg.computeVertexNormals();
+        if (w.axis === 'x') { vg.rotateY(w.inward > 0 ? Math.PI / 2 : -Math.PI / 2); vg.translate(w.at + w.inward * 0.2, top - 0.58, c.c); }
+        else { if (w.inward < 0) vg.rotateY(Math.PI); vg.translate(c.c, top - 0.58, w.at + w.inward * 0.2); }
+        B.add(M.curtain, vg);
+      }
+    }
+  }
+  // floor and ceiling with a ceiling rose
+  const fg = new THREE.PlaneGeometry(xr - xl + 0.4, zr - zl + 0.4); fg.rotateX(-Math.PI / 2); fg.translate((xl + xr) / 2, y0 + 0.002, (zl + zr) / 2);
+  const fu = fg.attributes.uv, fp = fg.attributes.position; for (let i = 0; i < fu.count; i++) fu.setXY(i, fp.getX(i) / 1.08, fp.getZ(i) / 3.2);
+  B.add(M.floor, fg);
+  const cg = new THREE.PlaneGeometry(xr - xl + 0.4, zr - zl + 0.4); cg.rotateX(Math.PI / 2); cg.translate((xl + xr) / 2, top, (zl + zr) / 2); B.add(M.ceiling, cg);
+  const rose = new THREE.CylinderGeometry(0.42, 0.5, 0.06, 40); rose.translate((xl + xr) / 2, top - 0.03, (zl + zr) / 2); B.add(M.trim, rose);
+  const rose2 = new THREE.TorusGeometry(0.62, 0.03, 8, 48); rose2.rotateX(Math.PI / 2); rose2.translate((xl + xr) / 2, top - 0.01, (zl + zr) / 2); B.add(M.trim, rose2);
+  // the doorway to the other room: the two leaves stand folded back flat against the wall (only in the front room)
+  if (room.front) {
+    const lw = CON.w / 2 - 0.02, n = -zin, f = zCon + n * 0.005;
+    for (const side of [-1, 1]) {
+      const u0 = side < 0 ? s * MID - CON.w / 2 - 0.16 - lw : s * MID + CON.w / 2 + 0.16, u1 = u0 + lw;
+      B.box(M.leaf, u0, u1, y0 + 0.01, y0 + CON.h - 0.02, f, f + n * 0.06);
+      for (const [v0, v1] of [[0.25, CON.h * 0.42], [CON.h * 0.5, CON.h - 0.25]]) {
+        B.box(M.panel, u0 + 0.14, u1 - 0.14, y0 + v0, y0 + v1, f + n * 0.06, f + n * 0.075);
+        B.box(M.leaf, u0 + 0.2, u1 - 0.2, y0 + v0 + 0.05, y0 + v1 - 0.05, f + n * 0.075, f + n * 0.085);
+      }
+      const hx = side < 0 ? u0 + 0.12 : u1 - 0.12; B.box(M.brass, hx - 0.02, hx + 0.02, y0 + 0.8, y0 + 1.3, f + n * 0.06, f + n * 0.1);
+    }
+  }
+  // threshold strip in each doorway
+  for (const c of [...inCuts, ...(room.front ? conCuts : [])]) {
+    if (c.con) B.box(M.white, c.c - c.w / 2, c.c + c.w / 2, y0, y0 + 0.012, PART_B, PART_F);
+    else B.box(M.white, xi - s * 0.25, xi, y0, y0 + 0.012, c.c - c.w / 2, c.c + c.w / 2);
+  }
+}
+
+export function hallReady({ scene, hallDoors }) {
+  const M = mats(), B = new Bin(), group = new THREE.Group(); group.name = 'Side_Rooms';
+  doors = hallDoors.filter(d => d.wing);
+  const byName = n => doors.find(d => d.name === n);
+  for (const s of [-1, 1]) {
+    const side = s < 0 ? 'west' : 'east';
+    for (const F of FLOORS) {
+      const fr = { s, level: F.level, y0: F.y0, h: F.h, zWin: FRONT, zCon: PART_F, front: true, name: `${side}-front-${F.level}` };
+      const bk = { s, level: F.level, y0: F.y0, h: F.h, zWin: BACK, zCon: PART_B, front: false, name: `${side}-back-${F.level}` };
+      const dFront = F.level === 0 ? byName(`the ${side} wing`) : null;
+      const dBack = F.level === 0 ? byName(`the room under the ${side} stairs`) : byName(`the ${side} balcony room`);
+      if (dFront) fr.hallDoor = { z: dFront.z, w: dFront.w + 0.02, h: dFront.h + 0.02 };
+      if (dBack) bk.hallDoor = { z: dBack.z, w: dBack.w + 0.02, h: dBack.h + 0.02 };
+      buildRoom(B, M, fr); buildRoom(B, M, bk); rooms.push(fr, bk);
+    }
+    // the snowy night outside the windows: one picture behind each outer wall, front and back
+    const H = 16, view = (w, x, z, ry) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, H), M.view); p.position.set(x, 1.2 - H * 0.38 + H / 2, z); /* horizon at about garden level */ p.rotation.y = ry; group.add(p); };
+    view(18, s * MID, FRONT + 6, Math.PI);
+    view(18, s * MID, BACK - 6, 0);
+    view(34, s * (OUT + 6), (FRONT + BACK) / 2, -s * Math.PI / 2);
+  }
+  B.build(group);
+  scene.add(group);
+  return group;
+}
+
+// ---------------------------------------------------------------- walking
+function roomAt(x, z, level) {
+  const ax = Math.abs(x);
+  if (ax < IN) return null;
+  return rooms.find(r => r.level === level && Math.sign(x) === r.s && (r.front ? z > (PART_F + PART_B) / 2 : z <= (PART_F + PART_B) / 2)) || null;
+}
+// null: not ours (the hall decides) · true/false: may stand here
+export function allows(x, z, level) {
+  if (!rooms.length) return null;
+  const ax = Math.abs(x), s = Math.sign(x);
+  if (ax <= 8.8) return null;
+  if (ax < 9.95) {   // the hall doorways
+    for (const d of doors) if (d.level === level && Math.sign(d.x) === s && d.open >= 0.6 && Math.abs(z - d.z) < d.w / 2 - 0.3) return true;
+    return ax <= 9.0 ? null : false;
+  }
+  if (ax > OUT - 0.3) return false;
+  if (z < PART_F + 0.3 && z > PART_B - 0.3) return Math.abs(ax - MID) < CON.w / 2 - 0.3;   // through the open double doorway
+  const r = roomAt(x, z, level); if (!r) return false;
+  const lo = Math.min(r.zWin, r.zCon) + 0.3, hi = Math.max(r.zWin, r.zCon) - 0.3;
+  return z > lo && z < hi;
+}
+export function inside(x, z) { return rooms.length > 0 && Math.abs(x) > IN; }
+// doors from the hall open by themselves as you come up to them
+export function autoOpen(px, pz, level) {
+  for (const d of doors) {
+    if (d.level !== level || d.target) continue;
+    if (Math.abs(px - d.x) < 1.5 && Math.abs(pz - d.z) < d.w / 2) d.target = 1;
+  }
+}
+export const JUMPS = {
+  'West rooms, ground floor': [-14, 1.2, Math.PI, 0],
+  'East rooms, ground floor': [14, 1.2, Math.PI, 0],
+  'West rooms, upstairs': [-14, -7.5, 0, 1],
+  'East rooms, upstairs': [14, -7.5, 0, 1]
+};
