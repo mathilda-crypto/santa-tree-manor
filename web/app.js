@@ -888,7 +888,7 @@ canvas.addEventListener('pointermove', e => {
   drag.x = e.clientX; drag.y = e.clientY;
 });
 let downAt = null;
-canvas.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+canvas.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; goChip.hidden = true; });
 canvas.addEventListener('pointerup', e => {
   if (furnDrag) { furnDrag = false; Furn.drop(); downAt = null; return; }
   if (flowerDrag) { flowerDrag = false; Flowers.drop(); downAt = null; return; }
@@ -910,6 +910,7 @@ canvas.addEventListener('pointerup', e => {
     { const hh = Heli.hits(ray); if (hh && hh.distance < 18 && !Heli.busy()) { Heli.start(); return; } }
     const hit = ray.intersectObjects([...doors, gardenDoorHit], true)[0];
     if (hit && hit.distance < 14) { if (!doorTarget) doorTarget = 1; else if (Math.hypot(player.x, player.z - 1) < 4) enterBoutique(); }
+    else offerGo(ray, e.clientX, e.clientY);
     return;
   }
   if (Stones.handleClick(ray)) return;
@@ -919,7 +920,7 @@ canvas.addEventListener('pointerup', e => {
   if (Books.handleClick(ray, Deco.quoteMeshes())) return;
   if (Deco.handleClick(ray, hall.level)) return;
   const hit = ray.intersectObjects(clickable, false)[0];
-  if (!hit) return;
+  if (!hit) { offerGo(ray, e.clientX, e.clientY); return; }
   const d = hit.object.userData.door;
   if (hit.distance > 9 || d.level !== hall.level) { hint.textContent = 'Walk a little closer to open that door'; return; }
   if (d.lift || d.lift2) { d.target = 1; return; }   // 5 Dec: the lift doors just open; you step in (no old 'coming soon' note)
@@ -927,6 +928,51 @@ canvas.addEventListener('pointerup', e => {
 });
 ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => { drag = null; if (furnDrag && t === 'pointercancel') { furnDrag = false; Furn.drop(); } }));
 
+// ---------------------------------------------------------------- 5 Dec (evening): "Go here": click the floor, a small button
+// pops up where you clicked; press it and you walk there by yourself (a gold ring marks the spot). Arrows or a drag stop it.
+let goTo = null, goMark = null;
+const goChip = document.createElement('button'); goChip.type = 'button'; goChip.className = 'go-chip'; goChip.hidden = true; goChip.innerHTML = '<span aria-hidden="true">➜</span> ' + I18n.t('Go here');
+document.body.appendChild(goChip);
+{ const st = document.createElement('style'); st.textContent = `.go-chip{position:fixed;z-index:8;transform:translate(-50%,-130%);min-height:38px;padding:0 16px;border-radius:999px;border:1px solid rgba(227,183,91,.6);background:rgba(7,11,22,.92);color:#f6dc9a;font:600 14px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer;animation:goPop .18s ease-out}
+.go-chip:hover{background:rgba(30,40,64,.96)}.go-chip span{display:inline-block;margin-right:4px}@keyframes goPop{from{opacity:0;transform:translate(-50%,-110%) scale(.85)}to{opacity:1;transform:translate(-50%,-130%)}}`; document.head.appendChild(st); }
+const _gn = new THREE.Vector3(), _gm = new THREE.Matrix3();
+function offerGo(ray, cx, cy) {
+  if (Heli.busy() || busy || inVoid || modal || (active !== 'boutique' && active !== 'garden')) return;
+  const sc = SCENES[active].scene, hits = ray.intersectObject(sc, true);
+  for (const h of hits) {
+    if (!h.face || !h.object.visible || h.object.isSprite || (h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5)) continue;
+    _gn.copy(h.face.normal).applyMatrix3(_gm.getNormalMatrix(h.object.matrixWorld)).normalize();
+    if (_gn.y < 0.75) return;   // the first solid thing is a wall or furniture: no
+    const p = h.point, fy = active === 'boutique' ? hallFloor() : gardenHeight(p.x, p.z);
+    if (h.distance > 30 || Math.abs(p.y - fy) > 0.6 || Math.hypot(p.x - player.x, p.z - player.z) < 0.8) return;   // another floor, too far, or right at your feet
+    goChip.dataset.x = p.x; goChip.dataset.z = p.z; goChip.dataset.y = p.y; goChip.style.left = cx + 'px'; goChip.style.top = cy + 'px'; goChip.hidden = false;
+    clearTimeout(goChip._t); goChip._t = setTimeout(() => { goChip.hidden = true; }, 6000);
+    return;
+  }
+}
+function goMarker(x, y, z) {
+  if (!goMark) { goMark = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.28, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.25, 0.5), transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false })); goMark.rotation.x = -Math.PI / 2; }
+  SCENES[active].scene.add(goMark); goMark.position.set(x, y + 0.03, z); goMark.visible = true;
+}
+function stopGo(msg) { goTo = null; if (goMark) goMark.visible = false; if (msg) hint.textContent = msg; }
+goChip.addEventListener('pointerdown', e => e.stopPropagation());
+goChip.addEventListener('click', e => { e.stopPropagation(); goChip.hidden = true; const x = +goChip.dataset.x, z = +goChip.dataset.z;
+  goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0 }; goMarker(x, +goChip.dataset.y, z); canvas.focus(); });
+addEventListener('keydown', e => { if (!goChip.hidden && e.key === 'Escape') goChip.hidden = true; });
+// one step of the walk there; returns true while walking
+function goStep(dt, sp) {
+  if (!goTo) return false;
+  if (goTo.scene !== active || Heli.busy() || busy || inVoid || modal) { stopGo(); return false; }
+  const dx = goTo.x - player.x, dz = goTo.z - player.z, d = Math.hypot(dx, dz);
+  if (d < 0.3) { stopGo(); return false; }
+  const want = Math.atan2(dx, -dz); let dy = want - player.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+  player.yaw += dy * Math.min(1, dt * 5);
+  const k = Math.max(0, Math.cos(dy)), st = Math.min(d, sp * (0.35 + 0.65 * k)), x0 = player.x, z0 = player.z;
+  tryMove(dx / d * st, dz / d * st);
+  goTo.still = Math.hypot(player.x - x0, player.z - z0) < st * 0.2 ? goTo.still + dt : 0;
+  if (goTo.still > 0.7) stopGo('Something is in the way – walk around it, or click another spot');
+  return true;
+}
 // ---------------------------------------------------------------- movement + collision
 function blocked(x, z, list, pad = 0.3) {
   for (const c of list) {
@@ -1001,7 +1047,9 @@ function frame() {
     if (turn) player.yaw += turn * 1.7 * dt;
     let f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0) - Comfort.joy.y, s = (want.has('right') ? 1 : 0) - (want.has('left') ? 1 : 0) + Comfort.joy.x;
     walking = Math.abs(f) > 0.01 || Math.abs(s) > 0.01;
-    if (walking) {
+    if ((walking || turn) && goTo) stopGo();
+    if (!walking && goTo) walking = goStep(dt, S.speed * (fast || want.has('fast') ? 3.4 : 1) * dt * (active === 'boutique' ? bedroomFlow.speed : 1));
+    else if (walking) {
       const sp = S.speed * (fast || want.has('fast') ? 3.4 : 1) * dt * (active === 'boutique' ? bedroomFlow.speed : 1), len = Math.max(1, Math.hypot(f, s));
       f /= len; s /= len;
       const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
