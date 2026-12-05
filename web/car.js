@@ -1,0 +1,174 @@
+// The white 911 (5 Dec evening), Mathilda's model ("Vintage white 911"), under a snowy steel carport on the left of the garden,
+// opposite the helipad, on a silver spot in the snow. "Drive the Porsche (E)": down the road through the woods, over the bridge
+// and into the city, where you can turn in the streets and drive back. Built like the helicopter (heli.js): a chase camera you
+// can turn by dragging, a dark panel you can drag about, "Faster" and "Take me home". The world beside the road is kept simple.
+// Carport: Blender (car3d/carport.blend → st/garden/Carport.json). Car: st/garden/Porsche_911.json.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
+
+export const PORT = { x: -31, z: 17 };                 // the carport (its open side faces east, towards the path)
+const PARK = { x: -31.3, z: 17, h: Math.PI / 2 };      // where the car stands, nose out
+const C = { mode: 'parked', x: PARK.x, z: PARK.z, y: 0, h: PARK.h, v: 0, steer: 0, camYaw: 0, camPitch: 0.16, spin: 0, t: 0 };
+export const state = C;
+export function testAt(x, z, h) { C.mode = 'driving'; C.x = x; C.z = z; C.h = h; C.v = 0; C.camYaw = h; if (hud) hud.hidden = false; place(); }   // for testing
+export function busy() { return C.mode !== 'parked'; }
+let model = null, wheels = [], hud = null, fastOn = false, opts = {};
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+// ---------------------------------------------------------------- the way to the city
+// from the woods road (app.js roadX) east through the forest, up a ramp onto the bridge over the river, down into the city
+const ROUTE = [];
+export function buildRoute(roadX) {
+  for (let z = 36; z <= 104; z += 2) ROUTE.push([roadX(z), z]);
+  for (const p of [[16, 114], [30, 124], [60, 132], [110, 134], [170, 124], [230, 100], [285, 58], [322, 22], [346, 6], [370, 0], [490, 0], [530, 4], [580, 7], [1340, 7]]) ROUTE.push(p);
+}
+function nearRoute(x, z) {   // distance to the route and the nearest point on it
+  let best = 1e9;
+  for (let i = 1; i < ROUTE.length; i++) {
+    const [ax, az] = ROUTE[i - 1], [bx, bz] = ROUTE[i], dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz;
+    const t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)) : 0, d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+    if (d < best) best = d;
+  }
+  return best;
+}
+export const routeDist = nearRoute;
+const CITY = { x0: 490, x1: 1350, z0: -650, z1: 650 };
+const inStreet = (x, z) => x > CITY.x0 && x < CITY.x1 && z > CITY.z0 && z < CITY.z1 && (((x % 60) + 60) % 60 > 1.4 && ((x % 60) + 60) % 60 < 12.6 || ((z % 60) + 60) % 60 > 1.4 && ((z % 60) + 60) % 60 < 12.6);
+// the ramps up to the bridge deck (9.8 m) and down again
+const deckY = (x, z) => (x > 300 && x < 570 && z > -8 && z < 16) ? 9.8 * Math.max(0, Math.min(1, (x - 300) / 70, 1 - (x - 490) / 80)) : 0;
+function allowed(x, z) {
+  if (opts.gardenOk && opts.gardenOk(x, z)) return true;
+  if (x > 368 && x < 492) return Math.abs(z) < 5.6;          // on the bridge
+  const d = nearRoute(x, z); if (d < (z < 106 && x < 20 ? 2.6 : 4.2)) return true;
+  return inStreet(x, z);
+}
+
+// ---------------------------------------------------------------- build
+function loadJSON(url) { return fetch(url).then(r => r.json()).then(j => new Promise((ok, no) => { const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => ok(g.scene), no); })); }
+export function setup(o) {
+  opts = o; const scene = o.scene, env = o.env;
+  // the silver spot in the snow
+  { const tex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 20, 128, 128, 128);
+      gr.addColorStop(0, 'rgba(235,240,248,1)'); gr.addColorStop(0.72, 'rgba(205,212,224,1)'); gr.addColorStop(0.9, 'rgba(225,230,240,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.8})`; g.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshStandardMaterial({ map: tex, transparent: true, metalness: 0.85, roughness: 0.22, envMap: env || null, envMapIntensity: 1.3, color: 0xdfe5ee, emissive: 0x3a414e, depthWrite: false }));
+    pad.rotation.x = -Math.PI / 2; pad.scale.set(5.2, 3.6, 1); pad.position.set(PORT.x + 0.6, (o.floor ? o.floor(PORT.x, PORT.z) : 0) + 0.025, PORT.z); scene.add(pad); }
+  loadJSON('st/garden/Carport.json').then(cp => {
+    cp.traverse(m => { if (!m.isMesh) return; const s = m.material, c = s.color.clone(), n = s.name || '';
+      m.material = /Steel/.test(n) ? new THREE.MeshStandardMaterial({ color: 0x1a1c20, metalness: 0.7, roughness: 0.4, envMap: env || null, emissive: 0x08090b })
+        : /Lamp/.test(n) ? new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.25, 0.8) })
+        : new THREE.MeshLambertMaterial({ color: c, emissive: c.clone().multiplyScalar(/Snow/.test(n) ? 0.45 : 0.3) }); });
+    cp.position.set(PORT.x, o.floor ? o.floor(PORT.x, PORT.z) : 0, PORT.z); scene.add(cp);
+    const l = new THREE.PointLight(0xffd9a0, 1.2, 7, 1.6); l.position.set(PORT.x + 0.6, 2.3, PORT.z); scene.add(l);
+  }).catch(e => console.warn('carport', e));
+  loadJSON('st/garden/Porsche_911.json').then(car => {
+    model = new THREE.Group(); model.name = 'Porsche'; scene.add(model); model.add(car);
+    car.traverse(m => { if (!m.isMesh) return; const s = m.material, n = s.name || '', c = s.color.clone();
+      m.material = /glass|window|lens|Mirror glass/i.test(n) ? new THREE.MeshStandardMaterial({ color: c, metalness: 0.2, roughness: 0.08, envMap: env || null, envMapIntensity: 1.4, emissive: /lens/i.test(n) ? 0x404040 : 0x000000 })
+        : /alloy|rim|polished|nut|cap|Exhaust/i.test(n) ? new THREE.MeshStandardMaterial({ color: c, metalness: 0.9, roughness: 0.25, envMap: env || null })
+        : /turn signal/i.test(n) ? new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(1.2) })
+        : /red rear light/i.test(n) ? new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 0.08, 0.06) })
+        : new THREE.MeshStandardMaterial({ color: c, metalness: /body|roof|painted|White mirror/i.test(n) ? 0.25 : 0.05, roughness: /body|roof|painted|White mirror/i.test(n) ? 0.28 : 0.6, envMap: env || null, envMapIntensity: 0.9, emissive: c.clone().multiplyScalar(0.12) }); });
+    // the four wheels: every part within the tyre's reach turns about the wheel's centre
+    car.updateMatrixWorld(true);
+    const centres = [[-1.23, -0.745], [-1.23, 0.745], [1.10, -0.745], [1.10, 0.745]];
+    const parts = []; car.traverse(m => { if (m.isMesh) parts.push(m); });
+    for (const [cx, cz] of centres) {
+      const steerG = new THREE.Group(); steerG.position.set(cx, 0.325, cz); model.add(steerG);
+      const spinG = new THREE.Group(); steerG.add(spinG);
+      for (const m of parts) { const b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+        if (Math.abs(c.x - cx) < 0.36 && Math.abs(c.z - cz) < 0.2 && c.y < 0.7 && s.x < 0.75) spinG.attach(m); }
+      wheels.push({ steerG, spinG, front: cx < 0 });
+    }
+    place();
+  }).catch(e => console.warn('porsche', e));
+  buildHud();
+  // the road on to the city: asphalt with a white edge line; ramps up to the bridge on banks of snow
+  { const pos = [], idx = [], N = ROUTE.length; let start = ROUTE.findIndex(p => p[1] >= 104);
+    const pts = []; for (let i = start; i < N - 1; i++) { const [ax, az] = ROUTE[i], [bx, bz] = ROUTE[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 4)); for (let k = 0; k < n; k++) pts.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
+    pts.push(ROUTE[N - 1]);
+    for (let i = 0; i < pts.length; i++) {
+      const [x, z] = pts[i], [x2, z2] = pts[Math.min(pts.length - 1, i + 1)], [x1, z1] = pts[Math.max(0, i - 1)], dx = x2 - x1, dz = z2 - z1, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l;
+      const w = x > 360 && x < 500 ? 5.4 : 3.8, y = deckY(x, z) + 0.04 + (x < 368 || x > 492 ? 0 : 0.02);
+      pos.push(x + nx * w, y, z + nz * w, x - nx * w, y, z - nz * w, x + nx * (w + 1.6), Math.max(0, y - 1.6), z + nz * (w + 1.6), x - nx * (w + 1.6), Math.max(0, y - 1.6), z - nz * (w + 1.6));
+      if (i) { const a = (i - 1) * 4, b = i * 4; idx.push(a, b, a + 1, b, b + 1, a + 1, a + 2, b + 2, a, b + 2, b, a, a + 1, b + 1, a + 3, b + 1, b + 3, a + 3); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const cols = []; for (let i = 0; i < pts.length; i++) cols.push(0.2, 0.21, 0.24, 0.2, 0.21, 0.24, 0.82, 0.85, 0.9, 0.82, 0.85, 0.9); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    const road = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x121418, side: THREE.DoubleSide })); road.name = 'Road_to_the_city'; scene.add(road);
+    // the avenue into the city
+    const av = new THREE.Mesh(new THREE.PlaneGeometry(860, 13), new THREE.MeshLambertMaterial({ color: 0x2c2f36, emissive: 0x101216 })); av.rotation.x = -Math.PI / 2; av.position.set(920, 0.03, 7); scene.add(av);
+    // headlight-coloured street lamps along the forest road
+    const lp = []; for (let i = 0; i < pts.length; i += 6) { const [x, z] = pts[i]; if (x > 360 && x < 500) continue; lp.push(x, deckY(x, z) + 5, z); }
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
+    const glow = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const q = c.getContext('2d'), gr = q.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,230,170,1)'); gr.addColorStop(1, 'rgba(255,170,80,0)'); q.fillStyle = gr; q.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+    scene.add(new THREE.Points(pg, new THREE.PointsMaterial({ map: glow, size: 2.2, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); }
+}
+function place() {
+  if (!model) return;
+  model.position.set(C.x, C.y, C.z); model.rotation.set(0, -C.h - Math.PI / 2, 0);
+  for (const w of wheels) { w.spinG.rotation.z = C.spin; if (w.front) w.steerG.rotation.y = -C.steer; }
+}
+export function hits(ray) { return model ? ray.intersectObject(model, true)[0] : null; }
+export function near(x, z) { return C.mode === 'parked' && Math.hypot(x - C.x, z - C.z) < 6.5; }
+
+// ---------------------------------------------------------------- the panel (as the helicopter's)
+let say = () => {}, mini = null;
+function buildHud() {
+  say = opts.say || say;
+  hud = document.createElement('section'); hud.className = 'panel heli-hud car-hud'; hud.hidden = true; hud.setAttribute('aria-label', 'The Porsche');
+  hud.innerHTML = `<b class="hh-read">The Porsche</b><div class="hh-row"><button type="button" class="hh-fast" aria-pressed="false">⏩ Faster</button><button type="button" class="hh-turn">↺ Turn around</button><button type="button" class="hh-land">Take me home</button></div><small>↑ drive · ↓ brake and reverse · ← → steer · Shift goes faster · drag to look around</small><button type="button" class="hh-x" aria-label="Hide the panel">×</button><span class="hh-grip" aria-hidden="true">⠿</span>`;
+  document.body.appendChild(hud);
+  const st = document.createElement('style'); st.textContent = 'body.car-on header.panel{display:none}.car-hud{left:50%;transform:translateX(-50%);top:14px;padding:10px 14px 9px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100vw - 20px)}.car-hud[hidden]{display:none}.car-hud button{min-height:44px}.car-hud small{font-size:11.5px}@media(max-width:650px){.car-hud{top:auto;bottom:calc(var(--navh,150px) + 160px)}}'; document.head.appendChild(st);
+  hud.addEventListener('pointerdown', e => e.stopPropagation());
+  const fb = hud.querySelector('.hh-fast'); fb.onclick = () => { fastOn = !fastOn; fb.setAttribute('aria-pressed', fastOn); fb.textContent = fastOn ? '⏩ Faster: on' : '⏩ Faster'; };
+  hud.querySelector('.hh-turn').onclick = () => { if (Math.abs(C.v) < 25) { C.h = wrap(C.h + Math.PI); C.v = 0; C.camYaw = C.h; say('Turned around'); } else say('Slow down first'); };
+  hud.querySelector('.hh-land').onclick = () => home();
+  mini = document.createElement('button'); mini.type = 'button'; mini.className = 'panel hh-mini'; mini.hidden = true; mini.textContent = '🚗 Car panel'; document.body.appendChild(mini);
+  hud.querySelector('.hh-x').onclick = () => { hud.hidden = true; if (C.mode !== 'parked') mini.hidden = false; };
+  mini.onclick = () => { mini.hidden = true; if (C.mode !== 'parked') hud.hidden = false; };
+  mini.addEventListener('pointerdown', e => e.stopPropagation());
+  { let d = null;   // drag the panel about by its frame
+    hud.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); const r = hud.getBoundingClientRect(); d = { dx: e.clientX - r.left, dy: e.clientY - r.top }; hud.classList.add('dragging'); hud.setPointerCapture(e.pointerId); });
+    hud.addEventListener('pointermove', e => { if (!d) return; const r = hud.getBoundingClientRect(); Object.assign(hud.style, { left: Math.max(4, Math.min(innerWidth - r.width - 4, e.clientX - d.dx)) + 'px', top: Math.max(4, Math.min(innerHeight - r.height - 4, e.clientY - d.dy)) + 'px', bottom: 'auto', transform: 'none' }); });
+    const end = () => { d = null; hud.classList.remove('dragging'); }; hud.addEventListener('pointerup', end); hud.addEventListener('pointercancel', end); }
+}
+export function start() { if (C.mode !== 'parked') return; C.mode = 'driving'; C.t = 0; C.v = 0; C.camYaw = C.h + 2.3; C.camPitch = 0.22;   /* you see the car from the side front first; the camera swings behind as you drive */ hud.hidden = false; mini.hidden = true; say('The engine starts. ↑ to drive, ← → to steer'); }
+function home() { const done = () => { abort(); if (opts.onDone) opts.onDone(); }; if (opts.fade) opts.fade(done, 'Back home under the carport'); else done(); }
+export function abort() { document.body.classList.remove('car-on'); if (hud) hud.hidden = true; if (mini) mini.hidden = true; C.mode = 'parked'; C.x = PARK.x; C.z = PARK.z; C.h = PARK.h; C.v = 0; C.steer = 0; C.y = opts.floor ? opts.floor(C.x, C.z) : 0; place(); }
+
+// ---------------------------------------------------------------- driving
+export function update(dt, want, joy, dragging) {
+  document.body.classList.toggle('car-on', C.mode !== 'parked');
+  if (C.mode === 'parked') return;
+  C.t += dt;
+  const f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0) - joy.y, s = (want.has('right') || want.has('turnR') ? 1 : 0) - (want.has('left') || want.has('turnL') ? 1 : 0) + joy.x;
+  const inGarden = opts.gardenOk && opts.gardenOk(C.x, C.z);
+  const top = inGarden ? 13 : (fastOn || want.has('fast') ? 80 : 52);   // in the garden it rolls; out on the road it is fast (52 / 80 m/s)
+  if (f > 0.05) C.v += (C.v < 0 ? 18 : 9 * (1 - Math.max(0, C.v) / top)) * f * dt;
+  else if (f < -0.05) C.v += (C.v > 0.5 ? -22 : -6) * -f * dt * (C.v < -9 ? 0 : 1);
+  else C.v -= Math.sign(C.v) * Math.min(Math.abs(C.v), (2.2 + Math.abs(C.v) * 0.04) * dt);
+  if (C.v > top) C.v += (top - C.v) * Math.min(1, dt * 2);
+  const maxSteer = 0.55 / (1 + Math.abs(C.v) * 0.07);
+  C.steer += (Math.max(-1, Math.min(1, s)) * maxSteer - C.steer) * Math.min(1, dt * 6);
+  C.h = wrap(C.h + C.v * Math.tan(C.steer) / 2.33 * dt);
+  const fx = Math.sin(C.h), fz = -Math.cos(C.h), st = C.v * dt, nx = C.x + fx * st, nz = C.z + fz * st;
+  if (allowed(nx, nz)) { C.x = nx; C.z = nz; }
+  else if (allowed(nx, C.z)) { C.x = nx; C.v *= 0.97; }
+  else if (allowed(C.x, nz)) { C.z = nz; C.v *= 0.97; }
+  else { C.v *= -0.25; }
+  const ground = opts.gardenOk && opts.gardenOk(C.x, C.z) && opts.floor ? opts.floor(C.x, C.z) : deckY(C.x, C.z);
+  C.y += (ground - C.y) * Math.min(1, dt * 10);
+  C.spin -= st / 0.325;
+  place();
+  if (!dragging) C.camYaw += wrap(C.h - C.camYaw) * Math.min(1, dt * Math.min(2.2, 0.05 + Math.abs(C.v) * 0.35));
+  hud.querySelector('.hh-read').textContent = `${Math.round(Math.abs(C.v) * 3.6)} km/h${C.v < -0.5 ? ' · reverse' : ''}${C.x > CITY.x0 ? ' · in the city' : C.x > 300 ? ' · over the bridge' : !inGarden ? ' · on the road' : ''}`;
+}
+// the chase camera: behind and a little above, turned by dragging
+export function camera(cam, look) {
+  C.camYaw += look.dyaw; C.camPitch = Math.max(-0.1, Math.min(0.9, C.camPitch + look.dpitch));
+  const dist = 7.2 + Math.abs(C.v) * 0.04, back = new THREE.Vector3(-Math.sin(C.camYaw), 0, Math.cos(C.camYaw));
+  const pos = new THREE.Vector3(C.x, C.y + 1.1, C.z).addScaledVector(back, dist * Math.cos(C.camPitch)); pos.y += dist * Math.sin(C.camPitch) + 0.8;
+  cam.position.copy(pos); cam.lookAt(C.x + Math.sin(C.h) * 2, C.y + 1.0, C.z - Math.cos(C.h) * 2);
+}

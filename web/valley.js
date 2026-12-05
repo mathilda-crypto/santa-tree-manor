@@ -6,7 +6,7 @@ import * as THREE from 'three';
 let group = null;
 const RIVER_X = 430, CITY = { x0: 490, x1: 1350, z0: -650, z1: 650 };
 function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
-export function build(scene, { pad }) {
+export function build(scene, { pad, clear }) {
   group = new THREE.Group(); group.name = 'Valley'; group.visible = false; scene.add(group);
   let s = 31; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   // the ground beyond the garden
@@ -23,6 +23,7 @@ export function build(scene, { pad }) {
     if (x > RIVER_X - 40 && x < CITY.x1 + 60 && z > CITY.z0 - 120 && z < CITY.z1 + 120) continue;   // the river bank and the city
     if (Math.abs(x - RIVER_X) < 50) continue;
     if (Math.hypot(x - pad.x, z - pad.z) < 30) continue;
+    if (clear && clear(x, z)) continue;   // 5 Dec (evening): the road to the city
     const h = 8 + rnd() * 10;
     M.compose(new THREE.Vector3(x, 0, z), Q.setFromAxisAngle(up, rnd() * 6), new THREE.Vector3(h * 0.42, h, h * 0.42)); trees.setMatrixAt(n, M);
     M.compose(new THREE.Vector3(x, h * 0.45, z), Q, new THREE.Vector3(h * 0.3, h * 0.56, h * 0.3)); snowCap.setMatrixAt(n, M); n++;
@@ -72,12 +73,13 @@ export function build(scene, { pad }) {
   const pts = [];
   for (let x = CITY.x0; x <= CITY.x1; x += 60) for (let z = CITY.z0; z <= CITY.z1; z += 22) pts.push(x + 4 + (rnd() - 0.5), 6, z);
   for (let z = CITY.z0; z <= CITY.z1; z += 60) for (let x = CITY.x0; x <= CITY.x1; x += 22) pts.push(x, 6, z + 4);
-  for (let x = RIVER_X - 60; x <= RIVER_X + 60; x += 8) for (const z of [-7, 7]) pts.push(x, 11, z);
+  const bridgePts = []; for (let x = RIVER_X - 60; x <= RIVER_X + 60; x += 8) for (const z of [-7, 7]) bridgePts.push(x, 12.5, z);   // (5 Dec evening: small, as you drive past them)
   for (let v = 0; v < 26; v++) { const a = rnd() * 6.28, r = 300 + rnd() * 1500, vx = Math.sin(a) * r, vz = Math.cos(a) * r; if (vx > RIVER_X - 60 && vx < CITY.x1 + 80 && Math.abs(vz) < 800) continue;
     for (let k = 0; k < 14; k++) pts.push(vx + (rnd() - 0.5) * 70, 3, vz + (rnd() - 0.5) * 70); }
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   const glow = canvas(32, 32, (g) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,230,170,1)'); gr.addColorStop(0.3, 'rgba(255,190,100,.8)'); gr.addColorStop(1, 'rgba(255,160,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); });
   group.add(new THREE.Points(pg, new THREE.PointsMaterial({ map: glow, size: 9, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(1.6, 1.3, 1.0) })));
+  { const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bridgePts, 3)); group.add(new THREE.Points(bg, new THREE.PointsMaterial({ map: glow, size: 2.4, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(1.6, 1.3, 1.0) }))); }
   // the light of the bridge and the city lying on the river
   const ref = []; for (let i = 0; i < 400; i++) ref.push(RIVER_X + (rnd() - 0.5) * 70, 0.3, (rnd() - 0.5) * 900);
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(ref, 3));
