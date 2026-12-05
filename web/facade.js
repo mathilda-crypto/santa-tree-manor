@@ -136,7 +136,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
   };
 
   // ---------------------------------------------------------------- main house: 28 m wide, two floors, central pavilion
-  const spots = { wreaths: [], urns: [] };   // where the Blender wreaths and urns go
+  const spots = { wreaths: [], urns: [], boxes: [] };   // where the Blender wreaths and urns go
   const W = 28, D = 19.1, PL = 0.8, F1 = 5.0, EAVE = 11.0, PAV = 5.6;
   K.put(M.step, boxUV(W + 0.4, PL, D + 0.4, 1), 0, PL / 2, -D / 2);                                // plinth
   // 5 Dec: the entrance is a real opening — through the open doors you look into the hall itself (see app.js)
@@ -202,9 +202,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
       const v = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, 0.32), M.valance); v.position.set(x, y + h + 0.02, zf + 0.82); garden.add(v);
     }
     if (box) {      // window box: greenery, red berries, little lights
-      K.box(M.white, w + 0.5, 0.28, 0.4, x, y - 0.42, zf + 0.25);
-      for (let i = 0; i < 10; i++) { const px = x - w / 2 - 0.15 + i * (w + 0.3) / 9; K.put(M.green, new THREE.SphereGeometry(0.17, 8, 6), px, y - 0.08 + rnd() * 0.06, zf + 0.3 + rnd() * 0.1); }
-      for (let i = 0; i < 8; i++) K.put(M.red, new THREE.SphereGeometry(0.05, 6, 4), x - w / 2 + rnd() * w, y - 0.02 + rnd() * 0.12, zf + 0.48);
+      spots.boxes.push({ x, y: y - 0.56, z: zf + 0.27 });   // 5 Dec: the Blender window box
       lights.push(...Array.from({ length: 9 }, (_, i) => [x - w / 2 - 0.1 + i * (w + 0.2) / 8, y + 0.02 + Math.sin(i) * 0.05, zf + 0.46]));
     }
   }
@@ -229,9 +227,8 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
   {
     const pts = [new THREE.Vector3(-2.35, 0.9, 0.95), new THREE.Vector3(-2.4, 3.2, 0.95), new THREE.Vector3(-1.6, 4.65, 0.98), new THREE.Vector3(0, 4.8, 1.0), new THREE.Vector3(1.6, 4.65, 0.98), new THREE.Vector3(2.4, 3.2, 0.95), new THREE.Vector3(2.35, 0.9, 0.95)];
     const curve = new THREE.CatmullRomCurve3(pts);
-    K.put(M.green, new THREE.TubeGeometry(curve, 60, 0.2, 8, false));
+    spots.garland = true;   // 5 Dec: the evergreen garland is the Blender model, the lights stay here
     for (let i = 0; i <= 90; i++) { const p = curve.getPoint(i / 90); lights.push([p.x + (rnd() - 0.5) * 0.3, p.y + (rnd() - 0.5) * 0.3, p.z + 0.18]); }
-    for (let i = 0; i < 26; i++) { const p = curve.getPoint(rnd()); K.put(M.red, new THREE.SphereGeometry(0.06, 6, 4), p.x, p.y, p.z + 0.2); }
   }
   // wall lanterns beside the entrance
   for (const s of [-1, 1]) {
@@ -293,14 +290,9 @@ export function buildFacade(garden, { std, glow, rect, circ, P }) {
   // a wooden kick-sled by the left terrace wall, and a red parasol with snow on the right
   {
     const sx = -6.2, sz = 5.4;
-    for (const d of [-0.22, 0.22]) { K.box(M.iron, 0.04, 0.04, 1.9, sx + d, 0.02, sz); K.put(M.iron, new THREE.TorusGeometry(0.12, 0.02, 6, 12, Math.PI / 2), sx + d, 0.14, sz + 0.95, Math.PI / 2); }
-    for (const d of [-0.22, 0.22]) { K.box(M.oak, 0.06, 0.45, 0.06, sx + d, 0.04, sz - 0.3); K.box(M.oak, 0.05, 1.0, 0.05, sx + d, 0.04, sz - 0.85); }
-    K.box(M.oak, 0.56, 0.06, 0.6, sx, 0.49, sz - 0.3); K.box(M.oak, 0.56, 0.06, 0.05, sx, 1.04, sz - 0.85); K.box(M.red, 0.5, 0.05, 0.5, sx, 0.55, sz - 0.3);
     const px = 7.0, pz = 5.6;
-    K.put(M.iron, new THREE.CylinderGeometry(0.035, 0.035, 2.5, 8), px, 1.25, pz); K.put(M.iron, new THREE.CylinderGeometry(0.3, 0.35, 0.1, 12), px, 0.05, pz);
-    K.put(M.red, new THREE.ConeGeometry(1.5, 0.55, 8, 1, true), px, 2.6, pz); K.put(M.snow, new THREE.ConeGeometry(1.4, 0.5, 8, 1, true), px, 2.68, pz);
-    const fr = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.18, 8, 1, true), M.red); fr.position.set(px, 2.25, pz); garden.add(fr);
-    circ(px, pz, 0.3); rect(sx - 0.35, sx + 0.35, sz - 1.0, sz + 1.0);
+    spots.sled = { x: sx, z: sz }; spots.parasol = { x: px, z: pz };   // 5 Dec: the Blender kick-sled and parasol set
+    circ(px, pz, 1.25); rect(sx - 0.35, sx + 0.35, sz - 1.0, sz + 1.0);
   }
   // ---------------------------------------------------------------- the lights: one point cloud for every little bulb
   const bulbMat = new THREE.PointsMaterial({ map: starSprite, color: new THREE.Color(1.8, 1.4, 0.8), size: 0.18, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });

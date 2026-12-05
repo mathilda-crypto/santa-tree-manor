@@ -131,7 +131,7 @@ const { doors, spots: facadeSpots } = buildFacade(garden, { std, glow, rect, cir
 const manorParts = garden.children.slice(manorStart).filter(o => !o.userData.keep && new THREE.Box3().setFromObject(o).max.z < 1.35);
 // --- lanterns
 const lanterns = [];
-const lampGlass = glow(0xffb75a, 1.6), postMat = std(P.metal, { roughness: 0.6 });
+const lampGlass = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.55, 0.06) }) /* 5 Dec: warm amber, saturated so it stays amber after tone mapping */, postMat = std(P.metal, { roughness: 0.6 });
 function lantern(x, z) {   // 5 Dec: the iron lantern itself is the Blender model (gardenmodels.js)
   circ(x, z, 0.25); lanterns.push(new THREE.Vector3(x, 1.48, z));
 }
@@ -335,6 +335,7 @@ function toGLB(json) {
   cellarGlow(boutique);
   Lights.hallReady({ scene: boutique, meshes: hallMeshes });
   Runner.hallReady({ scene: boutique, meshes: hallMeshes, env });
+  Runner.cellarReady({ scene: boutique, env });
   Wings.hallReady({ scene: boutique, hallDoors });
   Object.assign(SCENES.boutique.jumps, Wings.JUMPS); fillJumps();
   Paint.hallReady({ scene: boutique, hallMeshes, renderer });

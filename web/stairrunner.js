@@ -8,10 +8,10 @@ const half = t => 1.15 + 0.48 * (1 - t) ** 2.65;
 const cx = t => RIGHT - 0.045 - half(t);
 const zOf = s => -3.25 - s;                    // the stairs climb towards the back of the hall
 
-function velvetTexture() {
+function velvetTexture(base = '#7c1420', hi = '255,120,120', lo = '40,0,5') {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
-  g.fillStyle = '#7c1420'; g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 9000; i++) { const v = Math.random(); g.fillStyle = v > 0.5 ? `rgba(255,120,120,${0.03 + Math.random() * 0.05})` : `rgba(40,0,5,${0.05 + Math.random() * 0.08})`; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 3 + Math.random() * 6); }
+  g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 9000; i++) { const v = Math.random(); g.fillStyle = v > 0.5 ? `rgba(${hi},${0.03 + Math.random() * 0.05})` : `rgba(${lo},${0.05 + Math.random() * 0.08})`; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 3 + Math.random() * 6); }
   // a thin gold border near each edge, as on a real stair runner
   for (const x of [10, 246]) { g.fillStyle = '#c9a05a'; g.fillRect(x - 2, 0, 4, 256); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + (x < 128 ? 3 : -5), 0, 2, 256); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
@@ -63,4 +63,35 @@ export function hallReady({ scene, meshes, env }) {
   tex.repeat.set(1, 1 / 0.35);
   const runner = new THREE.Mesh(geo, mat); runner.name = 'Stair_Runner'; scene.add(runner);
   return runner;
+}
+
+// 5 Dec: a deep turquoise velvet runner down both cellar stairs (16 steps from the hall floor down to the aquarium passage)
+export function cellarReady({ scene, env }) {
+  const C = { n: 16, z0: -6.65, run: 0.2245, top: -0.165, rise: 0.17, x: 7.9, w: 1.62 };
+  const tex = velvetTexture('#0b5a63', '120,255,240', '0,25,30');
+  tex.repeat.set(1, 1 / 0.35);
+  const mat = new THREE.MeshPhysicalMaterial({ map: tex, color: 0xffffff, roughness: 0.9, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color(0.45, 1.0, 0.95), envMap: env, envMapIntensity: 0.3, emissive: 0x021a1c, side: THREE.DoubleSide });
+  const pos = [], uv = [], ind = [];
+  const quad = (p0, p1, p2, p3, v0, v1) => { const k = pos.length / 3; pos.push(...p0, ...p1, ...p2, ...p3); uv.push(0, v0, 1, v0, 1, v1, 0, v1); ind.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  for (const sg of [-1, 1]) {
+    const xl = sg * C.x - C.w / 2, xr = sg * C.x + C.w / 2; let v = 0, prevY = 0.012;
+    const r = 0.03, e = 0.012;
+    quad([xl, prevY, C.z0 - 0.25], [xr, prevY, C.z0 - 0.25], [xr, prevY, C.z0 + e - r], [xl, prevY, C.z0 + e - r], v, v + 0.22); v += 0.22;   // over the hall floor edge
+    for (let i = 0; i < C.n; i++) {
+      const zb = C.z0 + i * C.run + e, y = C.top - i * C.rise + e;
+      for (let k = 0; k < 4; k++) {        // the rounded nosing over the edge above
+        const p = a => [zb - r + r * Math.cos(a), prevY - r + r * Math.sin(a)];
+        const [z0, y0] = p(Math.PI / 2 * (1 - k / 4)), [z1, y1] = p(Math.PI / 2 * (1 - (k + 1) / 4));
+        quad([xl, y0, z0], [xr, y0, z0], [xr, y1, z1], [xl, y1, z1], v, v + 0.01); v += 0.01;
+      }
+      quad([xl, prevY - r, zb], [xr, prevY - r, zb], [xr, y, zb], [xl, y, zb], v, v + C.rise); v += C.rise;          // riser
+      const zn = i < C.n - 1 ? zb + C.run - r : zb + C.run + 0.25;                                                     // tread (the last runs on a little)
+      quad([xl, y, zb], [xr, y, zb], [xr, y, zn], [xl, y, zn], v, v + C.run); v += C.run;
+      prevY = y;
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(ind);
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mat); m.name = 'Cellar_Runner'; scene.add(m); return m;
 }
