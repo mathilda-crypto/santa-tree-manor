@@ -139,7 +139,7 @@ export function hallReady(a) {
     for (const sx of [-1, 1]) { const sd = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.3, 0.42), plain); sd.position.set(sx * (W - 0.42) / 2, 0.2, 0.03); sd.name = 'drawerFront'; dr.add(sd); }
     { const bk = new THREE.Mesh(new THREE.BoxGeometry(W - 0.4, 0.3, 0.025), plain); bk.position.set(0, 0.2, -0.18); bk.name = 'drawerFront'; dr.add(bk); }
     const cw = Math.min(0.78, W - 0.5), card = new THREE.Mesh(new THREE.PlaneGeometry(cw, cw * 0.586), new THREE.MeshBasicMaterial({ map: noteTexture(), toneMapped: false }));
-    card.rotation.x = -0.62; card.position.set(0, 0.07 + cw * 0.586 * 0.5 * Math.cos(0.62), -0.02); card.name = 'drawerFront'; dr.add(card);
+    card.rotation.x = -0.62; card.position.set(0, 0.07 + cw * 0.586 * 0.5 * Math.cos(0.62), -0.02); card.name = 'drawerFront'; card.userData.boxCard = { y: card.position.y, z: card.position.z }; dr.add(card);
     const glow = new THREE.PointLight(0xffd88a, 0, 1.2, 2); glow.name = 'boxGlow'; glow.position.set(0, 0.45, 0.25); dr.add(glow); }
   cabin2 = cabin.clone(true); cabin2.position.set(0, UP.y, UP.dz); a.scene.add(cabin2);
   for (const c of [cabin, cabin2]) { drawers.push({ g: c.getObjectByName('seatDrawer'), open: 0, target: 0 }); addWordBubbles(c, cz); }
@@ -336,7 +336,10 @@ const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
 export function tick(dt) {
   if (!cabin) return;
   tickBubbles(dt);
-  for (const d of drawers) { d.open += (d.target - d.open) * Math.min(1, dt * 4); d.g.position.z = CAB.back + 0.27 + d.open * 0.42; const gl = d.g.getObjectByName('boxGlow'); if (gl) gl.intensity = 0.8 * d.open; }
+  for (const d of drawers) { d.open += (d.target - d.open) * Math.min(1, dt * 4); d.g.position.z = CAB.back + 0.27 + d.open * 0.42; const gl = d.g.getObjectByName('boxGlow'); if (gl) gl.intensity = 0.8 * d.open;
+    d.g.traverse(m => { const b = m.userData && m.userData.boxCard; if (!b) return;   // 5 Dec (night): the card rises out of the box towards your eyes, so it is easy to read
+      const k = Math.max(0, Math.min(1, (d.open - 0.35) / 0.65)), e = k * k * (3 - 2 * k);
+      m.position.y = b.y + e * 0.62; m.position.z = b.z + e * 0.12; m.rotation.x = -0.62 + e * 0.5; m.scale.setScalar(1 + e * 0.45); m.renderOrder = e > 0 ? 3 : 0; }); }
   { const tw = 0.85 + 0.15 * Math.sin(performance.now() / 700); for (const g of doorGlows) { g.pool.material.opacity = 0.75 * tw; g.light.intensity = 1.4 * tw; } }
   t += dt;
   if (state === 'down') {

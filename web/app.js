@@ -270,7 +270,7 @@ const flake = canvasTex(32, 32, (g) => { const gr = g.createRadialGradient(16, 1
 const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ map: flake, size: 0.12, transparent: true, depthWrite: false, color: 0xffffff }));
 snow.frustumCulled = false; garden.add(snow);
 Valley.build(garden, { pad: Heli.PAD, clear: (x, z) => Car.routeDist(x, z) < 14 });
-Car.setup({ scene: garden, env: null, floor: (x, z) => gardenHeight(x, z), gardenOk: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 1.5 && !blocked(x, z, colliders, 0.95), say: m => { hint.textContent = m; },
+Car.setup({ scene: garden, env: null, floor: (x, z) => gardenHeight(x, z), gardenOk: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 1.5 && !blocked(x, z, colliders, 0.95), gardenEnd: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 0.8 && !blocked(x, z, colliders, 0.45), say: m => { hint.textContent = m; },
   fade: (fn, msg) => fadeTo(fn, msg), onDone: () => { player.x = Car.PORT.x + 4.6; player.z = Car.PORT.z + 2.2; player.yaw = -2.0; player.pitch = -0.05; } });
 Kitten.build(garden, (x, z) => z > 4.5 && Math.hypot(x, z + 6) < FOREST_R - 3 && !onRoad(x, z) && !blocked(x, z, colliders, 0.35));   // 5 Dec: the kitten in the garden
 Roof.build(garden);   // 5 Dec: the roof top with the lift house
@@ -1146,7 +1146,8 @@ function frame() {
     if (Car.busy()) { Car.camera(camera, heliLook); heliLook.dyaw = heliLook.dpitch = 0; player.x = Car.state.x; player.z = Car.state.z; }
     if (flying && Heli.busy()) { Heli.camera(camera, heliLook); heliLook.dyaw = heliLook.dpitch = 0; player.x = Heli.state.x; player.z = Heli.state.z; }
     const far = flying ? 6000 : 400; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
-    Valley.setVisible(flying);
+    { const vx = Car.busy() ? Car.state.x : Heli.state.x, vz = Car.busy() ? Car.state.z : Heli.state.z, high = Heli.busy() && (Heli.state.y || 0) > 18;
+      Valley.setVisible(flying && (high || Math.hypot(vx, vz + 6) > FOREST_R + 6)); }   // 5 Dec (night): the city is not seen from the courtyard, only once you are out of the garden or up high
     if (!moonBase.lengthSq()) moonBase.copy(moonDisc.position);
     skyDome.position.copy(camera.position); if (starPts) starPts.position.copy(camera.position); moonDisc.position.copy(moonBase).add(camera.position);
   }

@@ -15,7 +15,7 @@ const LEVELS = {
     ['path', 'Path', 'garden', 'Main path', -2.5, 1, 2.5, 33],
     ['gate', 'Gate', 'garden', 'Garden gate', -6, 33, 6, 37],
     ['road', 'Road to the woods', 'garden', 'The road into the woods', -3, 37, 3, 43]] },
-  ground: { name: 'Ground floor', box: [-19.5, -15, 19.5, 8.2], places: [
+  ground: { name: 'Ground floor', box: [-19.5, -15, 19.5, 9.6], places: [
     ['hall', 'The hall', 'boutique', 'Entrance', -9.25, -10.05, 9.25, 5.8],
     ['dining', 'Dining room', 'boutique', 'The dining room', -18.5, -2.0, -9.5, 5.8],
     ['kitchen', 'Kitchen', 'boutique', 'The kitchen', -18.5, -11.4, -9.5, -2.2],
@@ -55,25 +55,33 @@ export function draw(el, levelKey, here, go) {
   let s = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${L.name}: choose a room to go there" class="pl-svg">`;
   s += '<defs><pattern id="st" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 2.5h5" stroke="rgba(227,183,91,.55)"/></pattern><radialGradient id="plGlow"><stop offset="0" stop-color="#f6dc9a" stop-opacity=".55"/><stop offset="1" stop-color="#f6dc9a" stop-opacity="0"/></radialGradient></defs>';
   if (levelKey === 'garden') s += `<circle cx="${X(0)}" cy="${Z(-6)}" r="${X(40.5) - X(0)}" fill="rgba(170,200,235,.07)" stroke="rgba(227,183,91,.25)"/>`;
+  let num = 0; const nums = {};
+  for (const p of L.places) nums[p[0]] = ++num;   // 5 Dec (night): every place has a number, and the key under the map names it
   for (const p of L.places) {
     const [id, label, , , x0, z0, x1, z1] = p; if (x0 === x1) continue;
     const f = found.has(id), on = id === cur;
     s += `<g class="pl-room${on ? ' here' : ''}${f ? ' found' : ''}" tabindex="0" role="button" data-id="${id}" data-name="${label}" aria-label="${label}${f ? '' : ' (not found yet)'}${on ? ', you are here' : ''}"><title>${label}</title>
       <rect x="${X(x0) + 1.5}" y="${Z(z0) + 1.5}" width="${X(x1) - X(x0) - 3}" height="${Z(z1) - Z(z0) - 3}" rx="5"/>
-      ${f && !on ? `<circle cx="${(X(x0) + X(x1)) / 2}" cy="${(Z(z0) + Z(z1)) / 2}" r="2.2" class="pl-dot"/>` : ''}</g>`;
+      <g class="pl-num" pointer-events="none"><circle cx="${(X(x0) + X(x1)) / 2}" cy="${(Z(z0) + Z(z1)) / 2}" r="7"/><text x="${(X(x0) + X(x1)) / 2}" y="${(Z(z0) + Z(z1)) / 2 + 3}">${nums[id]}</text></g></g>`;
   }
   if (levelKey === 'ground') {   // the stairs, and the cellar stairs down to the aquarium
     for (const sx of [-1, 1]) s += `<rect x="${X(sx * 6.4 - (sx > 0 ? 0 : 2.8))}" y="${Z(-6.2)}" width="${X(2.8) - X(0)}" height="${Z(-1.9) - Z(-6.2)}" fill="url(#st)" opacity=".8" pointer-events="none"/>`;
     const aq = L.places.find(p => p[0] === 'aqua');
     for (const sx of [-1, 1]) s += `<g class="pl-room pl-aqua${found.has('aqua') ? ' found' : ''}" tabindex="0" role="button" data-id="aqua" data-name="${aq[1]}" aria-label="${aq[1]}"><title>${aq[1]}</title><rect x="${X(sx * 7.9 - 0.8)}" y="${Z(-6.65)}" width="${X(1.6) - X(0)}" height="${Z(-3.1) - Z(-6.65)}" rx="3"/></g>`;
-    s += `<path d="M${X(0) - 6} ${Z(5.8) + 6} l6 6 6-6" fill="none" stroke="rgba(227,183,91,.7)" stroke-width="1.6"/>`;
+    s += `<g class="pl-num" pointer-events="none"><circle cx="${X(-7.9)}" cy="${Z(-4.9)}" r="7"/><text x="${X(-7.9)}" y="${Z(-4.9) + 3}">${nums.aqua}</text></g>`;
+    s += `<text class="pl-word" x="${X(-4.8)}" y="${Z(-4.1)}">stairs</text><text class="pl-word" x="${X(4.8)}" y="${Z(-4.1)}">stairs</text>`;
+    s += `<path d="M${X(0) - 6} ${Z(5.8) + 14} l6 -6 6 6" fill="none" stroke="rgba(227,183,91,.8)" stroke-width="1.6"/><text class="pl-word" x="${X(0)}" y="${Z(5.8) + 25}">entrance</text>`;
   }
+  if (levelKey === 'upper') s += `<text class="pl-word" x="${X(0)}" y="${Z(-1)}">open to the hall below</text>`;
+  if (levelKey === 'garden') s += `<text class="pl-word" x="${X(0)}" y="${Z(41.5)}">to the woods and the city</text>`;
   // you are here: a gold arrow pointing the way you face
   if (here && (here.scene === 'garden') === (levelKey === 'garden') && here.scene !== 'aquarium' && here.scene !== 'giftroom' && (levelKey === 'garden' || (here.level ? 'upper' : 'ground') === levelKey)) {
     const deg = here.yaw * -180 / Math.PI;
     s += `<g class="pl-me" transform="translate(${X(here.x)} ${Z(here.z)}) rotate(${deg})"><circle r="11" fill="url(#plGlow)"/><path d="M0 -8 L5 5 L0 2 L-5 5Z" fill="#f6dc9a" stroke="#0b1226" stroke-width="1"/></g>`;
   }
   s += '</svg><div class="pl-tip" aria-live="polite"></div>';
+  s += `<ol class="pl-key" aria-label="Key">${L.places.map(p => `<li><button type="button" data-id="${p[0]}" class="${p[0] === cur ? 'here' : found.has(p[0]) ? 'found' : ''}"><b>${nums[p[0]]}</b>${p[1].replace(/ \(.*\)$/, '')}</button></li>`).join('')}</ol>`;
+  s += '<p class="pl-help">Gold = you are here · filled = visited · dashed = not found yet · click a room or a name to go there</p>';
   if (!document.getElementById('plCss')) { const st = document.createElement('style'); st.id = 'plCss'; st.textContent = `
 .pl-map svg{width:100%;height:auto;display:block;background:radial-gradient(ellipse at 50% 30%,#14213f,#0a1226 75%)!important;border:1px solid rgba(227,183,91,.35)!important;border-radius:14px!important}
 .pl-room{cursor:pointer;outline:none}.pl-room rect{fill:rgba(255,255,255,.03);stroke:rgba(227,183,91,.38);stroke-width:1;stroke-dasharray:4 3;transition:fill .15s}
@@ -82,10 +90,22 @@ export function draw(el, levelKey, here, go) {
 .pl-room:hover rect,.pl-room:focus-visible rect,.pl-room.tip rect{fill:rgba(246,220,154,.32);stroke:#f6dc9a;stroke-dasharray:none}
 .pl-aqua rect{stroke:rgba(140,200,230,.7)}.pl-aqua.found rect{fill:rgba(140,200,230,.25)}
 .pl-dot{fill:#f6dc9a}
-.pl-tip{min-height:22px;margin-top:6px;text-align:center;font:600 13px Georgia,serif;color:#f6dc9a}`; document.head.appendChild(st); }
+.pl-tip{min-height:18px;margin-top:4px;text-align:center;font:600 12px Georgia,serif;color:#f6dc9a}
+.pl-map svg{max-width:270px;margin:0 auto}
+.pl-num circle{fill:#0b1226;stroke:rgba(227,183,91,.75);stroke-width:1}#remote .pl-num text,.pl-num text{font:700 8.5px system-ui,sans-serif;fill:#f6dc9a;text-anchor:middle}
+.pl-room.here .pl-num circle{fill:#f6dc9a}#remote .pl-room.here .pl-num text,.pl-room.here .pl-num text{fill:#0b1226}
+#remote .pl-word,.pl-word{font:italic 8px Georgia,serif;fill:rgba(227,183,91,.75);text-anchor:middle;pointer-events:none}
+.pl-key{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:1px 8px}
+.pl-key button,#remote .pl-key button{all:unset;min-height:0!important;border:0!important;background:transparent!important;box-shadow:none!important;box-sizing:border-box;width:100%;display:flex;gap:6px;align-items:center;padding:3px 4px;border-radius:6px;font:12px/1.25 system-ui,sans-serif;color:rgba(243,230,196,.75);cursor:pointer}
+.pl-key button b{flex:none;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font-size:10px;border:1px solid rgba(227,183,91,.6);color:#f6dc9a}
+.pl-key button.found{color:#f3e6c4}.pl-key button.here{color:#f6dc9a;font-weight:700}.pl-key button.here b{background:#f6dc9a;color:#0b1226}
+.pl-key button:hover,.pl-key button:focus-visible,#remote .pl-key button:hover{background:rgba(246,220,154,.12)!important;color:#f6dc9a}
+.pl-help{margin:5px 0 0;font:11px/1.3 system-ui,sans-serif;color:rgba(243,230,196,.55);text-align:center}`; document.head.appendChild(st); }
   el.innerHTML = s; el._st = { levelKey, cur, n: found.size, X, Z };
   const tip = el.querySelector('.pl-tip'), touch = matchMedia('(hover: none)').matches;
   const show = g => { el.querySelectorAll('.pl-room.tip').forEach(x => x.classList.remove('tip')); if (g) { g.classList.add('tip'); tip.textContent = g.dataset.name + (g.classList.contains('found') || g.classList.contains('here') ? '' : ' · not found yet'); } else tip.textContent = ''; };
+  el.querySelectorAll('.pl-key button').forEach(b => { const p = all().find(q => q[0] === b.dataset.id); const g = el.querySelector(`.pl-room[data-id="${b.dataset.id}"]`);
+    b.addEventListener('click', () => go(p[2], p[3])); b.addEventListener('pointerenter', () => g && show(g)); b.addEventListener('pointerleave', () => { if (!touch) show(null); }); });
   el.querySelectorAll('.pl-room').forEach(g => {
     const p = all().find(q => q[0] === g.dataset.id); const act = () => go(p[2], p[3]);
     g.addEventListener('pointerenter', () => show(g)); g.addEventListener('pointerleave', () => { if (!touch) show(null); });
