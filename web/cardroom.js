@@ -1,7 +1,8 @@
-// The Christmas card room behind the left double door under the balcony (4 Dec). After Mathilda's back-left study
-// (cream plaster, panelled dado, walnut, olive, brass, a burgundy rug) with her rustic trestle table and three flower
-// canvases (st/hall/cards/*.glb). At the table the visitor makes a Christmas card: a picture, a greeting, a message.
-// The card can be hung on the card line along the back wall (remembered on this device) or downloaded as a picture.
+// The studio behind the left double door under the balcony (5 Dec; before, the Christmas card room of 4 Dec). After
+// Mathilda's two pictures: cream plaster, pale pine boards, two tall windows to the back onto the snowy forest, a wooden
+// easel and a little side table with brushes and a palette (Blender), and a red lamp whose light shows under the door.
+// At the easel the visitor makes a Christmas card (the card maker of the earlier build): it goes up on the easel and on
+// the card line along the left wall (remembered on this device), and it can be downloaded or shared.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
@@ -10,7 +11,8 @@ import { loadModel } from './furniture.js';
 import * as Looks from './looks.js';
 
 const DOOR_X = -4.69, R = { x0: -8.9, x1: -1.45, front: -10.3, back: -14.2, h: 2.9 };
-const TABLE = { x: -5.2, z: -12.55, hx: 1.93, hz: 0.64 };
+const EASEL = { x: -5.6, z: -12.75, ry: 0.18 };                    // the easel, facing the door a little turned
+const TABLE = { x: -5.1, z: -12.7, hx: 1.05, hz: 0.55 };          // the easel and the side table together
 const PICS = [
   ['pink', 'Pink blossoms', 'st/hall/cards/pink.webp'], ['daisies', 'White daisies', 'st/hall/cards/daisies.webp'], ['pastel', 'Pastel flowers', 'st/hall/cards/pastel.webp'],
   ['anemones', 'Anemones', 'st/hall/stones/anemones.webp'], ['birch', 'Birch woods', 'st/hall/paint/birch-bare.webp'], ['candle', 'Christmas Eve candle', 'st/hall/paint/candle-bare.webp'],
@@ -26,6 +28,8 @@ const PRESET = [
   { pic: 'harbour', greet: 'Happy Holidays', msg: '', to: '', from: '', paper: 'cream' }, { pic: 'pastel', greet: 'Joyeux Noël', msg: '', to: '', from: '', paper: 'red' }
 ];
 let app = null, door = null, room = null, tableHit = null, lineGroup = null, ui = null, imgs = new Map(), t = 0;
+let canvasFront = null, underGlow = null, underLine = null, underLight = null, redOn = true;
+let rs = 5; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
 
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -73,144 +77,142 @@ export function hallReady(a) {
   app = a; door = a.door;
   room = new THREE.Group(); room.visible = false; a.scene.add(room);
   const W = R.x1 - R.x0, D = R.front - R.back, cx = (R.x0 + R.x1) / 2, cz = (R.front + R.back) / 2;
-  // wallpaper: cream with a small Swedish sprig pattern; a panelled dado below
-  const paper = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#f3ecdd'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
-      const x = i * 64 + (j % 2) * 32 + 16, y = j * 64 + 20;
-      g.strokeStyle = 'rgba(110,130,95,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y + 18); g.quadraticCurveTo(x + 2, y + 6, x, y - 6); g.stroke();
-      g.fillStyle = 'rgba(120,140,100,.55)'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(x + s * 6, y + 4, 6, 3, s * 0.6, 0, 7); g.fill(); }
-      g.fillStyle = 'rgba(170,60,60,.6)'; g.beginPath(); g.arc(x, y - 8, 3, 0, 7); g.fill();
-    }
-  });
-  paper.wrapS = paper.wrapT = THREE.RepeatWrapping;
+  // 5 Dec: the room is now Mathilda's small studio (her two pictures): cream plaster, a white cornice and skirting, wide pale
+  // pine boards, two tall windows to the back onto the snowy forest, the easel and a small side table made in Blender
+  // (st/studio/Studio_Set.json). A red lamp glows over the door, and its light shows under the door in the hall.
+  const plaster = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#efe6d6'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) { const x = rnd() * w, y = rnd() * h, r = 4 + rnd() * 18; const gr = g.createRadialGradient(x, y, 0, x, y, r); const k = rnd() > 0.5; gr.addColorStop(0, k ? 'rgba(255,252,244,.05)' : 'rgba(190,170,140,.035)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); } });
+  plaster.wrapS = plaster.wrapT = THREE.RepeatWrapping;
   const lookWalls = [];
-  const wallMat = (w, h) => { const tx = paper.clone(); tx.needsUpdate = true; tx.repeat.set(w / 0.9, h / 0.9); const m = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.9, emissive: 0x15120d }); lookWalls.push({ mat: m, sx: w, sy: h }); return m; };
-  const dado = new THREE.MeshStandardMaterial({ color: 0xe0d8c6, roughness: 0.7, emissive: 0x13110d });
-  const trim = new THREE.MeshStandardMaterial({ color: 0xf6f1e4, roughness: 0.6, emissive: 0x161410 });
-  const walnut = new THREE.MeshStandardMaterial({ color: 0x69452f, roughness: 0.55, emissive: 0x140b05, envMap: a.env, envMapIntensity: 0.4 });
-  const brass = new THREE.MeshStandardMaterial({ color: 0xc99a52, metalness: 0.85, roughness: 0.3, emissive: 0x2a1a08, envMap: a.env });
+  const wallMat = (w, h) => { const tx = plaster.clone(); tx.needsUpdate = true; tx.repeat.set(w / 2.2, h / 2.2); const m = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.95, emissive: 0x1c1813 }); lookWalls.push({ mat: m, sx: w, sy: h }); return m; };
+  const trim = new THREE.MeshStandardMaterial({ color: 0xf7f3ea, roughness: 0.6, emissive: 0x1a1814 });
   const add = (geo, mat, x, y, z, ry = 0, rx = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); room.add(m); return m; };
   const box = (w, h, d, mat, x, y, z, ry = 0) => add(new THREE.BoxGeometry(w, h, d), mat, x, y, z, ry);
   const plane = (w, h, mat, x, y, z, ry = 0, rx = 0) => add(new THREE.PlaneGeometry(w, h), mat, x, y, z, ry, rx);
-  // walls (back, left, right, inside of the front round the doorway), each with dado panelling, rail and skirting
-  const walls = [[W, cx, cz, R.back, 0, 'z'], [D, R.x0, cz, null, Math.PI / 2, 'x'], [D, R.x1, cz, null, -Math.PI / 2, 'x']];
-  for (const [len, px, pz, bz, ry, ax] of walls) {
-    const x = ax === 'z' ? px : px, z = ax === 'z' ? bz : pz;
-    plane(len, R.h - 0.95, wallMat(len, R.h - 0.95), x, 0.95 + (R.h - 0.95) / 2, z, ry);
-    const n = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry);
-    plane(len, 0.95, dado, x + n.x * 0.001, 0.475, z + n.z * 0.001, ry);
-    box(len, 0.06, 0.05, trim, x + n.x * 0.025, 0.95, z + n.z * 0.025, ry);
-    box(len, 0.14, 0.03, trim, x + n.x * 0.015, 0.07, z + n.z * 0.015, ry);
-    box(len, 0.12, 0.08, trim, x + n.x * 0.04, R.h - 0.06, z + n.z * 0.04, ry);
-    // dado panels
-    const np = Math.max(1, Math.round(len / 1.1));
-    for (let i = 0; i < np; i++) {
-      const u = -len / 2 + (i + 0.5) * len / np, pw = len / np - 0.24;
-      const ox = ax === 'z' ? u : 0, oz = ax === 'z' ? 0 : (ry > 0 ? -u : u);
-      for (const [w2, h2, yy] of [[pw, 0.04, 0.82], [pw, 0.04, 0.24]]) box(w2, h2, 0.02, trim, x + ox + n.x * 0.012, yy, z + oz + n.z * 0.012, ry);
-      for (const s of [-1, 1]) { const ux = u + s * pw / 2; box(0.04, 0.62, 0.02, trim, x + (ax === 'z' ? ux : 0) + n.x * 0.012, 0.53, z + (ax === 'z' ? 0 : (ry > 0 ? -ux : ux)) + n.z * 0.012, ry); }
-    }
-  }
-  const fw = (w, xm) => { plane(w, R.h - 0.95, wallMat(w, R.h - 0.95), xm, 0.95 + (R.h - 0.95) / 2, R.front, Math.PI); plane(w, 0.95, dado, xm, 0.475, R.front - 0.001, Math.PI); box(w, 0.06, 0.05, trim, xm, 0.95, R.front - 0.025); };
+  const WIN = [cx - 1.75, cx + 1.75].map(x => ({ x, w: 1.2, b: 0.78, t: 2.42 }));
+  // the back wall, cut round the two windows
+  { let u = R.x0; const seg = (x0, x1, y0, y1) => { if (x1 - x0 > 0.001 && y1 - y0 > 0.001) plane(x1 - x0, y1 - y0, wallMat(x1 - x0, y1 - y0), (x0 + x1) / 2, (y0 + y1) / 2, R.back); };
+    for (const o of WIN) { seg(u, o.x - o.w / 2, 0, R.h); seg(o.x - o.w / 2, o.x + o.w / 2, 0, o.b); seg(o.x - o.w / 2, o.x + o.w / 2, o.t, R.h); u = o.x + o.w / 2; }
+    seg(u, R.x1, 0, R.h); }
+  plane(D, R.h, wallMat(D, R.h), R.x0, R.h / 2, cz, Math.PI / 2);
+  plane(D, R.h, wallMat(D, R.h), R.x1, R.h / 2, cz, -Math.PI / 2);
+  const fw = (w, xm) => plane(w, R.h, wallMat(w, R.h), xm, R.h / 2, R.front, Math.PI);
   fw(-5.87 - R.x0, (R.x0 - 5.87) / 2); fw(R.x1 + 3.51, (R.x1 - 3.51) / 2);
   plane(2.36, R.h - 2.8, wallMat(2.36, 0.1), DOOR_X, (R.h + 2.8) / 2, R.front, Math.PI);
-  // floor: warm oak boards, with a burgundy rug and a gold border under the table
-  const boards = canvasTex(256, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { const v = 150 + ((i * 37) % 5) * 9; g.fillStyle = `rgb(${v},${v - 38},${v - 80})`; g.fillRect(i * 32, 0, 32, h); g.fillStyle = 'rgba(60,35,15,.35)'; g.fillRect(i * 32, 0, 1.5, h); g.fillRect(i * 32, ((i * 71) % 200), 32, 1.5); } });
-  boards.wrapS = boards.wrapT = THREE.RepeatWrapping; boards.repeat.set(W / 1.6, D / 1.6);
-  { const fm = new THREE.MeshStandardMaterial({ map: boards, roughness: 0.6, emissive: 0x1a120a }); plane(W, D, fm, cx, 0.002, cz, 0, -Math.PI / 2);
-    Looks.register('cardroom', 'The card room', { walls: lookWalls, floors: [{ mat: fm, sx: W, sy: D }] }); }
-  const rug = canvasTex(256, 160, (g, w, h) => { g.fillStyle = '#672f37'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c29d73'; g.lineWidth = 5; g.strokeRect(12, 12, w - 24, h - 24); g.lineWidth = 2; g.strokeRect(22, 22, w - 44, h - 44);
-    for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(194,157,115,.35)'; g.beginPath(); const x = 45 + i * 33; g.moveTo(x, h / 2 - 14); g.lineTo(x + 10, h / 2); g.lineTo(x, h / 2 + 14); g.lineTo(x - 10, h / 2); g.fill(); } });
-  plane(5.3, 3.0, new THREE.MeshStandardMaterial({ map: rug, roughness: 0.95, emissive: 0x1a0a0c }), TABLE.x, 0.006, TABLE.z + 0.1, 0, -Math.PI / 2);
-  plane(W, D, new THREE.MeshStandardMaterial({ color: 0xf2ede0, roughness: 0.9, emissive: 0x100e0b }), cx, R.h, cz, 0, Math.PI / 2);
-
-  // the trestle table and the three flower canvases
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  // the models are kept as base64 in .json files (the host serves .json, not .glb)
-  const glb = (file, fn) => fetch('st/hall/cards/' + file + '.json').then(r => r.json()).then(j => {
-    const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    loader.parse(u8.buffer, 'st/hall/cards/', g => { g.scene.traverse(o => { if (o.isMesh && o.material) { o.material.envMap = a.env; o.material.envMapIntensity = 0.5; } }); fn(g.scene); room.add(g.scene); });
-  }).catch(e => console.warn('card room model', file, e));
-  glb('Rustic-Trestle-Table', s => s.position.set(TABLE.x, 0, TABLE.z));
-  [['Pink-Blossoms', -11.15], ['White-Daisies', -12.3], ['Tall-Pastel-Floral', -13.45]].forEach(([f, z]) => glb(f, s => { s.position.set(R.x1 - 0.12, 0, z); s.rotation.y = -Math.PI / 2; s.scale.setScalar(1.15); }));
-
-  // on the table: card blanks, envelopes, ribbon spools, a pen pot, scissors, an ink pot, a brass lamp
-  const top = 0.785, mat = (c, r = 0.7) => new THREE.MeshStandardMaterial({ color: c, roughness: r, emissive: new THREE.Color(c).multiplyScalar(0.12) });
-  const cream = mat(0xf6efe1, 0.85), red = mat(0x9b1c2a, 0.6), green = mat(0x1f4a33, 0.6), gold = brass, kraft = mat(0xc49a6c, 0.9);
-  for (let i = 0; i < 9; i++) box(0.34, 0.006, 0.48, i % 3 === 0 ? red : i % 3 === 1 ? cream : green, TABLE.x - 1.35 + (i % 3) * 0.02, top + 0.004 + i * 0.006, TABLE.z - 0.1 + (i % 2) * 0.01, 0.05 * (i % 3 - 1));
-  for (let i = 0; i < 6; i++) box(0.4, 0.008, 0.28, kraft, TABLE.x + 1.3, top + 0.005 + i * 0.008, TABLE.z - 0.25, 0.12 - i * 0.04);
-  for (const [c, x, z] of [[red, 0.75, 0.2], [green, 0.95, 0.25], [gold, 1.12, 0.18]]) { add(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 20), c, TABLE.x + x, top + 0.03, TABLE.z + z, 0, Math.PI / 2); add(new THREE.CylinderGeometry(0.02, 0.02, 0.055, 10), kraft, TABLE.x + x, top + 0.03, TABLE.z + z, 0, Math.PI / 2); }
-  const pot = add(new THREE.CylinderGeometry(0.045, 0.04, 0.12, 16), walnut, TABLE.x - 0.7, top + 0.06, TABLE.z - 0.35);
-  for (let i = 0; i < 5; i++) add(new THREE.CylinderGeometry(0.006, 0.006, 0.18, 6), [red, green, gold, walnut, cream][i], pot.position.x + Math.cos(i) * 0.02, top + 0.17, pot.position.z + Math.sin(i) * 0.02, 0, (i - 2) * 0.08, (i - 2) * 0.1);
-  box(0.06, 0.045, 0.06, mat(0x1c2236, 0.2), TABLE.x - 0.5, top + 0.022, TABLE.z - 0.38);
-  for (const s of [-1, 1]) box(0.16, 0.004, 0.018, mat(0xb9bcc2, 0.25), TABLE.x + 0.35 + s * 0.02, top + 0.004, TABLE.z + 0.32, 0.6 * s);
-  // three finished cards standing as little tents on the table
-  const tents = [[PRESET[0], -0.25, 0.25, 0.3], [PRESET[1], 0.1, 0.32, -0.15], [PRESET[3], 0.45, 0.2, 0.2]];
-  for (const [c, dx, dz, r] of tents) cardTexture(c, 240, 336).then(tx => {
-    const g = new THREE.Group(); g.position.set(TABLE.x + dx, top, TABLE.z + dz); g.rotation.y = r; room.add(g);
-    const f = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.21), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.8, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.25, side: THREE.DoubleSide }));
-    f.position.set(0, 0.1, 0.03); f.rotation.x = -0.28; g.add(f);
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.21), cream); b.position.set(0, 0.1, -0.03); b.rotation.x = 0.28; g.add(b);
-  });
-  // a brass lamp on the table, and the pendant over it
-  box(0.18, 0.03, 0.18, brass, TABLE.x + 1.6, top + 0.015, TABLE.z + 0.35); add(new THREE.CylinderGeometry(0.012, 0.012, 0.36, 8), brass, TABLE.x + 1.6, top + 0.2, TABLE.z + 0.35);
-  const tshade = add(new THREE.CylinderGeometry(0.09, 0.16, 0.14, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0x4f5a3a, roughness: 0.6, side: THREE.DoubleSide, emissive: 0xffc77a, emissiveIntensity: 0.15 }), TABLE.x + 1.6, top + 0.4, TABLE.z + 0.35);
-  const tlight = new THREE.PointLight(0xffd29a, 1.2, 3, 1.6); tlight.position.set(TABLE.x + 1.6, top + 0.3, TABLE.z + 0.35); room.add(tlight);
-  add(new THREE.CylinderGeometry(0.004, 0.004, 0.7, 6), brass, TABLE.x, R.h - 0.35, TABLE.z);
-  const shade = add(new THREE.CylinderGeometry(0.16, 0.42, 0.3, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xf3dcae, roughness: 0.8, side: THREE.DoubleSide, emissive: 0xffc77a, emissiveIntensity: 0.3 }), TABLE.x, R.h - 0.85, TABLE.z);
-  const bulb = add(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.2, 0.9) }), TABLE.x, R.h - 0.92, TABLE.z);
-  const lamp = new THREE.PointLight(0xffd29a, 3.2, 9, 1.4); lamp.position.set(TABLE.x, R.h - 1.0, TABLE.z); room.add(lamp);
-  const fill = new THREE.PointLight(0xfff0d8, 1.4, 8, 1.6); fill.position.set(cx, 2.4, R.front - 0.8); room.add(fill);
-  const fill2 = new THREE.PointLight(0xfff0d8, 1.0, 7, 1.6); fill2.position.set(R.x1 - 1.2, 2.2, cz); room.add(fill2);
-  // switches: the pendant over the table (with the room's soft fill light) and the little table lamp
-  Lights.register({ id: 'cardPendant', name: 'the lamp over the table', scene: 'boutique', meshes: [shade, bulb], set: on => { lamp.intensity = on ? 3.2 : 0; fill.intensity = on ? 1.4 : 0.35; fill2.intensity = on ? 1.0 : 0.25; shade.material.emissiveIntensity = on ? 0.3 : 0; bulb.visible = on; } });
-  Lights.register({ id: 'cardTableLamp', name: 'the table lamp', scene: 'boutique', meshes: [tshade], set: on => { tlight.intensity = on ? 1.2 : 0; tshade.material.emissiveIntensity = on ? 0.15 : 0; } });
-
-  // three Gustavian chairs behind the table, facing the door
-  const grey = mat(0xd9d6cf, 0.6), check = canvasTex(64, 64, (g) => { g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, 64, 64); g.fillStyle = 'rgba(70,100,150,.75)'; for (let i = 0; i < 4; i++) { g.fillRect(i * 16, 0, 8, 64); g.fillRect(0, i * 16, 64, 8); } });
-  check.wrapS = check.wrapT = THREE.RepeatWrapping; check.repeat.set(2, 2);
-  const seatMat = new THREE.MeshStandardMaterial({ map: check, roughness: 0.9, emissive: 0x1a1a1a });
-  // 5 Dec: three Gustavian chairs modelled in Blender (st/hall/furn/Gustavian_Chair.json), behind the table facing the door
-  loadModel('Gustavian_Chair', src => {
-    src.traverse(o => { if (o.isMesh) { o.material.envMap = a.env; o.material.envMapIntensity = 0.35; } });
-    for (const dx of [-1.2, 0, 1.2]) { const g = src.clone(); g.position.set(TABLE.x + dx, 0, TABLE.z - 1.0); room.add(g); }
-  });
-  // a walnut bookcase on the left wall: card stock, rolls of paper, ribbon boxes
-  const bx = R.x0 + 0.25, bz = cz;
-  box(0.45, 2.3, 1.8, walnut, bx, 1.15, bz); box(0.02, 2.2, 1.7, mat(0x3d2819), bx + 0.22, 1.15, bz);
-  for (const y of [0.35, 0.85, 1.35, 1.85]) {
-    box(0.42, 0.03, 1.72, walnut, bx + 0.02, y, bz);
-    for (let i = 0; i < 7; i++) {
-      const z = bz - 0.75 + i * 0.24, kind = (i + Math.round(y * 3)) % 3;
-      if (kind === 0) add(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 14), [red, green, gold, cream][i % 4], bx + 0.05, y + 0.07, z, 0, 0, Math.PI / 2);
-      else if (kind === 1) box(0.3, 0.12, 0.2, [kraft, cream, red][i % 3], bx + 0.04, y + 0.075, z);
-      else for (let k = 0; k < 4; k++) box(0.28, 0.24 - k * 0.02, 0.012, [cream, red, green, kraft][k], bx + 0.04, y + 0.13, z - 0.05 + k * 0.025);
-    }
+  // skirting and a stepped cornice round the room
+  for (const [len, x, z, ry] of [[W, cx, R.back + 0.001, 0], [D, R.x0 + 0.001, cz, Math.PI / 2], [D, R.x1 - 0.001, cz, -Math.PI / 2]]) {
+    const n = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry);
+    box(len, 0.16, 0.025, trim, x + n.x * 0.0125, 0.08, z + n.z * 0.0125, ry); box(len, 0.02, 0.035, trim, x + n.x * 0.0175, 0.165, z + n.z * 0.0175, ry);
+    for (const [hh, dd, yy] of [[0.07, 0.11, R.h - 0.035], [0.05, 0.07, R.h - 0.095], [0.03, 0.045, R.h - 0.135], [0.015, 0.03, R.h - 0.16]]) box(len, hh, dd, trim, x + n.x * dd / 2, yy, z + n.z * dd / 2, ry);
   }
-  box(0.5, 0.05, 1.86, walnut, bx, 2.32, bz);
+  for (const [w, xm] of [[-5.87 - R.x0, (R.x0 - 5.87) / 2], [R.x1 + 3.51, (R.x1 - 3.51) / 2]]) { box(w, 0.16, 0.025, trim, xm, 0.08, R.front - 0.0125); box(w, 0.07, 0.11, trim, xm, R.h - 0.035, R.front - 0.055); }
+  // the windows: deep white reveals, a sill and a window board, glazing bars, and the snowy forest outside
+  const view = canvasTex(512, 640, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h * 0.62); sky.addColorStop(0, '#c9d2dc'); sky.addColorStop(1, '#eef0ee'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) { const x = rnd() * w; g.strokeStyle = 'rgba(120,115,110,.55)'; g.lineWidth = 2 + rnd() * 3; g.beginPath(); g.moveTo(x, h * 0.75); g.lineTo(x + (rnd() - 0.5) * 20, h * (0.15 + rnd() * 0.3)); g.stroke(); }   // birches far off
+    for (let i = 0; i < 9; i++) { const x = (i + 0.3 + rnd() * 0.4) / 9 * w, base = h * (0.8 + rnd() * 0.08), th = h * (0.45 + rnd() * 0.35), tw = th * 0.42;
+      for (let k = 0; k < 7; k++) { const y1 = base - th * k / 7, y0 = base - th * (k + 1.8) / 7, ww = tw * (1 - k / 8);
+        g.fillStyle = '#3e4a42'; g.beginPath(); g.moveTo(x, y0); g.lineTo(x + ww / 2, y1); g.lineTo(x - ww / 2, y1); g.fill();
+        g.fillStyle = 'rgba(248,250,252,.92)'; g.beginPath(); g.moveTo(x, y0 + 3); g.lineTo(x + ww / 2.3, y1 - 5); g.lineTo(x, y0 + th / 14); g.lineTo(x - ww / 2.3, y1 - 5); g.fill(); } }
+    const sn = g.createLinearGradient(0, h * 0.78, 0, h); sn.addColorStop(0, '#e9edf0'); sn.addColorStop(1, '#fbfcfc'); g.fillStyle = sn; g.fillRect(0, h * 0.8, w, h * 0.2); });
+  const viewMat = new THREE.MeshBasicMaterial({ map: view, color: 0xd8dde2, fog: false });
+  const glass = new THREE.MeshBasicMaterial({ color: 0xbcd0e0, transparent: true, opacity: 0.08, depthWrite: false });
+  for (const o of WIN) {
+    const x0 = o.x - o.w / 2, x1 = o.x + o.w / 2, dep = 0.28, zz = R.back - dep;
+    plane(o.w + 1.2, (o.t - o.b) + 1.0, viewMat, o.x, (o.b + o.t) / 2, R.back - 1.6);
+    box(0.02, o.t - o.b, dep, trim, x0, (o.b + o.t) / 2, R.back - dep / 2); box(0.02, o.t - o.b, dep, trim, x1, (o.b + o.t) / 2, R.back - dep / 2);
+    box(o.w, 0.02, dep, trim, o.x, o.t, R.back - dep / 2); box(o.w + 0.24, 0.04, dep + 0.09, trim, o.x, o.b - 0.02, R.back - dep / 2 + 0.045);
+    box(o.w + 0.3, 0.12, 0.03, trim, o.x, o.b - 0.11, R.back + 0.015);
+    for (const s of [-1, 1]) box(0.09, o.t - o.b + 0.18, 0.035, trim, o.x + s * (o.w / 2 + 0.045), (o.b + o.t) / 2 + 0.03, R.back + 0.0175);   // architraves
+    box(o.w + 0.36, 0.1, 0.05, trim, o.x, o.t + 0.17, R.back + 0.025); box(o.w + 0.44, 0.035, 0.08, trim, o.x, o.t + 0.235, R.back + 0.04);
+    // two casements, each with six panes, and the meeting rail
+    for (const k of [0, 0.5, 1]) box(0.05, o.t - o.b, 0.05, trim, x0 + 0.025 + k * (o.w - 0.05), (o.b + o.t) / 2, zz + 0.06);
+    for (const v of [0, 0.36, 0.64, 1]) box(o.w, v === 0.36 ? 0.06 : 0.045, 0.05, trim, o.x, o.b + 0.02 + v * (o.t - o.b - 0.04), zz + 0.06);
+    for (const k of [0.25, 0.75]) box(0.025, o.t - o.b, 0.03, trim, x0 + k * o.w, (o.b + o.t) / 2, zz + 0.06);
+    for (const v of [0.18, 0.82]) box(o.w, 0.025, 0.03, trim, o.x, o.b + v * (o.t - o.b), zz + 0.06);
+    plane(o.w, o.t - o.b, glass, o.x, (o.b + o.t) / 2, zz + 0.05);
+    add(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 8), new THREE.MeshStandardMaterial({ color: 0xc9a25a, metalness: 0.8, roughness: 0.3 }), o.x + 0.05, o.b + 0.36 * (o.t - o.b), zz + 0.1);
+  }
+  // floor: wide pale pine boards
+  const boards = canvasTex(512, 512, (g, w, h) => { for (let i = 0; i < 8; i++) { const v = 205 + ((i * 37) % 5) * 6;
+      g.fillStyle = `rgb(${v},${v - 32},${v - 78})`; g.fillRect(i * 64, 0, 64, h);
+      for (let k = 0; k < 14; k++) { g.strokeStyle = `rgba(150,105,60,${0.06 + rnd() * 0.1})`; g.lineWidth = 1 + rnd() * 2; g.beginPath(); const x = i * 64 + 4 + rnd() * 56; g.moveTo(x, 0); g.bezierCurveTo(x + 6, h * 0.3, x - 6, h * 0.6, x + 3, h); g.stroke(); }
+      if (rnd() > 0.4) { const kx = i * 64 + 15 + rnd() * 34, ky = rnd() * h; g.fillStyle = 'rgba(120,75,35,.35)'; g.beginPath(); g.ellipse(kx, ky, 3, 6, 0, 0, 7); g.fill(); }
+      g.fillStyle = 'rgba(90,60,30,.4)'; g.fillRect(i * 64, 0, 1.5, h); g.fillRect(i * 64, (i * 151) % h, 64, 1.5); } });
+  boards.wrapS = boards.wrapT = THREE.RepeatWrapping; boards.repeat.set(W / 2.6, D / 2.6);
+  { const fm = new THREE.MeshStandardMaterial({ map: boards, roughness: 0.55, emissive: 0x1c140b }); plane(W, D, fm, cx, 0.002, cz, 0, -Math.PI / 2);
+    Looks.register('cardroom', 'The studio', { walls: lookWalls, floors: [{ mat: fm, sx: W, sy: D }] }); }
+  plane(W, D, new THREE.MeshStandardMaterial({ color: 0xf4efe4, roughness: 0.9, emissive: 0x14120e }), cx, R.h, cz, 0, Math.PI / 2);
 
-  // the card line along the back wall: two strands of twine with a pine garland above, cards held by little pegs
+  // the easel and the side table (Blender). The canvas on the easel shows the newest card you made, or the pencil drawing.
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const drawing = new THREE.TextureLoader().load('st/studio/drawing.webp'); drawing.colorSpace = THREE.SRGBColorSpace; drawing.anisotropy = 4;
+  canvasFront = new THREE.MeshStandardMaterial({ map: drawing, roughness: 0.9, emissive: 0xffffff, emissiveMap: drawing, emissiveIntensity: 0.18, side: THREE.DoubleSide });
+  fetch('st/studio/Studio_Set.json').then(r => r.json()).then(j => {
+    const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    loader.parse(u8.buffer, '', g => {
+      g.scene.traverse(o => { if (!o.isMesh) return; if (o.material.name === 'ST_Drawing') {   // the canvas face: its picture mapping, rebuilt from its corners (compression drops it)
+          const pos = o.geometry.attributes.position; o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, uv = new Float32Array(pos.count * 2);
+          for (let i = 0; i < pos.count; i++) { uv[2 * i] = (pos.getX(i) - bb.min.x) / (bb.max.x - bb.min.x); uv[2 * i + 1] = (pos.getY(i) - bb.min.y) / (bb.max.y - bb.min.y); }
+          o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); o.material = canvasFront; } else { o.material.envMap = a.env; o.material.envMapIntensity = 0.45; o.material.emissive = o.material.color.clone().multiplyScalar(0.14); } });
+      const easel = g.scene.getObjectByName('Easel'), table = g.scene.getObjectByName('Side_Table');
+      easel.position.set(EASEL.x, 0, EASEL.z); easel.rotation.y = EASEL.ry; room.add(easel);
+      table.position.set(EASEL.x + 1.05, 0, EASEL.z + 0.15); table.rotation.y = -0.35; room.add(table);
+      showNewest();
+    });
+  }).catch(e => console.warn('studio set', e));
+  // a white pendant and a soft fill light
+  add(new THREE.CylinderGeometry(0.004, 0.004, 0.5, 6), trim, cx, R.h - 0.25, cz);
+  const shade = add(new THREE.SphereGeometry(0.22, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf6f1e6, roughness: 0.6, side: THREE.DoubleSide, emissive: 0xffe2b0, emissiveIntensity: 0.35 }), cx, R.h - 0.5, cz);
+  const lamp = new THREE.PointLight(0xffe2bc, 2.6, 9, 1.4); lamp.position.set(cx, R.h - 0.75, cz); room.add(lamp);
+  const fill = new THREE.PointLight(0xe8eef6, 1.3, 8, 1.6); fill.position.set(cx, 1.8, R.back + 0.6); room.add(fill);   // daylight from the windows
+  Lights.register({ id: 'cardPendant', name: 'the lamp in the studio', scene: 'boutique', meshes: [shade], set: on => { lamp.intensity = on ? 2.6 : 0; fill.intensity = on ? 1.3 : 0.5; shade.material.emissiveIntensity = on ? 0.35 : 0; } });
+  // the red lamp over the door inside, its light in the room, and the red glow under the door in the hall
+  const redGlass = add(new THREE.BoxGeometry(0.34, 0.14, 0.08), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.12, 0.08) }), DOOR_X, 2.62, R.front - 0.05);
+  box(0.4, 0.03, 0.1, trim, DOOR_X, 2.7, R.front - 0.05);
+  const red = new THREE.PointLight(0xff2414, 4.2, 7.5, 1.3); red.position.set(DOOR_X, 2.3, R.front - 0.5); room.add(red);
+  const red2 = new THREE.PointLight(0xff1a10, 1.6, 4.5, 1.5); red2.position.set(R.x0 + 0.6, 0.4, R.front - 0.4); room.add(red2);
+  const glowTex = canvasTex(256, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,40,24,1)'); gr.addColorStop(0.25, 'rgba(255,30,20,.55)'); gr.addColorStop(1, 'rgba(255,20,10,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const sides = g.createLinearGradient(0, 0, w, 0); sides.addColorStop(0, 'rgba(0,0,0,1)'); sides.addColorStop(0.12, 'rgba(0,0,0,0)'); sides.addColorStop(0.88, 'rgba(0,0,0,0)'); sides.addColorStop(1, 'rgba(0,0,0,1)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = sides; g.fillRect(0, 0, w, h); });
+  underGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.1), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.85 }));
+  underGlow.rotation.x = -Math.PI / 2; underGlow.position.set(DOOR_X, 0.006, -10.175 + 0.56); a.scene.add(underGlow);
+  underLine = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.016), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.2, 0.12) })); underLine.position.set(DOOR_X, 0.008, -10.175 + 0.075); a.scene.add(underLine);
+  const hallRed = new THREE.PointLight(0xff2214, 1.1, 2.8, 1.6); hallRed.position.set(DOOR_X, 0.12, -10.175 + 0.5); a.scene.add(hallRed); underLight = hallRed;
+  Lights.register({ id: 'studioRed', name: 'the red lamp in the studio', scene: 'boutique', meshes: [redGlass], set: on => { redOn = on; red.intensity = on ? 4.2 : 0; red2.intensity = on ? 1.6 : 0; redGlass.material.color.setRGB(on ? 2.2 : 0.35, on ? 0.12 : 0.05, on ? 0.08 : 0.04); } });
+
+  // the card line on the left wall: two strands of twine with a pine garland above, the cards held by little pegs
   lineGroup = new THREE.Group(); room.add(lineGroup);
-  const twine = mat(0xb89a6c, 0.9);
+  const twine = new THREE.MeshStandardMaterial({ color: 0xb89a6c, roughness: 0.9 });
   for (const y of [2.05, 1.6]) {
-    const pts = []; for (let i = 0; i <= 24; i++) { const u = i / 24; pts.push(new THREE.Vector3(R.x0 + 0.8 + u * (W - 1.6), y - Math.sin(u * Math.PI) * 0.12, R.back + 0.08)); }
+    const pts = []; for (let i = 0; i <= 24; i++) { const u = i / 24; pts.push(new THREE.Vector3(R.x0 + 0.08, y - Math.sin(u * Math.PI) * 0.12, R.front - 0.5 - u * (D - 1.0))); }
     add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.004, 4), twine, 0, 0, 0);
   }
-  { const pts = []; for (let i = 0; i <= 30; i++) { const u = i / 30; pts.push(new THREE.Vector3(R.x0 + 0.3 + u * (W - 0.6), 2.55 - Math.abs(Math.sin(u * Math.PI * 3)) * 0.16, R.back + 0.1)); }
-    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.05, 6), mat(0x27472f, 0.95), 0, 0, 0);
-    for (let i = 0; i < 40; i++) { const p = pts[(i * 3) % pts.length]; add(new THREE.SphereGeometry(0.018, 6, 4), i % 3 ? red : gold, p.x + (i % 5 - 2) * 0.03, p.y + 0.03, p.z + 0.05); } }
-  // hit area over the table
-  tableHit = new THREE.Mesh(new THREE.BoxGeometry(TABLE.hx * 2, 0.5, TABLE.hz * 2), new THREE.MeshBasicMaterial({ visible: false })); tableHit.position.set(TABLE.x, top + 0.1, TABLE.z); room.add(tableHit);
+  { const pts = []; for (let i = 0; i <= 30; i++) { const u = i / 30; pts.push(new THREE.Vector3(R.x0 + 0.1, 2.55 - Math.abs(Math.sin(u * Math.PI * 3)) * 0.16, R.front - 0.2 - u * (D - 0.4))); }
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.05, 6), new THREE.MeshStandardMaterial({ color: 0x27472f, roughness: 0.95, emissive: 0x050a06 }), 0, 0, 0);
+    const berry = new THREE.MeshStandardMaterial({ color: 0x9b1c2a, roughness: 0.5, emissive: 0x200406 }), gold = new THREE.MeshStandardMaterial({ color: 0xc99a52, metalness: 0.85, roughness: 0.3, envMap: a.env });
+    for (let i = 0; i < 40; i++) { const p = pts[(i * 3) % pts.length]; add(new THREE.SphereGeometry(0.018, 6, 4), i % 3 ? berry : gold, p.x + 0.05, p.y + 0.03, p.z + (i % 5 - 2) * 0.03); } }
+  // hit area round the easel and the side table
+  tableHit = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.8, 1.0), new THREE.MeshBasicMaterial({ visible: false })); tableHit.position.set(TABLE.x, 0.9, TABLE.z); tableHit.rotation.y = EASEL.ry; room.add(tableHit);
   hangAll();
+}
+// the easel shows the newest card made here; with none yet, the pencil drawing
+async function showNewest() {
+  if (!canvasFront) return;
+  const own = saved(), c = own[own.length - 1]; if (!c) return;
+  const im = await loadImg(c.pic), cv = document.createElement('canvas'); cv.width = 700; cv.height = 600;
+  const g = cv.getContext('2d'); g.fillStyle = '#efe7d8'; g.fillRect(0, 0, 700, 600);
+  const card = document.createElement('canvas'); card.width = 380; card.height = 532; drawCard(card.getContext('2d'), 380, 532, c, im);
+  g.save(); g.translate(350, 300); g.rotate(-0.03); g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 18; g.drawImage(card, -190 * 1.03, -266 * 1.03, 380 * 1.03, 532 * 1.03); g.restore();
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+  canvasFront.map = tx; canvasFront.emissiveMap = tx; canvasFront.needsUpdate = true;
 }
 
 // the card line: preset cards and the visitor's own, in slots along the two strands
 const SLOTS = 18;
-function slotPos(i) {
-  const row = i % 2, k = Math.floor(i / 2), n = 9, W = R.x1 - R.x0, u = (k + 0.5) / n;
-  const x = R.x0 + 0.8 + u * (W - 1.6), y = (row ? 1.6 : 2.05) - Math.sin(u * Math.PI) * 0.12;
-  return new THREE.Vector3(x, y, R.back + 0.085);
+function slotPos(i) {   // along the left wall
+  const row = i % 2, k = Math.floor(i / 2), n = 9, D = R.front - R.back, u = (k + 0.5) / n;
+  const z = R.front - 0.5 - u * (D - 1.0), y = (row ? 1.6 : 2.05) - Math.sin(u * Math.PI) * 0.12;
+  return new THREE.Vector3(R.x0 + 0.085, y, z);
 }
 async function hangAll() {
   while (lineGroup.children.length > 2) { const o = lineGroup.children.pop(); o.traverse(m => { if (m.material && m.material.map) m.material.map.dispose(); }); }
@@ -222,7 +224,7 @@ async function hangAll() {
   for (let i = 0; i < SLOTS; i++) {
     const c = list[i]; if (!c) continue;
     const tx = await cardTexture(c, 200, 280), pos = slotPos(i);
-    const g = new THREE.Group(); g.position.copy(pos); g.rotation.z = Math.sin(i * 2.3) * 0.06; lineGroup.add(g);
+    const g = new THREE.Group(); g.position.copy(pos); g.rotation.set(0, Math.PI / 2, Math.sin(i * 2.3) * 0.06); lineGroup.add(g);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.28), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.85, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.3 }));
     m.position.set(0, -0.15, 0); g.add(m);
     const pg = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.06, 0.012), peg); pg.position.set(0, -0.015, 0.008); g.add(pg);
@@ -246,7 +248,7 @@ const CSS = `
 .cm .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cm canvas{width:100%;height:auto;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.35);display:block}
 .cm .acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
-.cm .acts button{min-height:44px}.cm .acts .primary{background:#9b1c2a;color:#fff;border-color:#7a1420}
+.cm .acts button{min-height:44px}.cm .cm-share{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cm .cm-note{font:12px/1.4 system-ui,sans-serif;color:#7a6a58}.cm .acts .primary{background:#9b1c2a;color:#fff;border-color:#7a1420}
 @media(max-width:720px){.cm{grid-template-columns:1fr}.cm .pics{grid-template-columns:repeat(4,1fr)}}`;
 export function openMaker() {
   if (ui) return;
@@ -263,7 +265,7 @@ export function openMaker() {
       <label>Paper</label><div class="papers">${Object.entries(PAPERS).map(([k, v]) => `<button type="button" data-p="${k}" aria-label="${k} paper" style="background:${v[0]}"></button>`).join('')}</div>
     </div>
     <div><canvas width="600" height="840" aria-label="Your card"></canvas>
-      <div class="acts"><button type="button" class="primary cm-hang">Hang it on the card line</button><button type="button" class="cm-dl">Download the card</button></div></div>
+      <div class="acts"><button type="button" class="primary cm-hang">Hang it on the card line</button><button type="button" class="cm-dl">Save picture</button><div class="cm-share"><button type="button" class="cm-sh">Share…</button><button type="button" class="cm-wa">WhatsApp</button><button type="button" class="cm-sms">SMS</button><button type="button" class="cm-cp">Copy link</button></div><small class="cm-note">On a phone you pick the app in the share sheet. On a computer the picture is saved – add it to your message. Your card is made on this device and is not sent to us.</small></div></div>
   </div>`;
   document.body.appendChild(ui);
   app.onModal && app.onModal(true);
@@ -282,9 +284,20 @@ export function openMaker() {
   for (const [id, k] of [['#cmTo', 'to'], ['#cmFrom', 'from'], ['#cmMsg', 'msg']]) $(id).oninput = e => { c[k] = e.target.value; draw(); };
   $('.cm-hang').onclick = () => {
     const list = saved(); list.push({ ...c }); try { localStorage.setItem(KEY, JSON.stringify(list.slice(-12))); } catch (e) {}
-    hangAll(); close(); app.setHint && app.setHint('Your card hangs on the card line. Make another at the table.');
+    hangAll(); showNewest(); close(); app.setHint && app.setHint('Your card is on the easel and on the card line. Make another at the easel.');
   };
   $('.cm-dl').onclick = () => cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'christmas-card.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
+  // sharing, as in The Santa Tree: the share sheet on phones (with the picture), otherwise the picture is saved
+  const LINK = 'https://thesantatree.com', text = () => `${c.greet}${c.to ? ', ' + c.to : ''}! ${c.msg ? c.msg + ' ' : ''}${c.from ? '– ' + c.from + ' ' : ''}${LINK}`.trim();
+  const save = () => $('.cm-dl').onclick();
+  $('.cm-sh').onclick = () => cv.toBlob(async b => {
+    const f = new File([b], 'christmas-card.png', { type: 'image/png' });
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: text() }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    save(); app.setHint && app.setHint('The card picture was saved – add it to your post or message');
+  }, 'image/png');
+  $('.cm-wa').onclick = () => { save(); window.open('https://wa.me/?text=' + encodeURIComponent(text()), '_blank', 'noopener'); };
+  $('.cm-sms').onclick = () => { location.href = 'sms:?&body=' + encodeURIComponent(text()); };
+  $('.cm-cp').onclick = async () => { try { await navigator.clipboard.writeText(LINK); $('.cm-cp').textContent = 'Link copied'; } catch (e) { $('.cm-cp').textContent = LINK; } };
   draw(); $('#cmTo').focus();
 }
 
@@ -298,7 +311,6 @@ export function allows(x, z) {
   if (z > R.front) return inDoor;
   if (x < R.x0 + 0.75 || x > R.x1 - 0.7 || z < R.back + 0.3 || z > R.front - 0.05) return false;
   if (Math.abs(x - TABLE.x) < TABLE.hx + 0.2 && Math.abs(z - TABLE.z) < TABLE.hz + 0.2) return false;
-  if (Math.abs(x - TABLE.x) < 1.9 && z < TABLE.z - 0.7 && z > TABLE.z - 1.35) return false;     // the chairs
   return true;
 }
 export function inside(x, z) { return !!door && x > R.x0 && x < R.x1 && z < R.front + 0.05 && z > R.back; }
@@ -310,4 +322,7 @@ export function handleClick(ray) {
   if (!h || h.distance > 5) return false;
   openMaker(); return true;
 }
-export function tick(dt) { if (!room) return; t += dt; room.visible = !!door && door.open > 0.01; }
+export function tick(dt) {
+  if (!room) return; t += dt; room.visible = !!door && door.open > 0.01;
+  if (underGlow) { const k = redOn ? (1 - 0.6 * (door ? door.open : 0)) * (0.92 + 0.08 * Math.sin(t * 1.7)) : 0; underGlow.material.opacity = 0.85 * k; underLine.visible = redOn && (!door || door.open < 0.05); underLight.intensity = 1.1 * k; underGlow.visible = k > 0.01; }
+}

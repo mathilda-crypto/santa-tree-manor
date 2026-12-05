@@ -380,7 +380,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
     const sx = -6.2, sz = 5.4;
     const px = 7.0, pz = 5.6;
     spots.sled = { x: sx, z: sz }; spots.parasol = { x: px, z: pz };   // 5 Dec: the Blender kick-sled and parasol set
-    circ(px, pz, 1.25);
+    // the table and chairs under the parasol can be moved: their colliders come from cafe.js
     try { const sv = JSON.parse(localStorage.getItem('stm-manor-sled') || 'null'); if (sv) Object.assign(spots.sled, sv); } catch (e) {}
     colliderGate({ get x() { return spots.sled.x; }, get z() { return spots.sled.z; }, r: 0.7 });   // 5 Dec: the sled can be pulled about
   }

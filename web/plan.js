@@ -20,7 +20,7 @@ const LEVELS = {
     ['kitchen', 'Kitchen', 'boutique', 'The kitchen', -18.5, -11.4, -9.5, -2.2],
     ['salon', 'Christmas salon', 'boutique', 'The Christmas salon', 9.5, -2.0, 18.5, 5.8],
     ['library', 'Library', 'boutique', 'The library', 9.5, -11.4, 18.5, -2.2],
-    ['cards', 'Card room', 'boutique', 'The card room', -8.9, -14.2, -1.45, -10.3],
+    ['cards', 'Studio', 'boutique', 'The studio', -8.9, -14.2, -1.45, -10.3],
     ['lift', 'Lift', 'boutique', 'The lift', -1.2, -12.2, 1.2, -10.3],
     ['stones', 'Stone room', 'boutique', 'The stone room', 3.25, -13.25, 6.13, -10.3],
     ['aqua', 'Aquarium (down the cellar stairs)', 'aquarium', 'The aquarium ball pit', -1, -1, -1, -1]] },

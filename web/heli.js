@@ -48,36 +48,37 @@ export function setup(o) {
 function place() { if (!model) return; model.position.set(H.x, H.y, H.z); model.rotation.set(0, 0, 0); model.rotateY(-H.yaw); model.rotateX(-H.tilt); model.rotateZ(H.bank); }
 export function hits(ray) { return model ? ray.intersectObject(model, true)[0] : null; }
 // ---- the flight panel: altitude and speed, Up and Down, Land at the manor
-const btnHeld = new Set();
+const btnHeld = new Set(); let fastOn = false;
 function buildHud() {
   hud = document.createElement('section'); hud.className = 'panel heli-hud'; hud.hidden = true; hud.setAttribute('aria-label', 'Helicopter');
-  hud.innerHTML = `<b class="hh-read">On the pad</b><div class="hh-row"><button type="button" data-h="up" aria-label="Climb">▲ Up</button><button type="button" data-h="down" aria-label="Sink">▼ Down</button><button type="button" class="hh-land">Land at the manor</button></div><small>↑ ↓ fly forward and back · ← → turn · R climbs · F sinks · Shift goes faster</small>`;
+  hud.innerHTML = `<b class="hh-read">On the pad</b><div class="hh-row"><button type="button" data-h="up" aria-label="Climb">▲ Up</button><button type="button" data-h="down" aria-label="Sink">▼ Down</button><button type="button" class="hh-fast" aria-pressed="false">⏩ Faster</button><button type="button" class="hh-land">Land at the manor</button></div><small>↑ ↓ fly forward and back · ← → turn · R climbs · F sinks · Shift goes faster</small>`;
   document.body.appendChild(hud);
   const st = document.createElement('style'); st.textContent = `.heli-hud{left:50%;transform:translateX(-50%);top:14px;padding:8px 12px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100vw - 20px)}
-.heli-hud[hidden]{display:none}.heli-hud b{font:600 14px Didot,Georgia,serif}.heli-hud .hh-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.heli-hud button{min-height:44px;touch-action:none}
+.heli-hud[hidden]{display:none}.heli-hud b{font:600 14px Didot,Georgia,serif}.heli-hud .hh-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.heli-hud button{min-height:44px;touch-action:none}.heli-hud .hh-fast[aria-pressed=true]{background:#e9cf8a}
 .heli-hud small{font-size:11.5px;color:#5d5045}body.touchui .heli-hud small{display:none}@media(max-width:650px){.heli-hud{top:auto;bottom:calc(var(--navh,150px) + 160px)}}`; document.head.appendChild(st);
   hud.querySelectorAll('[data-h]').forEach(b => { const k = b.dataset.h;
     b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); btnHeld.add(k); b.setPointerCapture?.(e.pointerId); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, () => btnHeld.delete(k))); });
   hud.querySelector('.hh-land').onclick = () => land();
+  const fb = hud.querySelector('.hh-fast'); fb.onclick = () => { fastOn = !fastOn; fb.setAttribute('aria-pressed', fastOn); fb.textContent = fastOn ? '⏩ Faster: on' : '⏩ Faster'; };
   hud.addEventListener('pointerdown', e => e.stopPropagation());
 }
-export function start() { if (H.mode !== 'parked') return; H.mode = 'spinup'; H.t = 0; H.camYaw = H.yaw; hud.hidden = false; say('The engine starts… the rotor is speeding up'); }
+export function start() { if (H.mode !== 'parked') return; H.mode = 'spinup'; H.t = 0; H.camYaw = H.yaw + Math.PI; H.camPitch = 0.1;   /* you see its front while it starts, then the view swings round behind */ hud.hidden = false; say('The engine starts… the rotor is speeding up'); }
 export function land() { if (H.mode === 'flying') { H.mode = 'landing'; say('Flying back to the manor to land'); } }
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // want: the set of held keys ('forward', 'back', 'turnL', 'turnR', 'left', 'right', 'up', 'down', 'fast'); joy: the joystick
 export function update(dt, want, joy, dragging) {
-  if (rotorM) rotorM.rotation.y += H.rotor * 28 * dt;
-  if (rotorT) rotorT.rotation.x += H.rotor * 60 * dt;
+  if (rotorM) rotorM.rotation.y += H.rotor * 7.5 * dt;
+  if (rotorT) rotorT.rotation.x += H.rotor * 16 * dt;
   if (H.mode === 'parked') { H.rotor = Math.max(0, H.rotor - dt * 0.4); return; }
   H.t += dt;
   const up = want.has('up') || btnHeld.has('up'), down = want.has('down') || btnHeld.has('down');
   if (H.mode === 'spinup') { H.rotor = Math.min(1, H.t / 3); if (H.t > 3.2) { H.mode = 'flying'; H.t = 0; say('Lift off! Climb with R or ▲, fly with the arrows or the joystick'); } }
   else if (H.mode === 'flying') {
     const f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0) - joy.y, turn = (want.has('turnR') || want.has('right') ? 1 : 0) - (want.has('turnL') || want.has('left') ? 1 : 0) + joy.x;
-    const top = want.has('fast') ? 75 : 42;
-    H.speed += (Math.max(-12, Math.min(1, f)) * top - H.speed) * Math.min(1, dt * 0.9);
-    H.yaw += turn * 0.85 * dt;
+    const top = want.has('fast') || btnHeld.has('fast') || fastOn ? 140 : 70;
+    H.speed += (Math.max(-12, Math.min(1, f)) * top - H.speed) * Math.min(1, dt * 1.5);
+    H.yaw += turn * 1.05 * dt;
     let vyT = up ? 9 : down ? -7 : 0; if (H.t < 4 && H.y < 14 && !down) vyT = 5;   // it lifts by itself at first
     H.vy += (vyT - H.vy) * Math.min(1, dt * 2);
     H.tilt += ((f * 0.16) - H.tilt) * Math.min(1, dt * 2); H.bank += (-turn * 0.22 - H.bank) * Math.min(1, dt * 2);
@@ -98,7 +99,7 @@ export function update(dt, want, joy, dragging) {
     if (H.y <= 0 && H.mode === 'flying' && Math.hypot(H.x - PAD.x, H.z - PAD.z) > 8) H.y = 0;   // you may set it down anywhere
   }
   place();
-  if (!dragging) { H.camYaw += wrap(H.yaw - H.camYaw) * Math.min(1, dt * 1.6); }
+  if (!dragging && H.mode !== 'spinup') { H.camYaw += wrap(H.yaw - H.camYaw) * Math.min(1, dt * (H.mode === 'flying' && H.t < 3.5 ? 0.7 : 1.6)); }
   hud.querySelector('.hh-read').textContent = H.mode === 'spinup' ? 'Starting the engine…' : H.mode === 'spindown' ? 'Landed' : `Altitude ${Math.round(H.y)} m · ${Math.round(Math.abs(H.speed) * 3.6)} km/h${H.mode === 'landing' ? ' · landing' : ''}`;
 }
 // the chase camera: behind and a little above, turned by dragging

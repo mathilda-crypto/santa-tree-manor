@@ -60,16 +60,23 @@ def lathe(name, prof, m, parent, x=0, y=0, steps=40):
     return surf(name, f, steps, n * 4, m, parent)
 def blob(name, c, r, m, parent, segs=14):   # an ellipsoid
     return surf(name, lambda u, v: (c[0] + r[0] * math.sin(math.pi * v) * math.cos(u * tau), c[1] + r[1] * math.sin(math.pi * v) * math.sin(u * tau), c[2] - r[2] * math.cos(math.pi * v)), segs, segs // 2 + 2, m, parent)
-def pillow(name, W, H, T, m, parent, loc, rot_z, tilt):
-    # a plump pillow: two quilted faces meeting at a seam, the corners pulled out a little
+from mathutils import noise as NZ, Euler
+def crumple(p, k=1.0, seed=0.0):   # soft wrinkles: two scales of noise, stronger in the small one
+    v = Vector(p) * 2.2 + Vector((seed, seed * 0.7, seed * 1.3))
+    return 0.035 * k * NZ.noise(v) + 0.012 * k * NZ.noise(v * 4.1) + 0.004 * k * NZ.noise(v * 11)
+def pillow(name, W, H, T, m, parent, loc, rot_z, tilt, seed=0.0):
+    # a plump, soft pillow: a rounded-square outline, both faces puffed up from the seam, soft creases all over
     def face(sg):
         def f(u, v):
-            s, t = u * 2 - 1, v * 2 - 1
-            x = s * W * (1 + 0.06 * t * t); z = t * H * (1 + 0.08 * s * s)
-            y = sg * T * math.sqrt(max(0, 1 - s * s)) ** 0.7 * math.sqrt(max(0, 1 - t * t)) ** 0.7
-            p = Vector((x, y, z)); p.rotate(__import__('mathutils').Euler((tilt, 0, rot_z))); return tuple(p + Vector(loc))
+            ph = u * tau; rho = v
+            c, sn = math.cos(ph), math.sin(ph); rr = (abs(c) ** 3.2 + abs(sn) ** 3.2) ** (-1 / 3.2)
+            x = W * rho * c * rr; z = H * rho * sn * rr
+            body = max(0.0, 1 - rho ** 2.4) ** 0.5
+            y = sg * (T * body + body * crumple((x, z, sg), 1.1, seed))
+            x += body * crumple((z, x, 3), 0.5, seed + 2); z += body * crumple((x, sg, z), 0.5, seed + 5) - 0.04 * body * (1 - abs(sn))
+            p = Vector((x, y, z)); p.rotate(Euler((tilt, 0, rot_z))); return tuple(p + Vector(loc))
         return f
-    a = surf(name, face(1), 14, 12, m, parent); b = surf(name + 'b', face(-1), 14, 12, m, parent); return a, b
+    a = surf(name, face(1), 40, 12, m, parent); b = surf(name + 'b', face(-1), 40, 12, m, parent); return a, b
 
 R = 2.6           # the bed's outer radius
 # ---------------------------------------------------------------- Bed
@@ -79,23 +86,28 @@ lathe('BedPlinth', [(0, 0.0), (2.42, 0.0), (2.42, 0.07), (2.5, 0.07)], M['White'
 torus('BedRim', 2.4, 0.26, 0.66, M['Linen'], bed, bump=lambda th, ph: 0.05 * abs(math.cos(16 * th)) ** 0.5 - 0.025, nu=192, nv=22, sz=0.9)
 disc_field('BedMat', 2.25, lambda x, y, v: 0.5 - 0.1 * (1 - v * v) + 0.014 * abs(math.sin(x * 5.5 + y * 5.5) * math.sin(x * 5.5 - y * 5.5)) ** 0.5, M['Quilt'], bed, 120)
 # the duvets: two soft heaps, one draped over the rim at the front, one folded at the back
-def duvet(x, y, v): return 0.5 + 0.1 * (1 - v * v) * 0 + 0.13 + 0.07 * math.sin(x * 2.1 + 0.4) * math.cos(y * 1.6) + 0.04 * math.sin(x * 5.3 - y * 3.1) + 0.02 * math.sin(y * 9 + x)
-surf('Duvet1', lambda u, v: (-1.7 + 3.4 * u, -1.75 + 2.9 * v, duvet(-1.7 + 3.4 * u, -1.75 + 2.9 * v, 0) - 0.22 * max(0, math.hypot(-1.7 + 3.4 * u, -1.75 + 2.9 * v) - 1.85) ** 0.8), 44, 36, M['Duvet'], bed)
-surf('Duvet2', lambda u, v: ((-1.5 + 3.0 * u), 0.6 + 0.7 * v + 0.18 * math.sin(math.pi * v) * 0, 0.62 + 0.2 * math.sin(math.pi * v) + 0.05 * math.sin((-1.5 + 3 * u) * 4) * math.sin(math.pi * v)), 40, 16, M['Duvet'], bed)
+def heap(name, cx, cy, R0, thick, base, seed, n=96):
+    # a soft duvet heaped on the mat: a wobbly outline tucked down at the edge, rolling heaps, folds and creases
+    def f(u, v):
+        ph = u * tau; out = R0 * (1 + 0.1 * math.sin(3 * ph + seed) + 0.06 * math.sin(7 * ph + 2 * seed))
+        x = cx + out * v * math.cos(ph); y = cy + out * v * math.sin(ph)
+        body = max(0.0, 1 - v ** 3) ** 0.6
+        h = base + thick * body * (0.75 + 0.25 * math.sin(x * 2.3 + seed) * math.cos(y * 1.9 - seed))
+        h += body * (0.05 * math.sin(x * 4.6 - y * 3.1 + seed) + 0.03 * math.sin(y * 8 + x * 2.5))
+        h += body * crumple((x, y, seed), 1.7, seed)
+        return (x + body * crumple((y, x, 1), 0.6, seed + 3), y + body * crumple((x, 2, y), 0.6, seed + 4), h)
+    return surf(name, f, n, 34, M['Duvet'], bed)
+heap('Duvet1', 0.25, -0.2, 1.8, 0.24, 0.44, 1.0, 140)
+heap('Duvet2', -0.55, 0.75, 0.95, 0.3, 0.52, 4.0)
+heap('Duvet3', 0.9, 0.9, 0.7, 0.22, 0.5, 7.5)
 # the pillows: a big row standing against the back half of the rim, a smaller row in front
-for k in range(13):
-    a = math.radians(40 + k * 100 / 12 * 1.0 + 0) ; a = math.radians(45 + k * 7.5)
-    for side in (1, -1):
-        if side < 0 and k == 0: continue
-        th = math.pi / 2 + side * (a - math.radians(45)) if False else None
-    pass
 ang = [math.radians(d) for d in range(60, 301, 20)]          # from the back right round to the back left (the door is at angle 0)
 for i, a in enumerate(ang):
     rr = 1.88; loc = (rr * math.cos(a), rr * math.sin(a), 0.98)
-    pillow('PillowA%d' % i, 0.42, 0.34, 0.16, M['Pillow'], bed, loc, a + math.pi / 2, math.radians(-14))
+    pillow('PillowA%d' % i, 0.44, 0.35, 0.19, M['Pillow'], bed, loc, a + math.pi / 2 + 0.12 * math.sin(i * 2.3), math.radians(-16 + 6 * math.sin(i * 1.7)), seed=i * 3.1)
 for i, a in enumerate(ang[1:-1:1]):
     a2 = a + math.radians(10); rr = 1.5; loc = (rr * math.cos(a2), rr * math.sin(a2), 0.84)
-    pillow('PillowB%d' % i, 0.3, 0.24, 0.13, M['Pillow'], bed, loc, a2 + math.pi / 2, math.radians(-22))
+    pillow('PillowB%d' % i, 0.32, 0.25, 0.15, M['Pillow'], bed, loc, a2 + math.pi / 2 + 0.2 * math.sin(i * 3.1), math.radians(-24 + 8 * math.sin(i * 2.2)), seed=50 + i * 2.7)
 # ---------------------------------------------------------------- Canopy (open towards +x: the door)
 can = root('Canopy'); GAP = math.radians(34); TOP = 3.5
 def drape(u, v):
