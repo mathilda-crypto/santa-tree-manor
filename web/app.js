@@ -558,8 +558,8 @@ composer.addPass(gardenPass); composer.addPass(hallPass); composer.addPass(rende
 // 5 Dec (evening): a shorter Jump list, as Mathilda chose (every place still has its jump for the floor plan)
 const JUMP_MENU = {
   Outside: [['garden', 'Garden gate'], ['garden', 'The helipad'], ['garden', 'The west side house'], ['garden', 'The east side house']],
-  Inside: [['boutique', 'Entrance'], ['boutique', 'Balcony'], ['boutique', 'The kitchen'], ['boutique', 'The dining room'], ['boutique', 'The lift'], ['boutique', 'The studio', 'Christmas cards'],
-    ['boutique', 'The Christmas salon'], ['boutique', 'The library'], ['boutique', 'The X-In room'], ['boutique', 'The Think, Feel & Dream room'], ['boutique', 'The white bedroom'], ['boutique', 'The travel room'], ['giftroom', 'Santa’s gift room']],
+  Inside: [['boutique', 'Entrance'], ['boutique', 'The Santa Tree'], ['boutique', 'Balcony'], ['boutique', 'The kitchen'], ['boutique', 'The dining room'], ['boutique', 'The lift'], ['boutique', 'The stone room'], ['boutique', 'The studio', 'Christmas cards'],
+    ['boutique', 'The Christmas salon'], ['boutique', 'The library'], ['boutique', 'The X-In room'], ['boutique', 'The Think, Feel & Dream room'], ['boutique', 'The white bedroom'], ['boutique', 'The travel room'], ['giftroom', 'Santa’s gift room'], ['aquarium', 'The aquarium ball pit']],
 };
 function fillJumps() {
   const opt = ([sc, k, label]) => SCENES[sc] && SCENES[sc].jumps[k] ? `<option value="${sc}|${k}">${label || k}</option>` : '';
