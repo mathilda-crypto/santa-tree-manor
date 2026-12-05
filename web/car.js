@@ -4,7 +4,7 @@
 // can turn by dragging, a dark panel you can drag about, "Faster" and "Take me home". The world beside the road is kept simple.
 // Carport: Blender (car3d/carport.blend → st/garden/Carport.json). Car: st/garden/Porsche_911.json.
 import * as THREE from 'three';
-import { startSound } from './engine.js';   // 5 Dec (night): the engine starting
+import { startSound, drive as engineDrive, stopDrive } from './engine.js';   // 5 Dec (night): the engine starting
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 
@@ -177,7 +177,7 @@ function buildHud() {
 }
 export function start() { if (C.mode !== 'parked') return; C.mode = 'driving'; C.left = false; C.turn = null; C.t = 0; C.v = 0; C.camYaw = C.h + 2.3; C.camPitch = 0.22;   /* you see the car from the side front first; the camera swings behind as you drive */ hud.hidden = false; mini.hidden = true; say('The engine starts. Hold ↑ and it follows the road · ← → to steer yourself'); try { startSound(); } catch (e) {} }
 function home() { const done = () => { abort(); if (opts.onDone) opts.onDone(); }; if (opts.fade) opts.fade(done, 'Back home under the carport'); else done(); }
-export function abort() { document.body.classList.remove('car-on'); if (hud) hud.hidden = true; if (mini) mini.hidden = true; C.mode = 'parked'; C.turn = null; C.x = PARK.x; C.z = PARK.z; C.h = PARK.h; C.v = 0; C.steer = 0; C.y = opts.floor ? opts.floor(C.x, C.z) : 0; place(); }
+export function abort() { stopDrive(); document.body.classList.remove('car-on'); if (hud) hud.hidden = true; if (mini) mini.hidden = true; C.mode = 'parked'; C.turn = null; C.x = PARK.x; C.z = PARK.z; C.h = PARK.h; C.v = 0; C.steer = 0; C.y = opts.floor ? opts.floor(C.x, C.z) : 0; place(); }
 
 // ---------------------------------------------------------------- driving
 export function update(dt, want, joy, dragging) {
@@ -205,6 +205,7 @@ export function update(dt, want, joy, dragging) {
     if (T.spot && T.spot !== 'none' && !T.ok) { const dx = T.spot.x - C.x, dz = T.spot.z - C.z, d = Math.hypot(dx, dz), k = Math.min(1, 4 * dt / Math.max(d, 1e-3)); C.x += dx * k; C.z += dz * k; if (d < 0.05) T.spot = null; }
     if (T.left <= 0.001) { C.turn = null; C.camYaw = C.h; say('Turned around'); }
     else if (T.t > 9) { C.turn = null; say('No room to turn here · back out with ↓ first'); }
+    try { engineDrive(0, 0.15, dt); } catch (e) {}
     place(); return;
   }
   const f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0) - joy.y, s = (want.has('right') || want.has('turnR') ? 1 : 0) - (want.has('left') || want.has('turnL') ? 1 : 0) + joy.x;
@@ -234,6 +235,7 @@ export function update(dt, want, joy, dragging) {
   const ground = opts.gardenOk && opts.gardenOk(C.x, C.z) && opts.floor ? opts.floor(C.x, C.z) : deckY(C.x, C.z);
   C.y += (ground - C.y) * Math.min(1, dt * 10);
   C.spin -= st / 0.325;
+  try { engineDrive(C.v, Math.max(0, Math.min(1, Math.abs(f))) * (f * C.v >= 0 || Math.abs(C.v) < 0.5 ? 1 : 0), dt); } catch (e) {}   // the engine sound follows the speed and the throttle
   place();
   if (!dragging) C.camYaw += wrap(C.h - C.camYaw) * Math.min(1, dt * Math.min(2.2, 0.05 + Math.abs(C.v) * 0.35));
   hud.querySelector('.hh-read').textContent = `${Math.round(Math.abs(C.v) * 3.6)} km/h${C.v < -0.5 ? ' · reverse' : ''}${C.x > CITY.x0 ? ' · in the city' : C.x > 300 ? ' · over the bridge' : !inGarden ? ' · on the road' : ''}`;

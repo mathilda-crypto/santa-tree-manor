@@ -52,6 +52,8 @@ export function sfx(dur = 3) {
   if (cur && cur.g) { const t = ctx.currentTime; cur.g.gain.setTargetAtTime(0.3, t, 0.15); cur.g.gain.setTargetAtTime(1, t + dur, 0.8); }
   const out = ctx.createGain(); out.gain.value = 0.55; out.connect(master); return { ctx, out };
 }
+// a lasting sound (the Porsche driving): through the same volume and on/off, without dipping the music
+export function bus() { start(); if (!ctx) return null; const out = ctx.createGain(); out.gain.value = 0.5; out.connect(master); return { ctx, out }; }
 // the first click or key press starts the sound (browsers require it)
 const kick = () => { start(); removeEventListener('pointerdown', kick); removeEventListener('keydown', kick); };
 addEventListener('pointerdown', kick); addEventListener('keydown', kick);
