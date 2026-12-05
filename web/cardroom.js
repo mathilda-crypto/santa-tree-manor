@@ -11,8 +11,8 @@ import { loadModel } from './furniture.js';
 import * as Looks from './looks.js';
 
 const DOOR_X = -4.69, R = { x0: -8.9, x1: -1.45, front: -10.3, back: -14.2, h: 2.9 };
-const EASEL = { x: -5.6, z: -12.75, ry: 0.18 };                    // the easel, facing the door a little turned
-const TABLE = { x: -5.1, z: -12.7, hx: 1.05, hz: 0.55 };          // the easel and the side table together
+const EASEL = { x: -5.8, z: -13.45, ry: 0.18 };                    // the easel, facing the door a little turned
+const TABLE = { x: -5.25, z: -13.4, hx: 1.05, hz: 0.42 };          // the easel and the side table together
 const PICS = [
   ['pink', 'Pink blossoms', 'st/hall/cards/pink.webp'], ['daisies', 'White daisies', 'st/hall/cards/daisies.webp'], ['pastel', 'Pastel flowers', 'st/hall/cards/pastel.webp'],
   ['anemones', 'Anemones', 'st/hall/stones/anemones.webp'], ['birch', 'Birch woods', 'st/hall/paint/birch-bare.webp'], ['candle', 'Christmas Eve candle', 'st/hall/paint/candle-bare.webp'],
@@ -28,7 +28,7 @@ const PRESET = [
   { pic: 'harbour', greet: 'Happy Holidays', msg: '', to: '', from: '', paper: 'cream' }, { pic: 'pastel', greet: 'Joyeux Noël', msg: '', to: '', from: '', paper: 'red' }
 ];
 let app = null, door = null, room = null, tableHit = null, lineGroup = null, ui = null, imgs = new Map(), t = 0;
-let canvasFront = null, underGlow = null, underLine = null, underLight = null, redOn = true;
+let signHit = null, canvasFront = null, underGlow = null, underLine = null, underLight = null, redOn = true;
 let rs = 5; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
 
 function canvasTex(w, h, draw) {
@@ -40,10 +40,14 @@ const loadImg = (k) => {
   return imgs.get(k);
 };
 // draw a card (portrait 5 × 7) onto a 2D context
+const FORMATS = { card: ['Card (5 × 7)', 600, 840], post: ['Post (square)', 840, 840], story: ['Story (tall)', 600, 1067] };
+// today's quote from The Santa Tree's quote bank (the day of December; after the 25th, the pool)
+function todaysQuote() { const Q = window.QUOTE_BANK; if (!Q || !Q.length) return null; const d = new Date(), i = d.getMonth() === 11 && d.getDate() <= 25 ? d.getDate() - 1 : 24 + (d.getDate() % Math.max(1, Q.length - 24)); const q = Q[i] || Q[0]; return { t: (q.t.en || '').replace(/\n/g, ' '), a: q.a }; }
 function drawCard(g, W, H, c, im) {
   const [bg, ink, accent] = PAPERS[c.paper] || PAPERS.cream;
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  const m = W * 0.08, pw = W - 2 * m, ph = H * 0.56;
+  const m = W * 0.08, pw = W - 2 * m, ph = H * (c.quote ? 0.5 : 0.56) * (W > H ? 0.86 : 1);
+  if (c.frame !== false) { g.strokeStyle = accent; g.lineWidth = Math.max(3, W * 0.012); g.strokeRect(W * 0.025, W * 0.025, W - W * 0.05, H - W * 0.05); g.lineWidth = Math.max(1, W * 0.003); g.strokeRect(W * 0.04, W * 0.04, W - W * 0.08, H - W * 0.08); }
   g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(m + 3, m + 4, pw, ph);
   if (im) {   // cover-crop the picture into its window
     const r = Math.max(pw / im.width, ph / im.height), sw = pw / r, sh = ph / r;
@@ -65,6 +69,13 @@ function drawCard(g, W, H, c, im) {
   }
   if (c.from) lines.push(['– ' + c.from, 'italic']);
   for (const [txt, st] of lines.slice(0, 6)) { g.font = `${st} ${W * 0.045}px Georgia, serif`; g.fillText(txt, W / 2, y); y += W * 0.058; }
+  const q = c.quote && todaysQuote();
+  if (q) {   // today's quote, small, at the foot of the card
+    g.fillStyle = accent; g.font = `italic ${W * 0.034}px Georgia, serif`; const words = q.t.split(' '); let line = '', qy = Math.max(y + W * 0.03, H - W * 0.2), out = [];
+    for (const w2 of words) { const t2 = line ? line + ' ' + w2 : w2; if (g.measureText(t2).width > pw * 0.9 && line) { out.push(line); line = w2; } else line = t2; } out.push(line);
+    for (const l of out.slice(0, 3)) { g.fillText(l, W / 2, qy); qy += W * 0.045; }
+    g.font = `${W * 0.028}px Georgia, serif`; g.fillText('— ' + q.a, W / 2, qy + W * 0.005);
+  }
 }
 async function cardTexture(c, W = 300, H = 420) {
   const im = await loadImg(c.pic);
@@ -157,7 +168,7 @@ export function hallReady(a) {
           o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); o.material = canvasFront; } else { o.material.envMap = a.env; o.material.envMapIntensity = 0.45; o.material.emissive = o.material.color.clone().multiplyScalar(0.14); } });
       const easel = g.scene.getObjectByName('Easel'), table = g.scene.getObjectByName('Side_Table');
       easel.position.set(EASEL.x, 0, EASEL.z); easel.rotation.y = EASEL.ry; room.add(easel);
-      table.position.set(EASEL.x + 1.05, 0, EASEL.z + 0.15); table.rotation.y = -0.35; room.add(table);
+      table.position.set(EASEL.x + 1.1, 0, EASEL.z + 0.2); table.rotation.y = -0.35; room.add(table);
       showNewest();
     });
   }).catch(e => console.warn('studio set', e));
@@ -191,6 +202,13 @@ export function hallReady(a) {
     add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.05, 6), new THREE.MeshStandardMaterial({ color: 0x27472f, roughness: 0.95, emissive: 0x050a06 }), 0, 0, 0);
     const berry = new THREE.MeshStandardMaterial({ color: 0x9b1c2a, roughness: 0.5, emissive: 0x200406 }), gold = new THREE.MeshStandardMaterial({ color: 0xc99a52, metalness: 0.85, roughness: 0.3, envMap: a.env });
     for (let i = 0; i < 40; i++) { const p = pts[(i * 3) % pts.length]; add(new THREE.SphereGeometry(0.018, 6, 4), i % 3 ? berry : gold, p.x + 0.05, p.y + 0.03, p.z + (i % 5 - 2) * 0.03); } }
+  // 5 Dec: a little lit sign on a stand by the door, so you see where the cards are made
+  { const sign = canvasTex(512, 320, (q, w, h) => { q.fillStyle = '#2f3a2c'; q.fillRect(0, 0, w, h); q.strokeStyle = '#d8b46a'; q.lineWidth = 10; q.strokeRect(10, 10, w - 20, h - 20);
+      q.fillStyle = '#f3e6c4'; q.textAlign = 'center'; q.font = 'italic 46px Georgia, serif'; q.fillText('✦ Christmas cards ✦', w / 2, 120); q.font = '30px Georgia, serif'; q.fillText('Make one at the easel', w / 2, 180); q.fillText('and send it to someone you love', w / 2, 225); });
+    const stand = new THREE.MeshStandardMaterial({ color: 0x8a5a35, roughness: 0.6, emissive: 0x1c1008 });
+    const sg = new THREE.Group(); sg.position.set(-7.4, 0, -12.7); sg.rotation.y = 0.85; room.add(sg);
+    for (const sx of [-0.28, 0.28]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.35, 0.04), stand); l.position.set(sx, 0.67, 0); sg.add(l); }
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.45), new THREE.MeshBasicMaterial({ map: sign })); board.position.set(0, 1.12, 0.025); sg.add(board); signHit = board; }
   // hit area round the easel and the side table
   tableHit = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.8, 1.0), new THREE.MeshBasicMaterial({ visible: false })); tableHit.position.set(TABLE.x, 0.9, TABLE.z); tableHit.rotation.y = EASEL.ry; room.add(tableHit);
   hangAll();
@@ -245,7 +263,7 @@ const CSS = `
 .cm .papers button[aria-pressed=true]{outline:3px solid #9b1c2a;outline-offset:1px}
 .cm input,.cm select,.cm textarea{width:100%;font:15px Georgia,serif;padding:8px 10px;border:1px solid #b8a68a;border-radius:8px;background:#fffdf8;color:#33281f}
 .cm textarea{resize:vertical;min-height:70px}
-.cm .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cm .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cm .cm-chk{display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font:14px Georgia,serif;color:#33281f;margin:4px 0}.cm .cm-chk input{width:auto}
 .cm canvas{width:100%;height:auto;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.35);display:block}
 .cm .acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .cm .acts button{min-height:44px}.cm .cm-share{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cm .cm-note{font:12px/1.4 system-ui,sans-serif;color:#7a6a58}.cm .acts .primary{background:#9b1c2a;color:#fff;border-color:#7a1420}
@@ -253,7 +271,7 @@ const CSS = `
 export function openMaker() {
   if (ui) return;
   if (!document.getElementById('cmCss')) { const st = document.createElement('style'); st.id = 'cmCss'; st.textContent = CSS; document.head.appendChild(st); }
-  const c = { pic: 'pink', greet: 'God Jul', msg: '', to: '', from: '', paper: 'cream' };
+  const c = { pic: 'pink', greet: 'God Jul', msg: '', to: '', from: '', paper: 'cream', fmt: 'card', frame: true, quote: false };
   ui = document.createElement('div'); ui.className = 'cm-wrap';
   ui.innerHTML = `<div class="cm" role="dialog" aria-label="Make a Christmas card">
     <h2>Make a Christmas card <button type="button" class="cm-x" aria-label="Close">×</button></h2>
@@ -262,6 +280,8 @@ export function openMaker() {
       <label for="cmGreet">Greeting</label><select id="cmGreet">${GREETINGS.map(g => `<option>${g}</option>`).join('')}</select>
       <div class="row"><div><label for="cmTo">To</label><input id="cmTo" maxlength="40" placeholder="Name"></div><div><label for="cmFrom">From</label><input id="cmFrom" maxlength="40" placeholder="Your name"></div></div>
       <label for="cmMsg">Message</label><textarea id="cmMsg" maxlength="220" placeholder="Wishing you a calm and happy Christmas…"></textarea>
+      <div class="row"><div><label for="cmFmt">Format</label><select id="cmFmt">${Object.entries(FORMATS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></div>
+        <div><label>Extras</label><label class="cm-chk"><input type="checkbox" id="cmFrame" checked> Gold frame</label><label class="cm-chk"><input type="checkbox" id="cmQuote"> Include today's quote</label></div></div>
       <label>Paper</label><div class="papers">${Object.entries(PAPERS).map(([k, v]) => `<button type="button" data-p="${k}" aria-label="${k} paper" style="background:${v[0]}"></button>`).join('')}</div>
     </div>
     <div><canvas width="600" height="840" aria-label="Your card"></canvas>
@@ -281,6 +301,9 @@ export function openMaker() {
   $('.pics').onclick = e => { const b = e.target.closest('button'); if (b) { c.pic = b.dataset.k; draw(); } };
   $('.papers').onclick = e => { const b = e.target.closest('button'); if (b) { c.paper = b.dataset.p; draw(); } };
   $('#cmGreet').onchange = e => { c.greet = e.target.value; draw(); };
+  $('#cmFmt').onchange = e => { c.fmt = e.target.value; const f = FORMATS[c.fmt]; cv.width = f[1]; cv.height = f[2]; draw(); };
+  $('#cmFrame').onchange = e => { c.frame = e.target.checked; draw(); };
+  $('#cmQuote').onchange = e => { c.quote = e.target.checked; draw(); };
   for (const [id, k] of [['#cmTo', 'to'], ['#cmFrom', 'from'], ['#cmMsg', 'msg']]) $(id).oninput = e => { c[k] = e.target.value; draw(); };
   $('.cm-hang').onclick = () => {
     const list = saved(); list.push({ ...c }); try { localStorage.setItem(KEY, JSON.stringify(list.slice(-12))); } catch (e) {}
@@ -314,11 +337,11 @@ export function allows(x, z) {
   return true;
 }
 export function inside(x, z) { return !!door && x > R.x0 && x < R.x1 && z < R.front + 0.05 && z > R.back; }
-export function nearTable(x, z) { return !!door && door.open > 0.6 && Math.abs(x - TABLE.x) < TABLE.hx + 1.1 && Math.abs(z - TABLE.z) < TABLE.hz + 1.1; }
+export function nearTable(x, z) { return !!door && door.open > 0.6 && inside(x, z) && z < R.front - 0.6; }   // anywhere in the studio, past the doorway
 export function busy() { return !!ui; }
 export function handleClick(ray) {
   if (!door || door.open < 0.6 || !tableHit) return false;
-  const h = ray.intersectObject(tableHit, false)[0];
+  const h = ray.intersectObjects(signHit ? [tableHit, signHit] : [tableHit], false)[0];
   if (!h || h.distance > 5) return false;
   openMaker(); return true;
 }

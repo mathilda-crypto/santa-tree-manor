@@ -585,6 +585,10 @@ function jumpTo(sc, name) {
 }
 
 let busy = false, glide = null;
+const soonEl = document.createElement('div'); soonEl.setAttribute('aria-live', 'polite'); soonEl.innerHTML = '<span>Coming soon</span><small>This little house is being made ready</small>';
+Object.assign(soonEl.style, { position: 'fixed', left: '50%', top: '38%', transform: 'translate(-50%,-50%)', zIndex: '3', pointerEvents: 'none', opacity: '0', transition: 'opacity .6s', textAlign: 'center', color: '#fff8e8', textShadow: '0 2px 18px #000a', font: 'italic 600 clamp(34px,6vw,64px) Georgia,serif', display: 'flex', flexDirection: 'column', gap: '6px' });
+soonEl.querySelector('small').style.cssText = 'font:italic 400 clamp(15px,2vw,20px) Georgia,serif;opacity:.9';
+document.body.appendChild(soonEl); let soonOn = false;
 const captionEl = document.getElementById('caption');
 const LIGHT = '#fffaf0';
 function fadeTo(fn, caption = '', hold = 0, color = '#000') {
@@ -833,6 +837,7 @@ canvas.addEventListener('pointerup', e => {
   ray.setFromCamera(ndc, camera);
   if (active === 'giftroom') { Lift.giftClick(ray); return; }
   if (active === 'aquarium') return;
+  if (active === 'boutique') { const msg = Xin.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 5 Dec: the X-In screen and loungers
   { const msg = Lights.handleClick(ray, active); if (msg) { hint.textContent = msg; return; } }
   if (active === 'boutique') { const msg = Wings.curtainClick(ray); if (msg) { hint.textContent = msg; return; } }   // 5 Dec: draw the bedroom curtains
   if (active === 'garden') {
@@ -938,6 +943,11 @@ function frame() {
   if (active === 'giftroom') player.pitch = Math.max(-0.38, Math.min(0.38, player.pitch));
   // 5 Dec: the white bedroom: you float a little as you come in, and bounce on the bed
   bedroomFlow = active === 'boutique' && !hall.onStair && !hall.basement ? Bedroom.lift(player.x, player.z, hall.level, dt, walking, calmMotion) : NOFLOW;
+  { // 5 Dec: inside the small houses in the garden: "Coming soon" for now
+    let inCot = false;
+    if (active === 'garden' && roof.y === null && !Heli.busy()) for (const W of facadeSpots.wings) if (Math.abs(player.x - W.cx) < W.w / 2 - 0.3 && player.z < -0.4 && player.z > -W.d + 0.3) inCot = true;
+    if (inCot !== soonOn) { soonOn = inCot; soonEl.style.opacity = inCot ? 1 : 0; }
+  }
   if (active === 'garden' && roof.y !== null) {   // gliding: a slow fall with a gentle drift forward, sliding over the roof
     if (roof.air) {
       roof.t += dt; const fx = Math.sin(player.yaw), fz = -Math.cos(player.yaw);

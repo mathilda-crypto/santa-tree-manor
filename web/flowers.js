@@ -29,13 +29,13 @@ function tune(o) {
       if (/^Flowers_/.test(mt.name)) { mt.alphaTest = 0.45; mt.transparent = false; mt.side = THREE.DoubleSide; } } });
 }
 let urnTex = null;
-function tuneOlive(o) {   // the urn's mottled gold over stone; the narrow leaves seen from both sides
+export function tuneOlive(o) {   // the urn's mottled gold over stone; the narrow leaves seen from both sides
   if (!urnTex) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#b9ab92'; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 2600; i++) { const v = Math.random(); g.fillStyle = v > 0.6 ? `rgba(214,170,82,${0.15 + Math.random() * 0.35})` : v > 0.3 ? `rgba(120,110,95,${Math.random() * 0.25})` : `rgba(240,230,210,${Math.random() * 0.25})`; const r = 1 + Math.random() * 5; g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, r, 0, 7); g.fill(); }
     urnTex = new THREE.CanvasTexture(c); urnTex.colorSpace = THREE.SRGBColorSpace; urnTex.wrapS = urnTex.wrapT = THREE.RepeatWrapping; }
   o.traverse(m => { if (!m.isMesh) return; const mt = m.material; if (mt.userData.tuned) return; mt.userData.tuned = true;
     if (mt.name === 'Olive_Urn') { mt.map = urnTex; mt.color.set(0xffffff); mt.roughness = 0.75; mt.emissive = new THREE.Color(0.32, 0.29, 0.24); mt.emissiveMap = urnTex; }
-    else if (/Leaf/.test(mt.name)) { mt.side = THREE.DoubleSide; mt.emissive = mt.color.clone().multiplyScalar(0.55); }
+    else if (/Leaf/.test(mt.name)) { mt.side = THREE.DoubleSide; mt.emissive = mt.color.clone().multiplyScalar(0.28); }
     else if (/Gold/.test(mt.name)) { mt.emissive = new THREE.Color(0.25, 0.17, 0.05); }
     else mt.emissive = mt.color.clone().multiplyScalar(0.4); });
 }

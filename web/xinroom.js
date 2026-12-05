@@ -8,20 +8,23 @@ import { obstacles, xinM, roomIdAt } from './siderooms.js';
 import * as Lights from './lights.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
+import * as Screens from './screens.js';
+import { load as loadSet } from './roomsets.js';
+import { tuneOlive } from './flowers.js';
 
 const R = { x0: 10.9, x1: 18.5, z0: -11.4, z1: -2.2, y0: 3.6, h: 3.7 };
 const SCREEN = { z: -6.8, w: 6.0, h: 2.4, y: 3.6 + 1.62 };
 export const PRESETS = [
-  { key: 'white', name: 'Clean white', k: 1.0, tint: [1.0, 1.0, 1.03], light: [0xf3f6ff, 2.8], cove: [1.9, 1.85, 1.75], chand: 1, screenLight: 0.4 },
-  { key: 'cosy', name: 'Cosy yellow', k: 0.78, tint: [1.06, 0.92, 0.7], light: [0xffc27e, 2.6], cove: [2.4, 1.6, 0.75], chand: 1, screenLight: 0.4 },
-  { key: 'bluetv', name: 'Dark blue TV', k: 0.26, tint: [0.55, 0.66, 1.2], light: [0x3f5fd0, 1.3], cove: [0.35, 0.55, 1.9], chand: 0, screenLight: 1.4 },
-  { key: 'cosytv', name: 'Dark cosy TV', k: 0.3, tint: [1.05, 0.76, 0.5], light: [0xff9a4c, 1.1], cove: [1.5, 0.75, 0.3], chand: 0, screenLight: 1.3 },
-  { key: 'cinema', name: 'Cinema', k: 0.07, tint: [0.7, 0.7, 0.85], light: [0x202030, 0.15], cove: [0, 0, 0], chand: 0, screenLight: 1.8 }
+  { key: 'white', name: 'Clean white', k: 1.18, tint: [1.0, 1.0, 1.02], light: [0xf6f8ff, 3.8], cove: [2.6, 2.55, 2.45], chand: 1, screenLight: 0.4, down: [0xf4f6ff, 1.6] },
+  { key: 'cosy', name: 'Cosy yellow', k: 0.78, tint: [1.06, 0.92, 0.7], light: [0xffc27e, 2.6], cove: [2.4, 1.6, 0.75], chand: 1, screenLight: 0.4, down: [0xffc070, 1.2] },
+  { key: 'bluetv', name: 'Dark blue TV', k: 0.26, tint: [0.55, 0.66, 1.2], light: [0x3f5fd0, 1.3], cove: [0.35, 0.55, 1.9], chand: 0, screenLight: 1.4, down: [0x2f5bff, 2.6] },
+  { key: 'cosytv', name: 'Dark cosy TV', k: 0.3, tint: [1.05, 0.76, 0.5], light: [0xff9a4c, 1.1], cove: [1.5, 0.75, 0.3], chand: 0, screenLight: 1.3, down: [0xff8a1e, 2.6] },
+  { key: 'cinema', name: 'Cinema', k: 0.07, tint: [0.7, 0.7, 0.85], light: [0x202030, 0.15], cove: [0, 0, 0], chand: 0, screenLight: 1.8, down: [0x000000, 0] }
 ];
 const KEY = 'stm-manor-xin';
 let cur = 'cosy'; try { cur = localStorage.getItem(KEY) || 'cosy'; } catch (e) {}
 const tinted = [];   // { mat, e: base emissive, c: base colour }
-let lamps = [], coveMats = [], chandMats = [], crystalMats = [], screenMat = null, screenLight = null, ui = null, t = 0, built = false, isOn = true;
+let lamps = [], coveMats = [], chandMats = [], crystalMats = [], downs = [], switchMeshes = [], screenMesh = null, view = 0, loungers = [], lpanel = null, picked = null, screenMat = null, screenLight = null, ui = null, t = 0, built = false, isOn = true;
 
 const keep = m => { if (m && m.emissive && !tinted.find(x => x.mat === m)) tinted.push({ mat: m, e: m.emissive.clone(), c: m.color.clone() }); return m; };
 export const get = () => cur;
@@ -36,6 +39,7 @@ function apply() {
   chandMats.forEach(m => m.color.setRGB(...(on && p.chand ? [2.2, 1.9, 1.4] : [0.7, 0.68, 0.64])));
   crystalMats.forEach(m => m.emissiveIntensity = on && p.chand ? 0.35 : 0.03);
   if (screenLight) screenLight.intensity = p.screenLight;
+  const dc = new THREE.Color(p.down[0]); downs.forEach(d => { d.light.color.copy(dc); d.light.intensity = on ? p.down[1] : 0; d.glow.color.copy(dc).multiplyScalar(on && p.down[1] ? 2.2 : 0.15); });
 }
 
 export function build({ scene, env }) {
@@ -51,7 +55,18 @@ export function build({ scene, env }) {
   const glow = () => { const m = new THREE.MeshBasicMaterial({ map: coveTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffffff }); coveMats.push(m); return m; };
   add(new THREE.PlaneGeometry(SCREEN.w + 0.9, SCREEN.h + 0.9), glow(), sx + 0.03, SCREEN.y, SCREEN.z, -Math.PI / 2);
   add(new THREE.BoxGeometry(0.05, SCREEN.h + 0.08, SCREEN.w + 0.08), new THREE.MeshLambertMaterial({ color: 0x111114 }), sx, SCREEN.y, SCREEN.z);
-  add(new THREE.PlaneGeometry(SCREEN.w, SCREEN.h), screenMat, sx - 0.03, SCREEN.y, SCREEN.z, -Math.PI / 2);
+  screenMesh = add(new THREE.PlaneGeometry(SCREEN.w, SCREEN.h), screenMat, sx - 0.03, SCREEN.y, SCREEN.z, -Math.PI / 2);
+  try { view = +(localStorage.getItem(KEY + '-view') || 0) % Screens.VIEWS.length; } catch (e) {} if (view) showView(view);
+  // three lights in the ceiling over the screen side: soft white, amber, blue or orange with the room's light
+  for (const z of [-9.6, -6.8, -4.0]) {
+    const glowM = new THREE.MeshBasicMaterial({ color: 0xffffff }); add(new THREE.CircleGeometry(0.13, 24), glowM, 16.6, R.y0 + R.h - 0.005, z).rotation.x = Math.PI / 2;
+    add(new THREE.TorusGeometry(0.15, 0.02, 6, 24), new THREE.MeshLambertMaterial({ color: 0xd4ad62, emissive: 0x3a2a10 }), 16.6, R.y0 + R.h - 0.01, z).rotation.x = Math.PI / 2;
+    const l = new THREE.PointLight(0xffffff, 1, 5, 1.6); l.position.set(16.6, R.y0 + R.h - 0.6, z); g.add(l); downs.push({ light: l, glow: glowM });
+  }
+  // a light switch by the door
+  const plate = add(new THREE.BoxGeometry(0.03, 0.14, 0.09), new THREE.MeshLambertMaterial({ color: 0xf4efe6, emissive: 0xb9b2a4 }), R.x0 + 0.02, R.y0 + 1.25, -10.75);
+  const knob = add(new THREE.BoxGeometry(0.04, 0.05, 0.03), new THREE.MeshLambertMaterial({ color: 0xd4ad62, emissive: 0x4a3612 }), R.x0 + 0.04, R.y0 + 1.25, -10.75);
+  switchMeshes.push(plate, knob);
   screenLight = new THREE.PointLight(0x8a96d8, 1.0, 9, 1.4); screenLight.position.set(sx - 1.6, SCREEN.y, SCREEN.z); g.add(screenLight);
   // cove light all round the ceiling, just under the cornice
   const coveY = R.y0 + R.h - 0.42;
@@ -68,7 +83,7 @@ export function build({ scene, env }) {
     add(new THREE.PlaneGeometry(1.0, 1.47), mirror, x, R.y0 + 1.95, R.z0 + 0.05);
   }
   const sconce = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.9, 1.4) }); chandMats.push(sconce);
-  for (const x of [12.2, 13.8, 15.4]) { add(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 14), sconce, x, R.y0 + 2.05, R.z0 + 0.1); add(new THREE.BoxGeometry(0.06, 0.06, 0.06), gold, x, R.y0 + 1.84, R.z0 + 0.07); }
+  for (const x of [12.2, 13.8, 15.4]) { switchMeshes.push(add(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 14), sconce, x, R.y0 + 2.05, R.z0 + 0.1)); add(new THREE.BoxGeometry(0.06, 0.06, 0.06), gold, x, R.y0 + 1.84, R.z0 + 0.07); }
   // lights: a main light and a soft fill
   const main = new THREE.PointLight(0xffffff, 2, 12, 1.3); main.position.set(14.7, R.y0 + 2.7, -6.8); g.add(main);
   const fill = new THREE.PointLight(0xffffff, 1, 9, 1.5); fill.position.set(12.0, R.y0 + 2.2, -9.5); g.add(fill);
@@ -91,17 +106,26 @@ export function build({ scene, env }) {
     };
     const put = (name, x, z, ry = 0, y = R.y0) => { const src = set.getObjectByName(name); if (!src) return null; const o = src.clone(true); o.position.set(x, y, z); o.rotation.y = ry; o.traverse(m => { if (m.isMesh) m.material = own(m.material); }); g.add(o); return o; };
     // four loungers facing the screen
-    for (const [x, z] of [[12.9, -7.9], [12.9, -5.7], [15.6, -9.0], [15.6, -4.6]]) { put('Lounger', x, z); obstacles.push({ x0: x - 1.08, x1: x + 1.08, z0: z - 0.42, z1: z + 0.42, level: 1 }); }
+    let saved = []; try { saved = JSON.parse(localStorage.getItem(KEY + '-loungers') || '[]'); } catch (e) {}
+    [[12.9, -7.9], [12.9, -5.7], [15.6, -9.0], [15.6, -4.6]].forEach(([x, z], i) => {
+      const o = put('Lounger', x, z), st = saved[i] || { ry: 0, pose: 0 };
+      // the back and the head rest turn about the hinge at the head end of the seat
+      const pivot = new THREE.Group(); pivot.position.set(-0.4, 0.66, 0); o.add(pivot); o.updateMatrixWorld(true);
+      for (const n of ['Back', 'Head']) { const c = o.getObjectByName(n); if (c) pivot.attach(c); }
+      const ob = { level: 1 }; obstacles.push(ob);
+      const L = { o, x, z, ry: st.ry, pose: st.pose, cur: st.pose, pivot, ob }; loungers.push(L); placeLounger(L);
+    });
+    put('Chandelier', 14.7, -6.8, 0, R.y0 + R.h).traverse(m => { if (m.isMesh) switchMeshes.push(m); });
     put('Vanity', 13.8, R.z0 + 0.32); obstacles.push({ x0: 12.15, x1: 15.45, z0: R.z0, z1: R.z0 + 0.68, level: 1 });
-    put('Chandelier', 14.7, -6.8, 0, R.y0 + R.h);
     for (const z of [SCREEN.z - SCREEN.w / 2 - 0.45, SCREEN.z + SCREEN.w / 2 + 0.45]) put('Pilaster', R.x1, z, Math.PI / 2);
     for (const x of [11.75, 15.85]) put('Pilaster', x, R.z0, Math.PI);
-    put('Olive_Tree', 17.8, -2.85); obstacles.push({ x0: 17.45, x1: 18.5, z0: -3.2, z1: -2.2, level: 1 });
+    loadSet('Olive_Set', 'flowers').then(sc => { const o = sc.getObjectByName('Flowers_olive').clone(true); tuneOlive(o); o.position.set(17.75, R.y0, -2.8); o.scale.setScalar(1.25); g.add(o); });   // the olive tree in its gold urn
+    obstacles.push({ x0: 17.3, x1: 18.5, z0: -3.3, z1: -2.2, level: 1 });
     put('Side_Table', 11.65, -3.0); obstacles.push({ x0: 11.15, x1: 12.15, z0: -3.5, z1: -2.5, level: 1 });
     apply();
   }).catch(e => console.warn('X-In set', e));
   // the room's lights switch with the house's light switches too (the chandelier)
-  Lights.register({ id: 'xinLights', name: 'the lights in the X-In room', scene: 'boutique', meshes: Lights.hits(g, [[14.7, R.y0 + R.h - 0.6, -6.8, 0.7]]), set: on => { isOn = on; apply(); } });
+  Lights.register({ id: 'xinLights', name: 'the lights in the X-In room', scene: 'boutique', meshes: switchMeshes.concat(Lights.hits(g, [[14.7, R.y0 + R.h - 0.7, -6.8, 0.9]])), set: on => { isOn = on; apply(); } });
   built = true; apply();
   return g;
 }
@@ -112,7 +136,8 @@ export function tick(dt, x, z, level, active) {
   t += dt;
   if (screenMat) { const m = screenMat.map; m.offset.set(0.02 + 0.018 * Math.sin(t * 0.05), 0.02 + 0.01 * Math.sin(t * 0.037)); }
   const inside = active && level === 1 && roomIdAt(x, z, 1) === 'xin';
-  if (inside && !ui) showUi(); else if (!inside && ui) { ui.remove(); ui = null; }
+  tickLoungers(dt);
+  if (inside && !ui) showUi(); else if (!inside && ui) { ui.remove(); ui = null; if (lpanel) { lpanel.remove(); lpanel = null; } }
 }
 function showUi() {
   if (!document.getElementById('xinCss')) { const st = document.createElement('style'); st.id = 'xinCss'; st.textContent = `.xin-ui{position:fixed;left:12px;top:96px;z-index:3;background:#fbf6ecee;border:1px solid #d9c49c;border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px #0003;font-family:Georgia,serif;max-width:min(220px,60vw)}
@@ -127,3 +152,48 @@ body.touchui .xin-ui{top:auto;bottom:calc(var(--navh,150px) + 12px)}`; document.
   document.body.appendChild(ui); paintUi();
 }
 function paintUi() { if (ui) ui.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === cur))); }
+
+// ---- the screen: click it for the next view
+function showView(i) {
+  const pic = Screens.picture(i);
+  if (typeof pic === 'string') { const t = new THREE.TextureLoader().load(pic); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(0.96, 0.96); t.offset.set(0.02, 0.02); screenMat.map = t; }
+  else { const t = new THREE.CanvasTexture(pic); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(0.96, 0.96); t.offset.set(0.02, 0.02); screenMat.map = t; }
+  screenMat.needsUpdate = true;
+}
+// ---- the loungers: turn them, sit them up, recline, lie flat
+const POSES = [0, -0.55, 0.5];   // recline (as made), sitting up, lying flat: the back's turn about its hinge
+function placeLounger(L) {
+  L.o.rotation.y = L.ry; L.o.position.set(L.x, R.y0, L.z);
+  const c = Math.abs(Math.cos(L.ry)), sn = Math.abs(Math.sin(L.ry)), hx = c * 1.08 + sn * 0.42, hz = sn * 1.08 + c * 0.42;
+  Object.assign(L.ob, { x0: L.x - hx, x1: L.x + hx, z0: L.z - hz, z1: L.z + hz });
+}
+const saveLoungers = () => { try { localStorage.setItem(KEY + '-loungers', JSON.stringify(loungers.map(L => ({ ry: L.ry, pose: L.pose })))); } catch (e) {} };
+export function handleClick(ray) {
+  if (!built || !ui) return null;   // only while you are in the room
+  if (screenMesh && ray.intersectObject(screenMesh, false)[0]) {
+    view = (view + 1) % Screens.VIEWS.length; showView(view); try { localStorage.setItem(KEY + '-view', view); } catch (e) {}
+    return 'On the screen: ' + Screens.VIEWS[view].name + ' (' + (view + 1) + ' of ' + Screens.VIEWS.length + ') · click for the next';
+  }
+  let best = null; for (const L of loungers) { const h = ray.intersectObject(L.o, true)[0]; if (h && h.distance < 8 && (!best || h.distance < best.d)) best = { L, d: h.distance }; }
+  if (!best) return null;
+  openPanel(best.L); return 'The lounger: turn it, sit it up or lay it down';
+}
+function openPanel(L) {
+  picked = L;
+  if (!lpanel) {
+    lpanel = document.createElement('section'); lpanel.className = 'xin-ui xin-lp'; lpanel.setAttribute('aria-label', 'The lounger');
+    lpanel.innerHTML = `<b>The lounger</b><div class="xb"><button type="button" data-a="l">↺ Turn left</button><button type="button" data-a="r">↻ Turn right</button><button type="button" data-a="1">Sit up</button><button type="button" data-a="0">Recline</button><button type="button" data-a="2">Lie flat</button><button type="button" data-a="x">Done</button></div>`;
+    lpanel.style.cssText = 'left:auto;right:12px';
+    lpanel.addEventListener('pointerdown', e => e.stopPropagation());
+    lpanel.querySelectorAll('button').forEach(b => b.onclick = () => {
+      const a = b.dataset.a, P = picked; if (!P) return;
+      if (a === 'x') { lpanel.remove(); lpanel = null; return; }
+      if (a === 'l' || a === 'r') { P.ry += (a === 'l' ? 1 : -1) * Math.PI / 4; placeLounger(P); } else P.pose = +a;
+      saveLoungers();
+    });
+    document.body.appendChild(lpanel);
+  }
+}
+export function tickLoungers(dt) {
+  for (const L of loungers) { const want = POSES[L.pose] || 0; L.cur += (want - L.cur) * Math.min(1, dt * 3); L.pivot.rotation.z = L.cur; }
+}
