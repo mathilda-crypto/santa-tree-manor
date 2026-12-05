@@ -75,6 +75,14 @@ const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 export function hits(parent, pts) { return pts.map(([x, y, z, r]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), hitMat); m.position.set(x, y, z); parent.add(m); return m; }); }
 export function register(sw) { extra.push(sw); sw.set(state[sw.id] !== false); }
 
+// 6 Dec: the hint that floats by the lamp nearest to you
+const _sp = new THREE.Vector3();
+export function spots(out, scene, cam) {
+  const see = (x, y, z, top) => { if (Math.hypot(x - cam.x, y - cam.y, z - cam.z) < 3.8) out.push({ key: 'lamp', text: 'Click the lamp to turn it off or on', x, y: y + top, z, range: 3.6 }); };
+  if (scene === 'boutique') hall.forEach(h => h.hitMesh && h.id !== 'chandelier' && see(h.p[0], h.p[1], h.p[2], h.hit * 0.8));
+  if (scene === 'garden' && garden) garden.hits.forEach(m => { m.getWorldPosition(_sp); see(_sp.x, _sp.y, _sp.z, 0.3); });
+  extra.forEach(sw => sw.scene === scene && sw.meshes.forEach(m => { m.getWorldPosition(_sp); see(_sp.x, _sp.y, _sp.z, (m.geometry.parameters && m.geometry.parameters.radius || 0.3) * 0.8); }));
+}
 export function handleClick(ray, scene) {
   const targets = [];
   if (scene === 'boutique') hall.forEach(h => h.hitMesh && targets.push(h.hitMesh));

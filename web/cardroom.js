@@ -347,6 +347,12 @@ export function allows(x, z) {
 export function inside(x, z) { return !!door && x > R.x0 && x < R.x1 && z < R.front + 0.05 && z > R.back; }
 export function nearTable(x, z) { return !!door && door.open > 0.6 && inside(x, z) && z < R.front - 0.6; }   // anywhere in the studio, past the doorway
 export function busy() { return !!ui; }
+// 6 Dec: the hint that floats over the "Send a message" card on the table while you are in the studio
+const _sp = new THREE.Vector3();
+export function spots(out, px, pz) {
+  if (!door || door.open < 0.6 || ui || !extraHits.length || !inside(px, pz)) return;
+  extraHits[0].getWorldPosition(_sp); out.push({ key: 'card', text: 'Click the card to send a message', x: _sp.x, y: _sp.y + 0.12, z: _sp.z, range: 5 });
+}
 export function handleClick(ray) {
   if (!door || door.open < 0.6 || !tableHit) return false;
   const h = ray.intersectObjects([tableHit, ...(signHit ? [signHit] : []), ...extraHits], false)[0];

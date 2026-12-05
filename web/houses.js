@@ -12,6 +12,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 
 let H = null, t = 0;
+const HORSES_3D = false;   // option 1 for later: true shows the Blender horses again (or a real 3D model in their place)
+const cuts = [];           // the picture horses
+function setPose(c, p) { const d = c.poses[p], tx = c.tex[p]; if (!d || !tx) return false;
+  c.pose = p; c.mat.map = tx; c.mat.needsUpdate = true; c.card.visible = true; c.h = d[0]; c.w = d[0] * tx.image.width / tx.image.height;
+  c.pivot.position.x = c.x0 + d[1]; c.pz = c.z0 + d[2]; c.pivot.position.z = c.pz; c.card.rotation.x = d[3]; c.maxYaw = d[4] || 0; return true; }
 const rnd = (() => { let s = 9; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 function canvasTex(w, h, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -120,7 +125,11 @@ export function build({ scene, wings, colliders, env }) {
     put('SP_Pool', gym, 2.6, -4.85); block(gym, 1.3, 3.9, -6.6, -3.1);
     put('SP_Sauna', gym, 5.0, IN.z0 + 1.1); block(gym, 4.1, 5.9, IN.z0, -4.45);
     put('SP_Lounger', gym, 4.85, -3.55); put('SP_Lounger', gym, 4.85, -2.55); block(gym, 3.9, 5.9, -3.95, -2.15);
-    put('SP_Towels', gym, HALF - 0.22, -1.15, -Math.PI / 2); block(gym, 5.4, 5.9, -1.7, -0.6);
+    { const sh = put('SP_Towels', gym, HALF - 0.22, -1.15, -Math.PI / 2); if (sh) sh.traverse(m => {   // 6 Dec: the shelf was two closed boxes (walnut, and a black one inside it) that hid the towels: take their fronts off
+        if (!m.isMesh || !/^(Case|Inner)/.test(m.name) || !m.geometry.index) return;
+        const g = m.geometry.clone(), nz = g.attributes.normal, ix = g.index.array, keep = [];
+        for (let i = 0; i < ix.length; i += 3) if (!(nz.getZ(ix[i]) > 0.9 && nz.getZ(ix[i + 1]) > 0.9 && nz.getZ(ix[i + 2]) > 0.9)) keep.push(ix[i], ix[i + 1], ix[i + 2]);
+        g.setIndex(keep); m.geometry = g; m.material = m.material.clone(); m.material.side = THREE.DoubleSide; }); }; block(gym, 5.4, 5.9, -1.7, -0.6);
     for (const [u, z] of [[1.45, -3.2], [3.75, -3.2], [1.45, -6.45]]) put('SP_Candle', gym, u, z, 0, Y + 0.55);
     // the stable (east: u > 0 is the outer end)
     put('ST_Stall', stab, -4.4, IN.z0 + 1.5); put('ST_StallOpen', stab, -1.4, IN.z0 + 1.5); put('ST_Stall', stab, 1.6, IN.z0 + 1.5);
@@ -132,11 +141,43 @@ export function build({ scene, wings, colliders, env }) {
     put('ST_Hay', stab, 4.0, IN.z0 + 0.4); block(stab, 3.5, 5.5, IN.z0, IN.z0 + 0.8);
     put('ST_Basket', stab, 5.3, -0.95); colliders.push({ x: stab.cx + 5.3, z: -0.95, r: 0.35 });
     put('ST_Saddle', stab, 3.2, IN.z0 + 1.6, Math.PI / 2, Y + 1.3);
+    // 6 Dec: the horses are now picture cut-outs from Mathilda's pose sheet (st/horses/*.webp), like the kitten: upright cards
+    // that turn towards you, breathe, and now and then change pose. The Blender horses stay in the set, hidden, in case we
+    // switch to a real 3D model later (HORSES_3D = true shows them again instead of the pictures).
     const mare = put('HR_Mare', stab, -4.75, IN.z0 + 1.35, -0.55), foal = put('HR_Foal', stab, -3.75, IN.z0 + 2.15, Math.PI - 0.45), grey = put('HR_Grey', stab, -1.35, IN.z0 + 1.75, -Math.PI / 2);
-    for (const [h, ph, sp] of [[mare, 0, 0.6], [foal, 2, 1.1], [grey, 4, 0.8]]) if (h) horses.push({ neck: h.getObjectByName('Neck'), tail: h.getObjectByName('Tail'), head: h.getObjectByName('Head'), ph, sp, n0: h.getObjectByName('Neck').rotation.z });
+    for (const [h, ph, sp] of [[mare, 0, 0.6], [foal, 2, 1.1], [grey, 4, 0.8]]) if (h) { h.visible = HORSES_3D; if (HORSES_3D) horses.push({ neck: h.getObjectByName('Neck'), tail: h.getObjectByName('Tail'), head: h.getObjectByName('Head'), ph, sp, n0: h.getObjectByName('Neck').rotation.z }); }
+    if (!HORSES_3D) {
+      // the left stall gets a low door with no bars over it, so the foal can be seen (it is shorter than the stall wall)
+      const left = sG.children.find(o => o.name === 'ST_Stall'); const LOW = 0.86;
+      if (left) { left.updateWorldMatrix(true, true); const inv = left.matrixWorld.clone().invert(), box = new THREE.Box3();
+        for (const m of [...left.children]) { box.setFromObject(m).applyMatrix4(inv); const cx = (box.min.x + box.max.x) / 2, front = box.min.z > 1.4;
+          if (!front || cx < -0.57 || cx > 0.67) continue;
+          if (/^Bar/.test(m.name)) m.visible = false;
+          else if (/^Board/.test(m.name)) { const k = (LOW - 0.06 - box.min.y) / (box.max.y - box.min.y); m.scale.y *= k; m.position.y = box.min.y + (m.position.y - box.min.y) * k; }
+          else if (/^Cap/.test(m.name)) m.position.y -= 1.38 - LOW;
+          else if (/^(Latch|Plate)/.test(m.name)) m.position.y -= 0.48; } }
+      const loader = new THREE.TextureLoader(), geo = new THREE.PlaneGeometry(1, 1); geo.translate(0, 0.5, 0);
+      const cut = (who, u, z, face, tint, poses, plan) => {
+        const pivot = new THREE.Group(); pivot.position.set(stab.cx + u, Y + 0.05, z); sG.add(pivot);
+        const mat = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.3, color: tint, side: THREE.DoubleSide });
+        const card = new THREE.Mesh(geo, mat); card.visible = false; pivot.add(card);
+        const c = { who, pivot, card, mat, face, poses, plan, tex: {}, pose: '', next: '', fade: 1, timer: 3 + Math.random() * 6, ph: Math.random() * 6, x0: stab.cx + u, z0: z };
+        for (const p in poses) loader.load(`st/horses/${who}-${p}.webp`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; c.tex[p] = t; if (p === plan[0][0]) setPose(c, p); });
+        cuts.push(c); return c; };
+      // pose: [height in m, sideways shift, shift towards the aisle, lean towards you, the most it turns (0 = all the way)]; plan: [pose, how often, seconds from–to]
+      cut('mare', -4.95, IN.z0 + 1.25, -1, new THREE.Color(1.0, 0.84, 0.68), { stand: [2.15, 0, 0, 0], front: [2.2, 0.3, 0.3, 0], walk: [1.85, 0, 0, 0], graze: [1.72, 0, 0, 0], lie: [1.5, 0, 0.2, 0] },
+        [['stand', 5, 9, 18], ['front', 3, 6, 12], ['walk', 2, 4, 8], ['graze', 2, 6, 12], ['lie', 0.6, 10, 18]]);
+      cut('foal', -4.2, IN.z0 + 2.45, -1, new THREE.Color(1.0, 0.86, 0.72), { stand: [1.3, 0, 0, 0], front: [1.32, 0, 0, 0], step: [1.2, 0, 0, 0], sniff: [1.25, -0.1, 0, 0], jump: [1.3, 0, -0.3, 0], sleep: [0.55, 0, -0.2, 0] },
+        [['stand', 4, 6, 12], ['front', 4, 6, 12], ['step', 2, 3, 6], ['sniff', 2.5, 4, 8], ['jump', 0.8, 1.2, 2], ['sleep', 1, 10, 16]]);
+      cut('grey', -1.35, IN.z0 + 2.58, 1, new THREE.Color(1.0, 0.88, 0.74), { front: [2.2, 0, 0, 0.33, 0.55], stand: [2.15, 0, -0.75, 0], back: [2.25, 0.1, -0.9, 0], lie: [1.5, 0, -0.9, 0] },
+        [['front', 7, 10, 22], ['stand', 2, 5, 9], ['back', 1.5, 4, 8], ['lie', 0.5, 8, 14]]);
+    }
   }).catch(e => console.warn('houses', e));
-  H = { glows, horses, groups, lights: [gl, sp, st1], gym, stab };
+  H = { glows, horses, cuts, groups, lights: [gl, sp, st1], gym, stab };
 }
+// for testing: what the picture horses are doing; pose(who, p) sets one
+export function horseState() { return cuts.map(c => ({ who: c.who, pose: c.pose, loaded: Object.keys(c.tex).length, x: +c.pivot.position.x.toFixed(2), z: +c.pivot.position.z.toFixed(2), yaw: +c.pivot.rotation.y.toFixed(2), lean: c.card.rotation.x })); }
+export function horsePose(who, p) { const c = cuts.find(k => k.who === who); if (c && setPose(c, p)) { c.timer = 30; c.fade = 1; c.next = ''; return true; } return false; }
 export function tick(dt, px, pz, active) {
   if (!H) return; t += dt;
   const near = active && pz < 9 && (Math.abs(px - H.gym.cx) < 13 || Math.abs(px - H.stab.cx) < 13);
@@ -148,5 +189,21 @@ export function tick(dt, px, pz, active) {
     if (h.neck) h.neck.rotation.z = h.n0 + 0.05 * s + (n > 0.85 ? (n - 0.85) * 1.6 : 0);
     if (h.head) h.head.rotation.z = 0.06 * Math.sin(t * 0.9 + h.ph);
     if (h.tail) h.tail.rotation.y = 0.25 * Math.sin(t * 1.7 + h.ph) * (Math.sin(t * 0.4 + h.ph) > 0.3 ? 1 : 0.2);
+  }
+  for (const c of cuts) {   // the picture horses: turn to you, breathe, and now and then take another pose
+    if (!c.pose) continue;
+    c.timer -= dt;
+    if (c.timer <= 0 && !c.next) { let sum = 0; const opts = c.plan.filter(o => o[0] !== c.pose && c.tex[o[0]]); for (const o of opts) sum += o[1];
+      let r = Math.random() * sum, pick = opts[0]; for (const o of opts) { r -= o[1]; if (r <= 0) { pick = o; break; } }
+      if (pick) { c.next = pick[0]; c.timer = pick[2] + Math.random() * (pick[3] - pick[2]); } }
+    if (c.next) { c.fade -= dt * 5; if (c.fade <= 0) { setPose(c, c.next); c.next = ''; c.fade = 0; } } else if (c.fade < 1) c.fade = Math.min(1, c.fade + dt * 5);
+    c.mat.opacity = c.fade;
+    const br = Math.sin(t * (c.who === 'foal' ? 1.9 : 1.15) + c.ph), calm = c.pose === 'sleep' || c.pose === 'lie' ? 1.6 : 1;
+    c.card.scale.set(c.w * c.face * (1 + 0.012 * calm * br), c.h * (1 + 0.007 * calm * br), 1);
+    c.card.position.y = c.pose === 'jump' ? Math.abs(Math.sin(t * 5)) * 0.12 : 0;
+    c.card.rotation.z = c.pose === 'sleep' || c.pose === 'lie' ? 0 : 0.008 * Math.sin(t * 0.5 + c.ph * 2);   // a slow shift of weight
+    let yaw = Math.atan2(px - c.pivot.position.x, pz - c.pz);
+    if (c.maxYaw) { yaw = Math.max(-c.maxYaw, Math.min(c.maxYaw, yaw)); c.pivot.position.z = c.pz - Math.abs(Math.sin(yaw)) * c.w * 0.42; }   // at the door: never swing through it
+    c.pivot.rotation.y = yaw;
   }
 }

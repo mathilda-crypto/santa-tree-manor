@@ -16,7 +16,7 @@ TESTS = [  # name, scene jump, start (x,z,yaw,level), seconds forward, check js
 ]
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
+        b = await p.chromium.launch(**(dict(channel="chrome", args=["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist"]) if __import__("os").environ.get("MANOR_CHROME") else dict(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])))
         pg = await b.new_page(viewport={"width":800,"height":500})
         errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto("http://localhost:8765/index.html"); await pg.wait_for_timeout(4000)

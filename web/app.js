@@ -16,6 +16,7 @@ import * as Stones from './stoneroom.js';
 import * as Cards from './cardroom.js';
 import * as Tfd from './tfdroom.js';
 import * as I18n from './i18n.js';
+import * as Labels from './labels.js';
 import * as Kitten from './kitten.js';
 import * as Houses from './houses.js';
 import * as Travel from './travel.js';
@@ -443,7 +444,7 @@ function toGLB(json) {
     Looks.register('hall', 'The hall', { walls: [...by('Wall_Sage'), ...Gallery.lookWalls], floors: by('Oak_Floor') });
   }
   Object.assign(SCENES.boutique.jumps, Wings.JUMPS, {
-    'West front room, upstairs': [-14, 2.0, Math.PI, 1], 'East front room, upstairs': [14, 2.0, Math.PI, 1], 'West gallery': [-8.6, 0.4, Math.PI, 1], 'East gallery': [8.6, 0.4, Math.PI, 1],
+    'West front room, upstairs': [-12.0, 4.3, -0.72, 1], 'East front room, upstairs': [14, 2.0, Math.PI, 1], 'West gallery': [-8.6, 0.4, Math.PI, 1], 'East gallery': [8.6, 0.4, Math.PI, 1],
     'The studio': [-4.69, -8.9, 0, 0, 'the studio'], 'The stone room': [4.69, -8.9, 0, 0, 'the stone room'], 'The lift': [0, -8.9, 0, 0],
     'The fireplace': [3.9, -5.0, 1.5708, 0] }); fillJumps();
   Paint.hallReady({ scene: boutique, hallMeshes, renderer });
@@ -582,6 +583,7 @@ function jumpTo(sc, name) {
   if (busy) { pendingJump = [sc, name]; return; }   // in the middle of a fade or a door: go as soon as it is done
   pendingJump = null;
   const go = () => { player.x = j[0]; player.z = j[1]; player.yaw = j[2]; hall.level = j[3] || 0; hall.onStair = false; hall.basement = false;
+    if (roof.y !== null) { roof.y = null; roof.air = false; hint.textContent = 'Drag to look · ↑ ↓ to walk · ← → to turn · Shift to go faster'; }   // 6 Dec: a jump from the roof top puts you on the ground again, not in the air
     if (j[4]) { const d = hallDoors.find(h => h.name === j[4]); if (d) d.target = 1; } };
   if (sc === active && !(window.__lift && window.__lift.away())) { go(); return; }
   if (sc === 'boutique' && !boutiqueReady) { hint.textContent = `The hall is still loading… ${Math.round(boutiqueProgress * 100)}%`; return; }
@@ -867,10 +869,10 @@ canvas.addEventListener('pointerup', e => {
   ray.setFromCamera(ndc, camera);
   if (active === 'giftroom') { Lift.giftClick(ray); return; }
   if (active === 'aquarium') return;
-  if (active === 'boutique') { const msg = Xin.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 5 Dec: the X-In screen and loungers
-  if (active === 'boutique') { const msg = Travel.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 5 Dec: the globe and the travel pictures
-  { const msg = Lights.handleClick(ray, active); if (msg) { hint.textContent = msg; return; } }
-  if (active === 'boutique') { const msg = Wings.curtainClick(ray); if (msg) { hint.textContent = msg; return; } }   // 5 Dec: draw the bedroom curtains
+  if (active === 'boutique') { const msg = Xin.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.startsWith('The lounger') ? 'xin-lounger' : 'xin-screen'); return; } }   // 5 Dec: the X-In screen and loungers
+  if (active === 'boutique') { const msg = Travel.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.includes('globe') ? 'tr-globe' : 'tr-pic'); return; } }   // 5 Dec: the globe and the travel pictures
+  { const msg = Lights.handleClick(ray, active); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, 'lamp'); return; } }
+  if (active === 'boutique') { const msg = Wings.curtainClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, ''); return; } }   // 5 Dec: draw the bedroom curtains
   if (active === 'garden') {
     { const hh = Heli.hits(ray); if (hh && hh.distance < 18 && !Heli.busy()) { Heli.start(); return; } }
     const hit = ray.intersectObjects([...doors, gardenDoorHit], true)[0];
@@ -1077,6 +1079,28 @@ function frame() {
   actionBtn.classList.toggle('corner', active === 'giftroom');   // 5 Dec: down in the bottom corner in the gift room, out of the way
   if (kind && (!busy || inVoid)) { actionBtn.hidden = false; actionBtn.dataset.kind = kind; actionBtn.textContent = label; }
   else actionBtn.hidden = true;
+  // 6 Dec: the prompt sits at the thing it belongs to (labels.js), and hints float by the things you can click
+  { let at = null; const fy = active === 'boutique' ? hallFloor() : 0;
+    if (!actionBtn.hidden) {
+      if (kind === 'heli') at = { x: Heli.PAD.x, y: gardenHeight(Heli.PAD.x, Heli.PAD.z) + 2.3, z: Heli.PAD.z };
+      else if (kind === 'open-garden' || kind === 'enter') at = { x: 0, y: gardenHeight(0, 1.2) + 1.75, z: 0.75 };
+      else if (kind === 'roofLift') at = { x: 0, y: Roof.DECK.y + 1.9, z: player.z - 1.2 };
+      else if (kind === 'aqua-up') at = { x: player.x * 0.5, y: Aqua.floorY(-5.4) + 1.5, z: -5.5 };
+      else if (kind === 'wish') at = { x: Deco.PEDESTAL.x, y: 1.75, z: Deco.PEDESTAL.z };
+      else if (kind === 'stone') at = { x: Stones.PED.x, y: 1.35, z: Stones.PED.z };
+      else if (kind === 'bedIn' || kind === 'bedOut') at = kind === 'bedIn' ? { x: Bedroom.BED.x, y: Bedroom.BED.y + 1.45, z: Bedroom.BED.z } : { x: player.x + Math.sin(player.yaw) * 1.6, y: Bedroom.BED.y + 0.9, z: player.z - Math.cos(player.yaw) * 1.6 };
+      else if (kind === 'putFlowers') at = { x: player.x + Math.sin(player.yaw) * 1.0, y: fy + 1.25, z: player.z - Math.cos(player.yaw) * 1.0 };
+      else if (kind === 'ride') at = { x: player.x + Math.sin(player.yaw) * 1.2, y: camera.position.y - 0.25, z: player.z - Math.cos(player.yaw) * 1.2 };
+      else if ((kind === 'through' || kind === 'lift-in' || kind === 'lift-in-up') && nearDoor) at = { x: nearDoor.x, y: nearDoor.y0 + Math.min(1.9, nearDoor.h * 0.6), z: nearDoor.z };
+    }
+    camera.updateMatrixWorld();
+    Labels.action(actionBtn, camera, at);
+    const hs = [];
+    if (started && !busy && !modal && !inVoid && !flying) {
+      if (active === 'boutique' && boutiqueReady) { Xin.spots(hs, player.x, player.z); Travel.spots(hs, player.x, player.z); Cards.spots(hs, player.x, player.z); Flowers.hintSpots(hs, player.x, player.z); }
+      if (active !== 'giftroom' && active !== 'aquarium') Lights.spots(hs, active, camera.position);
+    }
+    Labels.hints(camera, hs, false, dt); Labels.tick(dt); }
 
   // garden animation
   if (active === 'garden') {

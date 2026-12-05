@@ -89,6 +89,14 @@ export function build({ scene, env }) {
   built = true;
   return g;
 }
+// 6 Dec: the hints that float by the globe and the nearest picture while you are in the room
+const _sp = new THREE.Vector3(), _bb = new THREE.Box3();
+export function spots(out, px, pz) {
+  if (!built || !wasIn) return;
+  if (globe) { _bb.setFromObject(globe); out.push({ key: 'tr-globe', text: 'Click the globe to spin it', x: (_bb.min.x + _bb.max.x) / 2, y: _bb.max.y, z: (_bb.min.z + _bb.max.z) / 2, range: 5 }); }
+  for (const p of pics) { if (!p.userData.top) { _bb.setFromObject(p); p.userData.top = { x: (_bb.min.x + _bb.max.x) / 2, y: _bb.max.y, z: (_bb.min.z + _bb.max.z) / 2 }; }
+    out.push({ key: 'tr-pic', text: 'Click a picture to put it on your travel plan', ...p.userData.top, range: 5.5 }); }
+}
 export function handleClick(ray) {
   if (!built || !panel || panel.hidden) return null;
   const hits = ray.intersectObjects([...pics, ...hitGlobe], false); const h = hits[0]; if (!h || h.distance > 9) return null;

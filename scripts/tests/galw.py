@@ -2,7 +2,7 @@ import asyncio
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]); pg = await b.new_page(viewport={'width':900,'height':560})
+        b = await p.chromium.launch(**(dict(channel="chrome", args=["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist"]) if __import__("os").environ.get("MANOR_CHROME") else dict(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]))); pg = await b.new_page(viewport={'width':900,'height':560})
         await pg.goto('http://localhost:8765/'); await pg.wait_for_timeout(9000)
         await pg.select_option("#jump", "boutique|Balcony"); await pg.wait_for_timeout(5000)
         for side in (1,-1):
@@ -13,5 +13,5 @@ async def main():
             print(side, 'fwd', await go(3.1416, 7000))
             print(side, 'in', await go(-side*1.5708, 2500))
             print(side, 'fwd2', await go(3.1416, 4000))
-        await pg.screenshot(path='/home/claude/g1.png'); await b.close()
+        await pg.screenshot(path=__import__("os").path.expanduser('~/g1.png')); await b.close()
 asyncio.run(main())

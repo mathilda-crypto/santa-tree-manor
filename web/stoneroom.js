@@ -7,7 +7,7 @@ import * as Lights from './lights.js';
 let blueOn = true;
 
 const DOOR_X = 4.69, R = { x0: 3.25, x1: 6.13, front: -10.3, back: -13.25, h: 2.9 };
-const PED = new THREE.Vector3(DOOR_X, 0, -12.15);
+export const PED = new THREE.Vector3(DOOR_X, 0, -12.15);
 const STONES = [
   ['Rapakivi granite', 'Patience', 'Big things grow slowly. Let them.'],
   ['Gneiss', 'Courage', 'Folded by a thousand years, and still whole.'],

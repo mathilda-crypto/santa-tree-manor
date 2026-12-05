@@ -10,6 +10,7 @@ export const SETS = [['blush', 'Blush roses and copper beech'], ['crimson', 'Cri
 const CHOICES = [{ key: 'original', name: 'The original bouquet' }, ...SETS, { key: 'none', name: 'No flowers here' }];
 const DEF = [[-2.7, 3.6, -6.05, 0.25, 'original'], [2.7, 3.6, -6.05, -0.25, 'original'], [-2.55, 0, 5.1, Math.PI - 0.3, 'none'], [2.55, 0, 5.1, Math.PI + 0.3, 'none']];
 const BALCONY = { x0: -8.6, x1: 8.6, z0: -11.8, z1: -6.1 };   // where a balcony arrangement may stand
+
 let spots = DEF.map(([x, y, z, ry, k]) => ({ x, y, z, ry, k }));
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(s) && s.length === 4) spots = s; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(spots)); } catch (e) {} };
@@ -97,6 +98,11 @@ export function drop() {
   return true;
 }
 export const dragging = () => !!grabbed;
+// 6 Dec: the hint that floats over the flowers nearest to you
+export function hintSpots(out, px, pz) {
+  if (!group || carrying !== null || grabbed || (picker && !picker.hidden)) return;
+  for (const s of spots) if (s.k !== 'none') out.push({ key: 'flowers', text: 'Click the flowers to change them · drag to move them', x: s.x, y: s.y + (s.k === 'olive' ? 1.9 : 1.25), z: s.z, range: 4 });
+}
 // ---- the choice for one place, like the paintings: a row of pictures
 function buildPicker() {
   picker = document.createElement('section'); picker.className = 'panel fl-pick'; picker.hidden = true; picker.setAttribute('aria-label', 'Choose the flowers');

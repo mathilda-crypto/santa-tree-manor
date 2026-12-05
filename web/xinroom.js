@@ -168,6 +168,13 @@ function placeLounger(L) {
   Object.assign(L.ob, { x0: L.x - hx, x1: L.x + hx, z0: L.z - hz, z1: L.z + hz });
 }
 const saveLoungers = () => { try { localStorage.setItem(KEY + '-loungers', JSON.stringify(loungers.map(L => ({ ry: L.ry, pose: L.pose })))); } catch (e) {} };
+// 6 Dec: the hints that float by the screen and the nearest lounger while you are in the room
+const _sp = new THREE.Vector3();
+export function spots(out, px, pz) {
+  if (!built || !ui) return;
+  if (screenMesh) { screenMesh.getWorldPosition(_sp); out.push({ key: 'xin-screen', text: 'Click the screen for the next view', x: _sp.x, y: _sp.y + SCREEN.h / 2 - 0.15, z: _sp.z, range: 9.5 }); }
+  if (!lpanel) for (const L of loungers) out.push({ key: 'xin-lounger', text: 'Click a lounger to turn or recline it', x: L.x, y: R.y0 + 1.0, z: L.z, range: 4.5 });
+}
 export function handleClick(ray) {
   if (!built || !ui) return null;   // only while you are in the room
   if (screenMesh && ray.intersectObject(screenMesh, false)[0]) {
