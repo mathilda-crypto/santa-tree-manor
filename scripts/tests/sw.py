@@ -7,13 +7,13 @@ async def main():
         pg = await b.new_page(viewport={"width":1100,"height":700})
         errs=[]; pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append("c:"+m.text) if m.type=="error" else None)
         await pg.goto("http://localhost:8765/index.html"); await pg.wait_for_timeout(3000)
-        await pg.select_option("#jump", "boutique|Rear shelves")
+        await pg.evaluate("__manor.jumpTo('boutique','Rear shelves')")
         for i in range(60):
             if await pg.evaluate("!!document.querySelector('#paintPanel')"): break
             await pg.wait_for_timeout(1000)
         await pg.wait_for_timeout(6000)
         for n,s in enumerate(SHOTS):
-            if s.get('jump'): await pg.select_option("#jump", s['jump']); await pg.wait_for_timeout(4000)
+            if s.get('jump'): await pg.evaluate("([a,b])=>__manor.jumpTo(a,b)", s['jump'].split("|")); await pg.wait_for_timeout(4000)
             if s.get('js'): await pg.evaluate(s['js'])
             await pg.evaluate(f"Object.assign(__manor.player,{{x:{s['x']},z:{s['z']},yaw:{s['yaw']},pitch:{s.get('pitch',0)}}})"); await pg.wait_for_timeout(2500)
             await pg.screenshot(path=__import__("os").path.expanduser(f"~/v{n}.jpg"),type="jpeg",quality=80)

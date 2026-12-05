@@ -7,7 +7,7 @@ async def main():
         errs=[]; pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append("c:"+m.text) if m.type=="error" else None)
         fails=[]; pg.on("requestfailed", lambda r: fails.append(r.url)); pg.on("response", lambda r: fails.append(f"{r.status} {r.url}") if r.status>=400 else None)
         await pg.goto("http://localhost:8765/index.html"); await pg.wait_for_timeout(4000)
-        await pg.select_option("#jump", "boutique|Entrance")
+        await pg.evaluate("__manor.jumpTo('boutique','Entrance')")
         for i in range(60):
             if await pg.evaluate("!!document.querySelector('#paintPanel')"): break
             await pg.wait_for_timeout(1000)

@@ -20,7 +20,7 @@ async def main():
         pg = await b.new_page(viewport={"width":800,"height":500})
         errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto("http://localhost:8765/index.html"); await pg.wait_for_timeout(4000)
-        await pg.select_option("#jump", "boutique|Entrance")
+        await pg.evaluate("__manor.jumpTo('boutique','Entrance')")
         for i in range(60):
             if await pg.evaluate("!!document.querySelector('#paintPanel')"): break
             await pg.wait_for_timeout(1000)

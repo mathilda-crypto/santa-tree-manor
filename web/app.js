@@ -555,9 +555,15 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.55, 0.86);
 composer.addPass(gardenPass); composer.addPass(hallPass); composer.addPass(renderPass); composer.addPass(bloom); composer.addPass(new OutputPass());
 
 // one list for the whole place: the garden outside and the hall inside
+// 5 Dec (evening): a shorter Jump list, as Mathilda chose (every place still has its jump for the floor plan)
+const JUMP_MENU = {
+  Outside: [['garden', 'Garden gate'], ['garden', 'The helipad'], ['garden', 'The west side house'], ['garden', 'The east side house']],
+  Inside: [['boutique', 'Entrance'], ['boutique', 'Balcony'], ['boutique', 'The kitchen'], ['boutique', 'The dining room'], ['boutique', 'The lift'], ['boutique', 'The studio', 'Christmas cards'],
+    ['boutique', 'The Christmas salon'], ['boutique', 'The library'], ['boutique', 'The X-In room'], ['boutique', 'The Think, Feel & Dream room'], ['boutique', 'The white bedroom'], ['boutique', 'The travel room'], ['giftroom', 'Santa’s gift room']],
+};
 function fillJumps() {
-  const group = (label, sc) => `<optgroup label="${label}">` + Object.keys(SCENES[sc].jumps).map(k => `<option value="${sc}|${k}">${k}</option>`).join('') + '</optgroup>';
-  jumpSel.innerHTML = `<option value="">${I18n.t('Jump to…')}</option>` + group('Outside', 'garden') + group('Inside the hall', 'boutique') + (SCENES.giftroom ? group('Below', 'giftroom') : '') + group('Down the cellar stairs', 'aquarium');
+  const opt = ([sc, k, label]) => SCENES[sc] && SCENES[sc].jumps[k] ? `<option value="${sc}|${k}">${label || k}</option>` : '';
+  jumpSel.innerHTML = `<option value="">${I18n.t('Jump to…')}</option>` + Object.entries(JUMP_MENU).map(([g, list]) => `<optgroup label="${g}">${list.map(opt).join('')}</optgroup>`).join('');
 }
 function setScene(name, x, z, yaw, keepPitch) {
   roof.y = null; roof.air = false;
@@ -812,6 +818,16 @@ document.addEventListener('fullscreenchange', () => fullBtn.setAttribute('aria-p
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 let drag = null, furnDrag = false, sledDrag = null, flowerDrag = false, cafeDrag = false;
 // may a café piece stand here: inside the garden, not on you, clear of everything else
+// 5 Dec (evening): 'Make a wish' only while the whole glass globe with the dove is on the screen
+const _gv = new THREE.Vector3();
+function globeInView() {
+  camera.updateMatrixWorld();
+  for (const dx of [-0.33, 0.33]) for (const dz of [-0.33, 0.33]) for (const y of [1.17, 1.85]) {
+    _gv.set(Deco.PEDESTAL.x + dx, y, Deco.PEDESTAL.z + dz).project(camera);
+    if (_gv.z > 1 || Math.abs(_gv.x) > 0.96 || Math.abs(_gv.y) > 0.96) return false;
+  }
+  return true;
+}
 function cafeOk(nx, nz, name, r) {
   if (Math.hypot(nx, nz + 6) > FOREST_R - 1 || Math.hypot(nx - player.x, nz - player.z) < 0.5 + r) return false;
   for (const c of colliders) { if (c.cafe === name) continue; const pad = c.cafe ? r - 0.05 : r + 0.1; if (c.r !== undefined ? Math.hypot(nx - c.x, nz - c.z) < c.r + pad : nx > c.x0 - pad && nx < c.x1 + pad && nz > c.z0 - pad && nz < c.z1 + pad) return false; }
@@ -1059,7 +1075,7 @@ function frame() {
       const dd = Math.hypot(player.x - d.x, player.z - d.z); if (dd < bd) { bd = dd; best = d; }
     }
     if (!best && boutiqueReady && Deco.nearTree(player.x, player.z, hall.level)) { kind = 'tree'; label = Deco.trayOpen() ? 'Close the decorations (E)' : 'Decorate the tree (E)'; }
-    else if (!best && boutiqueReady && Deco.nearPedestal(player.x, player.z, hall.level)) { label = Deco.wishLabel(); kind = label ? 'wish' : ''; }
+    else if (!best && boutiqueReady && Deco.nearPedestal(player.x, player.z, hall.level) && globeInView()) { label = Deco.wishLabel(); kind = label ? 'wish' : ''; }
     Lift.nowOut();
     if (boutiqueReady && hall.level === 0 && Stones.nearBowl(player.x, player.z)) { best = null; if (!Stones.picking()) { kind = 'stone'; label = 'Pick your stone (E)'; } }
     if (boutiqueReady && Flowers.carried() && !Wings.inside(player.x, player.z, hall.level)) { best = null; if (hall.onStair) { kind = ''; label = ''; } else { kind = 'putFlowers'; label = 'Put the flowers down here (E)'; } }

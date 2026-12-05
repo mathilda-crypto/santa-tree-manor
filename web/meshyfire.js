@@ -1,5 +1,5 @@
 // Mathilda's Meshy fireplace (5 Dec evening): stacked slate, a raised hearth, a rough oak mantel with candles and a willow
-// wreath; the fire is painted into its texture, so a few soft flames and a warm light are added in front of it.
+// wreath; the fire is painted into its texture, with a warm flickering light in front of it.
 // Made with Meshy (1.8 M triangles → 62 k, textures 1024 px). Blender: fire3d/meshy_fireplace.blend → st/hall/Meshy_Fireplace.json.
 // The model is centred on 0 (1.37 wide, 1.90 tall, 0.73 deep), its front towards +z.
 import * as THREE from 'three';
@@ -23,11 +23,7 @@ export function place(parent, s) {
     const m0 = scn.clone(true); m0.scale.setScalar(s); m0.position.set(0, 0.952 * s, 0.366 * s); g.add(m0);
     m0.traverse(m => { if (!m.isMesh) return; const o = m.material; if (o.map) o.map.colorSpace = THREE.SRGBColorSpace;
       m.material = new THREE.MeshLambertMaterial({ map: o.map, normalMap: o.normalMap || null, emissive: 0xffffff, emissiveMap: o.map, emissiveIntensity: 0.4 }); });
-    // a few soft flames over the painted fire
-    for (let i = 0; i < 5; i++) {
-      const f = new THREE.Mesh(new THREE.ConeGeometry(0.045 * s, 0.22 * s, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 0.38 + i * 0.05, 0.05), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
-      f.position.set((BOX.x - 0.16 + i * 0.08) * s, (BOX.y0 + 0.1) * s, BOX.z * s); g.add(f); flames.push({ o: f, base: (BOX.y0 + 0.1) * s, ph: i * 1.7 });
-    }
+    // 5 Dec (evening): no added flames (they looked like paper over the painted fire); only the warm light flickers
   }).catch(e => console.warn('meshy fireplace', e));
   return { group: g, flames, ready, frontZ: D * s, width: W * s };
 }

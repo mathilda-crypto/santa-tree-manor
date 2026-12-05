@@ -5,7 +5,7 @@ async def main():
         b = await p.chromium.launch(**(dict(channel="chrome", args=["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist"]) if __import__("os").environ.get("MANOR_CHROME") else dict(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]))); pg = await b.new_page(viewport={'width':900,'height':560})
         await pg.goto('http://localhost:8765/'); await pg.wait_for_timeout(9000)
         await pg.mouse.click(450,280)
-        await pg.select_option("#jump", "boutique|Balcony"); await pg.wait_for_timeout(6000)
+        await pg.evaluate("__manor.jumpTo('boutique','Balcony')"); await pg.wait_for_timeout(6000)
         async def walk(x,z,yaw,ms):
             await pg.evaluate(f"Object.assign(__manor.player,{{x:{x},z:{z},yaw:{yaw}}})"); await pg.wait_for_timeout(500)
             await pg.keyboard.down('ArrowUp'); await pg.wait_for_timeout(ms); await pg.keyboard.up('ArrowUp'); await pg.wait_for_timeout(300)

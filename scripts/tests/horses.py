@@ -9,7 +9,7 @@ async def main():
         pg = await b.new_page(viewport={"width":900,"height":600})
         errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto("http://localhost:8765/index.html"); await pg.wait_for_timeout(4000)
-        await pg.select_option("#jump", "garden|The east side house"); await pg.wait_for_timeout(5000)
+        await pg.evaluate("__manor.jumpTo('garden','The east side house')"); await pg.wait_for_timeout(5000)
         await pg.evaluate("Object.assign(__manor.player,{x:21.7,z:-1.0,yaw:0})"); await pg.wait_for_timeout(3000)
         st = await pg.evaluate("__manor.Houses.horseState()"); ok = len(st) == 3
         for h in st:
