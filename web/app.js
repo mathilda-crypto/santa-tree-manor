@@ -14,6 +14,7 @@ import { buildFacade } from './facade.js';
 import * as Paint from './paintings.js';
 import * as Stones from './stoneroom.js';
 import * as Cards from './cardroom.js';
+import * as Tfd from './tfdroom.js';
 import * as Aqua from './aquarium.js';
 import * as Lights from './lights.js';
 import * as Remote from './remote.js';
@@ -425,6 +426,7 @@ function toGLB(json) {
   Salon.build({ scene: boutique, env });
   Bedroom.build({ scene: boutique, env, door: hallDoors.find(d => d.name === 'the west balcony room') });
   Xin.build({ scene: boutique, env });   // 5 Dec: the X-In room upstairs on the right
+  Tfd.build({ scene: boutique, env, door: hallDoors.find(d => d.name === 'the east upstairs room') });   // 5 Dec: the Think, Feel & Dream room, with green bubbles under its door
   HallFire.build({ scene: boutique, env });
   Curtains.hallReady(hallMeshes.filter(m => m.userData.matName === 'Curtain_Gold').map(m => m.material), Lights.refreshHall);
   Looks.register('salon', 'The Christmas salon', { floors: [{ mat: Salon.floorMats.salon, sx: 2.2, sy: 2.2 }] });
@@ -1079,7 +1081,7 @@ function frame() {
   }
   Deco.tick(t);
   if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); Flowers.tick(camera); }
-  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt);
+  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Tfd.tick(dt);
   if (active === 'aquarium') Aqua.tick(dt, player);
   if (active === 'boutique') tickCellarGlow(t);
   if (active !== 'boutique' && Deco.trayOpen()) Deco.closeTray();
@@ -1129,4 +1131,4 @@ function lookRoomHere() {
 Remote.setup({ book: { BOOKS: Furn.BOOKS, get: Furn.getBook, set: Furn.setBook }, plan: { here: () => ({ scene: active, x: player.x, z: player.z, yaw: player.yaw, level: hall.level }), go: jumpTo }, setNight, isNight: () => night.on, comfort: Comfort, flowers: Flowers, doors: Doors, weather: Weather, curtains: { COLOURS: Curtains.COLOURS, get: Curtains.get, set: Curtains.set }, carpets: { STAIRS: Runner.STAIRS, COLOURS: Runner.COLOURS, get: Runner.get, set: Runner.set }, looks: { here: () => { const id = lookRoomHere(); return id && Looks.room(id); }, set: (id, k, v) => Looks.set(id, k, v), WALLS: Looks.WALLS, FLOORS: Looks.FLOORS } }); Remote.scene(active);
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
-window.__manor = { Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
+window.__manor = { Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };

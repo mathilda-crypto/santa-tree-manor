@@ -99,7 +99,7 @@ export function build({ scene, env, door }) {
     const put = (name, x, z, ry = 0) => { const src = set.getObjectByName(name); if (!src) return; const o = src.clone(true); o.position.set(x, BED.y, z); o.rotation.y = ry;
       o.traverse(m => { if (m.isMesh) { m.material = M[m.material.name] || m.material; if (m.material === M.BR_Sheer) m.renderOrder = 2; } }); g.add(o); };
     put('Bed', BED.x, BED.z); put('Canopy', BED.x, BED.z, GAP_RY); put('Chandelier', BED.x, BED.z);   // the opening in the drapes faces the door
-    put('Pouf', -10.7, -3.1); put('Pouf', -17.6, -3.0);
+    put('Pouf', -11.9, -3.1); put('Pouf', -17.6, -3.0);   // 5 Dec: the first pouf was half through the wall, out on the gallery; now inside
   });
   Lights.register({ id: 'bChand', name: 'the chandelier in the white bedroom', scene: 'boutique', meshes: Lights.hits(g, [[BED.x, BED.y + 2.85, BED.z, 0.75]]),
     set: on => { light.intensity = on ? 3.4 : 0.35; M.BR_Bulb.color.copy(on ? bulbOn : bulbOff); } });

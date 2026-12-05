@@ -1,0 +1,134 @@
+// The Think, Feel & Dream room (5 Dec), after Mathilda's picture: upstairs on the right, the front room through the door
+// off the balcony. Two deep green velvet sofas face each other across a white marble table on a brass frame; on it a big
+// lime gift with a green satin bow and red roses in a round glass vase. Lit cream shelves full of wrapped gifts, a lit niche
+// between the two windows, a walnut desk with a brass lamp and a green leather chair, a mahogany glass vitrine, a brass
+// chandelier with pleated shades, spruce garlands and candles in hurricane glasses on the sills (furniture made in Blender:
+// st/tfd/TFD_Set.json, scripts/tfd_a.py). Green bubbles drift out from under its door into the hall.
+import * as THREE from 'three';
+import { obstacles } from './siderooms.js';
+import * as Lights from './lights.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
+
+export const ROOM = { x0: 9.5, x1: 18.5, z0: -2.0, z1: 5.8, y0: 3.6, h: 3.7 };
+const C = { x: 14.0, z: 1.9 };   // the middle of the sitting group
+let built = false, t = 0, bub = null;
+
+// ---------------------------------------------------------------- the green bubbles under the door
+function bubbleTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d');
+  const gr = q.createRadialGradient(32, 32, 14, 32, 32, 30); gr.addColorStop(0, 'rgba(120,255,150,0.05)'); gr.addColorStop(0.75, 'rgba(120,255,150,0.25)'); gr.addColorStop(0.92, 'rgba(190,255,200,0.95)'); gr.addColorStop(1, 'rgba(190,255,200,0)');
+  q.fillStyle = gr; q.beginPath(); q.arc(32, 32, 30, 0, 7); q.fill();
+  q.fillStyle = 'rgba(255,255,255,.9)'; q.beginPath(); q.ellipse(23, 21, 6, 3.5, -0.7, 0, 7); q.fill();   // the shine
+  return new THREE.CanvasTexture(c);
+}
+function buildBubbles(scene, door) {
+  const dir = -Math.sign(door.x);   // out of the room, into the hall
+  const N = 70, pos = new Float32Array(N * 3), size = new Float32Array(N), P = [];
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('size', new THREE.BufferAttribute(size, 1));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: bubbleTex() }, scale: { value: 700 } },
+    vertexShader: 'attribute float size; varying float vS; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = size * 700.0 / -mv.z; vS = size; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform sampler2D map; void main(){ vec4 c = texture2D(map, gl_PointCoord); if (c.a < 0.02) discard; gl_FragColor = vec4(c.rgb * 1.15, c.a); }',
+    transparent: true, depthWrite: false
+  });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
+  for (let i = 0; i < N; i++) P.push({ life: -Math.random() * 5 });
+  // a soft green pool of light on the floor in front of the door
+  const k = document.createElement('canvas'); k.width = 128; k.height = 256; const g = k.getContext('2d');
+  const lg = g.createLinearGradient(0, 0, 128, 0); lg.addColorStop(0, 'rgba(110,255,140,.85)'); lg.addColorStop(1, 'rgba(110,255,140,0)'); g.fillStyle = lg; g.fillRect(0, 0, 128, 256);
+  g.globalCompositeOperation = 'destination-in'; const vg = g.createLinearGradient(0, 0, 0, 256); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(0.2, 'rgba(0,0,0,1)'); vg.addColorStop(0.8, 'rgba(0,0,0,1)'); vg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = vg; g.fillRect(0, 0, 128, 256);
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 2.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(k), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(0.5, 1.0, 0.6) }));
+  pool.rotation.x = -Math.PI / 2; if (dir < 0) pool.rotation.z = Math.PI; scene.add(pool);
+  const light = new THREE.PointLight(0x6dff8f, 1, 4.5, 1.5); light.position.set(door.x + dir * 0.5, door.y0 + 0.5, door.z); scene.add(light);
+  bub = { door, dir, P, pos, size, geo, pool, light };
+}
+function tickBubbles(dt) {
+  if (!bub) return;
+  const { door, dir, P, pos, size, geo, pool, light } = bub, open = door.open, tw = 0.85 + 0.15 * Math.sin(t * 2.1);
+  pool.material.opacity = (0.5 + 0.5 * open) * tw; pool.scale.x = 0.6 + 1.2 * open; pool.position.set(door.x + dir * (0.3 + 0.6 * open), door.y0 + 0.008, door.z);
+  light.intensity = (0.8 + 1.4 * open) * tw;
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i]; p.life -= dt;
+    if (p.life <= 0) {   // a new bubble: from the gap under the shut door, from the whole doorway when it is open
+      if (p.life > -0.01 || Math.random() < (open > 0.3 ? 1.2 : 0.4) * dt * 3) {
+        p.life = 3.5 + Math.random() * 3.5; p.age = 0; p.x = door.x - dir * 0.02; p.z = door.z + (Math.random() - 0.5) * door.w * 0.9;
+        p.y = door.y0 + (open > 0.3 ? 0.05 + Math.random() * door.h * 0.7 : 0.03 + Math.random() * 0.04);
+        p.vx = dir * (0.15 + Math.random() * 0.25); p.vy = 0.08 + Math.random() * 0.14; p.ph = Math.random() * 6; p.s = 0.03 + Math.random() * 0.06;
+      } else { pos[i * 3 + 1] = -100; size[i] = 0; continue; }
+    }
+    p.age += dt; p.x += p.vx * dt; p.vx *= 1 - 0.25 * dt; p.y += p.vy * dt; p.z += Math.sin(t * 1.4 + p.ph) * 0.1 * dt;
+    const grow = Math.min(1, p.age / 0.8), pop = p.life < 0.25 ? 1 + (0.25 - p.life) * 3 : 1;   // they swell, and pop at the end
+    pos[i * 3] = p.x + Math.sin(p.age * 2 + p.ph) * 0.03; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; size[i] = p.s * grow * pop * (p.life < 0.08 ? 0 : 1);
+  }
+  geo.attributes.position.needsUpdate = true; geo.attributes.size.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------- the room
+function rugTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 384; const g = c.getContext('2d');
+  g.fillStyle = '#a8a69c'; g.fillRect(0, 0, 512, 384);
+  let s = 3; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 260; i++) { g.fillStyle = r() > 0.5 ? `rgba(225,222,210,${0.1 + r() * 0.2})` : `rgba(110,108,100,${0.08 + r() * 0.12})`; g.beginPath(); g.ellipse(r() * 512, r() * 384, 8 + r() * 40, 4 + r() * 20, r() * 3, 0, 7); g.fill(); }
+  g.strokeStyle = 'rgba(235,232,222,.6)'; g.lineWidth = 6; g.strokeRect(14, 14, 484, 356); g.lineWidth = 2; g.strokeRect(26, 26, 460, 332);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; return tx;
+}
+export function build({ scene, env, door }) {
+  if (door) buildBubbles(scene, door);
+  const g = new THREE.Group(); g.name = 'TFD_Room'; scene.add(g);
+  const y0 = ROOM.y0;
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 3.6), new THREE.MeshLambertMaterial({ map: rugTex(), emissive: 0x3a3934 }));
+  rug.rotation.x = -Math.PI / 2; rug.position.set(C.x, y0 + 0.012, C.z); g.add(rug);
+  // light: the chandelier, and the warm glow of the shelves
+  const main = new THREE.PointLight(0xffd9a0, 3.2, 12, 1.3); main.position.set(C.x, y0 + 2.6, C.z); g.add(main);
+  const shelfL = new THREE.PointLight(0xffc780, 1.4, 5, 1.6); shelfL.position.set(11.0, y0 + 1.4, -1.2); g.add(shelfL);
+  const nicheL = new THREE.PointLight(0xffc780, 1.0, 4, 1.6); nicheL.position.set(17.6, y0 + 1.6, C.z); g.add(nicheL);
+  const glows = [];
+  fetch('st/tfd/TFD_Set.json').then(r => r.json()).then(j => new Promise((ok, no) => {
+    const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', gl => ok(gl.scene), no);
+  })).then(set => {
+    const mats = {}, L = (c, k) => new THREE.MeshLambertMaterial({ color: c, emissive: c.clone().multiplyScalar(k) });
+    const own = m => {
+      const n = (m.name || '').replace(/^TFD_/, ''); if (mats[n]) return mats[n];
+      const c = m.color.clone(); let out;
+      if (n === 'Glass' || n === 'Water') out = new THREE.MeshStandardMaterial({ color: 0xeef6f4, roughness: 0.04, transparent: true, opacity: n === 'Water' ? 0.25 : 0.28, envMap: env || null, depthWrite: false });
+      else if (n === 'Brass' || n === 'Gold') out = new THREE.MeshStandardMaterial({ color: 0xd9b067, metalness: 0.85, roughness: 0.28, envMap: env || null, emissive: 0x4a3410 });
+      else if (n === 'Glow') { out = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.75, 1.15) }); glows.push(out); }
+      else if (n === 'Flame') out = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.7, 0.8) });
+      else if (n === 'Shade') { out = new THREE.MeshLambertMaterial({ color: 0xfff3dc, emissive: 0xf2c88a, side: THREE.DoubleSide }); glows.push(out); }
+      else if (n === 'Velvet') out = new THREE.MeshStandardMaterial({ color: 0x1f3d18, roughness: 0.95, sheen: 1, emissive: 0x0b1608 });
+      else if (n === 'Marble') out = L(new THREE.Color(0xf4f2ee), 0.62);
+      else if (n === 'Rose' || n === 'Berry') out = L(new THREE.Color(0x9a0a10), 0.45);
+      else if (n === 'Lime') out = L(new THREE.Color(0x8fb52a), 0.5);
+      else if (n === 'Satin') out = new THREE.MeshStandardMaterial({ color: 0x14602a, roughness: 0.3, metalness: 0.15, emissive: 0x062610, envMap: env || null });
+      else out = L(c, /Cream|White|Pillow|Shade/.test(n) ? 0.6 : 0.4);
+      return (mats[n] = out);
+    };
+    const put = (name, x, z, ry = 0, y = y0, sc = 1) => { const src = set.getObjectByName(name); if (!src) return null; const o = src.clone(true); o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(sc); o.traverse(m => { if (m.isMesh) m.material = own(m.material); }); g.add(o); return o; };
+    const block = (x0, x1, z0, z1) => obstacles.push({ x0, x1, z0, z1, level: 1 });
+    // the sitting group: sofas facing each other across the marble table
+    put('TFD_Sofa', C.x, C.z - 1.45, 0); block(C.x - 1.15, C.x + 1.15, C.z - 1.95, C.z - 0.97);
+    put('TFD_Sofa', C.x, C.z + 1.45, Math.PI); block(C.x - 1.15, C.x + 1.15, C.z + 0.97, C.z + 1.95);
+    put('TFD_Table', C.x, C.z); block(C.x - 0.75, C.x + 0.75, C.z - 0.48, C.z + 0.48);
+    put('TFD_Gift', C.x - 0.25, C.z, 0.12, y0 + 0.47); put('TFD_Roses', C.x + 0.42, C.z + 0.1, 0, y0 + 0.47);
+    // the lit niche between the windows, the desk by the window, the vitrine in the corner, the shelves by the doorway
+    put('TFD_Niche', ROOM.x1 - 0.17, C.z, -Math.PI / 2);
+    put('TFD_Desk', 16.95, -0.15, -Math.PI / 2); put('TFD_Chair', 17.65, -0.15, -Math.PI / 2); block(16.55, 18.0, -0.85, 0.55);
+    put('TFD_Vitrine', ROOM.x1 - 0.27, 5.15, -Math.PI / 2); block(17.9, ROOM.x1, 4.55, 5.75);
+    put('TFD_Shelves', 11.0, ROOM.z0 + 0.2, 0, y0, 0.82); block(9.9, 12.1, ROOM.z0, ROOM.z0 + 0.4);   // clear of the folded leaves of the opening to the X-In room
+    // garlands, the chandelier, candles on the sills
+    put('TFD_Garland', 11.0, ROOM.z0 + 0.25, 0, y0 + 2.32, 0.82);
+    put('TFD_Garland', ROOM.x1 - 0.2, C.z, Math.PI / 2, y0 + 2.98, 0.6);
+    put('TFD_Garland', ROOM.x1 - 0.27, 5.15, Math.PI / 2, y0 + 2.4, 0.45);
+    put('TFD_Chandelier', C.x, C.z, 0, y0 + ROOM.h);
+    for (const x of [11.3, 14.0, 16.7]) put('TFD_Hurricane', x, ROOM.z1 - 0.1, 0, y0 + 0.78);
+    for (const z of [-0.05, 3.85]) put('TFD_Hurricane', ROOM.x1 - 0.1, z, 0, y0 + 0.78);
+  }).catch(e => console.warn('TFD set', e));
+  let on = true;
+  Lights.register({ id: 'tfdLights', name: 'the chandelier in the Think, Feel & Dream room', scene: 'boutique', meshes: Lights.hits(g, [[C.x, y0 + ROOM.h - 0.75, C.z, 0.8]]),
+    set: v => { on = v; main.intensity = v ? 3.2 : 0.4; for (const m of glows) { if (m.isMeshBasicMaterial) m.color.setRGB(...(v ? [2.2, 1.75, 1.15] : [0.5, 0.45, 0.38])); else m.emissive.set(v ? 0xf2c88a : 0x3a3228); } } });
+  built = true;
+  return g;
+}
+export function tick(dt) { t += dt; tickBubbles(dt); }

@@ -293,7 +293,7 @@ export function hallReady(c) {
     if (/Velvet/.test(mt.name) && mt.sheen !== undefined) { mt.sheen = Math.max(mt.sheen, 0.6); mt.sheenRoughness = 0.45; }
   });
   loadModel('Sofa', g => { g.rotation.y = Math.PI; sofa.add(g); tune(g, sofaM); });
-  loadModel('Plank_Table', g => { g.rotation.y = Math.PI; table.add(g); tune(g, tableM); g.traverse(o => { if (o.isMesh && /Reclaimed/.test(o.material.name)) { o.material.emissive = new THREE.Color(0x1e1812); o.material.color.multiplyScalar(1.05); } }); });   // 5 Dec: the reclaimed-oak block table (Blender, furniture_c.py)
+  loadModel('Plank_Table', g => { g.rotation.y = Math.PI; table.add(g); tune(g, tableM); g.traverse(o => { if (o.isMesh && /Reclaimed/.test(o.material.name)) { o.material.emissive = new THREE.Color(0x0d0a07); o.material.color.multiplyScalar(0.86);   /* 5 Dec: the wood is the photo itself now */ } }); });   // 5 Dec: the reclaimed-oak block table (Blender, furniture_c.py)
   loadModel('Prayer_Book', g => { bookMesh.add(g); tune(g, tableM); g.traverse(o => { if (o.isMesh) { o.userData.book = true; bookMats.set(o.material.name, o.material); } }); dressBook(); });
   // ---- two bouquets at the front of the balcony and the walnut chest against the gallery wall
   new THREE.TextureLoader().load('st/hall/bouquet.webp', t => {

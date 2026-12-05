@@ -6,7 +6,8 @@
 // its baked light.
 import * as THREE from 'three';
 
-export const X0 = 9.25, XG = 10.69, Z0 = -12.43, ZR = -2.2, ZJ = -2.6, XP = 7.85, ZC = 1.9, ZE = 2.95, YF = 3.6, YC = 7.8;
+// 5 Dec: ZJ -2.6 → -3.4, a wide way from the alcove onto the balcony (still 2 m headroom over the stairs)
+export const X0 = 9.25, XG = 10.69, Z0 = -12.43, ZR = -2.2, ZJ = -3.4, XP = 7.85, ZC = 1.9, ZE = 2.95, YF = 3.6, YC = 7.8;
 // 5 Dec (later): along the stairs the gallery is set into the wall (headroom over the stairs); in front of the stairs it comes
 // out into the hall as a balcony, so the upstairs door sits in the hall wall straight above the wing door below, and near
 // the front the balcony curves softly back into the wall
@@ -16,7 +17,7 @@ export const xo = () => XG;
 // may you stand here on the upper floor (|x| beyond the balcony's own limit)
 export function on(x, z) {
   const ax = Math.abs(x);
-  if (z >= -12.0 && z <= ZR - 0.25 && ax > 9.0 && ax <= XG - 0.35) return z < -6.17 || ax > 9.6;   // set into the wall
+  if (z >= -12.0 && z <= ZR - 0.25 && ax > 9.0 && ax <= XG - 0.35 && (z < -6.17 || ax > 9.6)) return true;   // set into the wall (5 Dec: no early 'no', so the junction below is reachable)
   if (z >= ZJ + 0.05 && z <= ZR - 0.05 && ax >= XP + 0.35 && ax <= XG - 0.35) return true;            // where the two meet
   if (z >= ZJ + 0.05 && z <= ZE && ax >= xi(z) + 0.35 && ax <= 9.05) return true;                      // out over the hall
   return false;

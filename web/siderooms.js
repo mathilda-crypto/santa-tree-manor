@@ -274,6 +274,26 @@ function xinMats(M) {
   return K;
 }
 // white panelled walls, white trim and pale boards, and sheer white curtains, for the white bedroom
+// 5 Dec: the Think, Feel & Dream room: warm cream panelled walls, cream-white trim and a honey oak herringbone floor
+function tfdMats(M) {
+  const K = { ...M };
+  const panels = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f1e6d2'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) { g.fillStyle = rand() > 0.5 ? `rgba(255,250,238,${0.08 * rand()})` : `rgba(150,125,90,${0.04 * rand()})`; g.fillRect(rand() * w, rand() * h, 2 + rand() * 6, 2 + rand() * 6); }
+    g.strokeStyle = 'rgba(190,165,125,.45)'; g.lineWidth = 3; g.strokeRect(26, 30, w - 52, h - 60); g.strokeStyle = 'rgba(255,252,244,.8)'; g.lineWidth = 2; g.strokeRect(30, 34, w - 60, h - 68); });
+  const herring = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#a5753f'; g.fillRect(0, 0, w, h);
+    const L = 128, Wd = 32;
+    for (let row = -2; row < 18; row++) for (let col = -2; col < 10; col++) for (const k of [0, 1]) {
+      const x = col * 64 + (k ? 32 : 0), y = row * 32 - col * 0 + (k ? 0 : 0), v = 150 + Math.floor(rand() * 40);
+      g.save(); g.translate(x + (k ? 0 : 0), y); g.rotate(k ? -Math.PI / 4 : Math.PI / 4);
+      g.fillStyle = `rgb(${v + 30},${v - 5},${v - 60})`; g.fillRect(0, 0, L, Wd);
+      for (let s2 = 0; s2 < 5; s2++) { g.strokeStyle = `rgba(90,55,25,${0.08 + rand() * 0.1})`; g.lineWidth = 0.8; const yy = rand() * Wd; g.beginPath(); g.moveTo(0, yy); g.lineTo(L, yy + (rand() - 0.5) * 4); g.stroke(); }
+      g.strokeStyle = 'rgba(70,40,15,.55)'; g.lineWidth = 1.2; g.strokeRect(0, 0, L, Wd); g.restore(); } });
+  panels.repeat.set(1 / 2.2, 1 / 2.2); herring.repeat.set(1.08 / 2.0, 3.2 / 2.0);
+  K.wall = M.wall.clone(); K.wall.map = panels; K.wall.color.set(0xfbf1df); K.wall.emissive.set(0xa89878);
+  K.trim = M.trim.clone(); K.trim.color.set(0xf7f0e2); K.trim.emissive.set(0xb3a891); K.band = K.trim; K.white = K.trim; K.ceiling = K.trim;
+  K.floor = M.floor.clone(); K.floor.map = herring; K.floor.color.set(0xffffff); K.floor.emissive.set(0x4a3015);
+  return K;
+}
 function whiteMats(M) {
   const K = { ...M };
   K.wall = M.wall.clone(); K.wall.map = null; K.wall.color.set(0xeeebe5); K.wall.emissive.set(0x928e87);
@@ -284,7 +304,7 @@ function whiteMats(M) {
   K.brass = M.brass;
   return K;
 }
-const LABELS = { xin: 'The X-In room', bedroom: 'The white bedroom', dining: 'The dining room', kitchen: 'The kitchen', salon: 'The Christmas salon', library: 'The library' };
+const LABELS = { tfd: 'The Think, Feel & Dream room', xin: 'The X-In room', bedroom: 'The white bedroom', dining: 'The dining room', kitchen: 'The kitchen', salon: 'The Christmas salon', library: 'The library' };
 function roomLabel(r) { return LABELS[r.name] || `The ${r.s < 0 ? 'west' : 'east'} ${r.front ? 'front' : 'back'} room${r.level ? ' upstairs' : ''}`; }
 export function roomIdAt(x, z, level) { const r = roomAt(x, z, level); return r ? r.name : null; }
 // a click on a bedroom curtain draws the curtains of that window (or opens them)
@@ -329,6 +349,9 @@ export function hallReady({ scene, hallDoors }) {
       }
       if (s > 0 && F.level === 1) {   // 5 Dec: the east back room upstairs is the X-In room (xinroom.js): cream marble, no windows, its own lights
         Object.assign(bk, { name: 'xin', noWindows: true, noSideWindows: true, noLooks: true }); bk.M = xinMats(M); xinM = bk.M;
+      }
+      if (s > 0 && F.level === 1) {   // 5 Dec: the east front room upstairs is the Think, Feel & Dream room (tfdroom.js): warm cream panels, herringbone oak
+        Object.assign(fr, { name: 'tfd' }); fr.M = tfdMats(M);
       }
       if (s < 0 && F.level === 1) {   // 5 Dec: the west back room upstairs is the white bedroom (bedroom.js): white walls, white sheer curtains
         Object.assign(bk, { name: 'bedroom', ownCurtains: true }); bk.M = whiteMats(M); bedroomCurtain = bk.M.curtain;
@@ -389,5 +412,6 @@ export const JUMPS = {
   'The Christmas salon': [11.2, 0.4, 1.5708, 0],
   'The library': [11.0, -4.0, 1.9, 0],
   'The white bedroom': [-11.7, -9.0, -1.4, 1],
-  'The X-In room': [11.8, -9.0, 1.5708, 1]
+  'The X-In room': [11.8, -9.0, 1.5708, 1],
+  'The Think, Feel & Dream room': [10.6, 0.38, 1.5708, 1]
 };
