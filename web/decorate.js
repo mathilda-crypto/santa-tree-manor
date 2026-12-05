@@ -197,7 +197,7 @@ export function hallReady(c) {
   removeCloche(c.hallMeshes);
   globe = createDoveGlobe({ scene: c.scene, env: c.env, facing: -Math.PI / 2 + 0.55,
     position: new THREE.Vector3(PEDESTAL.x, 1.16 + 1.23 * 0.3, PEDESTAL.z) });   // the globe's gilded base stands on the velvet top
-  try { const until = +localStorage.getItem(DOVE_KEY) || 0; if (until > Date.now()) globe.hold(until); } catch (e) {}
+  try { const until = +localStorage.getItem(DOVE_KEY) || 0; if (until > Date.now()) globe.hold(Math.min(until, Date.now() + DOVE_WAIT)); } catch (e) {}
   buildWishGlow();
   refreshWish();
 }
@@ -506,7 +506,7 @@ export function tick(t) {
 
 // 4 Dec: no writing. The globe only asks you to make a wish, gives you a quiet moment, then the glass cracks and the dove flies away.
 let wishing = false;
-const DOVE_KEY = 'stm-manor-dove-back', DOVE_WAIT = 5 * 60 * 1000;
+const DOVE_KEY = 'stm-manor-dove-back', DOVE_WAIT = 60 * 1000;   // 5 Dec: one minute
 export function openWish() {
   if (wishing || (globe && globe.playing)) return;
   wishing = true;
@@ -530,7 +530,7 @@ export function openWish() {
     const done = () => { wishing = false; try { localStorage.removeItem(DOVE_KEY); } catch (e) {} setHint('A new dove has come back to the globe. You may make a new wish.'); };
     try { localStorage.setItem(DOVE_KEY, String(Date.now() + DOVE_WAIT)); } catch (e) {}
     if (globe) globe.release(() => {}, DOVE_WAIT); else done();
-    setTimeout(() => setHint('The dove has carried your wish away. A new dove comes back in 5 minutes.'), 9000);
+    setTimeout(() => setHint('The dove has carried your wish away. A new dove comes back in a minute.'), 9000);
     if (globe) { const w = setInterval(() => { if (!globe.playing) { clearInterval(w); done(); } }, 1000); }
     setTimeout(() => ctx.sparkle && ctx.sparkle(new THREE.Vector3(PEDESTAL.x, 1.55, PEDESTAL.z)), 1450);
   }, 3400);

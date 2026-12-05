@@ -219,7 +219,7 @@ export function createDoveGlobe({ scene, position, facing = 0, env = null }) {
   const DURATION = 9.5;
   return {
     get playing() { return playing; },
-    // holdMs: the glass stays empty this long before the new dove settles in (4 Dec: 5 minutes)
+    // holdMs: the glass stays empty this long before the new dove settles in (5 Dec: 1 minute)
     release(done, holdMs = 0) { t0 = null; startAt = 0; playing = true; onDone = done || null; holdUntil = holdMs ? Date.now() + holdMs : 0; },
     // start in the empty state (after a reload during the wait)
     hold(until, done) { if (until <= Date.now()) return; holdUntil = until; startAt = 8.1; t0 = null; playing = true; onDone = done || null; },
