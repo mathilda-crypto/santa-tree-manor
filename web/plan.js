@@ -26,7 +26,7 @@ const LEVELS = {
     ['aqua', 'Aquarium (down the cellar stairs)', 'aquarium', 'The aquarium ball pit', -1, -1, -1, -1]] },
   upper: { name: 'Upstairs', box: [-19.5, -15, 19.5, 7], places: [
     ['balcony', 'The balcony', 'boutique', 'Balcony', -9.25, -12.0, 9.25, -6.2],
-    ['westUpB', 'West back room', 'boutique', 'West rooms, upstairs', -18.5, -11.4, -9.5, -2.2],
+    ['westUpB', 'The white bedroom', 'boutique', 'The white bedroom', -18.5, -11.4, -9.5, -2.2],
     ['westUpF', 'West front room', 'boutique', 'West front room, upstairs', -18.5, -2.0, -9.5, 5.8],
     ['eastUpB', 'East back room', 'boutique', 'East rooms, upstairs', 9.5, -11.4, 18.5, -2.2],
     ['eastUpF', 'East front room', 'boutique', 'East front room, upstairs', 9.5, -2.0, 18.5, 5.8]] }

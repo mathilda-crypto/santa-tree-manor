@@ -247,7 +247,18 @@ function kitchenMats(M) {
   K.floor = M.floor.clone(); K.floor.color.set(0xa67a52); K.floor.emissive.set(0x4a3018);
   return K;
 }
-const LABELS = { dining: 'The dining room', kitchen: 'The kitchen', salon: 'The Christmas salon', library: 'The library' };
+// white panelled walls, white trim and pale boards, and sheer white curtains, for the white bedroom
+function whiteMats(M) {
+  const K = { ...M };
+  K.wall = M.wall.clone(); K.wall.map = null; K.wall.color.set(0xeeebe5); K.wall.emissive.set(0x928e87);
+  K.trim = M.trim.clone(); K.trim.color.set(0xf4f2ed); K.trim.emissive.set(0xa29e97); K.band = K.wall; K.white = K.trim;
+  K.ceiling = K.trim;
+  K.floor = M.floor.clone(); K.floor.color.set(0xddd4c4); K.floor.emissive.set(0x7f7869);
+  K.curtain = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xaeaca8, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
+  K.brass = M.brass;
+  return K;
+}
+const LABELS = { bedroom: 'The white bedroom', dining: 'The dining room', kitchen: 'The kitchen', salon: 'The Christmas salon', library: 'The library' };
 function roomLabel(r) { return LABELS[r.name] || `The ${r.s < 0 ? 'west' : 'east'} ${r.front ? 'front' : 'back'} room${r.level ? ' upstairs' : ''}`; }
 export function roomIdAt(x, z, level) { const r = roomAt(x, z, level); return r ? r.name : null; }
 export const obstacles = [];   // {x0, x1, z0, z1, level}: furniture you walk round
@@ -272,6 +283,9 @@ export function hallReady({ scene, hallDoors }) {
       if (s > 0 && F.level === 0) {   // 5 Dec: the east ground floor is the Christmas salon (front) and the library (back)
         const con = { w: 4.2, h: 2.95, leaves: false }; Object.assign(fr, { con, name: 'salon', noSideWindows: true }); Object.assign(bk, { con, name: 'library' });
         fr.M = bk.M = kitchenMats(M);
+      }
+      if (s < 0 && F.level === 1) {   // 5 Dec: the west back room upstairs is the white bedroom (bedroom.js): white walls, white sheer curtains
+        Object.assign(bk, { name: 'bedroom', noSideWindows: true }); bk.M = whiteMats(M);
       }
       for (const r of [fr, bk]) {   // each room its own wall and floor material, so each can get its own wallpaper and floor (looks.js)
         const base = r.M || M; r.M = { ...base, wall: base.wall.clone(), floor: base.floor.clone() };
@@ -325,6 +339,6 @@ export const JUMPS = {
   'The kitchen': [-11.0, -4.0, -1.9, 0],
   'The Christmas salon': [11.2, 0.4, 1.5708, 0],
   'The library': [11.0, -4.0, 1.9, 0],
-  'West rooms, upstairs': [-14, -7.5, 0, 1],
+  'The white bedroom': [-10.3, -9.0, -1.4, 1],
   'East rooms, upstairs': [14, -7.5, 0, 1]
 };

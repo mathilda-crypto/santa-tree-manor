@@ -1,4 +1,4 @@
-// The helicopter (5 Dec). It stands on the blue helipad at the edge of the forest. Press it (or E beside it) and it starts:
+// The helicopter (5 Dec): Mathilda's Spruce House helicopter, modelled in Blender from her animated helicopter and her picture. It stands on the blue helipad at the edge of the forest. Press it (or E beside it) and it starts:
 // the rotor speeds up, it lifts, and you fly it over the forest, the river and the city in the valley. Keys: up and down
 // arrows (or W, S) forward and back, left and right turn, R or Page Up climbs, F or Page Down sinks; on a phone the
 // joystick and the Up and Down buttons. "Land at the manor" flies you back and sets you down on the pad.
@@ -8,7 +8,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 export const PAD = { x: 31, z: 17, r: 6.2 };
 let model = null, rotorM = null, rotorT = null, scene = null, hud = null, env = null;
-const H = { mode: 'parked', x: PAD.x, y: 0, z: PAD.z, yaw: Math.PI / 2, speed: 0, vy: 0, rotor: 0, tilt: 0, bank: 0, t: 0, camYaw: Math.PI / 2, camPitch: 0.12 };
+const PARK = -Math.PI / 2;   // parked facing the garden
+const H = { mode: 'parked', x: PAD.x, y: 0, z: PAD.z, yaw: PARK, speed: 0, vy: 0, rotor: 0, tilt: 0, bank: 0, t: 0, camYaw: PARK, camPitch: 0.12 };
 let say = () => {}, onDone = () => {};
 export const state = H;
 export function busy() { return H.mode !== 'parked'; }
@@ -35,7 +36,7 @@ export function setup(o) {
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', gl => {
       model = gl.scene; rotorM = model.getObjectByName('Rotor_Main'); rotorT = model.getObjectByName('Rotor_Tail');
       model.traverse(m => { if (!m.isMesh) return; const n = m.material.name || '';
-        if (/Glass/.test(n)) { m.material.transparent = true; m.material.opacity = 0.35; m.material.depthWrite = false; m.renderOrder = 2; }
+        if (/Glass|Crystal/.test(n)) { m.material.transparent = true; m.material.opacity = /Crystal/.test(n) ? 0.75 : 0.38; m.material.depthWrite = false; m.renderOrder = 2; }
         if (m.material.isMeshStandardMaterial) { m.material.envMap = env; m.material.envMapIntensity = 0.8; m.material.emissive = m.material.color.clone().multiplyScalar(/Pearl/.test(n) ? 0.18 : 0.05); }
         m.userData.heli = true; });
       scene.add(model); place();
@@ -82,13 +83,13 @@ export function update(dt, want, joy, dragging) {
     H.tilt += ((f * 0.16) - H.tilt) * Math.min(1, dt * 2); H.bank += (-turn * 0.22 - H.bank) * Math.min(1, dt * 2);
   } else if (H.mode === 'landing') {
     const dx = PAD.x - H.x, dz = PAD.z - H.z, d = Math.hypot(dx, dz), want_y = d > 40 ? Math.max(H.y, 35) : 0;
-    const head = Math.atan2(dx, -dz); H.yaw += wrap((d > 6 ? head : Math.PI / 2) - H.yaw) * Math.min(1, dt * 1.5);
+    const head = Math.atan2(dx, -dz); H.yaw += wrap((d > 6 ? head : PARK) - H.yaw) * Math.min(1, dt * 1.5);
     if (d > 6) H.speed += (Math.min(45, d * 0.6) - H.speed) * Math.min(1, dt * 1.2);
     else { H.speed *= Math.max(0, 1 - dt * 3); const k = Math.min(1, dt * 1.2); H.x += dx * k; H.z += dz * k; }   // the last metres: hover in over the H
     H.vy += ((d < 25 ? Math.max(-6, (want_y - H.y) * 0.8) : (want_y - H.y) * 0.5) - H.vy) * Math.min(1, dt * 2);
     H.tilt *= 0.95; H.bank *= 0.95;
     if (d < 0.6 && H.y < 0.2) { H.mode = 'spindown'; H.t = 0; H.x = PAD.x; H.z = PAD.z; H.y = 0; H.speed = 0; H.vy = 0; say('Landed. The rotor slows down…'); }
-  } else if (H.mode === 'spindown') { H.rotor = Math.max(0, 1 - H.t / 3); H.yaw += wrap(Math.PI / 2 - H.yaw) * Math.min(1, dt * 2); if (H.t > 3) { H.mode = 'parked'; hud.hidden = true; onDone(); } }
+  } else if (H.mode === 'spindown') { H.rotor = Math.max(0, 1 - H.t / 3); H.yaw += wrap(PARK - H.yaw) * Math.min(1, dt * 2); if (H.t > 3) { H.mode = 'parked'; hud.hidden = true; onDone(); } }
   // move, keep above the ground and inside the valley
   if (H.mode === 'flying' || H.mode === 'landing') {
     H.x += Math.sin(H.yaw) * H.speed * dt; H.z += -Math.cos(H.yaw) * H.speed * dt; H.y += H.vy * dt;

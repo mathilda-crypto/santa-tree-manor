@@ -23,6 +23,8 @@ import * as GardenModels from './gardenmodels.js';
 import * as Cottages from './cottages.js';
 import * as Kitchen from './kitchen.js';
 import * as Salon from './salon.js';
+import * as Bedroom from './bedroom.js';
+const NOFLOW = { dy: 0, speed: 1 }, calmMotion = matchMedia('(prefers-reduced-motion: reduce)').matches; let bedroomFlow = NOFLOW;
 import * as Looks from './looks.js';
 import * as HallFire from './hallfire.js';
 import * as Curtains from './curtains.js';
@@ -401,6 +403,7 @@ function toGLB(json) {
   Wings.hallReady({ scene: boutique, hallDoors });
   Kitchen.build({ scene: boutique, env });
   Salon.build({ scene: boutique, env });
+  Bedroom.build({ scene: boutique, env });
   HallFire.build({ scene: boutique, env });
   Curtains.hallReady(hallMeshes.filter(m => m.userData.matName === 'Curtain_Gold').map(m => m.material), Lights.refreshHall);
   Looks.register('salon', 'The Christmas salon', { floors: [{ mat: Salon.floorMats.salon, sx: 2.2, sy: 2.2 }] });
@@ -863,20 +866,24 @@ function frame() {
   }
   if (Lift.riding()) busy = true;
   // movement
+  let walking = false;
   if (!busy && !inVoid && !modal && !glide && !flying && active !== 'giftroom') {
     const want = new Set([...keys, ...held]);
     const turn = (want.has('turnR') ? 1 : 0) - (want.has('turnL') ? 1 : 0);
     if (turn) player.yaw += turn * 1.7 * dt;
     let f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0) - Comfort.joy.y, s = (want.has('right') ? 1 : 0) - (want.has('left') ? 1 : 0) + Comfort.joy.x;
-    if (Math.abs(f) > 0.01 || Math.abs(s) > 0.01) {
-      const sp = S.speed * (fast || want.has('fast') ? 3.4 : 1) * dt, len = Math.max(1, Math.hypot(f, s));
+    walking = Math.abs(f) > 0.01 || Math.abs(s) > 0.01;
+    if (walking) {
+      const sp = S.speed * (fast || want.has('fast') ? 3.4 : 1) * dt * (active === 'boutique' ? bedroomFlow.speed : 1), len = Math.max(1, Math.hypot(f, s));
       f /= len; s /= len;
       const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
       tryMove((s * cos + f * sin) * sp, (s * sin - f * cos) * sp);
     }
   }
   if (active === 'giftroom') player.pitch = Math.max(-0.38, Math.min(0.38, player.pitch));
-  const eyeY = S.eye + (active === 'garden' ? gardenHeight(player.x, player.z) : active === 'giftroom' ? 0 : active === 'aquarium' ? Aqua.floorY(player.z) : hallFloor() + Lift.dY());
+  // 5 Dec: the white bedroom: you float a little as you come in, and bounce on the bed
+  bedroomFlow = active === 'boutique' && !hall.onStair && !hall.basement ? Bedroom.lift(player.x, player.z, hall.level, dt, walking, calmMotion) : NOFLOW;
+  const eyeY = bedroomFlow.dy + S.eye + (active === 'garden' ? gardenHeight(player.x, player.z) : active === 'giftroom' ? 0 : active === 'aquarium' ? Aqua.floorY(player.z) : hallFloor() + Lift.dY());
   camera.position.set(player.x, eyeY, player.z);
   // while the dove flies, the view follows it gently
   const w = active === 'boutique' && Deco.watchPoint();
