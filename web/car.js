@@ -14,6 +14,14 @@ export const state = C;
 export function testAt(x, z, h) { C.mode = 'driving'; C.x = x; C.z = z; C.h = h; C.v = 0; C.camYaw = h; if (hud) hud.hidden = false; place(); }   // for testing
 export function busy() { return C.mode !== 'parked'; }
 let model = null, wheels = [], hud = null, fastOn = false, opts = {};
+let gear = 'P'; const ped = { gas: false, brake: false };   // 5 Dec (night): a real gear lever, P R N D, and pedals you can hold
+export function getGear() { return gear; }
+export function setGear(g) {
+  if (!'PRND'.includes(g)) return;
+  if ((g === 'P' || g === 'R') && Math.abs(C.v) > 2) { say(g === 'P' ? 'Stop the car before Park' : 'Stop the car before Reverse'); return; }
+  if (g === 'D' && C.v < -2) { say('Stop the car before Drive'); return; }
+  gear = g; if (hud) hud.querySelectorAll('.cg-g').forEach(b => b.setAttribute('aria-checked', b.dataset.g === g));
+}
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // ---------------------------------------------------------------- the way to the city
@@ -111,18 +119,23 @@ function place() {
   for (const w of wheels) { w.spinG.rotation.z = C.spin; if (w.front) w.steerG.rotation.y = -C.steer; }
 }
 export function hits(ray) { return model ? ray.intersectObject(model, true)[0] : null; }
-export function near(x, z) { return C.mode === 'parked' && Math.hypot(x - C.x, z - C.z) < 6.5; }
+export function near(x, z) { return C.mode === 'parked' && Math.hypot(x - C.x, z - C.z) < 10; }
 
 // ---------------------------------------------------------------- the panel (as the helicopter's)
 let say = () => {}, mini = null;
 function buildHud() {
   say = opts.say || say;
   hud = document.createElement('section'); hud.className = 'panel heli-hud car-hud'; hud.hidden = true; hud.setAttribute('aria-label', 'The Porsche');
-  hud.innerHTML = `<b class="hh-read">The Porsche</b><div class="hh-row"><button type="button" class="hh-fast" aria-pressed="false">⏩ Faster</button><button type="button" class="hh-turn">↺ Turn around</button><button type="button" class="hh-land">Take me home</button></div><small>↑ drive · ↓ brake and reverse · ← → steer · Shift goes faster · drag to look around</small><button type="button" class="hh-x" aria-label="Hide the panel">×</button><span class="hh-grip" aria-hidden="true">⠿</span>`;
+  hud.innerHTML = `<b class="hh-read">The Porsche</b><div class="cg-dash"><div class="cg-gate" role="radiogroup" aria-label="Gear">${["P","R","N","D"].map(g=>`<button type="button" class="cg-g" data-g="${g}" role="radio" aria-checked="${g==="P"}">${g}</button>`).join("")}</div><button type="button" class="cg-ped cg-brake" aria-label="Brake (hold)">Brake</button><button type="button" class="cg-ped cg-gas" aria-label="Gas (hold)">Gas</button></div><div class="hh-row"><button type="button" class="hh-fast" aria-pressed="false">⏩ Faster</button><button type="button" class="hh-turn">↺ Turn around</button><button type="button" class="hh-land">Take me home</button></div><small>Pick a gear: P park · R reverse · N neutral · D drive · hold Gas (↑) or Brake (↓) · ← → steer · drag the screen to look around</small><button type="button" class="hh-x" aria-label="Hide the panel">×</button><span class="hh-grip" aria-hidden="true">⠿</span>`;
   document.body.appendChild(hud);
-  const st = document.createElement('style'); st.textContent = 'body.car-on header.panel{display:none}.car-hud{left:50%;transform:translateX(-50%);top:14px;padding:10px 14px 9px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100vw - 20px)}.car-hud[hidden]{display:none}.car-hud button{min-height:44px}.car-hud small{font-size:11.5px}@media(max-width:650px){.car-hud{top:auto;bottom:calc(var(--navh,150px) + 160px)}}'; document.head.appendChild(st);
+  const st = document.createElement('style'); st.textContent = '.cg-dash{display:flex;align-items:stretch;gap:10px}.cg-gate{display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:12px;background:#05070d;border:1px solid rgba(214,178,94,.5)}.cg-gate .cg-g{min-height:26px!important;width:34px;padding:0;border-radius:7px;border:0;background:transparent;color:#bfae86;font:700 14px/1 system-ui;cursor:pointer}.cg-gate .cg-g[aria-checked=true]{background:#d6b25e;color:#111;box-shadow:0 0 10px rgba(214,178,94,.7)}.cg-ped{width:74px;border-radius:12px;border:1px solid rgba(214,178,94,.5);background:linear-gradient(#2a2f3a,#141821);color:#f3e6c4;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none}.cg-gas{height:auto}.cg-ped.on{background:#d6b25e;color:#111}.cg-brake.on{background:#a8323a;color:#fff}body.car-on header.panel{display:none}.car-hud{left:50%;transform:translateX(-50%);top:14px;padding:10px 14px 9px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100vw - 20px)}.car-hud[hidden]{display:none}.car-hud button{min-height:44px}.car-hud small{font-size:11.5px}@media(max-width:650px){.car-hud{top:auto;bottom:calc(var(--navh,150px) + 160px)}}'; document.head.appendChild(st);
   hud.addEventListener('pointerdown', e => e.stopPropagation());
   const fb = hud.querySelector('.hh-fast'); fb.onclick = () => { fastOn = !fastOn; fb.setAttribute('aria-pressed', fastOn); fb.textContent = fastOn ? '⏩ Faster: on' : '⏩ Faster'; };
+  hud.querySelectorAll('.cg-g').forEach(b => b.onclick = () => setGear(b.dataset.g));
+  for (const [cls, key] of [['.cg-gas', 'gas'], ['.cg-brake', 'brake']]) {   // hold a pedal with the mouse or a finger
+    const b = hud.querySelector(cls), on = e => { e.preventDefault(); ped[key] = true; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch {} }, off = () => { ped[key] = false; b.classList.remove('on'); };
+    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off); b.addEventListener('contextmenu', e => e.preventDefault());
+  }
   hud.querySelector('.hh-turn').onclick = () => { if (Math.abs(C.v) < 25) { C.h = wrap(C.h + Math.PI); C.v = 0; C.camYaw = C.h; say('Turned around'); } else say('Slow down first'); };
   hud.querySelector('.hh-land').onclick = () => home();
   mini = document.createElement('button'); mini.type = 'button'; mini.className = 'panel hh-mini'; mini.hidden = true; mini.textContent = '🚗 Car panel'; document.body.appendChild(mini);
@@ -132,11 +145,11 @@ function buildHud() {
   { let d = null;   // drag the panel about by its frame
     hud.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); const r = hud.getBoundingClientRect(); d = { dx: e.clientX - r.left, dy: e.clientY - r.top }; hud.classList.add('dragging'); hud.setPointerCapture(e.pointerId); });
     hud.addEventListener('pointermove', e => { if (!d) return; const r = hud.getBoundingClientRect(); Object.assign(hud.style, { left: Math.max(4, Math.min(innerWidth - r.width - 4, e.clientX - d.dx)) + 'px', top: Math.max(4, Math.min(innerHeight - r.height - 4, e.clientY - d.dy)) + 'px', bottom: 'auto', transform: 'none' }); });
-    const end = () => { d = null; hud.classList.remove('dragging'); }; hud.addEventListener('pointerup', end); hud.addEventListener('pointercancel', end); }
+    const end = () => { d = null; hud.classList.remove('dragging'); }; hud.addEventListener('pointerup', end); hud.addEventListener('pointercancel', end); hud.addEventListener('lostpointercapture', end); }
 }
-export function start() { if (C.mode !== 'parked') return; C.mode = 'driving'; C.t = 0; C.v = 0; C.camYaw = C.h + 2.3; C.camPitch = 0.22;   /* you see the car from the side front first; the camera swings behind as you drive */ hud.hidden = false; mini.hidden = true; say('The engine starts. ↑ to drive, ← → to steer'); }
+export function start() { if (C.mode !== 'parked') return; C.mode = 'driving'; C.t = 0; C.v = 0; C.camYaw = C.h + 2.3; C.camPitch = 0.22;   /* you see the car from the side front first; the camera swings behind as you drive */ hud.hidden = false; mini.hidden = true; setGear('D'); say('The engine starts · in D: hold Gas (↑) to drive, ← → to steer'); }
 function home() { const done = () => { abort(); if (opts.onDone) opts.onDone(); }; if (opts.fade) opts.fade(done, 'Back home under the carport'); else done(); }
-export function abort() { document.body.classList.remove('car-on'); if (hud) hud.hidden = true; if (mini) mini.hidden = true; C.mode = 'parked'; C.x = PARK.x; C.z = PARK.z; C.h = PARK.h; C.v = 0; C.steer = 0; C.y = opts.floor ? opts.floor(C.x, C.z) : 0; place(); }
+export function abort() { document.body.classList.remove('car-on'); if (hud) hud.hidden = true; if (mini) mini.hidden = true; C.mode = 'parked'; C.x = PARK.x; C.z = PARK.z; C.h = PARK.h; C.v = 0; C.steer = 0; ped.gas = ped.brake = false; setGear('P'); C.y = opts.floor ? opts.floor(C.x, C.z) : 0; place(); }
 
 // ---------------------------------------------------------------- driving
 export function update(dt, want, joy, dragging) {
@@ -146,9 +159,14 @@ export function update(dt, want, joy, dragging) {
   const f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0) - joy.y, s = (want.has('right') || want.has('turnR') ? 1 : 0) - (want.has('left') || want.has('turnL') ? 1 : 0) + joy.x;
   const inGarden = opts.gardenOk && opts.gardenOk(C.x, C.z);
   const top = inGarden ? 13 : (fastOn || want.has('fast') ? 80 : 52);   // in the garden it rolls; out on the road it is fast (52 / 80 m/s)
-  if (f > 0.05) C.v += (C.v < 0 ? 18 : 9 * (1 - Math.max(0, C.v) / top)) * f * dt;
-  else if (f < -0.05) C.v += (C.v > 0.5 ? -22 : -6) * -f * dt * (C.v < -9 ? 0 : 1);
-  else C.v -= Math.sign(C.v) * Math.min(Math.abs(C.v), (2.2 + Math.abs(C.v) * 0.04) * dt);
+  const gas = Math.max(0, f) + (ped.gas ? 1 : 0) > 0.05, brake = f < -0.05 || ped.brake;
+  const roll = () => { C.v -= Math.sign(C.v) * Math.min(Math.abs(C.v), (2.2 + Math.abs(C.v) * 0.04) * dt); };
+  if (brake) C.v -= Math.sign(C.v) * Math.min(Math.abs(C.v), 24 * dt);
+  else if (gear === 'P') C.v -= Math.sign(C.v) * Math.min(Math.abs(C.v), 30 * dt);
+  else if (gas && gear === 'D') C.v += (C.v < 0 ? 18 : 9 * (1 - Math.max(0, C.v) / top)) * dt;
+  else if (gas && gear === 'R') C.v += (C.v > 0 ? -18 : -6 * (C.v < -9 ? 0 : 1)) * dt;
+  else roll();
+  if (gas && (gear === 'P' || gear === 'N') && C.t - (C.nag || -9) > 3) { C.nag = C.t; say(gear === 'P' ? 'The car is in P · pick D to drive or R to reverse' : 'The car is in N · pick D to drive'); }
   if (C.v > top) C.v += (top - C.v) * Math.min(1, dt * 2);
   const maxSteer = 0.55 / (1 + Math.abs(C.v) * 0.07);
   C.steer += (Math.max(-1, Math.min(1, s)) * maxSteer - C.steer) * Math.min(1, dt * 6);
@@ -163,7 +181,7 @@ export function update(dt, want, joy, dragging) {
   C.spin -= st / 0.325;
   place();
   if (!dragging) C.camYaw += wrap(C.h - C.camYaw) * Math.min(1, dt * Math.min(2.2, 0.05 + Math.abs(C.v) * 0.35));
-  hud.querySelector('.hh-read').textContent = `${Math.round(Math.abs(C.v) * 3.6)} km/h${C.v < -0.5 ? ' · reverse' : ''}${C.x > CITY.x0 ? ' · in the city' : C.x > 300 ? ' · over the bridge' : !inGarden ? ' · on the road' : ''}`;
+  hud.querySelector('.hh-read').textContent = `${Math.round(Math.abs(C.v) * 3.6)} km/h${' · ' + gear}${C.v < -0.5 ? ' · reversing' : ''}${C.x > CITY.x0 ? ' · in the city' : C.x > 300 ? ' · over the bridge' : !inGarden ? ' · on the road' : ''}`;
 }
 // the chase camera: behind and a little above, turned by dragging
 export function camera(cam, look) {
