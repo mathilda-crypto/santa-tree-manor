@@ -8,11 +8,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import { obstacles } from './siderooms.js';
+import * as Stone from './stonefire.js';
 import { placer } from './roomsets.js';
 import * as Lights from './lights.js';
 import * as Wings from './siderooms.js';
 
-let fire = [], fireLight = null, glowMat = null, fireOn = true, ember = null;
+let sfp = null, fire = [], fireLight = null, glowMat = null, fireOn = true, ember = null;
 export const floorMats = {};
 function tex(w, h, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -101,20 +102,18 @@ export function build({ scene, env }) {
   rug(M.rug, 15.2, 1.9, 5.2, 4.2);
   // the marble fireplace on the outer wall, between its two windows
   { const fx = 18.5, fz = 1.9, o = grp(fx, fz, -Math.PI / 2);   // local +z faces into the room
-    put('Marble_Fireplace', fx, 0, fz, -Math.PI / 2);   // hearth, jambs, frieze, mantel, logs and fire guard
-    box(M.soot, 1.22, 1.05, 0.02, 0, 0.6, 0.03, 0, o);                                    // the dark firebox
-    for (let i = 0; i < 6; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.4, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 0.32 + i * 0.04, 0.03), transparent: true, opacity: 0.9 })); f.position.set(-0.3 + i * 0.12, 0.35, 0.22); o.add(f); fire.push(f); }
-    ember = box(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 0.3, 0.03) }), 0.8, 0.04, 0.25, 0, 0.1, 0.2, 0, o);
+    // 5 Dec (evening): Mathilda's 3D stone fireplace (stonefire.js) instead of the marble one, the chimney breast up to the cornice
+    const SF = 0.76; sfp = Stone.place(o, SF, 3.3); const MY = sfp.mantelY, FZ = (Stone.BACK + 0.86) * SF;
     // the gilded winter painting over the mantel, a garland with berries and two pairs of candlesticks
     const img = new THREE.TextureLoader().load('st/hall/paint/birch-bare.webp', t => { t.colorSpace = THREE.SRGBColorSpace; });
-    const pm = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.85), new THREE.MeshLambertMaterial({ map: img, emissive: 0x2a2620 })); pm.position.set(0, 2.2, 0.08); o.add(pm);
-    for (const [w, h, x, y] of [[1.35, 0.1, 0, 2.67], [1.35, 0.1, 0, 1.73], [0.1, 1.04, -0.62, 2.2], [0.1, 1.04, 0.62, 2.2]]) box(M.gold, w, h, 0.07, x, y, 0.08, 0, o);
+    const pm = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.85), new THREE.MeshLambertMaterial({ map: img, emissive: 0x2a2620 })); pm.position.set(0, MY + 0.82, FZ + 0.01); o.add(pm);
+    for (const [w, h, x, y] of [[1.35, 0.1, 0, 0.47], [1.35, 0.1, 0, -0.47], [0.1, 1.04, -0.62, 0], [0.1, 1.04, 0.62, 0]]) box(M.gold, w, h, 0.07, x, MY + 0.82 + y, FZ + 0.01, 0, o);
     for (let i = 0; i < 26; i++) { const t = i / 25, x = -1.0 + 2.0 * t, droop = Math.abs(x) > 0.85 ? (Math.abs(x) - 0.85) * 3 : 0;
-      const n = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 6), M.green2); n.position.set(x, 1.56 - droop, 0.36); n.rotation.set(1.2 + rnd() * 0.6, rnd() * 3, 0); o.add(n);
-      if (i % 3 === 0) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), M.berry); b.position.set(x, 1.6 - droop, 0.42); o.add(b); } }
-    for (const x of [-0.95, -0.82, 0.82, 0.95]) { const p = new THREE.Vector3(x, 1.525, 0.28).applyMatrix4(o.matrixWorld.compose(o.position, o.quaternion, o.scale)); candle(p.x, p.y, p.z, 0.2); }
+      const n = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 6), M.green2); n.position.set(x * 1.15, MY + 0.04 - droop, (Stone.BACK + 0.95) * SF); n.rotation.set(1.2 + rnd() * 0.6, rnd() * 3, 0); o.add(n);
+      if (i % 3 === 0) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), M.berry); b.position.set(x * 1.15, MY + 0.08 - droop, (Stone.BACK + 1.0) * SF); o.add(b); } }
+    for (const x of [-1.05, -0.92, 0.92, 1.05]) { const p = new THREE.Vector3(x, MY, (Stone.BACK + 0.8) * SF).applyMatrix4(o.matrixWorld.compose(o.position, o.quaternion, o.scale)); candle(p.x, p.y, p.z, 0.2); }
     fireLight = new THREE.PointLight(0xff8a3a, 3.2, 6, 1.8); fireLight.position.set(fx - 0.9, 0.8, fz); g.add(fireLight);
-    ob(fx - 0.85, fx, fz - 1.05, fz + 1.05);
+    ob(fx - sfp.frontZ + 0.05, fx, fz - 1.67 * SF, fz + 1.67 * SF);
   }
   // two linen sofas facing each other over the coffee table, two red armchairs facing the fire
   sofa(15.3, 3.65, Math.PI, 2.5, M.linen, [[-0.8, M.red], [0.8, M.green]]); ob(14.0, 16.6, 3.15, 4.15);
@@ -183,7 +182,7 @@ export function build({ scene, env }) {
   const salonLight = new THREE.PointLight(0xffd2a0, 2.6, 7, 1.6); salonLight.position.set(14.5, 2.4, 1.9); g.add(salonLight);
   // the light switches
   const candleOn = M.candle.color.clone(), candleOff = new THREE.Color(0.85, 0.82, 0.76), starOn = M.star.color.clone();
-  Lights.register({ id: 'sFire', name: 'the fire', scene: 'boutique', meshes: Lights.hits(g, [[18.2, 0.55, 1.9, 0.6]]), set: on => { fireOn = on; fire.forEach(f => f.visible = on); if (ember) ember.visible = on; if (fireLight) fireLight.intensity = on ? 3.2 : 0; } });
+  Lights.register({ id: 'sFire', name: 'the fire', scene: 'boutique', meshes: Lights.hits(g, [[18.2, 0.55, 1.9, 0.6]]), set: on => { fireOn = on; fire.forEach(f => f.visible = on); if (sfp) Stone.flicker(sfp, 0, on); if (ember) ember.visible = on; if (fireLight) fireLight.intensity = on ? 3.2 : 0; } });
   // 5 Dec: the salon's lights: the lamp by the window (or the switch by the door) dims the whole room – walls, floor, furniture
   const dimmed = [], seen = new Set();
   const dim = on => { const rm = Wings.matsOf('salon'); [rm && rm.wall, rm && rm.floor, ...Object.values(M)].forEach(m => { if (m && m.emissive && !seen.has(m)) { seen.add(m); dimmed.push({ m, e: m.emissive.clone() }); } });
@@ -196,6 +195,7 @@ export function build({ scene, env }) {
 }
 export function tick(t) {
   if (!fireOn) return;
+  if (sfp) Stone.flicker(sfp, t);
   for (let i = 0; i < fire.length; i++) { const f = fire[i], k = 0.7 + 0.4 * Math.sin(t * (5.5 + i * 0.8) + i * 1.9) + 0.15 * Math.sin(t * 13 + i); f.scale.set(1, k, 1); f.position.y = 0.16 + 0.2 * k; }
   if (fireLight) fireLight.intensity = 2.8 + 0.9 * Math.sin(t * 8.3) * Math.sin(t * 3.1);
 }
