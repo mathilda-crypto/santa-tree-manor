@@ -136,7 +136,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
   };
 
   // ---------------------------------------------------------------- main house: 28 m wide, two floors, central pavilion
-  const spots = { wreaths: [], urns: [], boxes: [], wings: [] };   // where the Blender wreaths and urns go
+  const spots = { wreaths: [], urns: [], boxes: [], wings: [], wallLamps: [], lightGroups: [] }; let boxN = 0;   // where the Blender wreaths and urns go
   const W = 28, D = 19.1, PL = 0.8, F1 = 5.0, EAVE = 11.0, PAV = 5.6;
   K.put(M.step, boxUV(W + 0.4, PL, D + 0.4, 1), 0, PL / 2, -D / 2);                                // plinth
   // 5 Dec: the entrance is a real opening — through the open doors you look into the hall itself (see app.js)
@@ -217,7 +217,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
     }
     if (box) {      // window box: greenery, red berries, little lights
       { const [bx, by, bz] = F.pt(x, y - 0.56, zf + 0.27); spots.boxes.push({ x: bx, y: by, z: bz, ry: F.ry }); }   // 5 Dec: the Blender window box
-      lights.push(...Array.from({ length: 9 }, (_, i) => F.pt(x - w / 2 - 0.1 + i * (w + 0.2) / 8, y + 0.02 + Math.sin(i) * 0.05, zf + 0.46)));
+      { const gid = 'box' + (boxN++); lights.push(...Array.from({ length: 9 }, (_, i) => Object.assign(F.pt(x - w / 2 - 0.1 + i * (w + 0.2) / 8, y + 0.02 + Math.sin(i) * 0.05, zf + 0.46), { g: gid }))); }
     }
   }
   const lights = [];
@@ -243,20 +243,20 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
   for (const x of [-4.95, 0, 4.95]) { K.box(M.white, 0.45, 1.25, 0.45, x, 5.5, 2.0); K.box(M.snow, 0.5, 0.08, 0.5, x, 6.75, 2.0); }
   for (const x of [-4.8, 4.8]) K.box(M.white, 0.35, 0.5, 1.8, x, 4.7, 1.05);     // brackets under the balcony
   spots.wreaths.push({ parent: garden, x: 0, y: 7.45, z: 0.72, s: 1.45 });     // 5 Dec: the Blender wreath (see gardenmodels.js)
-  for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; lights.push([Math.cos(a) * 0.55, 7.45 + Math.sin(a) * 0.55, 0.95]); }
+  for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; lights.push(Object.assign([Math.cos(a) * 0.55, 7.45 + Math.sin(a) * 0.55, 0.95], { g: 'wreath' })); }
   // entrance surround and a garland of lights round it
   K.box(M.white, 5.0, 0.4, 0.3, 0, 4.4, 0.7); for (const s of [-1, 1]) K.box(M.white, 0.35, 3.6, 0.3, s * 2.1, 0.8, 0.7);
   {
     const pts = [new THREE.Vector3(-2.35, 0.9, 0.95), new THREE.Vector3(-2.4, 3.2, 0.95), new THREE.Vector3(-1.6, 4.65, 0.98), new THREE.Vector3(0, 4.8, 1.0), new THREE.Vector3(1.6, 4.65, 0.98), new THREE.Vector3(2.4, 3.2, 0.95), new THREE.Vector3(2.35, 0.9, 0.95)];
     const curve = new THREE.CatmullRomCurve3(pts);
     spots.garland = true;   // 5 Dec: the evergreen garland is the Blender model, the lights stay here
-    for (let i = 0; i <= 90; i++) { const p = curve.getPoint(i / 90); lights.push([p.x + (rnd() - 0.5) * 0.3, p.y + (rnd() - 0.5) * 0.3, p.z + 0.18]); }
+    for (let i = 0; i <= 90; i++) { const p = curve.getPoint(i / 90); lights.push(Object.assign([p.x + (rnd() - 0.5) * 0.3, p.y + (rnd() - 0.5) * 0.3, p.z + 0.18], { g: 'garland' })); }
   }
   // wall lanterns beside the entrance
   for (const s of [-1, 1]) {
     const x = s * 2.85;
     K.box(M.iron, 0.08, 0.5, 0.25, x, 3.0, 0.85); K.box(M.iron, 0.36, 0.06, 0.36, x, 3.5, 1.05);
-    const gl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 0.28), M.lamp); gl.position.set(x, 3.29, 1.05); garden.add(gl);
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 0.28), M.lamp.clone()); gl.position.set(x, 3.29, 1.05); garden.add(gl); spots.wallLamps.push(gl);
     K.put(M.iron, new THREE.ConeGeometry(0.26, 0.22, 4), x, 3.64, 1.05, Math.PI / 4);
   }
   // ---------------------------------------------------------------- the glazed oak doors (they open: hinged at the outer edges)
@@ -343,7 +343,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
     for (const sx of [-1, 1]) {
       const x = cx + sx * 1.35;
       K.box(M.iron, 0.07, 0.42, 0.2, x, 2.8, 0.12); K.box(M.iron, 0.3, 0.05, 0.3, x, 3.25, 0.3);
-      const gl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 0.24), M.lamp); gl.position.set(x, 3.06, 0.3); garden.add(gl);
+      const gl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 0.24), M.lamp.clone()); gl.position.set(x, 3.06, 0.3); garden.add(gl); spots.wallLamps.push(gl);
       K.put(M.iron, new THREE.ConeGeometry(0.22, 0.2, 4), x, 3.37, 0.3, Math.PI / 4);
     }
     K.box(M.step, 2.6, 0.25, 0.9, cx, 0, 0.45); K.box(M.snow, 2.6, 0.04, 0.3, cx, 0.25, 0.75);
@@ -390,14 +390,20 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
     const sx = -6.2, sz = 5.4;
     const px = 7.0, pz = 5.6;
     spots.sled = { x: sx, z: sz }; spots.parasol = { x: px, z: pz };   // 5 Dec: the Blender kick-sled and parasol set
-    circ(px, pz, 1.25); rect(sx - 0.35, sx + 0.35, sz - 1.0, sz + 1.0);
+    circ(px, pz, 1.25);
+    try { const sv = JSON.parse(localStorage.getItem('stm-manor-sled') || 'null'); if (sv) Object.assign(spots.sled, sv); } catch (e) {}
+    colliderGate({ get x() { return spots.sled.x; }, get z() { return spots.sled.z; }, r: 0.7 });   // 5 Dec: the sled can be pulled about
   }
   // ---------------------------------------------------------------- the lights: one point cloud for every little bulb
   const bulbMat = new THREE.PointsMaterial({ map: starSprite, color: new THREE.Color(1.8, 1.4, 0.8), size: 0.18, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  for (const front of [false, true]) {
-    const pts = lights.filter(p => (p[2] > 1.35) === front); if (!pts.length) continue;
-    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3));
-    const b = new THREE.Points(lg, bulbMat); b.userData.keep = front; garden.add(b);
+  // 5 Dec: one string of lights per group (each window box, the garland, the balcony wreath), so each can be clicked off and on
+  const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  for (const gid of [...new Set(lights.map(p => p.g || 'misc'))]) {
+    const pts = lights.filter(p => (p.g || 'misc') === gid);
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => [p[0], p[1], p[2]]), 3));
+    const b = new THREE.Points(lg, bulbMat); b.userData.keep = pts.some(p => p[2] > 1.35); garden.add(b);
+    const hit = new THREE.Mesh(mergeGeometries(pts.map(p => new THREE.SphereGeometry(0.16, 6, 4).translate(p[0], p[1], p[2]).toNonIndexed())), hitMat); garden.add(hit);
+    spots.lightGroups.push({ id: 'g-' + gid, name: gid === 'garland' ? 'the lights in the garland' : gid === 'wreath' ? 'the lights on the balcony wreath' : 'the lights on the window box', points: b, hit });
   }
   // warm light washing up the front, as in the picture
   for (const x of [-9, 0, 9]) {

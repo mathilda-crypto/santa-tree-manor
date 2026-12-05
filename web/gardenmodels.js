@@ -33,7 +33,7 @@ export function build(garden, { lanterns, glass, trees, spots, rnd, onAdded }) {
   load('Garden_Urn').then(src => { tune(src); for (const u of spots.urns) onAdded(place(src, garden, u.x, u.y, u.z, u.s, rnd() * 6)); }).catch(e => console.warn('urn', e));
   load('Window_Box').then(src => { tune(src); for (const b of spots.boxes) onAdded(place(src, garden, b.x, b.y, b.z, 1, b.ry || 0)); }).catch(e => console.warn('box', e));
   if (spots.garland) load('Door_Garland').then(src => { tune(src); onAdded(place(src, garden, 0, 0, 0, 1)); }).catch(e => console.warn('garland', e));
-  if (spots.sled) load('Kick_Sled').then(src => { tune(src); onAdded(place(src, garden, spots.sled.x, 0, spots.sled.z, 1, 0.12)); }).catch(e => console.warn('sled', e));
+  if (spots.sled) load('Kick_Sled').then(src => { tune(src); const o = place(src, garden, spots.sled.x, 0, spots.sled.z, 1, spots.sled.ry ?? 0.12); spots.sledObj = o; onAdded(o); }).catch(e => console.warn('sled', e));
   if (spots.parasol) load('Parasol_Set').then(src => { tune(src); onAdded(place(src, garden, spots.parasol.x, 0, spots.parasol.z, 1, 0.3)); }).catch(e => console.warn('parasol', e));
   load('Christmas_Wreath').then(src => { tune(src); for (const w of spots.wreaths) { const g = place(src, w.parent, w.x, w.y, w.z, w.s); if (w.parent === garden) onAdded(g); } }).catch(e => console.warn('wreath', e));
 }

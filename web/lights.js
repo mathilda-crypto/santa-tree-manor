@@ -92,6 +92,6 @@ export function allLights(scene, on) {
 }
 export function anyOn(scene) {
   if (scene === 'boutique') return hall.some(h => state[h.id] !== false) || extra.some(sw => sw.scene === scene && state[sw.id] !== false);
-  if (scene === 'garden') return state.lanterns !== false;
+  if (scene === 'garden') return state.lanterns !== false || extra.some(sw => sw.scene === scene && state[sw.id] !== false);
   return true;
 }

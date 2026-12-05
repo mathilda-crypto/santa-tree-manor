@@ -186,10 +186,23 @@ allTrees.forEach(([x, z, h], i) => {
 garden.add(imG, imS);
 deco.forEach(([x, z, h]) => circ(x, z, h * 0.36));
 GardenModels.build(garden, { lanterns, glass: lampGlass, trees: deco, spots: facadeSpots, rnd, onAdded: o => { if (o.position.z < 1.35) manorParts.push(o); } });
-// fairy lights on the decorated garden trees
-{ const pos = []; deco.forEach(([x, z, h]) => { for (let i = 0; i < 90; i++) { const t = i / 90, rr = h * (0.43 * (1 - t) ** 0.92 + 0.035) * 0.88, a = i * 2.3; pos.push(x + Math.cos(a) * rr, h * (0.1 + 0.8 * t), z + Math.sin(a) * rr); } /* on the branch tips of the Blender spruce */ });
+// fairy lights on the decorated garden trees: one string per tree, so each tree can be clicked off and on (5 Dec)
+const treeLightMat = new THREE.PointsMaterial({ color: new THREE.Color(0xffc070).multiplyScalar(2), size: 0.11 });
+const hitInvisible = new THREE.MeshBasicMaterial({ visible: false });
+deco.forEach(([x, z, h], k) => {
+  const pos = []; for (let i = 0; i < 90; i++) { const t = i / 90, rr = h * (0.43 * (1 - t) ** 0.92 + 0.035) * 0.88, a = i * 2.3; pos.push(x + Math.cos(a) * rr, h * (0.1 + 0.8 * t), z + Math.sin(a) * rr); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  garden.add(new THREE.Points(g, new THREE.PointsMaterial({ color: new THREE.Color(0xffc070).multiplyScalar(2), size: 0.11 }))); }
+  const pts = new THREE.Points(g, treeLightMat); garden.add(pts);
+  const hit = new THREE.Mesh(new THREE.ConeGeometry(h * 0.4, h, 10), hitInvisible); hit.position.set(x, h / 2, z); garden.add(hit);
+  Lights.register({ id: 'tree' + k, name: 'the lights on the tree', scene: 'garden', meshes: [hit], set: on => { pts.visible = on; } });
+});
+// the strings of lights on the house (garland, balcony wreath, window boxes) and the wall lanterns by the doors
+for (const lg of facadeSpots.lightGroups) Lights.register({ id: lg.id, name: lg.name, scene: 'garden', meshes: [lg.hit], set: on => { lg.points.visible = on; } });
+facadeSpots.wallLamps.forEach((m, k) => {
+  const base = m.material.color.clone();
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.7), hitInvisible); hit.position.copy(m.position); garden.add(hit);
+  Lights.register({ id: 'wallLamp' + k, name: 'the wall lantern', scene: 'garden', meshes: [hit, m], set: on => { m.material.color.copy(on ? base : new THREE.Color(0.1, 0.09, 0.08)); } });
+});
 
 // --- sky: stars + moon
 { const pos = []; for (let i = 0; i < 1400; i++) { const a = rnd() * Math.PI * 2, e = 0.08 + rnd() * 1.4, r = 180; pos.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); }
@@ -692,7 +705,24 @@ fullBtn.addEventListener('click', async () => {
 });
 document.addEventListener('fullscreenchange', () => fullBtn.setAttribute('aria-pressed', !!document.fullscreenElement));
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-let drag = null, furnDrag = false;
+let drag = null, furnDrag = false, sledDrag = null;
+// 5 Dec: the kick-sled in the garden can be pulled about: press on it and drag; it turns the way you pull it
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), groundHit = new THREE.Vector3();
+function sledGrab(r) {
+  const S = facadeSpots.sled, o = facadeSpots.sledObj; if (!o) return false;
+  const h = r.intersectObject(o, true)[0]; if (!h || h.distance > 12) return false;
+  if (!r.ray.intersectPlane(groundPlane, groundHit)) return false;
+  sledDrag = { dx: S.x - groundHit.x, dz: S.z - groundHit.z }; hint.textContent = 'Pull the sled where you like it'; return true;
+}
+function sledMove(r) {
+  const S = facadeSpots.sled, o = facadeSpots.sledObj; if (!o || !r.ray.intersectPlane(groundPlane, groundHit)) return;
+  const nx = groundHit.x + sledDrag.dx, nz = groundHit.z + sledDrag.dz, mx = nx - S.x, mz = nz - S.z, md = Math.hypot(mx, mz);
+  if (md < 0.005 || md > 3) return;
+  if (Math.hypot(nx, nz + 6) > FOREST_R - 1 || Math.hypot(nx - player.x, nz - player.z) < 0.9) return;
+  for (const c of colliders) { if (c.r !== undefined && c.r === 0.7 && Math.abs(c.x - S.x) < 1e-6) continue; if (c.r !== undefined ? Math.hypot(nx - c.x, nz - c.z) < c.r + 0.6 : nx > c.x0 - 0.6 && nx < c.x1 + 0.6 && nz > c.z0 - 0.6 && nz < c.z1 + 0.6) return; }
+  S.x = nx; S.z = nz; o.position.x = nx; o.position.z = nz;
+  if (md > 0.02) { let want = Math.atan2(mx, mz), d = want - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * 0.25; S.ry = o.rotation.y; }
+}
 function rayAt(e) {
   const r = canvas.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -702,19 +732,23 @@ canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId); canvas.focus();
   // sofa and table: drag them over the floor instead of turning the view
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && Furn.grab(rayAt(e), hall.onStair ? -1 : hall.level)) { furnDrag = true; drag = null; return; }
+  if (active === 'garden' && !busy && !modal && sledGrab(rayAt(e))) { drag = null; return; }
   drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
 });
 canvas.addEventListener('dblclick', e => { if (active === 'boutique' && !modal && !busy) Furn.turn(rayAt(e), hall.onStair ? -1 : hall.level); });
 canvas.addEventListener('pointermove', e => {
   if (furnDrag) { Furn.move(rayAt(e)); return; }
+  if (sledDrag) { sledMove(rayAt(e)); return; }
   if (!drag || drag.id !== e.pointerId) return;
-  player.yaw -= (e.clientX - drag.x) * 0.0045;   // 5 Dec: drag the view like in the other walkthroughs player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch + (e.clientY - drag.y) * 0.0035));
+  player.yaw -= (e.clientX - drag.x) * 0.0045;   /* 5 Dec: drag the view like in the other walkthroughs */
+  player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch + (e.clientY - drag.y) * 0.0035));
   drag.x = e.clientX; drag.y = e.clientY;
 });
 let downAt = null;
 canvas.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 canvas.addEventListener('pointerup', e => {
   if (furnDrag) { furnDrag = false; Furn.drop(); downAt = null; return; }
+  if (sledDrag) { sledDrag = null; downAt = null; const S = facadeSpots.sled; try { localStorage.setItem('stm-manor-sled', JSON.stringify({ x: S.x, z: S.z, ry: S.ry })); } catch (e) {} return; }
   if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6 || busy || inVoid || modal) return;
   const r = canvas.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -949,4 +983,4 @@ function setNight(on) {
 Remote.setup({ setNight, isNight: () => night.on }); Remote.scene(active);
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
-window.__manor = { Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
+window.__manor = { facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
