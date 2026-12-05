@@ -29,6 +29,7 @@ function buildPad() {
   return { pad, lights, lamp };
 }
 export function setup(o) {
+  floorFn = o.floor || null;
   scene = o.scene; env = o.env; say = o.say || say; onDone = o.onDone || onDone;
   const p = buildPad();
   fetch('st/heli/Helicopter.json').then(r => r.json()).then(j => {
@@ -48,7 +49,7 @@ export function setup(o) {
 function place() { if (!model) return; model.position.set(H.x, H.y, H.z); model.rotation.set(0, 0, 0); model.rotateY(-H.yaw); model.rotateX(-H.tilt); model.rotateZ(H.bank); }
 export function hits(ray) { return model ? ray.intersectObject(model, true)[0] : null; }
 // ---- the flight panel: altitude and speed, Up and Down, Land at the manor
-const btnHeld = new Set(); let fastOn = false;
+const btnHeld = new Set(); let fastOn = false, floorFn = null;
 function buildHud() {
   hud = document.createElement('section'); hud.className = 'panel heli-hud'; hud.hidden = true; hud.setAttribute('aria-label', 'Helicopter');
   hud.innerHTML = `<b class="hh-read">On the pad</b><div class="hh-row"><button type="button" data-h="up" aria-label="Climb">▲ Up</button><button type="button" data-h="down" aria-label="Sink">▼ Down</button><button type="button" class="hh-fast" aria-pressed="false">⏩ Faster</button><button type="button" class="hh-land">Land at the manor</button></div><small>↑ ↓ fly forward and back · ← → turn · R climbs · F sinks · Shift goes faster</small>`;
@@ -95,6 +96,12 @@ export function update(dt, want, joy, dragging) {
   if (H.mode === 'flying' || H.mode === 'landing') {
     H.x += Math.sin(H.yaw) * H.speed * dt; H.z += -Math.cos(H.yaw) * H.speed * dt; H.y += H.vy * dt;
     const r = Math.hypot(H.x, H.z + 6); if (r > 2300) { H.x *= 2300 / r; H.z = (H.z + 6) * 2300 / r - 6; }
+    if (floorFn) {   // 5 Dec: always over the houses, trees and towers: look ahead along the way and climb in time; never through them
+      const fx = Math.sin(H.yaw), fz = -Math.cos(H.yaw), ahead = Math.max(0, H.speed);
+      let need = 0; for (const a of [0, 8, 18, 0.6 * ahead + 10, 1.2 * ahead + 20]) need = Math.max(need, floorFn(H.x + fx * a, H.z + fz * a));
+      if (need > 0) { need += 4; if (H.y < need) { H.y += Math.min(need - H.y, (need - H.y) * dt * 3 + 8 * dt); H.vy = Math.max(H.vy, 0); }
+        const here = floorFn(H.x, H.z); if (here > 0) H.y = Math.max(H.y, here + 2); }
+    }
     H.y = Math.max(0, Math.min(420, H.y));
     if (H.y <= 0 && H.mode === 'flying' && Math.hypot(H.x - PAD.x, H.z - PAD.z) > 8) H.y = 0;   // you may set it down anywhere
   }

@@ -53,11 +53,12 @@ export function build(scene, { pad }) {
       do { x = centre ? cx + (rnd() - 0.5) * 420 : CITY.x0 + rnd() * (CITY.x1 - CITY.x0); z = centre ? cz + (rnd() - 0.5) * 420 : CITY.z0 + rnd() * (CITY.z1 - CITY.z0); }
       while ((x % 60 + 60) % 60 < 14 || (z % 60 + 60) % 60 < 14);   // keep the streets free
       const w = 12 + rnd() * 14, d = 12 + rnd() * 14, h = H * (0.7 + rnd() * 0.6);
-      M.compose(new THREE.Vector3(x, 0, z), Q.setFromAxisAngle(up, 0), new THREE.Vector3(w, h, d)); im.setMatrixAt(i, M);
+      M.compose(new THREE.Vector3(x, 0, z), Q.setFromAxisAngle(up, 0), new THREE.Vector3(w, h, d)); im.setMatrixAt(i, M); mark(x, z, w, d, h);
     }
     group.add(im);
   }
   for (const [x, z, h] of [[905, -30, 150], [955, 25, 132]]) {   // the two landmark towers
+    mark(x, z, 26, 26, h);
     const wm = new THREE.MeshBasicMaterial({ map: win.clone(), color: new THREE.Color(1.2, 1.1, 1.0) }); wm.map.needsUpdate = true; wm.map.repeat.set(26 / 32, h / 51);
     const t = new THREE.Mesh(box, [wm, wm, roof, roof, wm, wm]); t.scale.set(26, h, 26); t.position.set(x, 0, z); group.add(t);
     const beacon = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.3, 0.2) })); beacon.position.set(x, h + 2, z); group.add(beacon);
@@ -95,4 +96,16 @@ export function build(scene, { pad }) {
   return group;
 }
 export function setVisible(v) { if (group) group.visible = v; }
+// 5 Dec: how high things stand at (x, z), so the helicopter always flies over them: the city's buildings (a 20 m grid of
+// the tallest roof in each cell), the hill with the TV mast, and the forest everywhere else
+const tops = new Map(), CELL = 20;
+function mark(x, z, w, d, h) { for (let a = Math.floor((x - w / 2) / CELL); a <= Math.floor((x + w / 2) / CELL); a++) for (let b = Math.floor((z - d / 2) / CELL); b <= Math.floor((z + d / 2) / CELL); b++) { const k = a + ',' + b; tops.set(k, Math.max(tops.get(k) || 0, h)); } }
+export function heightAt(x, z) {
+  let h = tops.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)) || 0;
+  const r = Math.hypot(x - 700, z + 1000); if (r < 260) h = Math.max(h, 90 * (1 - r / 260)); if (r < 12) h = Math.max(h, 312);
+  const inCity = x > CITY.x0 - 20 && x < CITY.x1 + 20 && z > CITY.z0 - 20 && z < CITY.z1 + 20, onRiver = Math.abs(x - RIVER_X) < 45;
+  if (!inCity && !onRiver) h = Math.max(h, 22);   // the forest
+  if (onRiver && Math.abs(z) < 12) h = Math.max(h, 10);   // the bridge
+  return h;
+}
 export const RIVER = RIVER_X;

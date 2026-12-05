@@ -26,10 +26,11 @@ export function action(x, z, level) {
   return null;
 }
 export function glideFor(kind) {
+  climb = 0;
   return kind === 'in' ? { x: BED.x + GAP.x * 0.5, z: BED.z + GAP.z * 0.5, yaw: Math.atan2(-GAP.x, GAP.z) }
                        : { x: BED.x + GAP.x * 3.5, z: BED.z + GAP.z * 3.5, yaw: Math.atan2(GAP.x, -GAP.z) };
 }
-let t = 0, roomK = 0, bedK = 0, rimK = 0, moving = 0;
+let climb = -1, t = 0, roomK = 0, bedK = 0, rimK = 0, moving = 0;
 
 function tex(w, h, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -38,7 +39,49 @@ function tex(w, h, draw, rx = 1, ry = 1) {
 let rs = 7; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
 const cotton = () => tex(128, 128, (g, w, h) => { g.fillStyle = '#f4f2ee'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1600; i++) { g.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,.5)' : 'rgba(170,160,150,.10)'; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1); } }, 6, 6);
 
-export function build({ scene, env }) {
+// 5 Dec: white glimmering light coming out of the bedroom: a soft white glow under and in front of its door in the gallery,
+// and little sparkles drifting out into the gallery (more when the door is open)
+let glim = null;
+function buildGlimmer(scene, door) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d');
+  const gr = q.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(235,240,255,.6)'); gr.addColorStop(1, 'rgba(220,230,255,0)'); q.fillStyle = gr; q.fillRect(0, 0, 64, 64);
+  q.strokeStyle = 'rgba(255,255,255,.8)'; q.lineWidth = 1.5; q.beginPath(); q.moveTo(32, 4); q.lineTo(32, 60); q.moveTo(4, 32); q.lineTo(60, 32); q.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  const N = 90, pos = new Float32Array(N * 3), P = [];
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: tex, size: 0.09, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(1.6, 1.6, 1.75) }));
+  pts.frustumCulled = false; scene.add(pts);
+  for (let i = 0; i < N; i++) P.push({ life: -Math.random() * 6 });
+  const floorTex = (() => { const k = document.createElement('canvas'); k.width = 128; k.height = 256; const g = k.getContext('2d'); const lg = g.createLinearGradient(0, 0, 128, 0); lg.addColorStop(0, 'rgba(255,255,255,.9)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = lg; g.fillRect(0, 0, 128, 256);
+    g.globalCompositeOperation = 'destination-in'; const vg = g.createLinearGradient(0, 0, 0, 256); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(0.2, 'rgba(0,0,0,1)'); vg.addColorStop(0.8, 'rgba(0,0,0,1)'); vg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = vg; g.fillRect(0, 0, 128, 256); return new THREE.CanvasTexture(k); })();
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 2.8), new THREE.MeshBasicMaterial({ map: floorTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(0.85, 0.88, 1.0) }));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(door.x + 0.7, door.y0 + 0.008, door.z); scene.add(pool);
+  const light = new THREE.PointLight(0xeef2ff, 1.2, 4.5, 1.5); light.position.set(door.x + 0.5, door.y0 + 0.6, door.z); scene.add(light);
+  glim = { door, P, pos, geo, pool, light };
+}
+function tickGlimmer(dt) {
+  if (!glim) return;
+  const { door, P, pos, geo, pool, light } = glim, open = door.open, tw = 0.85 + 0.15 * Math.sin(t * 2.3);
+  pool.material.opacity = (0.45 + 0.55 * open) * tw; pool.scale.x = 0.6 + 1.2 * open; pool.position.x = door.x + 0.3 + 0.6 * open;
+  light.intensity = (0.7 + 1.6 * open) * tw;
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i]; p.life -= dt;
+    if (p.life <= 0) {   // a new sparkle: from the gap under the door when it is shut, from the whole doorway when it is open
+      if (p.life > -0.01 || Math.random() < (open > 0.3 ? 0.9 : 0.25) * dt * 3) {
+        p.life = 3 + Math.random() * 3; p.age = 0; p.x = door.x - 0.05; p.z = door.z + (Math.random() - 0.5) * door.w * 0.9;
+        p.y = door.y0 + (open > 0.3 ? 0.1 + Math.random() * door.h * 0.9 : 0.02 + Math.random() * 0.08);
+        p.vx = 0.18 + Math.random() * 0.25; p.vy = 0.04 + Math.random() * 0.1; p.ph = Math.random() * 6;
+      } else { pos[i * 3 + 1] = -100; continue; }
+    }
+    p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += Math.sin(t * 1.3 + p.ph) * 0.08 * dt;
+    const blink = Math.sin(p.age * 6 + p.ph) > -0.3 ? 1 : 0;
+    pos[i * 3] = p.x; pos[i * 3 + 1] = blink ? p.y : -100; pos[i * 3 + 2] = p.z;
+  }
+  geo.attributes.position.needsUpdate = true;
+}
+export function tick(dt) { tickGlimmer(dt); }
+export function build({ scene, env, door }) {
+  if (door) buildGlimmer(scene, door);
   const L = (color, emissive, extra = {}) => new THREE.MeshLambertMaterial({ color, emissive, ...extra });
   const tx = cotton();
   const M = {
@@ -74,6 +117,10 @@ export function lift(x, z, level, dt, isMoving, calm) {
   moving += ((isMoving ? 1 : 0) - moving) * Math.min(1, dt * 3);
   const amp = calm ? 0.35 : 1;
   const float = roomK * 0.06 * Math.sin(t * 1.3) * amp;
-  const bounce = bedK * (0.46 + amp * (0.1 + 0.14 * moving) * Math.abs(Math.sin(t * (2.6 + 1.2 * moving))));
+  // 5 Dec: four times higher, still slow and floating: a soft rise and fall, higher while you walk about
+  const floaty = 0.5 - 0.5 * Math.cos(t * (1.7 + 0.5 * moving));
+  let bounce = bedK * (0.46 + amp * (0.4 + 0.56 * moving) * floaty);
+  const dc = Math.hypot(x - BED.x, z - BED.z); if (dc < 1.1) bounce = Math.min(bounce, 0.46 + 0.25 + 0.6 * (dc / 1.1));   // not up into the chandelier
+  if (climb >= 0) { climb += dt; const k = Math.min(1, climb / 1.5); bounce += 0.75 * Math.sin(Math.PI * k); if (k >= 1) climb = -1; }   // a hop over the rim
   return { dy: float + bounce + rimK * 0.8, speed: 1 - 0.28 * roomK };
 }

@@ -140,6 +140,7 @@ function openThing(kind) {
     const g = giftUI; giftUI = null; g.classList.remove('on'); setTimeout(() => g.remove(), 400);
   };
   giftUI.addEventListener('click', close);
+  if (kind === 'arcade') giftTimers.push(setTimeout(() => giftUI && arcadeLive(giftUI.querySelector('.box')), reduce ? 0 : 2200));
   const esc = e => { if (e.key === 'Escape') { close(); removeEventListener('keydown', esc); } }; addEventListener('keydown', esc);
 }
 
@@ -248,3 +249,53 @@ function go(here, d) {
 export function arrived(level) { state = 'arrive'; t = 0; dest = level; if (level) { slide2 = 1; slide2Target = 1; } else { slide = 1; slideTarget = 1; } dy = level ? -0.5 : 0.5; }
 // app: back from the roof, into the hall cabin
 export function backFromRoof() { from = 1; arrived(0); app.setBusy(true); }
+
+// ------------------------------------------------------------------ the North Star Arcade comes alive (5 Dec)
+// The marquee blinks with chasing bulbs, the stars twinkle and the northern lights shimmer on the screen, the buttons and the
+// coin slot glow. Touch one of the red joysticks and Santa's sleigh flies across the screen (the left one sends it left).
+const ACSS = `.arc-live{position:absolute;inset:0;pointer-events:none}
+.arc-live>*{position:absolute}
+.arc-mq{left:30.6%;top:10.3%;width:39.4%;height:10.2%;border-radius:5px;background:radial-gradient(ellipse at 50% 50%,rgba(255,236,170,.55),rgba(255,200,120,0) 70%);mix-blend-mode:screen;animation:arcGlow 1.6s ease-in-out infinite}
+.arc-bulb{width:1.1%;aspect-ratio:1;border-radius:50%;background:#fff3c4;box-shadow:0 0 6px 2px #ffd36a;animation:arcBulb 1.2s steps(2) infinite}
+.arc-scr{left:34.4%;top:27.6%;width:32.4%;height:24.8%;overflow:hidden;border-radius:6px}
+.arc-scr .sky{position:absolute;left:6%;top:16%;width:74%;height:43%;background:url(st/giftroom/sky_patch.webp) center/100% 100%;filter:blur(1px);border-radius:30%}
+.arc-scr .aur{position:absolute;left:20%;top:-10%;width:90%;height:55%;background:linear-gradient(100deg,rgba(60,255,160,0),rgba(60,255,160,.35),rgba(255,90,200,.3),rgba(60,255,160,0));filter:blur(6px);mix-blend-mode:screen;animation:arcAur 5s ease-in-out infinite alternate}
+.arc-scr .st{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 4px #fff;animation:arcTw 1.8s ease-in-out infinite}
+.arc-scr .sl{position:absolute;left:6%;top:16%;width:74%;height:43%;background:url(st/giftroom/santa_fly.webp) center/100% 100% no-repeat;animation:arcBob 2.4s ease-in-out infinite}
+.arc-scr .sl.flyR{animation:arcFlyR 3.2s ease-in-out}.arc-scr .sl.flyL{animation:arcFlyL 3.2s ease-in-out}
+.arc-scr .scan{inset:0;position:absolute;background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,rgba(0,0,0,0) 2px 4px);mix-blend-mode:multiply}
+.arc-btns{width:12%;height:4.2%;top:58.6%;border-radius:8px;background:radial-gradient(ellipse,rgba(255,250,220,.55),rgba(255,250,220,0) 70%);mix-blend-mode:screen;animation:arcBulb 0.9s steps(2) infinite}
+.arc-coin{left:46.5%;top:69%;width:7.8%;height:10%;border-radius:4px;background:radial-gradient(ellipse,rgba(255,215,120,.6),rgba(255,215,120,0) 70%);mix-blend-mode:screen;animation:arcGlow 2.2s ease-in-out infinite}
+.arc-stick{width:7.4%;height:8%;top:51.8%;border-radius:50%;pointer-events:auto;cursor:pointer;border:0;padding:0;min-height:0;background:transparent}
+.arc-stick:hover,.arc-stick:focus-visible{background:radial-gradient(circle,rgba(255,80,80,.45),rgba(255,80,80,0) 70%);outline:none}
+.arc-stick.hit{animation:arcHit .5s ease-out}
+.arc-tip{left:0;right:0;top:-28px;text-align:center;color:#f6ecd6;font:italic 15px Georgia,serif;opacity:.85}
+@keyframes arcGlow{0%,100%{opacity:.35}50%{opacity:1}}@keyframes arcBulb{0%{opacity:1}100%{opacity:.15}}
+@keyframes arcTw{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.2)}}
+@keyframes arcAur{0%{opacity:.35;transform:translateX(-8%) skewX(-8deg)}100%{opacity:.9;transform:translateX(6%) skewX(6deg)}}
+@keyframes arcBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5%)}}
+@keyframes arcFlyR{0%{transform:translate(0,0)}45%{transform:translate(150%,-28%)}46%{transform:translate(-150%,-10%)}100%{transform:translate(0,0)}}
+@keyframes arcFlyL{0%{transform:translate(0,0) scaleX(1)}1%{transform:translate(0,0) scaleX(-1)}45%{transform:translate(-150%,-28%) scaleX(-1)}46%{transform:translate(150%,-10%) scaleX(-1)}99%{transform:translate(0,0) scaleX(-1)}100%{transform:translate(0,0) scaleX(1)}}
+@keyframes arcHit{0%{background:radial-gradient(circle,rgba(255,120,120,.9),rgba(255,80,80,0) 70%)}100%{background:transparent}}
+@media(prefers-reduced-motion:reduce){.arc-live *{animation-duration:6s!important}}`;
+function arcadeLive(box) {
+  if (!box || box.querySelector('.arc-live')) return;
+  if (!document.getElementById('arcCss')) { const st = document.createElement('style'); st.id = 'arcCss'; st.textContent = ACSS; document.head.appendChild(st); }
+  const L = document.createElement('div'); L.className = 'arc-live';
+  let html = '<div class="arc-mq"></div>';
+  for (let i = 0; i < 18; i++) { const u = i / 17; html += `<i class="arc-bulb" style="left:${31.5 + u * 37.2}%;top:${i % 2 ? 9.6 : 20.4}%;animation-delay:${(i % 3) * 0.4}s"></i>`; }
+  html += '<div class="arc-scr"><div class="sky"></div><div class="aur"></div>';
+  for (let i = 0; i < 14; i++) html += `<i class="st" style="left:${(i * 37) % 97}%;top:${(i * 23) % 45 + 3}%;animation-delay:${(i % 5) * 0.35}s"></i>`;
+  html += '<div class="sl"></div><div class="scan"></div></div>';
+  html += '<div class="arc-btns" style="left:36.4%"></div><div class="arc-btns" style="left:60.4%;animation-delay:.45s"></div><div class="arc-coin"></div>';
+  html += '<button type="button" class="arc-stick" data-d="L" style="left:30%" aria-label="Left red joystick: Santa flies left"></button><button type="button" class="arc-stick" data-d="R" style="left:53.7%" aria-label="Right red joystick: Santa flies right"></button>';
+  html += '<div class="arc-tip">Touch a red joystick</div>';
+  L.innerHTML = html; box.appendChild(L);
+  const sl = L.querySelector('.sl');
+  L.querySelectorAll('.arc-stick').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation(); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
+    sl.classList.remove('flyR', 'flyL'); void sl.offsetWidth; sl.classList.add(b.dataset.d === 'L' ? 'flyL' : 'flyR');
+  }));
+  sl.addEventListener('animationend', e => { if (/arcFly/.test(e.animationName)) sl.classList.remove('flyR', 'flyL'); });
+}
+export const _openThing = openThing;   // for tests

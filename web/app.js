@@ -261,7 +261,19 @@ const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ map: flake, si
 snow.frustumCulled = false; garden.add(snow);
 Valley.build(garden, { pad: Heli.PAD });
 Roof.build(garden);   // 5 Dec: the roof top with the lift house
-const heliPad = Heli.setup({ scene: garden, say: m => { hint.textContent = m; }, onDone: () => { player.x = Heli.PAD.x - 8.5; player.z = Heli.PAD.z; player.yaw = Math.PI / 2; player.pitch = 0.05; hint.textContent = 'Welcome back. Press the helicopter to fly again.'; } });
+// 5 Dec: how high things stand in the garden and beyond, for the helicopter (it always flies over them)
+function heliFloor(x, z) {
+  if (Math.hypot(x - Heli.PAD.x, z - Heli.PAD.z) < Heli.PAD.r + 16) return 0;   // the clearing round the pad
+  let h = 0;
+  const rs = Roof.surface(x, z); if (rs > 0) h = rs + 1;
+  if (x > Roof.DECK.x0 - 1 && x < Roof.DECK.x1 + 1 && z > Roof.DECK.z0 - 1 && z < Roof.DECK.z1 + 1) h = Math.max(h, Roof.DECK.y + 4.4);
+  for (const W of facadeSpots.wings) if (Math.abs(x - W.cx) < W.w / 2 + 1.5 && z < 1.5 && z > -W.d - 1.5) h = Math.max(h, 10.5);
+  for (const c of colliders) if (c.r !== undefined && c.r > 0.6 && !c.cafe && Math.hypot(x - c.x, z - c.z) < c.r + 1.5) h = Math.max(h, 13);
+  const rr = Math.hypot(x, z + 6); if (rr > FOREST_R - 4) h = Math.max(h, 18);
+  if (rr > 90) h = Math.max(h, Valley.heightAt(x, z));
+  return h;
+}
+const heliPad = Heli.setup({ floor: (x, z) => heliFloor(x, z), scene: garden, say: m => { hint.textContent = m; }, onDone: () => { player.x = Heli.PAD.x - 8.5; player.z = Heli.PAD.z; player.yaw = Math.PI / 2; player.pitch = 0.05; hint.textContent = 'Welcome back. Press the helicopter to fly again.'; } });
 circ(Heli.PAD.x - 0.6, Heli.PAD.z, 3.2); circ(Heli.PAD.x + 3.6, Heli.PAD.z, 1.1); circ(Heli.PAD.x + 5.6, Heli.PAD.z, 0.9);   // you walk all round the parked helicopter (nose towards the garden, tail towards the forest)
 Lights.register({ id: 'padLights', name: 'the helipad lights', scene: 'garden', meshes: [], set: on => heliPad.lamp.color.setRGB(on ? 1.6 : 0.15, on ? 1.7 : 0.15, on ? 2.6 : 0.2) });
 const moonBase = new THREE.Vector3();
@@ -411,7 +423,7 @@ function toGLB(json) {
   Gallery.build({ scene: boutique, hallMeshes, mats: Wings.shared });   // 5 Dec: the side galleries upstairs
   Kitchen.build({ scene: boutique, env });
   Salon.build({ scene: boutique, env });
-  Bedroom.build({ scene: boutique, env });
+  Bedroom.build({ scene: boutique, env, door: hallDoors.find(d => d.name === 'the west balcony room') });
   Xin.build({ scene: boutique, env });   // 5 Dec: the X-In room upstairs on the right
   HallFire.build({ scene: boutique, env });
   Curtains.hallReady(hallMeshes.filter(m => m.userData.matName === 'Curtain_Gold').map(m => m.material), Lights.refreshHall);
@@ -422,7 +434,7 @@ function toGLB(json) {
     Looks.register('hall', 'The hall', { walls: [...by('Wall_Sage'), ...Gallery.lookWalls], floors: by('Oak_Floor') });
   }
   Object.assign(SCENES.boutique.jumps, Wings.JUMPS, {
-    'West front room, upstairs': [-14, 2.0, Math.PI, 1], 'East front room, upstairs': [14, 2.0, Math.PI, 1], 'West gallery': [-9.95, -3.2, Math.PI, 1], 'East gallery': [9.95, -3.2, Math.PI, 1],
+    'West front room, upstairs': [-14, 2.0, Math.PI, 1], 'East front room, upstairs': [14, 2.0, Math.PI, 1], 'West gallery': [-8.6, 0.4, Math.PI, 1], 'East gallery': [8.6, 0.4, Math.PI, 1],
     'The studio': [-4.69, -8.9, 0, 0, 'the studio'], 'The stone room': [4.69, -8.9, 0, 0, 'the stone room'], 'The lift': [0, -8.9, 0, 0],
     'The fireplace': [3.9, -5.0, 1.5708, 0] }); fillJumps();
   Paint.hallReady({ scene: boutique, hallMeshes, renderer });
@@ -430,7 +442,7 @@ function toGLB(json) {
     setHint: t => hint.textContent = t, defaultHint: () => 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors',
     onModal: on => { modal = on; keys.clear(); held.clear(); }, sparkle });
   Furn.hallReady({ scene: boutique, camera, env, setHint: t => hint.textContent = t, onModal: on => { modal = on; keys.clear(); held.clear(); } });
-  Flowers.hallReady({ scene: boutique, bouquets: Furn.billboards, blockers: Furn.blockers });
+  Flowers.hallReady({ scene: boutique, bouquets: Furn.billboards, blockers: Furn.blockers, say: t => { hint.textContent = t; } });
   Stones.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.stones), setHint: t => hint.textContent = t });
   Cards.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.cards), setHint: t => hint.textContent = t, onModal: on => { modal = on; keys.clear(); held.clear(); } });
   Lift.hallReady({ scene: boutique, env,
@@ -485,7 +497,7 @@ function hallAllowed(x, z) {
     if (Gallery.on(x, z)) return { ok: true, onStair: false, level: 1 };   // 5 Dec: the side galleries
     if (Math.abs(x) > 9.0 || z < HALL.upBack || Furn.blocks(x, z, 1)) return { ok: false };
     if (z <= balcEdge(x) - 0.35 || (Math.abs(x) > 6.9 && z <= HALL.stTop)) return { ok: true, onStair: false, level: 1 };
-    if (band && z >= HALL.stTop - 0.05) return { ok: true, onStair: true, level: 1 };
+    if (band && z >= HALL.stTop - 0.05 && z < HALL.stTop + 0.45) return { ok: true, onStair: true, level: 1 };   // onto the stairs only at their top
     return { ok: false };
   }
   // ground: the lift cabin behind the middle doors
@@ -621,8 +633,8 @@ const HALL_DOORS = [
   // 5 Dec: upstairs the doors stand in the side galleries' walls (gallery.js): the balcony rooms at the back, and new doors over the wing doors
   { x: -10.8, z: -9.3, axis: 'z', w: 2.38, h: 2.72, y0: 3.6, out: [-1, 0], level: 1, name: 'the west balcony room', wing: true },
   { x: 10.8, z: -9.3, axis: 'z', w: 2.38, h: 2.72, y0: 3.6, out: [1, 0], level: 1, name: 'the east balcony room', wing: true },
-  { x: -10.8, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 3.6, out: [-1, 0], level: 1, name: 'the west upstairs room', wing: true },
-  { x: 10.8, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 3.6, out: [1, 0], level: 1, name: 'the east upstairs room', wing: true },
+  { x: -9.375, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 3.6, out: [-1, 0], level: 1, name: 'the west upstairs room', wing: true },   // right above the wing door
+  { x: 9.375, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 3.6, out: [1, 0], level: 1, name: 'the east upstairs room', wing: true },
   { x: 0, z: -12.555, axis: 'x', w: 2.36, h: 2.72, y0: 3.6, out: [0, -1], level: 1, name: 'the lift upstairs', lift2: true, swingToHall: true }   // 5 Dec: the lift stops here too
 ];
 const clickable = [];            // meshes a click can open
@@ -677,7 +689,10 @@ function intoAquarium(side) {
 function leaveAquarium() {
   fadeTo(() => { setScene('boutique', aquaSide * 7.9, -2.1, 0); hall.level = 0; hall.onStair = false; hall.basement = true; }, '', 0, '#050d20');
 }
-function toggleDoor(d) { if (d.target && ((d.wing && Wings.inside(player.x, player.z, hall.level)) || (d.stones && Stones.inside(player.x, player.z)) || (d.cards && Cards.inside(player.x, player.z)))) return; d.target = d.target ? 0 : 1; }
+// which side of a door you are on: > 0 beyond it (in the room), < 0 in the hall; and whether you stand in its opening
+function doorSide(d) { return (player.x - d.x) * d.out[0] + (player.z - d.z) * d.out[1]; }
+function inDoorway(d) { return alongDist(d) < d.w / 2 + 0.1 && Math.abs(doorSide(d)) < 0.75; }
+function toggleDoor(d) { if (d.target && inDoorway(d)) return; d.target = d.target ? 0 : 1; }
 function wallDist(d) { return d.axis === 'x' ? Math.abs(player.z - d.z) : Math.abs(player.x - d.x); }
 function alongDist(d) { return d.axis === 'x' ? Math.abs(player.x - d.x) : Math.abs(player.z - d.z); }
 function intoVoid(d) {
@@ -714,7 +729,9 @@ function doAction() {
   else if (k === 'tree') { if (Deco.trayOpen()) Deco.closeTray(); else Deco.openTray(); }
   else if (k === 'wish') Deco.openWish();
   else if (k === 'heli') Heli.start();
+  else if (k === 'putFlowers') { Flowers.putDown(player.x, player.z, hall.level ? 3.6 : 0, hall.level, player.yaw); hint.textContent = 'The flowers stand here now'; }
   else if (k === 'lift-in') Lift.stepIn();
+  else if (k === 'lift-in-up') glide = { x: 0, z: -11.3 + Lift.UP.dz, yaw: Math.PI };
   else if (k === 'stone') Stones.pick();
   else if (k === 'card') Cards.openMaker();
   else if (k === 'bedIn' || k === 'bedOut') { glide = Bedroom.glideFor(k === 'bedIn' ? 'in' : 'out'); hint.textContent = k === 'bedIn' ? 'Bounce gently… walk about on the bed' : ''; }
@@ -980,25 +997,28 @@ function frame() {
   } else if (hall.basement) {
     if (!busy && player.z > BASE.end) intoAquarium(player.x < 0 ? -1 : 1);
   } else if (!hall.onStair) {
-    let best = null, bd = 2.4;
+    // 5 Dec: the door you are at is the nearest one by its middle, on your floor, on either side of it
+    let best = null, bd = 1e9;
     for (const d of hallDoors) {
-      if (d.level !== hall.level || alongDist(d) > d.w / 2 + 0.6) continue;
-      const w = wallDist(d); if (w < bd) { bd = w; best = d; }
+      if (d.level !== hall.level || alongDist(d) > d.w / 2 + 0.6 || wallDist(d) > 2.4) continue;
+      const dd = Math.hypot(player.x - d.x, player.z - d.z); if (dd < bd) { bd = dd; best = d; }
     }
     if (!best && boutiqueReady && Deco.nearTree(player.x, player.z, hall.level)) { kind = 'tree'; label = Deco.trayOpen() ? 'Close the decorations (E)' : 'Decorate the tree (E)'; }
     else if (!best && boutiqueReady && Deco.nearPedestal(player.x, player.z, hall.level)) { label = Deco.wishLabel(); kind = label ? 'wish' : ''; }
     Lift.nowOut();
     if (boutiqueReady && hall.level === 0 && Stones.nearBowl(player.x, player.z)) { best = null; if (!Stones.picking()) { kind = 'stone'; label = 'Pick your stone (E)'; } }
+    if (boutiqueReady && Flowers.carried() && !Wings.inside(player.x, player.z, hall.level)) { best = null; if (hall.onStair) { kind = ''; label = ''; } else { kind = 'putFlowers'; label = 'Put the flowers down here (E)'; } }
     if (boutiqueReady && !hall.onStair && !glide) { const b = Bedroom.action(player.x, player.z, hall.level); if (b) { best = null; kind = b === 'in' ? 'bedIn' : 'bedOut'; label = b === 'in' ? 'Climb into the bed (E)' : 'Climb out of the bed (E)'; } }
     if (boutiqueReady && hall.level === 0 && Cards.nearTable(player.x, player.z)) { best = null; if (!Cards.busy()) { kind = 'card'; label = 'Make a Christmas card at the easel (E)'; } }
     if (!hall.basement) Wings.autoOpen(player.x, player.z, hall.level);
-    if (best && (best.stones || best.cards || best.wing)) {
+    if (best && (best.stones || best.cards || best.wing)) {   // rooms: open and close from either side (not while you stand in the doorway)
       nearDoor = best;
       if (best.open < 0.6) { kind = 'open'; label = 'Open the door (E)'; }
-      else if (!Stones.inside(player.x, player.z) && !Cards.inside(player.x, player.z) && !Wings.inside(player.x, player.z, hall.level)) { kind = 'open'; label = 'Close the door (E)'; }
-    } else if (best && best.lift) {
+      else if (!inDoorway(best)) { kind = 'open'; label = 'Close the door (E)'; }
+    } else if (best && (best.lift || best.lift2)) {
       nearDoor = best;
-      if (best.open < 0.6) { kind = 'open'; label = 'Open the door (E)'; } else { kind = 'lift-in'; label = 'Step into the lift (E)'; }
+      const inside = doorSide(best) > 0;
+      if (best.open < 0.6) { kind = 'open'; label = 'Open the door (E)'; } else if (!inside) { kind = best.lift2 ? 'lift-in-up' : 'lift-in'; label = 'Step into the lift (E)'; }
     } else if (best) {
       nearDoor = best;
       if (best.open < 0.6) { kind = 'open'; label = best.exit ? 'Open the front doors (E)' : 'Open the door (E)'; }
@@ -1049,7 +1069,7 @@ function frame() {
   }
   Deco.tick(t);
   if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); Flowers.tick(camera); }
-  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair);
+  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt);
   if (active === 'aquarium') Aqua.tick(dt, player);
   if (active === 'boutique') tickCellarGlow(t);
   if (active !== 'boutique' && Deco.trayOpen()) Deco.closeTray();

@@ -15,7 +15,9 @@ import * as Looks from './looks.js';
 const IN = 9.5, OUT = 18.5, MID = (IN + OUT) / 2, T = 0.2;      // |x| of the inner and outer walls (interior faces), ground floor
 // 5 Dec: upstairs the hall has side galleries (gallery.js), so the upstairs rooms start further out
 export const IN1 = 10.9;
-const inOf = level => level ? IN1 : IN, midOf = level => (inOf(level) + OUT) / 2;
+// upstairs the back rooms start beyond the gallery set into the wall; the front rooms stay at the hall wall (the balcony is in the hall)
+const inOf = (level, front) => level && !front ? IN1 : IN, midOf = (level, front) => (inOf(level, front) + OUT) / 2, conMid = level => midOf(level, false);
+const isFront = z => z > (PART_F + PART_B) / 2;
 const PART_F = -2.0, PART_B = -2.2;                              // the partition between front and back rooms (two faces)
 const FRONT = 5.8, BACK = -11.4;                                 // window walls (interior faces)
 const FLOORS = [{ level: 0, y0: 0, h: 3.45 }, { level: 1, y0: 3.6, h: 3.7 }];
@@ -134,7 +136,7 @@ function onFace(B, m, axis, at, inward, u0, u1, v0, v1, d, off = 0) {
 }
 
 function buildRoom(B, M, room) {
-  const IN = inOf(room.level), MID = midOf(room.level);
+  const IN = inOf(room.level, room.front), MID = midOf(room.level, room.front), MIDC = conMid(room.level);
   const { s, y0, h, zWin, zCon, hallDoor } = room, top = y0 + h;
   const xi = s * IN, xo = s * OUT, xl = Math.min(xi, xo), xr = Math.max(xi, xo);
   const zl = Math.min(zWin, zCon), zr = Math.max(zWin, zCon), zin = Math.sign(zCon - zWin);   // zin: from the window wall into the room
@@ -142,7 +144,7 @@ function buildRoom(B, M, room) {
   // the openings on each wall
   const winCuts = room.noWindows ? [] : [-2.7, 0, 2.7].map(k => ({ c: s * MID + k, w: ww, b: sill, t: head, win: true }));
   const sideMid = (zl + zr) / 2, sideCuts = room.noSideWindows ? [] : [-1.95, 1.95].map(k => ({ c: sideMid + k, w: ww, b: y0 + 0.78, t: head, win: true }));
-  const conCuts = [{ c: s * MID, w: CN.w, b: y0, t: y0 + CN.h, con: true }];
+  const conCuts = [{ c: s * MIDC, w: CN.w, b: y0, t: y0 + CN.h, con: true }];
   const inCuts = hallDoor ? [{ c: hallDoor.z, w: hallDoor.w, b: y0, t: y0 + hallDoor.h, hall: true }] : [];
   const walls = [
     { axis: 'z', at: zWin, inward: zin, lo: xl, hi: xr, cuts: winCuts },
@@ -232,7 +234,7 @@ function buildRoom(B, M, room) {
   if (room.front && CN.leaves !== false) {
     const lw = CON.w / 2 - 0.02, n = -zin, f = zCon + n * 0.005;
     for (const side of [-1, 1]) {
-      const u0 = side < 0 ? s * MID - CON.w / 2 - 0.16 - lw : s * MID + CON.w / 2 + 0.16, u1 = u0 + lw;
+      const u0 = side < 0 ? s * MIDC - CON.w / 2 - 0.16 - lw : s * MIDC + CON.w / 2 + 0.16, u1 = u0 + lw;
       // 5 Dec: the Blender panelled leaf (doors.js), folded flat against the wall, hinged at the doorway
       const L = Doors.leaf('panel', lw, CON.h - 0.03, { leaf: M.leaf, mould: M.panel }, { shade: true });
       if (side < 0) { L.scale.x = -1; L.position.set(u1, y0 + 0.01, f + n * 0.04); } else L.position.set(u0, y0 + 0.01, f + n * 0.04);
@@ -352,13 +354,13 @@ export function hallReady({ scene, hallDoors }) {
 // ---------------------------------------------------------------- walking
 function roomAt(x, z, level) {
   const ax = Math.abs(x);
-  if (ax < inOf(level)) return null;
+  if (ax < inOf(level, isFront(z))) return null;
   return rooms.find(r => r.level === level && Math.sign(x) === r.s && (r.front ? z > (PART_F + PART_B) / 2 : z <= (PART_F + PART_B) / 2)) || null;
 }
 // null: not ours (the hall decides) · true/false: may stand here
 export function allows(x, z, level) {
   if (!rooms.length) return null;
-  const ax = Math.abs(x), s = Math.sign(x), IN_ = inOf(level), MID = midOf(level);
+  const ax = Math.abs(x), s = Math.sign(x), IN_ = inOf(level, isFront(z)), MID = conMid(level);
   if (ax <= IN_ - 0.7) return null;
   if (ax < IN_ + 0.45) {   // the hall doorways
     for (const d of doors) if (d.level === level && Math.sign(d.x) === s && d.open >= 0.6 && Math.abs(z - d.z) < d.w / 2 - 0.3) return true;
@@ -371,12 +373,14 @@ export function allows(x, z, level) {
   const lo = Math.min(r.zWin, r.zCon) + 0.3, hi = Math.max(r.zWin, r.zCon) - 0.3;
   return z > lo && z < hi;
 }
-export function inside(x, z, level = 0) { return rooms.length > 0 && Math.abs(x) > inOf(level); }
+export function inside(x, z, level = 0) { return rooms.length > 0 && Math.abs(x) > inOf(level, isFront(z)); }
 // doors from the hall open by themselves as you come up to them
 export function autoOpen(px, pz, level) {
-  for (const d of doors) {
-    if (d.level !== level || d.target) continue;
-    if (Math.abs(px - d.x) < 1.5 && Math.abs(pz - d.z) < d.w / 2) d.target = 1;
+  for (const d of doors) {   // 5 Dec: once per approach, so a door you close stays closed
+    const near = d.level === level && Math.abs(px - d.x) < 1.5 && Math.abs(pz - d.z) < d.w / 2;
+    if (!near) { if (Math.hypot(px - d.x, pz - d.z) > 3) d.autoLatch = false; continue; }
+    if (!d.autoLatch && !d.target) d.target = 1;
+    d.autoLatch = true;
   }
 }
 export const JUMPS = {

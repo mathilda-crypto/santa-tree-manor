@@ -6,14 +6,15 @@ import * as THREE from 'three';
 import { load } from './roomsets.js';
 const KEY = 'stm-manor-flowers2';
 export const SETS = [['blush', 'Blush roses and copper beech'], ['crimson', 'Crimson amaryllis in stone'], ['ice', 'Ice-blue delphiniums in glass'],
-  ['spruce', 'Norway spruce in a mossy pot'], ['white', 'White amaryllis urn'], ['plum', 'Plum callas in amber glass']].map(([key, name]) => ({ key, name }));
+  ['spruce', 'Norway spruce in a mossy pot'], ['white', 'White amaryllis urn'], ['plum', 'Plum callas in amber glass'], ['olive', 'Olive tree in an antique gold urn']].map(([key, name]) => ({ key, name }));
 const CHOICES = [{ key: 'original', name: 'The original bouquet' }, ...SETS, { key: 'none', name: 'No flowers here' }];
 const DEF = [[-2.7, 3.6, -6.05, 0.25, 'original'], [2.7, 3.6, -6.05, -0.25, 'original'], [-2.55, 0, 5.1, Math.PI - 0.3, 'none'], [2.55, 0, 5.1, Math.PI + 0.3, 'none']];
 const BALCONY = { x0: -8.6, x1: 8.6, z0: -11.8, z1: -6.1 };   // where a balcony arrangement may stand
 let spots = DEF.map(([x, y, z, ry, k]) => ({ x, y, z, ry, k }));
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(s) && s.length === 4) spots = s; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(spots)); } catch (e) {} };
-let ctx = null, group = null, bouquetTex = null, set = null, picker = null;
+let ctx = null, group = null, bouquetTex = null, set = null, olive = null, picker = null, carrying = null;
+const GROUND = { x0: -8.6, x1: 8.6, z0: -9.4, z1: 5.3 };   // where an arrangement may stand on the hall floor
 export function get() { const ks = new Set(spots.map(s => s.k)); return ks.size === 1 ? [...ks][0] : spots[0].k === 'original' && spots[2].k === 'none' && ks.size === 2 ? '' : 'mixed'; }
 export function setAll(k) { spots.forEach((s, i) => s.k = !k ? (i < 2 ? 'original' : 'none') : k); save(); rebuild(); }
 export { setAll as set };
@@ -27,12 +28,24 @@ function tune(o) {
     if (!mt.userData.tuned) { mt.userData.tuned = true; mt.roughness = 1; mt.metalness = 0; mt.emissiveMap = mt.map; mt.emissive = new THREE.Color(0.62, 0.6, 0.58);
       if (/^Flowers_/.test(mt.name)) { mt.alphaTest = 0.45; mt.transparent = false; mt.side = THREE.DoubleSide; } } });
 }
+let urnTex = null;
+function tuneOlive(o) {   // the urn's mottled gold over stone; the narrow leaves seen from both sides
+  if (!urnTex) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#b9ab92'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2600; i++) { const v = Math.random(); g.fillStyle = v > 0.6 ? `rgba(214,170,82,${0.15 + Math.random() * 0.35})` : v > 0.3 ? `rgba(120,110,95,${Math.random() * 0.25})` : `rgba(240,230,210,${Math.random() * 0.25})`; const r = 1 + Math.random() * 5; g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, r, 0, 7); g.fill(); }
+    urnTex = new THREE.CanvasTexture(c); urnTex.colorSpace = THREE.SRGBColorSpace; urnTex.wrapS = urnTex.wrapT = THREE.RepeatWrapping; }
+  o.traverse(m => { if (!m.isMesh) return; const mt = m.material; if (mt.userData.tuned) return; mt.userData.tuned = true;
+    if (mt.name === 'Olive_Urn') { mt.map = urnTex; mt.color.set(0xffffff); mt.roughness = 0.75; mt.emissive = new THREE.Color(0.32, 0.29, 0.24); mt.emissiveMap = urnTex; }
+    else if (/Leaf/.test(mt.name)) { mt.side = THREE.DoubleSide; mt.emissive = mt.color.clone().multiplyScalar(0.55); }
+    else if (/Gold/.test(mt.name)) { mt.emissive = new THREE.Color(0.25, 0.17, 0.05); }
+    else mt.emissive = mt.color.clone().multiplyScalar(0.4); });
+}
 function rebuild() {
   if (!ctx) return;
   ctx.blockers.splice(0, ctx.blockers.length, ...ctx.blockers.filter(b => !b.flowers));
   group.clear();
-  const needSet = spots.some(s => s.k !== 'original' && s.k !== 'none');
+  const needSet = spots.some(s => s.k !== 'original' && s.k !== 'none' && s.k !== 'olive');
   if (needSet && !set) { load('Flower_Set', 'flowers').then(sc => { set = sc; rebuild(); }); }
+  if (spots.some(s => s.k === 'olive') && !olive) { load('Olive_Set', 'flowers').then(sc => { olive = sc; rebuild(); }); }
   spots.forEach((s, i) => {
     const holder = new THREE.Group(); holder.position.set(s.x, s.y, s.z); holder.rotation.y = s.ry; holder.userData.spot = i; group.add(holder);
     if (s.k === 'none') return;
@@ -41,16 +54,23 @@ function rebuild() {
       const h = 1.5, w = h * bouquetTex.image.width / bouquetTex.image.height;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), new THREE.MeshBasicMaterial({ map: bouquetTex, alphaTest: 0.35, side: THREE.DoubleSide, color: new THREE.Color(0.92, 0.9, 0.88) }));
       m.userData.billboard = true; holder.add(m);
+    } else if (s.k === 'olive') {   // 5 Dec: the olive tree in its antique gold urn (Blender, olive_a.py)
+      if (!olive) return; const o = olive.getObjectByName('Flowers_olive').clone(true); tuneOlive(o); holder.add(o);
     } else if (set) {
       const src = set.getObjectByName('Flowers_' + s.k); if (!src) return;
       const o = src.clone(true); o.scale.setScalar(s.y > 1 ? 1.1 : 1.15); tune(o); holder.add(o);
     }
     holder.traverse(m => { if (m.isMesh) m.userData.flowerSpot = i; });
-    ctx.blockers.push({ x: s.x, z: s.z, r: 0.42, level: s.y > 1 ? 1 : 0, flowers: true });
+    if (carrying !== i) ctx.blockers.push({ x: s.x, z: s.z, r: 0.42, level: s.y > 1 ? 1 : 0, flowers: true });
   });
 }
 // the original bouquet is a flat picture: keep it turned to the visitor
-export function tick(camera) { if (group) group.traverse(m => { if (m.userData.billboard) { const p = m.getWorldPosition(new THREE.Vector3()); m.rotation.y = Math.atan2(camera.position.x - p.x, camera.position.z - p.z) - m.parent.rotation.y; } }); }
+export function tick(camera, eye = 1.65) {
+  if (group && carrying !== null) {   // carried: just in front of you, at your feet's height
+    const h = group.children[carrying], fx = -Math.sin(camera.rotation.y), fz = -Math.cos(camera.rotation.y);
+    if (h) { h.position.set(camera.position.x + fx * 1.0, camera.position.y - eye + 0.35, camera.position.z + fz * 1.0); h.rotation.y = camera.rotation.y; }
+  }
+  if (group) group.traverse(m => { if (m.userData.billboard) { const p = m.getWorldPosition(new THREE.Vector3()); m.rotation.y = Math.atan2(camera.position.x - p.x, camera.position.z - p.z) - m.parent.rotation.y; } }); }
 // ---- press on an arrangement: a drag moves it (on the balcony), a click opens the choice for that place
 let grabbed = null;
 const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -3.6), hit = new THREE.Vector3();
@@ -59,13 +79,15 @@ export function grab(ray, level) {
   const h = ray.intersectObject(group, true).find(x => x.object.userData.flowerSpot !== undefined);
   if (!h || h.distance > 9) return false;
   const i = h.object.userData.flowerSpot, s = spots[i];
-  grabbed = { i, moved: false, dx: 0, dz: 0, canMove: s.y > 1 && level === 1 };
+  if (carrying === i) return false;
+  grabbed = { i, moved: false, dx: 0, dz: 0, canMove: (s.y > 1 && level === 1) || (s.y < 1 && level === 0) };
+  plane.constant = -s.y;
   if (grabbed.canMove && ray.ray.intersectPlane(plane, hit)) { grabbed.dx = s.x - hit.x; grabbed.dz = s.z - hit.z; }
   return true;
 }
 export function move(ray) {
   if (!grabbed || !grabbed.canMove || !ray.ray.intersectPlane(plane, hit)) return;
-  const s = spots[grabbed.i], nx = Math.max(BALCONY.x0, Math.min(BALCONY.x1, hit.x + grabbed.dx)), nz = Math.max(BALCONY.z0, Math.min(BALCONY.z1, hit.z + grabbed.dz));
+  const s = spots[grabbed.i], B = s.y > 1 ? BALCONY : GROUND, nx = Math.max(B.x0, Math.min(B.x1, hit.x + grabbed.dx)), nz = Math.max(B.z0, Math.min(B.z1, hit.z + grabbed.dz));
   if (Math.hypot(nx - s.x, nz - s.z) > 0.02) grabbed.moved = true;
   s.x = nx; s.z = nz; const holder = group.children[grabbed.i]; holder.position.set(nx, s.y, nz);
 }
@@ -89,9 +111,19 @@ function buildPicker() {
 }
 function openPicker(i) {
   const s = spots[i];
-  picker.innerHTML = `<h2>Flowers for this place <button type="button" class="x" aria-label="Close">×</button></h2><small>${s.y > 1 ? 'On the balcony. Tip: press and drag the flowers to move them anywhere on the balcony.' : 'Inside the front doors.'}</small>
+  picker.innerHTML = `<h2>Flowers for this place <button type="button" class="x" aria-label="Close">×</button></h2><small>Press and drag the flowers to move them on this floor, or carry them with you, up or down the stairs.</small>${s.k !== 'none' ? '<div style="margin-top:6px"><button type="button" class="carry">Carry them with you</button></div>' : ''}
     <div class="grid">${CHOICES.map(c => `<button type="button" data-k="${c.key}" aria-pressed="${c.key === s.k}">${c.key === 'none' ? '<span style="aspect-ratio:1;width:100%;display:grid;place-items:center;font-size:28px;background:#fbf5e8;border-radius:6px">∅</span>' : `<img alt="" src="st/flowers/thumb_${c.key}.webp">`}${c.name}</button>`).join('')}</div>`;
   picker.querySelector('.x').onclick = () => picker.hidden = true;
+  const cb = picker.querySelector('.carry'); if (cb) cb.onclick = () => { carrying = i; picker.hidden = true; rebuild(); ctx.say && ctx.say('Carrying the flowers · put them down with E, on any floor'); };
   picker.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { s.k = b.dataset.k; save(); rebuild(); picker.hidden = true; });
   picker.hidden = false; picker.querySelector('[data-k]').focus();
+}
+
+// 5 Dec: carrying an arrangement about the house, up and down the stairs
+export const carried = () => carrying !== null;
+export function putDown(x, z, floorY, level, yaw) {
+  if (carrying === null) return false;
+  const s = spots[carrying], B = level ? BALCONY : GROUND, fx = Math.sin(yaw), fz = -Math.cos(yaw);
+  s.x = Math.max(B.x0, Math.min(B.x1, x + fx * 1.0)); s.z = Math.max(B.z0, Math.min(B.z1, z + fz * 1.0)); s.y = floorY;
+  carrying = null; save(); rebuild(); return true;
 }

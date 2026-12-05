@@ -21,13 +21,14 @@ function velvetTexture(base = '#7c1420', hi = '255,120,120', lo = '40,0,5') {
 const KEY = 'stm-manor-carpets', DEF = { hall: 'red', cellar: 'turquoise' };
 const runners = {};
 let choice = (() => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return { ...DEF }; } })();
-export const COLOURS = [{ key: 'red', name: 'Red velvet' }, { key: 'turquoise', name: 'Turquoise velvet' }];
+export const COLOURS = [{ key: 'red', name: 'Red velvet' }, { key: 'turquoise', name: 'Turquoise velvet' }, { key: 'blue', name: 'Helipad blue velvet' }];
 export const STAIRS = [{ key: 'hall', name: 'Hall stairs' }, { key: 'cellar', name: 'Cellar stairs' }];
 function mats(env, side) {
-  const r = velvetTexture(), t = velvetTexture('#0b5a63', '120,255,240', '0,25,30');
-  for (const x of [r, t]) x.repeat.set(1, 1 / 0.35);
+  const r = velvetTexture(), t = velvetTexture('#0b5a63', '120,255,240', '0,25,30'), b = velvetTexture('#0a0ad8', '140,150,255', '0,0,40');
+  for (const x of [r, t, b]) x.repeat.set(1, 1 / 0.35);
   return {
     red: new THREE.MeshPhysicalMaterial({ map: r, color: 0xffffff, roughness: 0.88, metalness: 0, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color(1.0, 0.45, 0.45), envMap: env, envMapIntensity: 0.35, emissive: 0x1a0204, side }),
+    blue: new THREE.MeshPhysicalMaterial({ map: b, color: 0xffffff, roughness: 0.88, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color(0.5, 0.55, 1.0), envMap: env, envMapIntensity: 0.3, emissive: 0x02021e, side }),   // 5 Dec: the helipad's blue
     turquoise: new THREE.MeshPhysicalMaterial({ map: t, color: 0xffffff, roughness: 0.9, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color(0.45, 1.0, 0.95), envMap: env, envMapIntensity: 0.3, emissive: 0x021a1c, side }),
   };
 }
@@ -61,7 +62,7 @@ export function hallReady({ scene, meshes, env }) {
   for (const sg of [-1, 1]) {
     let v = 0;
     for (let i = 0; i < STEPS; i++) {
-      const t = (i + 0.5) / STEPS, x = sg * cx(t), w = half(t) * 2 - 0.12;     // wall to rail, a hand's width from each side
+      const t = (i + 0.5) / STEPS, x = sg * cx(t), w = half(t) * 2 - 0.75;     // 5 Dec: a runner, with a good band of white step free on each side
       const zc = zOf(S0 + (i + 0.5) * TREAD), zf = zc + TREAD / 2 + 0.056, zb = zc - TREAD / 2 + 0.056, y = RISE * (i + 1) + 0.014, yl = RISE * i + 0.014;   // wrapped over the white step edge
       const xl = x - w / 2, xr = x + w / 2, r = 0.03;
       // riser (facing the hall), then the rounded nosing, then the tread
@@ -86,7 +87,7 @@ export function hallReady({ scene, meshes, env }) {
 
 // 5 Dec: a deep turquoise velvet runner down both cellar stairs (16 steps from the hall floor down to the aquarium passage)
 export function cellarReady({ scene, env }) {
-  const C = { n: 16, z0: -6.65, run: 0.2245, top: -0.165, rise: 0.17, x: 7.9, w: 1.62 };
+  const C = { n: 16, z0: -6.65, run: 0.2245, top: -0.165, rise: 0.17, x: 7.9, w: 1.12 };   // 5 Dec: narrower, the step edges free
   const tex = velvetTexture('#0b5a63', '120,255,240', '0,25,30');
   tex.repeat.set(1, 1 / 0.35);
   const mat = new THREE.MeshPhysicalMaterial({ map: tex, color: 0xffffff, roughness: 0.9, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color(0.45, 1.0, 0.95), envMap: env, envMapIntensity: 0.3, emissive: 0x021a1c, side: THREE.DoubleSide });
