@@ -1133,6 +1133,7 @@ function frame() {
     Labels.action(actionBtn, camera, at);
     const hs = [];
     if (started && !busy && !modal && !inVoid && !flying) {
+      document.body.classList.toggle('in-studio', active === 'boutique' && boutiqueReady && hall.level === 0 && Cards.inside(player.x, player.z));   // 5 Dec (evening): no title box in the studio
       if (active === 'boutique' && boutiqueReady) { Xin.spots(hs, player.x, player.z); Travel.spots(hs, player.x, player.z); Cards.spots(hs, player.x, player.z); Flowers.hintSpots(hs, player.x, player.z); Furn.spots(hs, player.x, player.z, hall.level); }
       if (active !== 'giftroom' && active !== 'aquarium') Lights.spots(hs, active, camera.position);
     }

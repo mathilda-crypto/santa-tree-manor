@@ -77,6 +77,12 @@ nav.panel button:focus-visible,nav.panel select:focus-visible{outline:2px solid 
 nav.panel select option,nav.panel select optgroup{background:#0b1226;color:#f1e6c8}
 header.panel{background:rgba(7,11,22,.78);border:1px solid rgba(227,183,91,.34);border-radius:14px}
 header.panel h1{color:#f6dc9a}header.panel #hint{color:#e6dcc4}
+/* 5 Dec (evening): the company line at the foot of the screen, as on thesantatree.com; the controls sit just above it */
+footer.company{position:fixed;left:0;right:0;bottom:0;z-index:2;padding:5px 14px 6px;background:rgba(14,30,22,.86);color:rgba(220,226,214,.78);font:500 11px/1.4 system-ui,sans-serif;text-align:center}
+footer.company a{color:#d8c27a;text-decoration:underline;text-underline-offset:2px}
+nav.panel{bottom:34px}
+body.in-studio header.panel{display:none}
+@media(max-width:650px){footer.company{font-size:9.5px;padding:4px 8px}nav.panel{bottom:46px}}
 #action.corner{left:14px;bottom:14px;transform:none}
 @media(max-width:650px){#action.corner{bottom:auto;top:auto;left:10px;bottom:150px}}
 </style>
@@ -88,6 +94,7 @@ header.panel h1{color:#f6dc9a}header.panel #hint{color:#e6dcc4}
 <body>
 <canvas id="c" tabindex="0" aria-label="Walkthrough of The Santa Tree manor and boutique"></canvas>
 <header class="panel"><h1>The Santa Tree</h1><div id="hint">Drag to look · ↑ ↓ to walk · ← → to turn · Shift to go faster</div></header>
+<footer class="company">Content provider: Klingberg Stockholm AB, 115 46 Stockholm, org. no. 559125-3926 · Support: <a href="mailto:support@thesantatree.com">support@thesantatree.com</a> · Pictures, animations and music on The Santa Tree are created with the help of AI. · <a href="https://thesantatree.com/terms.html" target="_blank" rel="noopener">Terms of sale</a> · <a href="https://thesantatree.com/privacy.html" target="_blank" rel="noopener">Privacy policy</a></footer>
 <nav class="panel" aria-label="Controls">
   <div class="walk" role="group" aria-label="Walk">
     <button data-step="turnL" aria-label="Turn left">↶</button>

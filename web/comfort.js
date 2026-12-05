@@ -46,7 +46,7 @@ body.touchui nav.panel button,body.touchui nav.panel select{min-height:48px}`;
   const end = e => { if (e.pointerId !== id) return; id = null; joy.x = joy.y = 0; knob.style.transform = ''; el.classList.remove('on'); };
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => el.addEventListener(t, end));
   showStick();
-  const nav = document.querySelector('nav.panel'); const fit = () => document.documentElement.style.setProperty('--navh', (nav ? nav.getBoundingClientRect().height + (innerWidth <= 650 ? 10 : 14) : 72) + 'px');
+  const nav = document.querySelector('nav.panel'); const fit = () => document.documentElement.style.setProperty('--navh', (nav ? nav.getBoundingClientRect().height + (innerWidth <= 650 ? 46 : 34) : 92) + 'px');
   addEventListener('resize', fit); setTimeout(fit, 50); setTimeout(fit, 1500);
 }
 function showStick() { if (!el) return; const on = opt.stick === 'on' || (opt.stick === 'auto' && touch); el.hidden = !on; document.body.classList.toggle('touchui', on); joy.x = joy.y = 0; }

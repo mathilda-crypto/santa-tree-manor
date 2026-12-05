@@ -373,7 +373,7 @@ export function openMaker() {
   for (const [id, k] of [['#cmTo', 'to'], ['#cmFrom', 'from'], ['#cmMsg', 'msg']]) $(id).oninput = e => { c[k] = e.target.value; draw(); };
   $('.cm-hang').onclick = () => {
     const list = saved(); list.push({ ...c }); try { localStorage.setItem(KEY, JSON.stringify(list.slice(-12))); } catch (e) {}
-    hangAll(); showNewest(); close(); app.setHint && app.setHint('Your card is on the easel and on the card line. Make another at the easel.');
+    hangAll(); showNewest(); close();   // 5 Dec (evening): no message box in the studio
   };
   $('.cm-dl').onclick = () => cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'christmas-card.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
   // sharing, as in The Santa Tree: the share sheet on phones (with the picture), otherwise the picture is saved
