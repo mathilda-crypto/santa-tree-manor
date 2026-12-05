@@ -964,20 +964,22 @@ function goMarker(x, y, z) {
 function stopGo(msg) { goTo = null; if (goMark) goMark.visible = false; if (msg) hint.textContent = msg; }
 goChip.addEventListener('pointerdown', e => e.stopPropagation());
 goChip.addEventListener('click', e => { e.stopPropagation(); goChip.hidden = true; const x = +goChip.dataset.x, z = +goChip.dataset.z;
-  goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0 }; goMarker(x, +goChip.dataset.y, z); canvas.focus(); });
+  const path = findPath(x, z);   // through the doors
+  goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; goMarker(x, +goChip.dataset.y, z); canvas.focus(); });
 addEventListener('keydown', e => { if (!goChip.hidden && e.key === 'Escape') goChip.hidden = true; });
 // one step of the walk there; returns true while walking
 function goStep(dt, sp) {
   if (!goTo) return false;
   if (goTo.scene !== active || Heli.busy() || busy || inVoid || modal) { stopGo(); return false; }
-  const dx = goTo.x - player.x, dz = goTo.z - player.z, d = Math.hypot(dx, dz);
-  if (d < 0.45) { stopGo(); return false; }
+  while (goTo.path.length > 1 && Math.hypot(goTo.path[0].x - player.x, goTo.path[0].z - player.z) < 0.35) goTo.path.shift();
+  const wp = goTo.path[0], dx = wp.x - player.x, dz = wp.z - player.z, d = Math.hypot(dx, dz);
+  if (d < (goTo.path.length > 1 ? 0.35 : 0.45)) { stopGo(); return false; }
   const want = Math.atan2(dx, -dz); let dy = want - player.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
   player.yaw += dy * Math.min(1, dt * 8);
   const k = Math.max(0, Math.cos(dy)), st = Math.min(d, sp * (0.35 + 0.65 * k)), x0 = player.x, z0 = player.z;
   tryMove(dx / d * st, dz / d * st);
   goTo.still = Math.hypot(player.x - x0, player.z - z0) < st * 0.2 ? goTo.still + dt : 0;
-  if (goTo.still > 0.7) stopGo('Something is in the way – walk around it, or click another spot');
+  if (goTo.still > 1.2) stopGo('Something is in the way – walk around it, or click another spot');
   return true;
 }
 // ---------------------------------------------------------------- movement + collision
@@ -987,6 +989,53 @@ function blocked(x, z, list, pad = 0.3) {
     else if (x > c.x0 - pad && x < c.x1 + pad && z > c.z0 - pad && z < c.z1 + pad) return true;
   }
   return false;
+}
+// 5 Dec (night): "Go here" finds a way through doors: a grid search over the same rules as walking
+function standOk(x0, z0, x, z) {
+  if (active === 'garden') return roof.y === null && (Math.hypot(x, z + 6) <= FOREST_R + 1 || onRoad(x, z) || Math.hypot(x - Heli.PAD.x, z - Heli.PAD.z) < Heli.PAD.r + 10) && !blocked(x, z, colliders);
+  if (active !== 'boutique' || hall.onStair || hall.basement) return null;   // other places: walk straight
+  if (!Bedroom.canStep(x0, z0, x, z, hall.level)) return false;
+  const r = hallAllowed(x, z); return !!r.ok && !r.onStair && !r.basement && r.level === hall.level;
+}
+function lineOk(x0, z0, x1, z1) {
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.12)); let px = x0, pz = z0;
+  for (let i = 1; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; if (!standOk(px, pz, x, z)) return false; px = x; pz = z; }
+  return true;
+}
+function findPath(tx, tz) { return Wings.planWith(() => findPath0(tx, tz)); }
+function findPath0(tx, tz) {
+  const sx = player.x, sz = player.z;
+  if (standOk(sx, sz, sx, sz) === null) return null;
+  if (lineOk(sx, sz, tx, tz)) return [{ x: tx, z: tz }];
+  const G = 0.3, pad = 16, x0 = Math.min(sx, tx) - pad, z0 = Math.min(sz, tz) - pad, W = Math.ceil((Math.max(sx, tx) + pad - x0) / G), H = Math.ceil((Math.max(sz, tz) + pad - z0) / G);
+  const cx = i => x0 + (i % W) * G, cz = i => z0 + Math.floor(i / W) * G, idx = (x, z) => Math.round((z - z0) / G) * W + Math.round((x - x0) / G);
+  // the end cell: the target, or the nearest walkable cell to it
+  let goal = idx(tx, tz); if (!standOk(cx(goal), cz(goal), cx(goal), cz(goal))) { let best = -1, bd = 1.6; for (let dz = -5; dz <= 5; dz++) for (let dx = -5; dx <= 5; dx++) { const j = goal + dz * W + dx, x = cx(j), z = cz(j), d = Math.hypot(x - tx, z - tz); if (d < bd && standOk(x, z, x, z)) { bd = d; best = j; } } if (best < 0) return null; goal = best; }
+  const start = idx(sx, sz), g = new Map([[start, 0]]), from = new Map(), open = [[Math.hypot(sx - tx, sz - tz), start]], cache = new Map(), done = new Set();
+  const free = j => { let v = cache.get(j); if (v === undefined) { v = !!standOk(cx(j), cz(j), cx(j), cz(j)); cache.set(j, v); } return v; };
+  const N = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+  let found = false, steps = 0;
+  while (open.length && steps++ < 40000) {
+    let bi = 0; for (let k = 1; k < open.length; k++) if (open[k][0] < open[bi][0]) bi = k;
+    const [, cur] = open[bi]; open[bi] = open[open.length - 1]; open.pop();
+    if (done.has(cur)) continue; done.add(cur); if (cur === goal) { found = true; break; }
+    const ci = cur % W, cj = Math.floor(cur / W);
+    for (const [ddx, ddz, c] of N) {
+      const ni = ci + ddx, nj = cj + ddz; if (ni < 0 || nj < 0 || ni >= W || nj >= H) continue;
+      const nb = nj * W + ni; if (done.has(nb) || !free(nb)) continue;
+      if (ddx && ddz && (!free(cj * W + ni) || !free(nj * W + ci))) continue;   // no cutting corners
+      if (!standOk(cx(cur), cz(cur), cx(nb), cz(nb))) continue;                 // e.g. the bed's drapes
+      const ng = g.get(cur) + c * G; if (ng < (g.get(nb) ?? 1e9)) { g.set(nb, ng); from.set(nb, cur); open.push([ng + Math.hypot(cx(nb) - tx, cz(nb) - tz), nb]); }
+    }
+    if (open.length > 6000) open.sort((a, b) => a[0] - b[0]).length = 3000;
+  }
+  if (!found) return null;
+  const pts = []; for (let c = goal; c !== undefined && c !== start; c = from.get(c)) pts.unshift({ x: cx(c), z: cz(c) });
+  pts.push({ x: tx, z: tz });
+  if (!standOk(tx, tz, tx, tz)) pts.pop();
+  const out = []; let ax = sx, az = sz, i = 0;   // straighten: jump to the farthest point you can see
+  while (i < pts.length) { let j = pts.length - 1; while (j > i && !lineOk(ax, az, pts[j].x, pts[j].z)) j--; out.push(pts[j]); ax = pts[j].x; az = pts[j].z; i = j + 1; }
+  return out;
 }
 function tryMove(dx, dz) {
   if (active === 'aquarium') { [player.x, player.z] = Aqua.clamp(player.x + dx, player.z + dz); return; }
@@ -1286,4 +1335,4 @@ function lookRoomHere() {
 Remote.setup({ quotes: () => { if (boutiqueReady) Deco.showQuoteBook(); }, book: { BOOKS: Furn.BOOKS, get: Furn.getBook, set: Furn.setBook }, plan: { here: () => ({ scene: active, x: player.x, z: player.z, yaw: player.yaw, level: hall.level }), go: jumpTo }, setNight, isNight: () => night.on, comfort: Comfort, flowers: Flowers, doors: Doors, weather: Weather, curtains: { COLOURS: Curtains.COLOURS, get: Curtains.get, set: Curtains.set }, carpets: { STAIRS: Runner.STAIRS, COLOURS: Runner.COLOURS, get: Runner.get, set: Runner.set }, looks: { here: () => { const id = lookRoomHere(); return id && Looks.room(id); }, set: (id, k, v) => Looks.set(id, k, v), WALLS: Looks.WALLS, FLOORS: Looks.FLOORS } }); Remote.scene(active);
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
-window.__manor = { Car, Deco, Houses, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
+window.__manor = { findPath, standOk, lineOk, hallState: () => ({ ...hall }), goTest: (x, z) => { const path = findPath(x, z); goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; return path; }, Car, Deco, Houses, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };

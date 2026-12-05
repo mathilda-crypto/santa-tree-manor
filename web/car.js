@@ -11,6 +11,7 @@ export const PORT = { x: -31, z: 17 };                 // the carport (its open 
 const PARK = { x: -31.3, z: 17, h: Math.PI / 2 };      // where the car stands, nose out
 const C = { mode: 'parked', x: PARK.x, z: PARK.z, y: 0, h: PARK.h, v: 0, steer: 0, camYaw: 0, camPitch: 0.16, spin: 0, t: 0 };
 export const state = C;
+export function testOk(x, z) { return allowed(x, z); }
 export function testAt(x, z, h) { C.mode = 'driving'; C.x = x; C.z = z; C.h = h; C.v = 0; C.camYaw = h; if (hud) hud.hidden = false; place(); }   // for testing
 export function busy() { return C.mode !== 'parked'; }
 let model = null, wheels = [], hud = null, fastOn = false, opts = {};
@@ -34,6 +35,39 @@ function nearRoute(x, z) {   // distance to the route and the nearest point on i
   return best;
 }
 export const routeDist = nearRoute;
+// 5 Dec (night): road assist: where along the route you are, and a point a little ahead in the way you are facing
+let CUM = null;
+function routeAt(x, z) {
+  if (!CUM) { CUM = [0]; for (let i = 1; i < ROUTE.length; i++) CUM.push(CUM[i - 1] + Math.hypot(ROUTE[i][0] - ROUTE[i - 1][0], ROUTE[i][1] - ROUTE[i - 1][1])); }
+  let best = 1e9, bs = 0;
+  for (let i = 1; i < ROUTE.length; i++) {
+    const [ax, az] = ROUTE[i - 1], [bx, bz] = ROUTE[i], dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz;
+    const t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)) : 0, d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+    if (d < best) { best = d; bs = CUM[i - 1] + Math.sqrt(L) * t; }
+  }
+  return { d: best, s: bs };
+}
+function routePoint(s) {
+  s = Math.max(0, Math.min(CUM[CUM.length - 1], s));
+  let i = 1; while (i < CUM.length - 1 && CUM[i] < s) i++;
+  const t = (s - CUM[i - 1]) / Math.max(1e-6, CUM[i] - CUM[i - 1]);
+  return [ROUTE[i - 1][0] + (ROUTE[i][0] - ROUTE[i - 1][0]) * t, ROUTE[i - 1][1] + (ROUTE[i][1] - ROUTE[i - 1][1]) * t];
+}
+function assistHeading(x, z, h, v) {   // the heading that follows the road, or null when you are not on it
+  if (!ROUTE.length) return null;
+  const r = routeAt(x, z), inG = opts.gardenOk && opts.gardenOk(x, z);
+  const look = 7 + Math.abs(v) * 0.45, [ax, az] = routePoint(r.s + 2), [bx, bz] = routePoint(r.s - 2);
+  const along = Math.atan2(ax - bx, -(az - bz)), fwd = Math.cos(wrap(along - h)) >= 0;   // which way along the road you face
+  if (r.d > 9 || (inG && !fwd && r.s < 14)) {   // in the garden: towards the gate and the road, or home to the carport, whichever you are facing
+    if (!inG) return null;
+    const [gx, gz] = routePoint(6), toGate = Math.atan2(gx - x, -(gz - z)), toHome = Math.atan2(PARK.x + 3 - x, -(PARK.z - z));
+    if (!(r.s < 14 && !fwd && r.d < 9) && Math.abs(wrap(toGate - h)) < 1.3) return toGate;
+    if (Math.abs(wrap(toHome - h)) < 1.6 && Math.hypot(x - PARK.x, z - PARK.z) > 3) return toHome;
+    return null;
+  }
+  const [px, pz] = routePoint(r.s + (fwd ? look : -look));
+  return Math.atan2(px - x, -(pz - z));
+}
 const CITY = { x0: 490, x1: 1350, z0: -650, z1: 650 };
 const inStreet = (x, z) => x > CITY.x0 && x < CITY.x1 && z > CITY.z0 && z < CITY.z1 && (((x % 60) + 60) % 60 > 1.4 && ((x % 60) + 60) % 60 < 12.6 || ((z % 60) + 60) % 60 > 1.4 && ((z % 60) + 60) % 60 < 12.6);
 // the ramps up to the bridge deck (9.8 m) and down again
@@ -41,7 +75,7 @@ const deckY = (x, z) => (x > 300 && x < 570 && z > -8 && z < 16) ? 9.8 * Math.ma
 function allowed(x, z) {
   if (opts.gardenOk && opts.gardenOk(x, z)) return true;
   if (x > 368 && x < 492) return Math.abs(z) < 5.6;          // on the bridge
-  const d = nearRoute(x, z); if (d < (z < 106 && x < 20 ? 2.6 : 4.2)) return true;
+  const d = nearRoute(x, z); if (d < (z < 106 && x < 20 ? 3.6 : 5.4)) return true;   // a little wider (5 Dec night)
   return inStreet(x, z);
 }
 
@@ -119,7 +153,7 @@ let say = () => {}, mini = null;
 function buildHud() {
   say = opts.say || say;
   hud = document.createElement('section'); hud.className = 'panel heli-hud car-hud'; hud.hidden = true; hud.setAttribute('aria-label', 'The Porsche');
-  hud.innerHTML = `<b class="hh-read">The Porsche</b><div class="hh-row"><button type="button" class="hh-fast" aria-pressed="false">⏩ Faster</button><button type="button" class="hh-turn">↺ Turn around</button><button type="button" class="hh-land">Take me home</button></div><small>↑ drive · ↓ brake and reverse · ← → steer · drag the screen to look around</small><button type="button" class="hh-x" aria-label="Hide the panel">×</button><span class="hh-grip" aria-hidden="true">⠿</span>`;
+  hud.innerHTML = `<b class="hh-read">The Porsche</b><div class="hh-row"><button type="button" class="hh-fast" aria-pressed="false">⏩ Faster</button><button type="button" class="hh-turn">↺ Turn around</button><button type="button" class="hh-land">Take me home</button></div><small>Hold ↑ and the car follows the road · ↓ brake and reverse · ← → steer yourself · drag the screen to look around</small><button type="button" class="hh-x" aria-label="Hide the panel">×</button><span class="hh-grip" aria-hidden="true">⠿</span>`;
   document.body.appendChild(hud);
   const st = document.createElement('style'); st.textContent = 'body.car-on header.panel{display:none}.car-hud{left:50%;transform:translateX(-50%);top:14px;padding:10px 14px 9px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100vw - 20px)}.car-hud[hidden]{display:none}.car-hud button{min-height:44px}.car-hud small{font-size:11.5px}@media(max-width:650px){.car-hud{top:auto;bottom:calc(var(--navh,150px) + 160px)}}'; document.head.appendChild(st);
   hud.addEventListener('pointerdown', e => e.stopPropagation());
@@ -135,7 +169,7 @@ function buildHud() {
     hud.addEventListener('pointermove', e => { if (!d) return; const r = hud.getBoundingClientRect(); Object.assign(hud.style, { left: Math.max(4, Math.min(innerWidth - r.width - 4, e.clientX - d.dx)) + 'px', top: Math.max(4, Math.min(innerHeight - r.height - 4, e.clientY - d.dy)) + 'px', bottom: 'auto', transform: 'none' }); });
     const end = () => { d = null; hud.classList.remove('dragging'); }; hud.addEventListener('pointerup', end); hud.addEventListener('pointercancel', end); hud.addEventListener('lostpointercapture', end); }
 }
-export function start() { if (C.mode !== 'parked') return; C.mode = 'driving'; C.t = 0; C.v = 0; C.camYaw = C.h + 2.3; C.camPitch = 0.22;   /* you see the car from the side front first; the camera swings behind as you drive */ hud.hidden = false; mini.hidden = true; say('The engine starts. ↑ to drive, ← → to steer'); }
+export function start() { if (C.mode !== 'parked') return; C.mode = 'driving'; C.left = false; C.t = 0; C.v = 0; C.camYaw = C.h + 2.3; C.camPitch = 0.22;   /* you see the car from the side front first; the camera swings behind as you drive */ hud.hidden = false; mini.hidden = true; say('The engine starts. Hold ↑ and it follows the road · ← → to steer yourself'); }
 function home() { const done = () => { abort(); if (opts.onDone) opts.onDone(); }; if (opts.fade) opts.fade(done, 'Back home under the carport'); else done(); }
 export function abort() { document.body.classList.remove('car-on'); if (hud) hud.hidden = true; if (mini) mini.hidden = true; C.mode = 'parked'; C.x = PARK.x; C.z = PARK.z; C.h = PARK.h; C.v = 0; C.steer = 0; C.y = opts.floor ? opts.floor(C.x, C.z) : 0; place(); }
 
@@ -146,19 +180,26 @@ export function update(dt, want, joy, dragging) {
   C.t += dt;
   const f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0) - joy.y, s = (want.has('right') || want.has('turnR') ? 1 : 0) - (want.has('left') || want.has('turnL') ? 1 : 0) + joy.x;
   const inGarden = opts.gardenOk && opts.gardenOk(C.x, C.z);
-  const top = inGarden ? 20 : (fastOn || want.has('fast') ? 80 : 52);   // in the garden it rolls; out on the road it is fast (52 / 80 m/s)
+  const nearGate = !inGarden && ROUTE.length && C.x < 40 && routeAt(C.x, C.z).s < 45;   // slow down before the garden
+  const dHome = Math.hypot(C.x - PARK.x, C.z - PARK.z); if (dHome > 12) C.left = true;
+  if (C.left && inGarden && dHome < 3.2) { C.left = false; C.v = 0; home(); return; }   // back at the carport: it parks itself
+  const top = C.left && inGarden && dHome < 22 ? Math.max(4, dHome * 0.9) : inGarden || nearGate ? 20 : (fastOn || want.has('fast') ? 80 : 52);   // in the garden it rolls; out on the road it is fast (52 / 80 m/s)
   if (f > 0.05) C.v += (C.v < 0 ? 30 : 26 * (1 - Math.max(0, C.v) / top) + 4) * f * dt;   // 5 Dec (night): arrows only, and it picks up speed quickly
   else if (f < -0.05) C.v += (C.v > 0.5 ? -30 : -10) * -f * dt * (C.v < -12 ? 0 : 1);
-  else C.v -= Math.sign(C.v) * Math.min(Math.abs(C.v), (2.2 + Math.abs(C.v) * 0.04) * dt);
+  else C.v -= Math.sign(C.v) * Math.min(Math.abs(C.v), (3 + Math.abs(C.v) * 0.09) * dt);
   if (C.v > top) C.v += (top - C.v) * Math.min(1, dt * 2);
   const maxSteer = 0.55 / (1 + Math.abs(C.v) * 0.07);
-  C.steer += (Math.max(-1, Math.min(1, s)) * maxSteer - C.steer) * Math.min(1, dt * 6);
+  let sIn = Math.max(-1, Math.min(1, s));
+  const inG = opts.gardenOk && opts.gardenOk(C.x, C.z), ah = Math.abs(sIn) < 0.05 && Math.abs(C.v) > 1 && !(inG && Math.hypot(C.x - PORT.x, C.z - PORT.z) < 14) ? assistHeading(C.x, C.z, C.v < 0 ? wrap(C.h + Math.PI) : C.h, C.v) : null;
+  if (ah !== null) { const want = C.v < 0 ? wrap(ah + Math.PI) : ah; sIn = Math.max(-1, Math.min(1, wrap(want - C.h) * 2.2 * Math.sign(C.v))); }   // hands off the arrows: the car follows the road
+  C.steer += (sIn * maxSteer - C.steer) * Math.min(1, dt * 6);
   C.h = wrap(C.h + C.v * Math.tan(C.steer) / 2.33 * dt);
   const fx = Math.sin(C.h), fz = -Math.cos(C.h), st = C.v * dt, nx = C.x + fx * st, nz = C.z + fz * st;
   if (allowed(nx, nz)) { C.x = nx; C.z = nz; }
   else if (allowed(nx, C.z)) { C.x = nx; C.v *= 0.97; }
   else if (allowed(C.x, nz)) { C.z = nz; C.v *= 0.97; }
-  else { C.v *= -0.25; }
+  else if ((() => { for (const dh of [0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.25, -1.25, 1.55, -1.55]) { const hx = C.x + Math.sin(C.h + dh) * st, hz = C.z - Math.cos(C.h + dh) * st; if (allowed(hx, hz)) { C.x = hx; C.z = hz; C.h = wrap(C.h + dh * Math.min(1, dt * 5)); C.v *= 0.985; return true; } } return false; })()) {}   // slide round a post or a corner
+  else { C.v *= 0.4; const ah = assistHeading(C.x, C.z, C.v < 0 ? wrap(C.h + Math.PI) : C.h, C.v); if (ah !== null) C.h = wrap(C.h + wrap((C.v < 0 ? wrap(ah + Math.PI) : ah) - C.h) * Math.min(1, dt * 4)); }   // the edge: slow down and turn back along the road
   const ground = opts.gardenOk && opts.gardenOk(C.x, C.z) && opts.floor ? opts.floor(C.x, C.z) : deckY(C.x, C.z);
   C.y += (ground - C.y) * Math.min(1, dt * 10);
   C.spin -= st / 0.325;

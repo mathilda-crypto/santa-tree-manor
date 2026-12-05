@@ -394,12 +394,14 @@ function roomAt(x, z, level) {
   return rooms.find(r => r.level === level && Math.sign(x) === r.s && (r.front ? z > (PART_F + PART_B) / 2 : z <= (PART_F + PART_B) / 2)) || null;
 }
 // null: not ours (the hall decides) · true/false: may stand here
+let planning = false;   // 5 Dec (night): "Go here" plans through closed doors (they open as you come up to them)
+export function planWith(fn) { planning = true; try { return fn(); } finally { planning = false; } }
 export function allows(x, z, level) {
   if (!rooms.length) return null;
   const ax = Math.abs(x), s = Math.sign(x), IN_ = inOf(level, isFront(z)), MID = conMid(level);
   if (ax <= IN_ - 0.7) return null;
   if (ax < IN_ + 0.45) {   // the hall doorways
-    for (const d of doors) if (d.level === level && Math.sign(d.x) === s && d.open >= 0.6 && Math.abs(z - d.z) < d.w / 2 - 0.3) return true;
+    for (const d of doors) if (d.level === level && Math.sign(d.x) === s && (planning || d.open >= 0.6) && Math.abs(z - d.z) < d.w / 2 - 0.3) return true;
     return ax <= IN_ - 0.5 ? null : false;
   }
   if (ax > OUT - 0.3) return false;
