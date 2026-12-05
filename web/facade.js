@@ -101,14 +101,32 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
     for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(i * 64 + 32, h * 0.45, 32, 0, Math.PI); g.fill(); }
     g.strokeStyle = '#f6ead6'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i < 8; i++) g.arc(i * 64 + 32, h * 0.45, 30, 0, Math.PI); g.stroke();
   });
-  const dove = tex(256, 256, (g, w, h) => {
-    const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, '#ffcf7a'); gr.addColorStop(0.7, '#c98a34'); gr.addColorStop(1, '#6b3e12');
+  const dove = tex(512, 512, (g, w, h) => {   // 5 Dec (evening): a white dove with its wings spread wide (after Mathilda's picture)
+    const gr = g.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w / 2); gr.addColorStop(0, '#ffd889'); gr.addColorStop(0.7, '#c98a34'); gr.addColorStop(1, '#6b3e12');
     g.fillStyle = gr; g.beginPath(); g.arc(w / 2, h / 2, w / 2, 0, 7); g.fill();
-    g.fillStyle = '#fff4d0'; g.translate(w / 2, h / 2 + 6);
-    g.beginPath(); g.ellipse(0, 0, 22, 34, 0, 0, 7); g.fill();                                // body
-    g.beginPath(); g.arc(0, -40, 14, 0, 7); g.fill();                                       // head
-    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 12, -14); g.quadraticCurveTo(s * 60, -60, s * 98, -34); g.quadraticCurveTo(s * 70, -10, s * 92, 6); g.quadraticCurveTo(s * 56, 6, s * 66, 26); g.quadraticCurveTo(s * 34, 14, s * 14, 16); g.closePath(); g.fill(); }
-    g.beginPath(); g.moveTo(-16, 30); g.lineTo(0, 70); g.lineTo(16, 30); g.closePath(); g.fill();   // tail
+    g.translate(w / 2, h / 2 + 28);
+    const white = (y0, y1) => { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, '#ffffff'); q.addColorStop(1, '#e6e2da'); return q; };
+    g.strokeStyle = 'rgba(150,140,125,.55)'; g.lineWidth = 1.6;
+    // the wings: long primaries fanning up and out, shorter coverts over them
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 10; k++) {
+        const a = -0.18 - k * 0.115, L = 205 - Math.abs(k - 3) * 9 - k * 4, wdt = 17;
+        g.save(); g.translate(s * 22, -30); g.scale(s, 1); g.rotate(a);
+        g.fillStyle = white(-wdt, wdt); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * 0.5, -wdt, L, -wdt * 0.2); g.quadraticCurveTo(L * 0.55, wdt * 0.9, 0, wdt * 0.45); g.closePath(); g.fill(); g.stroke(); g.restore();
+      }
+      for (let k = 0; k < 7; k++) {
+        const a = -0.35 - k * 0.13, L = 112 - k * 6;
+        g.save(); g.translate(s * 18, -24); g.scale(s, 1); g.rotate(a);
+        g.fillStyle = '#fbfaf6'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * 0.5, -16, L, -4); g.quadraticCurveTo(L * 0.5, 14, 0, 10); g.closePath(); g.fill(); g.stroke(); g.restore();
+      }
+    }
+    // the tail: a fan of feathers below
+    for (let k = -3; k <= 3; k++) { g.save(); g.translate(0, 36); g.rotate(k * 0.16); g.fillStyle = white(0, 120); g.beginPath(); g.moveTo(-9, 0); g.quadraticCurveTo(-15, 70, -6, 118); g.quadraticCurveTo(0, 126, 6, 118); g.quadraticCurveTo(15, 70, 9, 0); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+    // body and head
+    g.fillStyle = white(-80, 60); g.beginPath(); g.ellipse(0, -6, 30, 52, 0, 0, 7); g.fill(); g.stroke();
+    g.beginPath(); g.arc(0, -70, 21, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#d98a6a'; g.beginPath(); g.moveTo(-5, -60); g.lineTo(0, -50); g.lineTo(5, -60); g.closePath(); g.fill();   // the beak
+    g.fillStyle = '#3a2a22'; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 9, -73, 2.8, 0, 7); g.fill(); }
   });
   const starSprite = tex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,240,200,1)'); gr.addColorStop(0.35, 'rgba(255,200,120,.6)'); gr.addColorStop(1, 'rgba(255,180,90,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
 

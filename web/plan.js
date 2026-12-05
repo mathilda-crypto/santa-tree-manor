@@ -11,6 +11,7 @@ const LEVELS = {
     ['gardenL', 'Left garden', 'garden', 'Left garden', -26, 4, -5, 26],
     ['gardenR', 'Right garden', 'garden', 'Right garden', 5, 4, 24, 26],
     ['heli', 'Helipad', 'garden', 'The helipad', 24.8, 10.8, 37.2, 23.2],
+    ['carport', 'The carport and the Porsche', 'garden', 'The carport', -35, 14.5, -27, 19.5],
     ['path', 'Path', 'garden', 'Main path', -2.5, 1, 2.5, 33],
     ['gate', 'Gate', 'garden', 'Garden gate', -6, 33, 6, 37],
     ['road', 'Road to the woods', 'garden', 'The road into the woods', -3, 37, 3, 43]] },

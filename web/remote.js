@@ -68,6 +68,7 @@ export function setup(o = {}) {
   panel.innerHTML = `<h2>Remote control <button type="button" class="rc-x" aria-label="Close">×</button></h2>
     <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button type="button" role="tab" data-go="${k}" aria-selected="false" aria-label="${n}" title="${n}" class="rt-${k}">${TAB_ICON[k]}</button>`).join('')}</div>
     <section data-tab="map" class="rc-map"><div class="pl-levels" role="group" aria-label="Floor"></div><div class="pl-map"></div><small class="pl-count"></small></section>
+    <section data-tab="set"><h3>Quote book</h3><button type="button" class="rc-quotes wide">❦ Open the quote book</button></section>
     <section data-tab="set"><h3>Music</h3><div class="row"><button type="button" class="rc-mus" aria-pressed="true">On</button><input type="range" class="rc-vol" min="0" max="1" step="0.05" aria-label="Volume"></div><small class="rc-now"></small></section>
     <section data-tab="light"><h3>Night</h3><div class="row"><button type="button" class="rc-night wide" aria-pressed="false"></button></div><small>Night turns off every light, inside and out, and lets the house go dark. Press again for the lights to come back.</small></section>
     <section data-tab="light"><h3>Lights</h3><button type="button" class="rc-lights wide"></button><small>You can also click a lamp, a sconce, the chandelier or a lantern to turn it off or on.</small></section>
@@ -101,6 +102,7 @@ export function setup(o = {}) {
   panel.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.go; refresh(); });
   btn.addEventListener('click', () => open(panel.hidden));
   $('.rc-x').onclick = () => open(false);
+  $('.rc-quotes').onclick = () => { open(false); if (opts.quotes) opts.quotes(); };
   $('.rc-mus').onclick = () => { Music.setOn(!Music.isOn()); refresh(); };
   $('.rc-vol').oninput = e => { if (!Music.isOn()) Music.setOn(true); Music.setVolume(+e.target.value); refresh(); };
   $('.rc-lights').onclick = () => { Lights.allLights(sceneName, !Lights.anyOn(sceneName)); refresh(); };
