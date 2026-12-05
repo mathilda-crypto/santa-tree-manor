@@ -140,7 +140,7 @@ function buildRoom(B, M, room) {
   const zl = Math.min(zWin, zCon), zr = Math.max(zWin, zCon), zin = Math.sign(zCon - zWin);   // zin: from the window wall into the room
   const sill = y0 + (room.sill || 0.78), head = y0 + h - 0.62, ww = 1.5, CN = room.con || CON;
   // the openings on each wall
-  const winCuts = [-2.7, 0, 2.7].map(k => ({ c: s * MID + k, w: ww, b: sill, t: head, win: true }));
+  const winCuts = room.noWindows ? [] : [-2.7, 0, 2.7].map(k => ({ c: s * MID + k, w: ww, b: sill, t: head, win: true }));
   const sideMid = (zl + zr) / 2, sideCuts = room.noSideWindows ? [] : [-1.95, 1.95].map(k => ({ c: sideMid + k, w: ww, b: y0 + 0.78, t: head, win: true }));
   const conCuts = [{ c: s * MID, w: CN.w, b: y0, t: y0 + CN.h, con: true }];
   const inCuts = hallDoor ? [{ c: hallDoor.z, w: hallDoor.w, b: y0, t: y0 + hallDoor.h, hall: true }] : [];
@@ -255,6 +255,22 @@ function kitchenMats(M) {
   K.floor = M.floor.clone(); K.floor.color.set(0xa67a52); K.floor.emissive.set(0x4a3018);
   return K;
 }
+// cream marble walls, cream mouldings and pale polished stone tiles for the X-In room (its lighting presets tint them)
+function xinMats(M) {
+  const marble = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#efe7da'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 18; i++) { g.strokeStyle = `rgba(${150 + rand() * 40},${130 + rand() * 30},${100 + rand() * 30},${0.12 + rand() * 0.18})`; g.lineWidth = 0.6 + rand() * 1.6;
+      g.beginPath(); let x = rand() * w, y = 0; g.moveTo(x, y); while (y < h) { x += (rand() - 0.5) * 60; y += 20 + rand() * 40; g.lineTo(x, y); } g.stroke(); }
+    g.strokeStyle = 'rgba(200,185,160,.35)'; g.lineWidth = 1.5; g.strokeRect(0, 0, w, h); });
+  const tiles = canvasTex(512, 512, (g, w, h) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = 228 + rand() * 10; g.fillStyle = `rgb(${v},${v - 8},${v - 20})`; g.fillRect(i * 128, j * 128, 128, 128);
+      const gr = g.createRadialGradient(i * 128 + 64, j * 128 + 64, 5, i * 128 + 64, j * 128 + 64, 90); gr.addColorStop(0, 'rgba(255,250,240,.35)'); gr.addColorStop(1, 'rgba(255,250,240,0)'); g.fillStyle = gr; g.fillRect(i * 128, j * 128, 128, 128); }
+    g.strokeStyle = 'rgba(170,150,120,.45)'; g.lineWidth = 1.2; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 128, 0); g.lineTo(i * 128, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 128); g.lineTo(w, i * 128); g.stroke(); } });
+  const L = (c, e, x = {}) => new THREE.MeshLambertMaterial({ color: c, emissive: e, ...x });
+  const K = { ...M };
+  K.wall = L(0xf2ebdf, 0xb9ae9c, { map: marble }); K.trim = L(0xf6f1e8, 0xc5bdae); K.band = K.trim; K.white = K.trim; K.ceiling = L(0xf4efe6, 0xc2baab);
+  tiles.repeat.set(1.08 / 3.6, 3.2 / 3.6); marble.repeat.set(0.75, 0.75);
+  K.floor = L(0xece3d3, 0xb0a590, { map: tiles }); K.brass = M.brass;
+  return K;
+}
 // white panelled walls, white trim and pale boards, and sheer white curtains, for the white bedroom
 function whiteMats(M) {
   const K = { ...M };
@@ -266,7 +282,7 @@ function whiteMats(M) {
   K.brass = M.brass;
   return K;
 }
-const LABELS = { bedroom: 'The white bedroom', dining: 'The dining room', kitchen: 'The kitchen', salon: 'The Christmas salon', library: 'The library' };
+const LABELS = { xin: 'The X-In room', bedroom: 'The white bedroom', dining: 'The dining room', kitchen: 'The kitchen', salon: 'The Christmas salon', library: 'The library' };
 function roomLabel(r) { return LABELS[r.name] || `The ${r.s < 0 ? 'west' : 'east'} ${r.front ? 'front' : 'back'} room${r.level ? ' upstairs' : ''}`; }
 export function roomIdAt(x, z, level) { const r = roomAt(x, z, level); return r ? r.name : null; }
 // a click on a bedroom curtain draws the curtains of that window (or opens them)
@@ -284,7 +300,7 @@ export function tick(dt) {
     if (c.axis === 'x') { c.mesh.position.z = u; c.mesh.scale.z = k; } else { c.mesh.position.x = u; c.mesh.scale.x = k; }
   }
 }
-export let shared = null;   // the rooms' materials, for the side galleries (gallery.js)
+export let shared = null, xinM = null;   // xinM: the X-In room's own materials (its lights tint them)   // the rooms' materials, for the side galleries (gallery.js)
 export const obstacles = [];   // {x0, x1, z0, z1, level}: furniture you walk round
 export function hallReady({ scene, hallDoors }) {
   const M = mats(), B = new Bin(), group = new THREE.Group(); group.name = 'Side_Rooms'; shared = M;
@@ -309,13 +325,16 @@ export function hallReady({ scene, hallDoors }) {
         const con = { w: 4.2, h: 2.95, leaves: false }; Object.assign(fr, { con, name: 'salon', noSideWindows: true }); Object.assign(bk, { con, name: 'library' });
         fr.M = bk.M = kitchenMats(M);
       }
+      if (s > 0 && F.level === 1) {   // 5 Dec: the east back room upstairs is the X-In room (xinroom.js): cream marble, no windows, its own lights
+        Object.assign(bk, { name: 'xin', noWindows: true, noSideWindows: true, noLooks: true }); bk.M = xinMats(M); xinM = bk.M;
+      }
       if (s < 0 && F.level === 1) {   // 5 Dec: the west back room upstairs is the white bedroom (bedroom.js): white walls, white sheer curtains
         Object.assign(bk, { name: 'bedroom', ownCurtains: true }); bk.M = whiteMats(M); bedroomCurtain = bk.M.curtain;
       }
       for (const r of [fr, bk]) {   // each room its own wall and floor material, so each can get its own wallpaper and floor (looks.js)
         const base = r.M || M; r.M = { ...base, wall: base.wall.clone(), floor: base.floor.clone() };
-        buildRoom(B, r.M, r); rooms.push(r);
-        Looks.register(r.name, roomLabel(r), { walls: [{ mat: r.M.wall, sx: 2.2, sy: 2.2 }], floors: [{ mat: r.M.floor, sx: 1.08, sy: 3.2 }] });
+        buildRoom(B, r.M, r); rooms.push(r); if (r.name === 'xin') xinM = r.M;
+        if (!r.noLooks) Looks.register(r.name, roomLabel(r), { walls: [{ mat: r.M.wall, sx: 2.2, sy: 2.2 }], floors: [{ mat: r.M.floor, sx: 1.08, sy: 3.2 }] });
       }
     }
     // the snowy night outside the windows: one picture behind each outer wall, front and back
@@ -366,5 +385,5 @@ export const JUMPS = {
   'The Christmas salon': [11.2, 0.4, 1.5708, 0],
   'The library': [11.0, -4.0, 1.9, 0],
   'The white bedroom': [-11.7, -9.0, -1.4, 1],
-  'East rooms, upstairs': [14, -7.5, 0, 1]
+  'The X-In room': [11.8, -9.0, 1.5708, 1]
 };

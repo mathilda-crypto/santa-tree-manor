@@ -30,7 +30,7 @@ const LEVELS = {
     ['galE', 'East gallery', 'boutique', 'East gallery', 9.25, -6.2, 10.69, 2.4],
     ['westUpB', 'The white bedroom', 'boutique', 'The white bedroom', -18.5, -11.4, -10.9, -2.2],
     ['westUpF', 'West front room', 'boutique', 'West front room, upstairs', -18.5, -2.0, -10.9, 5.8],
-    ['eastUpB', 'East back room', 'boutique', 'East rooms, upstairs', 10.9, -11.4, 18.5, -2.2],
+    ['eastUpB', 'The X-In room', 'boutique', 'The X-In room', 10.9, -11.4, 18.5, -2.2],
     ['eastUpF', 'East front room', 'boutique', 'East front room, upstairs', 10.9, -2.0, 18.5, 5.8]] }
 };
 let found = new Set(); try { found = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}

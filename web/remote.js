@@ -58,6 +58,7 @@ export function setup(o = {}) {
       <small>Out in the garden: dusk turning to night, and snow that comes and goes. Choose to keep it one way.</small></section>
     <section data-tab="rooms" class="rc-curtains"><h3>Curtains</h3><div class="row"><select class="rc-curt" aria-label="Curtain colour" style="flex:1"></select></div><small>The colour of the curtains all through the house.</small></section>
     <section data-tab="rooms" class="rc-flowers"><h3>Flower arrangements</h3><div class="row"><select class="rc-fl" aria-label="Flower arrangement" style="flex:1"></select></div><small>All four places at once. Click an arrangement in the hall to choose for one place, or drag one on the balcony to move it.</small></section>
+    <section data-tab="rooms" class="rc-book"><h3>The book on the sofa table</h3><div class="row"><select class="rc-bk" aria-label="Book on the sofa table" style="flex:1"></select></div><small>Click the book on the table to open it.</small></section>
     <section data-tab="rooms" class="rc-doors"><h3>Doors</h3><div class="row"><select class="rc-door" aria-label="Door colour" style="flex:1"></select></div><small>The colour of the doors inside the house. The oak doors outside stay oak.</small></section>
     <section data-tab="rooms" class="rc-carpets"><h3>Stair carpets</h3><div class="rc-crows"></div><small>Choose a velvet carpet for each set of stairs, or none.</small></section>
     <section data-tab="rooms" class="rc-paint"><h3>Paintings</h3><button type="button" class="rc-pbtn wide">Choose the paintings on the walls</button></section>
@@ -92,6 +93,7 @@ export function setup(o = {}) {
     $('.rc-q').onchange = e => C.set('quality', e.target.value); $('.rc-lk').onchange = e => C.set('look', e.target.value); $('.rc-st').onchange = e => C.set('stick', e.target.value); }
   if (opts.weather) { const W = opts.weather, o = l => l.map(x => `<option value="${x.key}">${x.name}</option>`).join('');
     $('.rc-time').innerHTML = o(W.TIMES); $('.rc-wx').innerHTML = o(W.WEATHERS); $('.rc-time').onchange = e => W.set('time', e.target.value); $('.rc-wx').onchange = e => W.set('weather', e.target.value); }
+  if (opts.book) { $('.rc-bk').innerHTML = opts.book.BOOKS.map(c => `<option value="${c.key}">${c.name}</option>`).join(''); $('.rc-bk').onchange = e => opts.book.set(e.target.value); }
   if (opts.flowers) { $('.rc-fl').innerHTML = '<option value="">The original bouquets (standard)</option><option value=\"mixed\" disabled>Mixed</option>' + opts.flowers.SETS.map(c => `<option value="${c.key}">${c.name}</option>`).join(''); $('.rc-fl').onchange = e => opts.flowers.set(e.target.value); }
   if (opts.doors) { $('.rc-door').innerHTML = '<option value="">Grey-blue (standard)</option>' + opts.doors.COLOURS.map(c => `<option value="${c.key}">${c.name}</option>`).join(''); $('.rc-door').onchange = e => opts.doors.set(e.target.value); }
   if (opts.curtains) { $('.rc-curt').innerHTML = '<option value="">Gold (standard)</option>' + opts.curtains.COLOURS.map(c => `<option value="${c.key}">${c.name}</option>`).join(''); $('.rc-curt').onchange = e => opts.curtains.set(e.target.value); }
@@ -139,6 +141,7 @@ function refresh() {
   if (opts.comfort) { const c = opts.comfort.get(); $('.rc-q').value = c.quality; $('.rc-lk').value = c.look; $('.rc-st').value = c.stick; }
   if (tab === 'light') $('.rc-weather').hidden = !opts.weather; if (opts.weather) { const g = opts.weather.get(); $('.rc-time').value = g.time; $('.rc-wx').value = g.weather; }
   if (tab === 'rooms') $('.rc-curtains').hidden = !opts.curtains; if (opts.curtains) $('.rc-curt').value = opts.curtains.get();
+  if (tab === 'rooms') $('.rc-book').hidden = !opts.book; if (opts.book) $('.rc-bk').value = opts.book.get();
   if (tab === 'rooms') $('.rc-flowers').hidden = !opts.flowers; if (opts.flowers) $('.rc-fl').value = opts.flowers.get();
   if (tab === 'rooms') $('.rc-doors').hidden = !opts.doors; if (opts.doors) $('.rc-door').value = opts.doors.get();
   if (tab === 'rooms') $('.rc-carpets').hidden = !opts.carpets;

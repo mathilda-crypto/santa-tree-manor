@@ -5,8 +5,11 @@ import * as THREE from 'three';
 
 const CAB = { x0: -1.15, x1: 1.15, front: -10.34, back: -12.85, h: 2.8 };
 const DROP = 6.5;                                 // metres the cabin travels
-let app = null, cabin = null, slideL = null, slideR = null;
-let state = 'idle', t = 0, dy = 0, slide = 0, slideTarget = 0;   // slide: 0 = cabin doors open, 1 = closed
+let app = null, cabin = null, slideL = null, slideR = null, cabin2 = null, slideL2 = null, slideR2 = null;
+// 5 Dec: the lift also stops upstairs (a second cabin behind the balcony's middle doors) and on the roof
+export const UP = { dz: -2.38, y: 3.6 };   // the upstairs cabin: the same cabin, further back and one floor up
+let panel = null, dest = null, from = 0;
+let state = 'idle', t = 0, dy = 0, slide = 0, slideTarget = 0, slide2 = 0, slide2Target = 0;   // slide: 0 = cabin doors open, 1 = closed
 let gift = null, giftLeaves = null, giftOpen = 0, giftOpenTarget = 0;
 
 function canvasTex(w, h, draw) {
@@ -59,13 +62,16 @@ export function hallReady(a) {
   for (const s of [-1, 1]) { bx(0.04, 0.05, D - 0.6, brass, s * (W / 2 - 0.08), 1.0, cz); bx(W - 0.1, 0.06, 0.04, brass, 0, CAB.h - 0.06, CAB.front - 0.06); }
   // the cabin's own sliding doors (olive, brass edges), just behind the hall doorway
   const leaf = new THREE.MeshStandardMaterial({ map: olivePanel(256, 512), roughness: 0.55, emissive: 0x24200f });
-  const mkLeaf = () => { const g = new THREE.Group(); const p = new THREE.Mesh(new THREE.BoxGeometry(1.16, 2.74, 0.04), leaf); p.position.y = 1.37; g.add(p);
+  let nLeaf = 0; const mkLeaf = () => { const g = new THREE.Group(); g.name = nLeaf++ ? 'slideR' : 'slideL'; const p = new THREE.Mesh(new THREE.BoxGeometry(1.16, 2.74, 0.04), leaf); p.position.y = 1.37; g.add(p);
     for (const e of [-0.57, 0.57]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.02, 2.74, 0.05), brass); b.position.set(e, 1.37, 0); g.add(b); } cabin.add(g); return g; };
   slideL = mkLeaf(); slideR = mkLeaf(); slideL.position.z = slideR.position.z = CAB.front - 0.05;
+  cabin2 = cabin.clone(true); cabin2.position.set(0, UP.y, UP.dz); a.scene.add(cabin2);
+  slideL2 = cabin2.getObjectByName('slideL'); slideR2 = cabin2.getObjectByName('slideR');
   setSlide(0);
   buildGiftRoom();
 }
-function setSlide(v) { if (!slideL) return; slideL.position.x = -0.58 - 1.12 * (1 - v); slideR.position.x = 0.58 + 1.12 * (1 - v); }
+function setSlide(v, v2 = v) { if (!slideL) return; slideL.position.x = -0.58 - 1.12 * (1 - v); slideR.position.x = 0.58 + 1.12 * (1 - v);
+  if (slideL2) { slideL2.position.x = -0.58 - 1.12 * (1 - v2); slideR2.position.x = 0.58 + 1.12 * (1 - v2); } }
 
 // ------------------------------------------------------------------ Santa's private gift room (photo room)
 function buildGiftRoom() {
@@ -146,6 +152,16 @@ export function allows(x, z, doorOpen) {
   if (z <= -9.4 && z >= CAB.front - 0.05) return doorOpen > 0.6 && slide < 0.1;     // the doorway
   return null;
 }
+// upstairs: in the cabin behind the balcony's middle doors, or in that doorway
+export function allowsUp(x, z, doorOpen) {
+  if (state !== 'idle' && state !== 'in') return null;
+  if (Math.abs(x) > 0.85 || z > -12.0) return null;
+  const f = CAB.front + UP.dz, b = CAB.back + UP.dz;
+  if (z < f - 0.05 && z > b + 0.75) return true;
+  if (z >= f - 0.05) return doorOpen > 0.6 && slide2 < 0.1;
+  return false;
+}
+export const inCabinUp = (x, z) => Math.abs(x) < 1.0 && z < CAB.front + UP.dz - 0.1 && z > CAB.back + UP.dz;
 export const inCabin = (x, z) => Math.abs(x) < 1.0 && z < CAB.front - 0.1 && z > CAB.back;
 export const away = () => state === 'down' || state === 'gift' || state === 'up';
 export const riding = () => state === 'down' || state === 'up';
@@ -162,7 +178,7 @@ export function goUp() {
 }
 export function stepIn() { app.walkTo(0, -11.3, Math.PI); }
 // leave everything as it was (used by Jump to)
-export function leave() { state = 'idle'; dy = 0; slide = 0; slideTarget = 0; giftOpen = 0; giftOpenTarget = 0; if (cabin) cabin.position.y = 0; setSlide(0); if (giftLeaves) poseGift(); }
+export function leave() { state = 'idle'; dy = 0; slide = 0; slideTarget = 0; slide2 = 0; slide2Target = 0; hidePanel(); giftOpen = 0; giftOpenTarget = 0; if (cabin) cabin.position.y = 0; if (cabin2) cabin2.position.y = UP.y; setSlide(0); if (giftLeaves) poseGift(); }
 function poseGift() {   // the leaves fold back into the frame, each towards its own side
   giftLeaves.forEach(l => { const w = l.geometry.parameters.width, k = 0.94 * giftOpen; l.scale.x = 1 - k; l.position.x = l.userData.home + l.userData.dir * w * k / 2; });
 }
@@ -175,17 +191,26 @@ export function tick(dt) {
     // turn to face the doors, doors close (hall doors too), then a slow ride down with a little sway
     if (t < 1.2) app.faceDoors(dt);
     if (t > 0.9) { slideTarget = 1; app.closeHallDoor(); }
-    const r = ease((t - 2.6) / 7.0); dy = -DROP * r + Math.sin(r * Math.PI) * Math.sin(t * 9) * 0.012;
-    if (t > 9.8 && t < 99) { t = 100; app.arriveGift(); }
+    const r = ease((t - 2.0) / 4.0); dy = -DROP * r + Math.sin(r * Math.PI) * Math.sin(t * 9) * 0.012;
+    if (t > 6.2 && t < 99) { t = 100; app.arriveGift(); }
   } else if (state === 'up') {
-    const r = ease(t / 7.0); dy = -DROP * (1 - r) + Math.sin(r * Math.PI) * Math.sin(t * 9) * 0.012;
-    if (t > 7.4) { slideTarget = 0; app.openHallDoor(); }
-    if (t > 8.6) { state = 'in'; dy = 0; app.setBusy(false); app.setHint('Back in the hall · walk out through the doors'); }
+    const r = ease(t / 4.0); dy = -DROP * (1 - r) + Math.sin(r * Math.PI) * Math.sin(t * 9) * 0.012;
+    if (t > 4.3) { slideTarget = 0; app.openHallDoor(); }
+    if (t > 5.4) { state = 'in'; dy = 0; app.setBusy(false); app.setHint('Back in the hall · walk out through the doors'); }
+  } else if (state === 'ride') {   // doors close, a short ride, then (behind a fade) the other cabin
+    if (t < 1.0) app.faceDoors(dt, from);
+    if (t > 0.6) { if (from) slide2Target = 1; else slideTarget = 1; app.closeHallDoor(from); }
+    const r = ease((t - 1.5) / 1.6), sgn = dest === 'roof' || dest === 1 ? 1 : -1; dy = sgn * 0.5 * r + Math.sin(r * Math.PI) * Math.sin(t * 9) * 0.01;
+    if (t > 3.1 && t < 99) { t = 100; if (dest === 'roof') app.arriveRoof(); else if (dest === 'gift') app.arriveGift(); else app.arriveFloor(dest); }
+  } else if (state === 'arrive') {   // the last bit of the ride, then the doors open
+    const r = ease(t / 1.1); dy = (dest ? -0.5 : 0.5) * (1 - r);
+    if (t > 0.9) { if (dest) slide2Target = 0; else slideTarget = 0; app.openHallDoor(dest); }
+    if (t > 1.8) { state = 'in'; dy = 0; app.setBusy(false); app.setHint(dest ? 'Upstairs · walk out onto the balcony' : 'In the hall · walk out through the doors'); }
   } else if (state === 'opening-gift') {
     if (t > 1.6) { state = 'up-fade'; app.leaveGift(); }
   }
-  slide += (slideTarget - slide) * Math.min(1, dt * 2.2); setSlide(slide);
-  cabin.position.y = dy;
+  slide += (slideTarget - slide) * Math.min(1, dt * 2.2); slide2 += (slide2Target - slide2) * Math.min(1, dt * 2.2); setSlide(slide, slide2);
+  cabin.position.y = dy; if (cabin2) cabin2.position.y = UP.y + dy;
   giftOpen += (giftOpenTarget - giftOpen) * Math.min(1, dt * 2.4); if (giftLeaves) poseGift();
 }
 // called by app when the fade into the gift room is done / back in the cabin at the bottom
@@ -193,3 +218,33 @@ export function inGift() { state = 'gift'; dy = -DROP; giftOpen = 0; giftOpenTar
 export function startUp() { state = 'up'; t = 0; dy = -DROP; slide = 1; slideTarget = 1; giftOpenTarget = 0; }
 export function nowIn() { if (state === 'idle') state = 'in'; }
 export function nowOut() { if (state === 'in') state = 'idle'; }
+
+// ------------------------------------------------------------------ choosing a floor
+const PCSS = `.lift-pick{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;background:#2f2b1d;color:#f3e6c4;border:2px solid #b8924c;border-radius:14px;padding:16px 18px 18px;box-shadow:0 18px 50px #000a;width:min(320px,92vw);font-family:Georgia,serif;text-align:center}
+.lift-pick h3{margin:0 0 10px;font:italic 600 20px Georgia,serif;color:#f1d48f}.lift-pick .lp-b{display:flex;flex-direction:column;gap:8px}
+.lift-pick button{min-height:46px;border-radius:999px;border:1px solid #b8924c;background:#4b4430;color:#f8edd2;font:16px Georgia,serif;cursor:pointer}.lift-pick button:hover{background:#5e5539}
+.lift-pick button[disabled]{opacity:.45;cursor:default}.lift-pick .lp-x{background:none;border:0;min-height:0;margin-top:8px;font-size:14px;color:#cbb88d;text-decoration:underline}`;
+export function showPanel(level) {
+  if (panel) return;
+  if (!document.getElementById('liftCss')) { const st = document.createElement('style'); st.id = 'liftCss'; st.textContent = PCSS; document.head.appendChild(st); }
+  panel = document.createElement('div'); panel.className = 'lift-pick'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Choose a floor');
+  const here = level ? 1 : 0;
+  panel.innerHTML = `<h3>Where to?</h3><div class="lp-b"><button data-d="roof">▲ The roof</button><button data-d="1" ${here === 1 ? 'disabled' : ''}>The balcony floor${here === 1 ? ' (you are here)' : ''}</button><button data-d="0" ${here === 0 ? 'disabled' : ''}>The hall${here === 0 ? ' (you are here)' : ''}</button><button data-d="gift">▼ Santa’s private gift room</button></div><button class="lp-x">Stay here</button>`;
+  document.body.appendChild(panel); app.onModal && app.onModal(true);
+  panel.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') hidePanel(); });
+  panel.addEventListener('pointerdown', e => e.stopPropagation());
+  panel.querySelector('.lp-x').onclick = hidePanel;
+  panel.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const d = b.dataset.d; hidePanel(); go(here, d === 'roof' || d === 'gift' ? d : +d); });
+  panel.querySelector('button:not([disabled])').focus();
+}
+function hidePanel() { if (!panel) return; panel.remove(); panel = null; app.onModal && app.onModal(false); }
+export const panelOpen = () => !!panel;
+function go(here, d) {
+  if (d === 'gift' && here === 0) { goDown(); return; }
+  from = here; dest = d; state = 'ride'; t = 0; app.setBusy(true);
+  app.setHint(d === 'roof' ? 'Up to the roof…' : d === 'gift' ? 'Down to Santa’s private gift room…' : d ? 'Up to the balcony floor…' : 'Down to the hall…');
+}
+// app: the player is now in the other cabin (behind a fade)
+export function arrived(level) { state = 'arrive'; t = 0; dest = level; if (level) { slide2 = 1; slide2Target = 1; } else { slide = 1; slideTarget = 1; } dy = level ? -0.5 : 0.5; }
+// app: back from the roof, into the hall cabin
+export function backFromRoof() { from = 1; arrived(0); app.setBusy(true); }

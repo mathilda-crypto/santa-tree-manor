@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { get as FlowerChoice } from './flowers.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
+import * as PowerBook from './powerbook.js';
 
 const KEY = 'stm-manor-furniture';
 const toLin = c => Math.pow(c, 2.2);            // the original viewers used colours as screen values
@@ -219,6 +220,35 @@ function velvetTexture(base) {
 
 // ------------------------------------------------------------------ state
 let ctx = null;
+// 5 Dec: the book on the sofa table: the blue velvet prayer book, or Mathilda's pink velvet "Invisible Power · Whispers"
+export const BOOKS = [{ key: 'blue', name: 'The blue velvet prayer book' }, { key: 'pink', name: 'Invisible Power · Whispers (pink velvet)' }];
+const BOOK_KEY = 'stm-manor-book', bookMats = new Map(), bookOrig = new Map();
+let bookChoice = 'blue'; try { bookChoice = localStorage.getItem(BOOK_KEY) || 'blue'; } catch (e) {}
+export const getBook = () => bookChoice;
+export function setBook(k) { bookChoice = k; try { localStorage.setItem(BOOK_KEY, k); } catch (e) {} dressBook(); }
+let pinkTex = null;
+function pinkCover() {   // the pink velvet cover with the gold star and title, as on the book
+  const c = document.createElement('canvas'); c.width = 512; c.height = 384; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 512, 384); gr.addColorStop(0, '#b23c73'); gr.addColorStop(0.52, '#95285d'); gr.addColorStop(1, '#761444'); g.fillStyle = gr; g.fillRect(0, 0, 512, 384);
+  const im = g.getImageData(0, 0, 512, 384); for (let i = 0; i < im.data.length; i += 4) { const n = (Math.random() - 0.5) * 22; im.data[i] += n; im.data[i + 1] += n; im.data[i + 2] += n; } g.putImageData(im, 0, 0);
+  g.fillStyle = '#f3d396'; g.textAlign = 'center'; g.font = '54px Georgia, serif'; g.fillText('✦', 256, 170); g.font = '34px Georgia, serif'; g.fillText('INVISIBLE POWER', 256, 225);
+  g.font = 'italic 26px Georgia, serif'; g.fillText('Whispers', 256, 268);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function dressBook() {
+  if (!bookMats.size) return;
+  for (const [n, m] of bookMats) if (!bookOrig.has(n)) bookOrig.set(n, { map: m.map, color: m.color.clone(), sheenColor: m.sheenColor ? m.sheenColor.clone() : null });
+  const pink = bookChoice === 'pink';
+  if (pink && !pinkTex) pinkTex = { velvet: velvetTexture('#95285d'), cover: pinkCover() };
+  for (const [n, m] of bookMats) {
+    const o = bookOrig.get(n);
+    if (!pink) { m.map = o.map; m.color.copy(o.color); if (o.sheenColor) m.sheenColor.copy(o.sheenColor); }
+    else if (n === 'Book_Velvet') { m.map = pinkTex.velvet; m.color.set(0xffffff); if (m.sheenColor) m.sheenColor.setRGB(1, 0.55, 0.8); }
+    else if (n === 'Book_Cover') { m.map = pinkTex.cover; m.color.set(0xffffff); }
+    else if (n === 'Satin_Ribbon') { m.map = null; m.color.set(0x172745); }
+    m.needsUpdate = true;
+  }
+}
 const movable = [];              // { name, group, hx, hz, oz, level, pickables }
 export const blockers = [];      // fixed things (bouquets, chest): { x, z, r, level }
 let S = {};
@@ -264,7 +294,7 @@ export function hallReady(c) {
   });
   loadModel('Sofa', g => { g.rotation.y = Math.PI; sofa.add(g); tune(g, sofaM); });
   loadModel('Plank_Table', g => { g.rotation.y = Math.PI; table.add(g); tune(g, tableM); g.traverse(o => { if (o.isMesh && /Reclaimed/.test(o.material.name)) { o.material.emissive = new THREE.Color(0x1e1812); o.material.color.multiplyScalar(1.05); } }); });   // 5 Dec: the reclaimed-oak block table (Blender, furniture_c.py)
-  loadModel('Prayer_Book', g => { bookMesh.add(g); tune(g, tableM); g.traverse(o => { if (o.isMesh) o.userData.book = true; }); });
+  loadModel('Prayer_Book', g => { bookMesh.add(g); tune(g, tableM); g.traverse(o => { if (o.isMesh) { o.userData.book = true; bookMats.set(o.material.name, o.material); } }); dressBook(); });
   // ---- two bouquets at the front of the balcony and the walnut chest against the gallery wall
   new THREE.TextureLoader().load('st/hall/bouquet.webp', t => {
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
@@ -399,7 +429,7 @@ export function turn(ray, level) {
 export function handleClick(ray) {
   if (!ctx) return false;
   const h = pick(ray); if (!h) return false;
-  if (h.object.userData.book) { openBook(); return true; }
+  if (h.object.userData.book) { if (bookChoice === 'pink') PowerBook.show(ctx); else openBook(); return true; }
   return false;
 }
 // walking: furniture and the balcony pieces block the way
