@@ -22,6 +22,7 @@ import * as Wings from './siderooms.js';
 import * as GardenModels from './gardenmodels.js';
 import * as Cottages from './cottages.js';
 import * as Kitchen from './kitchen.js';
+import * as Salon from './salon.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), hint = $('#hint'), actionBtn = $('#action'), fadeEl = $('#fade');
@@ -381,6 +382,7 @@ function toGLB(json) {
   Runner.cellarReady({ scene: boutique, env });
   Wings.hallReady({ scene: boutique, hallDoors });
   Kitchen.build({ scene: boutique, env });
+  Salon.build({ scene: boutique, env });
   Object.assign(SCENES.boutique.jumps, Wings.JUMPS); fillJumps();
   Paint.hallReady({ scene: boutique, hallMeshes, renderer });
   Deco.hallReady({ scene: boutique, camera, env, treeMeshes, ornamentMeshes, hallMeshes, pedestalHit,
@@ -942,7 +944,7 @@ function frame() {
   }
   Deco.tick(t);
   if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); }
-  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') Kitchen.tick(t);
+  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); }
   if (active === 'aquarium') Aqua.tick(dt, player);
   if (active === 'boutique') tickCellarGlow(t);
   if (active !== 'boutique' && Deco.trayOpen()) Deco.closeTray();

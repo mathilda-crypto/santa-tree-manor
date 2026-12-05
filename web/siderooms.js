@@ -264,6 +264,10 @@ export function hallReady({ scene, hallDoors }) {
         const con = { w: 4.2, h: 2.95, leaves: false }; Object.assign(fr, { con, name: 'dining' }); Object.assign(bk, { con, name: 'kitchen', noSideWindows: true, sill: 1.18 });
         fr.M = bk.M = kitchenMats(M);
       }
+      if (s > 0 && F.level === 0) {   // 5 Dec: the east ground floor is the Christmas salon (front) and the library (back)
+        const con = { w: 4.2, h: 2.95, leaves: false }; Object.assign(fr, { con, name: 'salon', noSideWindows: true }); Object.assign(bk, { con, name: 'library' });
+        fr.M = bk.M = kitchenMats(M);
+      }
       buildRoom(B, fr.M || M, fr); buildRoom(B, bk.M || M, bk); rooms.push(fr, bk);
     }
     // the snowy night outside the windows: one picture behind each outer wall, front and back
@@ -310,7 +314,8 @@ export function autoOpen(px, pz, level) {
 export const JUMPS = {
   'The dining room': [-11.2, 0.4, -1.5708, 0],
   'The kitchen': [-11.0, -4.0, -1.9, 0],
-  'East rooms, ground floor': [14, 1.2, Math.PI, 0],
+  'The Christmas salon': [11.2, 0.4, 1.5708, 0],
+  'The library': [11.0, -4.0, 1.9, 0],
   'West rooms, upstairs': [-14, -7.5, 0, 1],
   'East rooms, upstairs': [14, -7.5, 0, 1]
 };

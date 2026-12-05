@@ -106,7 +106,7 @@ export function build({ scene, env }) {
     const face = new THREE.Group(); face.position.set(sx, 0, sz); face.rotation.y = S < 0 ? Math.PI / 2 : -Math.PI / 2; g.add(face);
     const win = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.06, 0.03, 0.02) })); win.position.set(0, 1.0, 0.405); face.add(win);
     fireGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.18), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.8, 0.15) })); fireGlow.position.set(0, 0.84, 0.41); face.add(fireGlow);
-    for (let i = 0; i < 5; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.28, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.2 + i * 0.1, 0.25), transparent: true, opacity: 0.9 })); f.position.set(-0.16 + i * 0.08, 0.95, 0.41); face.add(f); flames.push(f); }
+    for (let i = 0; i < 5; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.28, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 0.32 + i * 0.04, 0.03), transparent: true, opacity: 0.9 })); f.position.set(-0.16 + i * 0.08, 0.95, 0.41); face.add(f); flames.push(f); }
     const glassF = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.52), M.glass); glassF.position.set(0, 1.0, 0.412); face.add(glassF);
     const hdl = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.22, 0.03), M.steel); hdl.position.set(0.27, 1.0, 0.43); face.add(hdl);
     const store = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.42), new THREE.MeshBasicMaterial({ color: 0x141210 })); store.position.set(0, 0.3, 0.402); face.add(store);
