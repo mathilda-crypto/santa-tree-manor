@@ -489,10 +489,11 @@ function toGLB(json) {
   Furn.hallReady({ scene: boutique, camera, env, setHint: t => hint.textContent = t, onModal: on => { modal = on; keys.clear(); held.clear(); } });
   Flowers.hallReady({ scene: boutique, bouquets: Furn.billboards, blockers: Furn.blockers, say: t => { hint.textContent = t; } });
   Stones.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.stones), setHint: t => hint.textContent = t });
-  { const d = hallDoors.find(d => d.stones), c = document.createElement('canvas'); c.width = 2048; c.height = 192; const g = c.getContext('2d');   // 6 Dec (evening): gold handwriting on the white moulding over the stone room's door
-    g.font = 'italic 190px "Snell Roundhand","Brush Script MT","Segoe Script",cursive'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  // 6 Dec (evening): gold words over the stone room, the Christmas card room and the lift
+  for (const [d, words] of [[hallDoors.find(d => d.stones), 'The way it should be'], [hallDoors.find(d => d.cards), 'The world to write'], [hallDoors.find(d => d.lift), 'Gravity calls you down']]) { const c = document.createElement('canvas'); c.width = 2048; c.height = 192; const g = c.getContext('2d');   // 6 Dec (evening): gold handwriting on the white moulding over the stone room's door
+    let fs = 190; do { g.font = `italic ${fs}px "Snell Roundhand","Brush Script MT","Segoe Script",cursive`; fs -= 8; } while (g.measureText(words).width > 1960 && fs > 100); g.textAlign = 'center'; g.textBaseline = 'middle';
     const gr = g.createLinearGradient(0, 30, 0, 170); gr.addColorStop(0, '#a8761c'); gr.addColorStop(0.5, '#6e4808'); gr.addColorStop(1, '#b0822a');
-    g.lineWidth = 6; g.strokeStyle = 'rgba(70,40,5,.7)'; g.strokeText('The way it should be', 1024, 100); g.fillStyle = gr; g.fillText('The way it should be', 1024, 100);
+    g.lineWidth = 6; g.strokeStyle = 'rgba(70,40,5,.7)'; g.strokeText(words, 1024, 100); g.fillStyle = gr; g.fillText(words, 1024, 100);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.14), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     m.position.set(d.x, 3.04, d.z + 0.181); boutique.add(m); }
