@@ -143,6 +143,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
     boards: new THREE.MeshStandardMaterial({ map: boards, roughness: 0.8, emissive: 0x24221e }),
     oak: new THREE.MeshStandardMaterial({ map: oak, roughness: 0.5, emissive: 0x24120a }),
     red: new THREE.MeshStandardMaterial({ color: 0x9b1522, roughness: 0.6, emissive: 0x2a0408 }),
+    awning: new THREE.MeshStandardMaterial({ color: 0xb8402a, roughness: 0.6, emissive: 0xd0501a, emissiveIntensity: 0.75, side: THREE.DoubleSide }),   // 6 Dec: the awnings glow orange, like the parasol
     green: new THREE.MeshStandardMaterial({ color: 0x1f3d2a, roughness: 0.95, emissive: 0x05100a }),
     brass: new THREE.MeshStandardMaterial({ color: 0xd2a457, metalness: 0.9, roughness: 0.3, emissive: 0x3a2408 }),
     iron: new THREE.MeshStandardMaterial({ color: 0x1c1b1e, roughness: 0.55, metalness: 0.4 }),
@@ -150,11 +151,11 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
     roomStar: new THREE.MeshBasicMaterial({ map: roomStar, color: new THREE.Color(0.95, 0.88, 0.8) }),
     roomPlain: new THREE.MeshBasicMaterial({ map: roomPlain, color: new THREE.Color(0.95, 0.88, 0.8) }),
     lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.7, 1.0) }),
-    valance: new THREE.MeshStandardMaterial({ map: valance, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6, emissive: 0x2a0408 }),
+    valance: new THREE.MeshStandardMaterial({ map: valance, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6, emissive: 0x7a2408 }),
     dove: new THREE.MeshBasicMaterial({ map: dove, color: new THREE.Color(1.25, 1.15, 1.0) }),
     // 6 Dec: warm light spilling under the awnings (glowing shapes, no real lights)
-    spill: new THREE.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 6, 2, 64, 30, 100); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.4, 'rgba(255,255,255,.4)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(), color: 0xffa955, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
-    spillUnder: new THREE.MeshBasicMaterial({ color: 0x7a3814, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })
+    spill: new THREE.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 6, 2, 64, 30, 100); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.4, 'rgba(255,255,255,.4)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(), color: 0xff8a3a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+    spillUnder: new THREE.MeshBasicMaterial({ color: 0xa04a14, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })
   };
 
   // ---------------------------------------------------------------- main house: 28 m wide, two floors, central pavilion
@@ -233,7 +234,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
     F.box(M.cream, fr, h, 0.06, x, y, zf + 0.1); for (const k of [1 / 3, 2 / 3]) F.box(M.cream, w, 0.06, 0.06, x, y + h * k, zf + 0.1);
     for (const s of [-1, 1]) F.box(M.cream, fr, h, 0.08, x + s * (w / 2 - fr / 2), y, zf + 0.1);
     if (awning) {   // red scalloped awning, sloping out over the window, snow on top
-      const g = new THREE.PlaneGeometry(w + 0.5, 0.9); g.rotateX(-1.05); F.put(M.red, g, x, y + h + 0.5, zf + 0.42);
+      const g = new THREE.PlaneGeometry(w + 0.5, 0.9); g.rotateX(-1.05); F.put(M.awning, g, x, y + h + 0.5, zf + 0.42);
       const sn = new THREE.PlaneGeometry(w + 0.5, 0.75); sn.rotateX(-1.12); F.put(M.snow, sn, x, y + h + 0.56, zf + 0.39);
       const v = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, 0.32), M.valance); v.position.set(x, y + h + 0.02, zf + 0.82); F.add(v);
       // 6 Dec: warm light under the awning: a string of bulbs along its edge and a soft glow on the wall below it
