@@ -7,7 +7,7 @@ import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 const cache = {};
 export function load(name, dir = 'rooms') {
   return cache[name] || (cache[name] = fetch(`st/${dir}/${name}.json`).then(r => r.json()).then(j => new Promise((res, rej) => {
-    const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();   /* j.u8: a packed model, already unpacked (index.html) */
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => res(g.scene), rej);
   })));
 }

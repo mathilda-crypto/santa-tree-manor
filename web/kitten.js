@@ -19,7 +19,7 @@ export function build(scene, okAt) {
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.012; g.add(shadow);
   const body = new THREE.Group(); g.add(body);
   K = { g, body, shadow, okAt, ready: false, mixer: null, act: null, x: 4, z: 14, y: 0, heading: 0, state: 'away', timer: rnd(8, 20), life: 0, tx: 0, tz: 0, hop: null, rest: 0, t: 0, fast: false };
-  fetch('st/kitten/Cat_Play.json').then(r => r.json()).then(j => { const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  fetch('st/kitten/Cat_Play.json').then(r => r.json()).then(j => { const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();   /* j.u8: a packed model, already unpacked (index.html) */
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', gl => {
       const m0 = gl.scene; m0.scale.setScalar(SIZE);
       m0.traverse(m => { if (!m.isMesh) return; m.frustumCulled = false; const s = m.material; if (s.map) s.map.colorSpace = THREE.SRGBColorSpace;

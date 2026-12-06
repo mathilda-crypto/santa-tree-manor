@@ -36,7 +36,7 @@ export function setup(o) {
   scene = o.scene; env = o.env; say = o.say || say; onDone = o.onDone || onDone;
   const p = buildPad();
   fetch('st/heli/Helicopter.json').then(r => r.json()).then(j => {
-    const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();   /* j.u8: a packed model, already unpacked (index.html) */
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', gl => {
       model = gl.scene; rotorM = model.getObjectByName('Rotor_Main'); rotorT = model.getObjectByName('Rotor_Tail');
       model.traverse(m => { if (!m.isMesh) return; const n = m.material.name || '';

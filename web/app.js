@@ -378,7 +378,8 @@ function toGLB(json) {
 }
 (async () => {
   try {
-    const text = await fetchWithProgress('model/hall.json', p => boutiqueProgress = p * 0.97);
+    let text = await fetchWithProgress('model/hall.json', p => boutiqueProgress = p * 0.97);
+    if (text.slice(0, 7) === '{"gz":"') text = new TextDecoder().decode(await window.__gunzip(text.slice(7, text.lastIndexOf('"'))));   // 6 Dec: packed
     const glb = toGLB(JSON.parse(text));
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(glb, 'model/', gltf => {
   const root = gltf.scene; boutique.add(root);
@@ -543,7 +544,7 @@ function hallFloor() {
 // ================================================================ STATE / NAV
 const SCENES = {
   garden: { scene: garden, exposure: 0.95, bloom: 0.38, eye: 1.7, speed: 4.2,
-    jumps: { 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'The carport': [-23.2, 19.5, -1.25], 'The Gulfstream': [-48, 22, -0.95], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0], 'The helipad': [17.5, 17.6, Math.PI / 2] } },
+    jumps: { 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'The carport': [-23.2, 19.5, -1.25], 'The Gulfstream': [-60, 16, -0.28], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0], 'The helipad': [17.5, 17.6, Math.PI / 2] } },
   aquarium: { scene: Aqua.build(), exposure: 1.0, bloom: 0.55, eye: 1.6, speed: 2.6, jumps: { 'The aquarium ball pit': [0, -3.6, Math.PI] } },
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
     jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.3, 3.2, 1.43, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
@@ -1343,6 +1344,7 @@ function lookRoomHere() {
   return 'hall';
 }
 Remote.setup({ quotes: () => { if (boutiqueReady) Deco.showQuoteBook(); }, book: { BOOKS: Furn.BOOKS, get: Furn.getBook, set: Furn.setBook }, plan: { here: () => ({ scene: active, x: player.x, z: player.z, yaw: player.yaw, level: hall.level }), go: jumpTo }, setNight, isNight: () => night.on, comfort: Comfort, flowers: Flowers, doors: Doors, weather: Weather, curtains: { COLOURS: Curtains.COLOURS, get: Curtains.get, set: Curtains.set }, carpets: { STAIRS: Runner.STAIRS, COLOURS: Runner.COLOURS, get: Runner.get, set: Runner.set }, looks: { here: () => { const id = lookRoomHere(); return id && Looks.room(id); }, set: (id, k, v) => Looks.set(id, k, v), WALLS: Looks.WALLS, FLOORS: Looks.FLOORS } }); Remote.scene(active);
+Remote.quickLinks(document.querySelector('nav.panel'));   // 6 Dec: map, lights, rooms and sound at the bottom
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
 window.__manor = { Jet, findPath, standOk, lineOk, hallState: () => ({ ...hall }), goTest: (x, z) => { const path = findPath(x, z); goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; return path; }, Car, Deco, Houses, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };

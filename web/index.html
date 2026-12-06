@@ -114,6 +114,20 @@ body.in-studio header.panel{display:none}
 <div id="caption" role="status" aria-live="polite"></div>
 <div id="loader"><div class="box"><h2>The Santa Tree</h2><div id="bar"><i></i></div><p id="ltxt">Opening the gates…</p></div></div>
 <p id="err" class="panel" role="alert" hidden></p>
+<script>
+// 6 Dec: models are stored gzip-packed ({"gz": base64}) to make the download smaller; the browser unpacks them here.
+(function () {
+  window.__gunzip = async function (b64) { const bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); };
+  var F = window.fetch.bind(window);
+  window.fetch = function (u, o) {
+    if (typeof u !== 'string' || !/^(\.\/)?st\/.*\.json(\?|$)/.test(u)) return F(u, o);
+    return F(u, o).then(function (r) { if (!r.ok) return r; return r.text().then(function (t) {
+      if (t.slice(0, 7) === '{"gz":"') return window.__gunzip(t.slice(7, t.lastIndexOf('"'))).then(function (u8) { return { ok: true, status: 200, json: function () { return Promise.resolve({ u8: u8 }); }, text: function () { return Promise.resolve(t); } }; });
+      return new Response(t, { status: r.status, headers: r.headers }); }); });
+  };
+})();
+</script>
 <script src="st/config.js"></script>
 <script src="st/deco-img.js"></script>
 <script src="st/deco-premium.js"></script>

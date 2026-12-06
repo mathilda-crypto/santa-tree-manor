@@ -121,7 +121,7 @@ export function build({ scene, env }) {
   // the Christmas tree in the corner by the windows, with baubles, lights, a star and presents
   { const tx = 17.2, tz = 4.6, th = 2.75;
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    fetch('st/garden/Spruce_Hero.json').then(r => r.json()).then(j => { const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    fetch('st/garden/Spruce_Hero.json').then(r => r.json()).then(j => { const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();   /* j.u8: a packed model, already unpacked (index.html) */
       loader.parse(u8.buffer, '', gl => { const t = gl.scene; t.traverse(o => { if (!o.isMesh) return; const m = o.material, n = m.name || '';
         if (m.map) { m.alphaTest = 0.5; m.transparent = false; m.side = THREE.DoubleSide; }
         if (n.startsWith('Snow')) o.visible = false;   // no snow indoors

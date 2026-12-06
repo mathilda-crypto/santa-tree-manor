@@ -174,4 +174,31 @@ function refresh() {
   $('.rc-night').textContent = nt ? '☀ Lights back on' : '☾ Night: all dark'; $('.rc-night').setAttribute('aria-pressed', String(!!nt));
 }
 export function openTab(t) { open(true, t); }
+// 6 Dec: the same four round buttons as quick links in the bar at the bottom. Map, lights & sky and rooms open the remote
+// on that page; the music note turns the sound on and off (a line through it when it is off).
+export function quickLinks(nav) {
+  if (!nav || nav.querySelector('.ql')) return;
+  const box = document.createElement('div'); box.className = 'ql'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Quick links');
+  box.innerHTML = TABS.map(([k, n]) => k === 'set'
+    ? `<button type="button" class="ql-b rt-set ql-mus" aria-pressed="true" aria-label="Sound on" title="Sound on – click to mute">${TAB_ICON.set}<i class="ql-off" aria-hidden="true"></i></button>`
+    : `<button type="button" class="ql-b rt-${k}" data-go="${k}" aria-label="${n}" title="${n}">${TAB_ICON[k]}</button>`).join('');
+  nav.prepend(box);
+  box.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => openTab(b.dataset.go)));
+  const mus = box.querySelector('.ql-mus');
+  const show = () => { const on = Music.isOn(); mus.setAttribute('aria-pressed', on); mus.classList.toggle('off', !on); mus.setAttribute('aria-label', on ? 'Sound on' : 'Sound off'); mus.title = on ? 'Sound on – click to mute' : 'Sound off – click to turn it on'; };
+  mus.addEventListener('click', () => { Music.setOn(!Music.isOn()); show(); const r = document.querySelector('#remote .rc-mus'); if (r) { r.setAttribute('aria-pressed', Music.isOn()); r.textContent = Music.isOn() ? 'On' : 'Off'; } });
+  show();
+  const st = document.createElement('style'); st.textContent = `
+nav.panel .ql{display:flex;gap:8px;align-items:center;padding-right:6px;margin-right:2px;border-right:1px solid rgba(227,183,91,.25)}
+nav.panel .ql .ql-b{position:relative;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;color:#fff;border:2px solid rgba(255,255,255,.22);box-shadow:inset 0 -5px 9px rgba(0,0,0,.25),0 3px 7px rgba(0,0,0,.4)}
+nav.panel .ql .ql-b svg{width:20px;height:20px}
+nav.panel .ql .rt-map{background:radial-gradient(circle at 35% 30%,#7bd57a,#2f8f3c)}nav.panel .ql .rt-light{background:radial-gradient(circle at 35% 30%,#4a5ea8,#1c2552)}
+nav.panel .ql .rt-rooms{background:radial-gradient(circle at 35% 30%,#ef6b5f,#a8232a)}nav.panel .ql .rt-set{background:radial-gradient(circle at 35% 30%,#ffb35c,#d9661c)}
+nav.panel .ql .ql-b:hover{filter:brightness(1.12);border-color:#f6dc9a}
+nav.panel .ql .ql-off{display:none;position:absolute;left:8px;right:8px;top:50%;height:2.5px;background:#fff;border-radius:2px;transform:rotate(-40deg);box-shadow:0 0 0 1.5px rgba(150,60,10,.8)}
+nav.panel .ql .ql-mus.off{filter:saturate(.35) brightness(.8)}nav.panel .ql .ql-mus.off .ql-off{display:block}
+@media(max-width:650px){nav.panel .ql{border-right:0;padding-right:0;width:100%;justify-content:center}}`;
+  document.head.appendChild(st);
+}
+
 export function scene(name) { sceneName = name; Music.scene(name); if (panel && !panel.hidden) refresh(); }

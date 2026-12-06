@@ -186,7 +186,7 @@ export function hallReady(a) {
   const drawing = new THREE.TextureLoader().load('st/studio/drawing.webp'); drawing.colorSpace = THREE.SRGBColorSpace; drawing.anisotropy = 4;
   canvasFront = new THREE.MeshStandardMaterial({ map: drawing, roughness: 0.9, emissive: 0xffffff, emissiveMap: drawing, emissiveIntensity: 0.18, side: THREE.DoubleSide });
   fetch('st/studio/Studio_Set.json').then(r => r.json()).then(j => {
-    const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();   /* j.u8: a packed model, already unpacked (index.html) */
     loader.parse(u8.buffer, '', g => {
       g.scene.traverse(o => { if (!o.isMesh) return; if (o.material.name === 'ST_Drawing') {   // the canvas face: its picture mapping, rebuilt from its corners (compression drops it)
           const pos = o.geometry.attributes.position; o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, uv = new Float32Array(pos.count * 2);

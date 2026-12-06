@@ -4,7 +4,7 @@
 const KEY = 'stm-manor-found';
 // [id, label, scene, jump name, x0, z0, x1, z1]: rectangles in the walkthrough's own metres (x across, z towards the garden)
 const LEVELS = {
-  garden: { name: 'Garden', box: [-60, -20.5, 38, 43], places: [
+  garden: { name: 'Garden', box: [-86, -27, 38, 43], places: [
     ['manor', 'The manor', 'garden', 'Front steps', -14, -19.1, 14, 0.7],
     ['wingW', 'West side house', 'garden', 'The west side house', -29.3, -7, -16.9, 0],
     ['wingE', 'East side house', 'garden', 'The east side house', 16.9, -7, 29.3, 0],
@@ -12,7 +12,7 @@ const LEVELS = {
     ['gardenR', 'Right garden', 'garden', 'Right garden', 5, 4, 24, 26],
     ['heli', 'Helipad', 'garden', 'The helipad', 24.8, 10.8, 37.2, 23.2],
     ['carport', 'The carport and the Porsche', 'garden', 'The carport', -35, 14.5, -27, 19.5],
-    ['jet', 'The Gulfstream (airstrip)', 'garden', 'The Gulfstream', -59, 3, -38, 31],
+    ['jet', 'The hangar and the Gulfstream', 'garden', 'The Gulfstream', -83, -25, -49, 10],
     ['path', 'Path', 'garden', 'Main path', -2.5, 1, 2.5, 33],
     ['gate', 'Gate', 'garden', 'Garden gate', -6, 33, 6, 37],
     ['road', 'Road to the woods', 'garden', 'The road into the woods', -3, 37, 3, 43]] },

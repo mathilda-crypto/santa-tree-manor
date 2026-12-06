@@ -97,7 +97,7 @@ export function build({ scene, wings, colliders, env }) {
   const glows = [{ G: doorGlow(scene, gym.cx, 0, 0, new THREE.Color(0.78, 0.55, 1.0)), W: gym }, { G: doorGlow(scene, stab.cx, 0, 0, new THREE.Color(0.95, 0.55, 0.22)), W: stab }];
   const horses = [];
   fetch('st/final/Houses_Set.json').then(r => r.json()).then(j => new Promise((ok, no) => {
-    const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();   /* j.u8: a packed model, already unpacked (index.html) */
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => ok(g.scene), no);
   })).then(set => {
     const mats = {};
@@ -177,7 +177,7 @@ export function build({ scene, wings, colliders, env }) {
           [['stand', 4, 6, 12], ['front', 4, 6, 12], ['step', 2, 3, 6], ['sniff', 2.5, 4, 8], ['jump', 0.8, 1.2, 2], ['sleep', 1, 10, 16]]);
         cut('grey', -1.35, INs.z0 + 2.58, 1, new THREE.Color(1.0, 0.88, 0.74), { front: [2.2, 0, 0, 0.33, 0.55], stand: [2.15, 0, -0.75, 0], back: [2.25, 0.1, -0.9, 0], lie: [1.5, 0, -0.9, 0] },
           [['front', 7, 10, 22], ['stand', 2, 5, 9], ['back', 1.5, 4, 8], ['lie', 0.5, 8, 14]]);
-      } else if (TOY_HORSES) fetch('st/horses3d/Horses_3D.json').then(r => r.json()).then(j => { const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      } else if (TOY_HORSES) fetch('st/horses3d/Horses_3D.json').then(r => r.json()).then(j => { const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();   /* j.u8: a packed model, already unpacked (index.html) */
         new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => {
         // [sideways in the stable, towards the aisle, turn (0 = head east, -π/2 = head to the aisle), size]
         const place = { Mare: [-4.75, INs.z0 + 1.05, -0.38, 0.85], Foal: [-4.35, INs.z0 + 2.35, -1.5708, 1], Grey: [-1.4, INs.z0 + 2.05, -1.5708, 0.85] };
@@ -198,7 +198,7 @@ export function build({ scene, wings, colliders, env }) {
       }); }).catch(e => console.warn('horses', e));
       // 5 Dec (evening): Mathilda's realistic chestnut from Meshy (2 M triangles → 51 k, textures 1024 px), in the right-hand stall
       // the moving chestnut (Meshy, rigged; the running legs were wrong, so in Blender only the neck, head and tail move, slowly)
-      if (REAL_HORSES) fetch('st/horses3d/Horse_Idle.json').then(r => r.json()).then(j => { const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      if (REAL_HORSES) fetch('st/horses3d/Horse_Idle.json').then(r => r.json()).then(j => { const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();   /* j.u8: a packed model, already unpacked (index.html) */
         new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => {
           const inner = g.scene, o = new THREE.Group(), k = 0.95; inner.scale.setScalar(k); o.add(inner);
           inner.traverse(m => { if (!m.isMesh) return; m.frustumCulled = false; const s0 = m.material; s0.map && (s0.map.colorSpace = THREE.SRGBColorSpace);
@@ -208,7 +208,7 @@ export function build({ scene, wings, colliders, env }) {
           mixer = new THREE.AnimationMixer(inner); if (g.animations[0]) { const act = mixer.clipAction(g.animations[0]); act.timeScale = 0.7; act.play(); }
           real3d.push({ who: 'Chestnut', o, body: null, tail: null, earL: null, earR: null, ph: 0, sp: 1, ry0: HORSE_AT.ry, r0: {}, flick: 1e9, fl: 0, side: 1, size: bb.getSize(new THREE.Vector3()).toArray().map(v => +v.toFixed(2)) });
         }); }).catch(e => console.warn('moving horse', e));
-      if (REAL_HORSES && STILL_CHESTNUT) fetch('st/horses3d/Meshy_Chestnut.json').then(r => r.json()).then(j => { const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      if (REAL_HORSES && STILL_CHESTNUT) fetch('st/horses3d/Meshy_Chestnut.json').then(r => r.json()).then(j => { const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();   /* j.u8: a packed model, already unpacked (index.html) */
         new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => {
           const k = 1.35, o = new THREE.Group(), inner = g.scene; inner.position.y = 0.748 * k; inner.scale.setScalar(k); o.add(inner);   // the model is centred on 0: stand it on the floor
           inner.traverse(m => { if (!m.isMesh) return; const s0 = m.material; s0.map && (s0.map.colorSpace = THREE.SRGBColorSpace);

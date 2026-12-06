@@ -12,7 +12,9 @@ import { lang } from './i18n.js';
 
 export const RW = { z: 17, x0: -98, x1: -660, w: 30 };          // the runway runs west from the apron
 export const APRON = { x0: -98, x1: -33, z0: 1, z1: 33 };
-const PARK = { x: -66, z: 9, h: -2.15 };                          // parked on the apron, nose to the south-west
+export const HANGAR = { cx: -66, front: 10, S: 1.4 };              // 6 Dec: Mathilda's ivory hangar, its doors towards the runway
+const PARK = { x: -66, z: -6, h: Math.PI };                        // inside the hangar, nose out
+const HW = 12 * HANGAR.S, HD = 25 * HANGAR.S;                     // half width, depth
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const ease = k => k * k * (3 - 2 * k);
 export const DEST = {
@@ -33,10 +35,15 @@ let opts = {}, model = null, gears = [], group = null, hud = null, say = () => {
 export function busy() { return J.mode !== 'parked'; }
 export function near(x, z) { return J.mode === 'parked' && model && Math.hypot(x - J.x, z - J.z) < 24; }
 export function hits(ray) { return model && J.mode === 'parked' ? ray.intersectObject(model, true)[0] : null; }
-export function walkable(x, z) { return x > APRON.x0 && x < APRON.x1 && z > APRON.z0 && z < APRON.z1 && !(J.mode === 'parked' && Math.hypot(x - J.x, z - J.z) < 11); }
-export function clears(x, z, pad = 0) { return x < -28 && x > RW.x1 - 900 && Math.abs(z - RW.z) < 26 + pad; }   // keep trees off the airstrip and its approach
+export function walkable(x, z) {
+  const hx = Math.abs(x - HANGAR.cx), inHangar = hx < HW - 0.9 && z > HANGAR.front - HD + 0.9 && z < HANGAR.front + 0.5;
+  if (hx < HW + 0.8 && z > HANGAR.front - HD - 0.8 && z < HANGAR.front + 0.8 && !inHangar) return false;   // the hangar's walls
+  if (inHangar && z > HANGAR.front - 1.2 && hx > 10.4 * HANGAR.S - 0.6) return false;                      // the folded doors
+  return ((x > APRON.x0 && x < APRON.x1 && z > APRON.z0 && z < APRON.z1) || inHangar) && !(J.mode === 'parked' && Math.hypot(x - J.x, z - (J.z - 4)) < 10);
+}
+export function clears(x, z, pad = 0) { return (x < -28 && x > RW.x1 - 900 && Math.abs(z - RW.z) < 26 + pad) || (x > HANGAR.cx - HW - 8 - pad && x < HANGAR.cx + HW + 8 + pad && z > HANGAR.front - HD - 8 - pad && z < 14); }   // keep trees off the airstrip and its approach
 
-function loadJSON(url) { return fetch(url).then(r => r.json()).then(j => new Promise((ok, no) => { const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); L.parse(u8.buffer, '', ok, no); })); }
+function loadJSON(url) { return fetch(url).then(r => r.json()).then(j => new Promise((ok, no) => { const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();   /* j.u8: a packed model, already unpacked (index.html) */ const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); L.parse(u8.buffer, '', ok, no); })); }
 function setGear(m, k) {   // 0 = down, 1 = folded away
   m.traverse(o => { if (/^(Nose|Main)[ _]gear(_\d+)?$/.test(o.name)) { o.rotation.z = -1.6 * k; o.scale.setScalar(Math.max(0.01, 1 - 0.99 * k)); } });
 }
@@ -59,7 +66,7 @@ export function build(scene, o) {
   for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.PlaneGeometry(RW.x0 - RW.x1, 0.6), paint); e.rotation.x = -Math.PI / 2; e.position.set((RW.x0 + RW.x1) / 2, 0.04, RW.z + s * (RW.w / 2 - 1)); group.add(e); }
   for (const xe of [RW.x0 - 6, RW.x1 + 6]) for (let i = -5; i <= 5; i++) { if (!i) continue; const b = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.2), paint); b.rotation.x = -Math.PI / 2; b.position.set(xe - Math.sign(xe - (RW.x0 + RW.x1) / 2) * 7, 0.04, RW.z + i * 2.3); group.add(b); }
   // a gold line from the apron to the runway, and the parking mark
-  { const ln = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1), gold); ln.rotation.x = -Math.PI / 2; ln.scale.y = 10; ln.position.set(PARK.x, 0.045, (PARK.z + RW.z) / 2); group.add(ln);
+  { const ln = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1), gold); ln.rotation.x = -Math.PI / 2; ln.scale.y = RW.z - PARK.z; ln.position.set(PARK.x, 0.045, (PARK.z + RW.z) / 2); group.add(ln);
     const ring = new THREE.Mesh(new THREE.RingGeometry(3.2, 3.7, 40), gold); ring.rotation.x = -Math.PI / 2; ring.position.set(PARK.x, 0.045, PARK.z); group.add(ring); }
   // runway lights: white along the edges, green at the ends
   { const pos = [], col = [], cw = new THREE.Color(0xfff2d0), cg = new THREE.Color(0x7dffb0);
@@ -68,12 +75,45 @@ export function build(scene, o) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const glow = document.createElement('canvas'); glow.width = glow.height = 64; { const c = glow.getContext('2d'), r = c.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); }
     group.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 2.2, map: new THREE.CanvasTexture(glow), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }))); }
+  buildHangar();
   loadJSON('st/jet/Gulfstream.json').then(gl => {
     model = gl.scene; model.name = 'Gulfstream';
     model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.jet = true; if (o.material && o.material.name === 'Pearl enamel') { o.material.envMapIntensity = 1; o.material.emissive = new THREE.Color(0x2a2e38); } } });
     group.add(model); park();
   }).catch(e => console.warn('jet', e));
   buildHud();
+}
+// Mathilda's ivory hangar (from her walkthrough page): curved roof, steel frames, lights in the roof, folded doors
+function buildHangar() {
+  const S = HANGAR.S, pos = [], col = [];
+  const P = (x, y, z) => [HANGAR.cx + x * S, y * S, HANGAR.front + z * S];
+  function quad(a, b, c, d, color) { for (const p of [a, b, c, a, c, d]) { pos.push(...P(...p)); col.push(...color); } }
+  function box(x, y, z, w, h, l, color) { const Q = (i, j, k) => [x + i * w, y + j * h, z + k * l];
+    for (const [a, b, c, d, sh] of [[0, 1, 3, 2, 1], [4, 6, 7, 5, .88], [0, 2, 6, 4, .86], [1, 5, 7, 3, .94], [2, 3, 7, 6, 1.04], [0, 4, 5, 1, .8]]) { const pts = [a, b, c, d].map(n => Q(n & 1, (n >> 1) & 1, (n >> 2) & 1)); quad(...pts, color.map(v => v * sh)); } }
+  const cream = [.88, .85, .78], inner = [.80, .77, .69], steel = [.48, .47, .43], edge = [.95, .93, .87], floor = [.72, .70, .65], lamp = [1, .94, .74];
+  const half = 12, depth = 25, eave = 7, thick = .18, opening = 10.4, roof = x => eave + 3.4 * (1 - (x / half) ** 2);
+  for (const side of [-1, 1]) { const x = side < 0 ? -half : half - thick; box(x, 0, -depth, thick, eave, depth, cream); box(side < 0 ? -half : opening, 0, 0, half - opening, eave, .20, cream);
+    for (let j = 0; j < 5; j++) box(side * (opening + j * .23) - .08, .04, .16, .16, 6.88, .16, edge); }
+  box(-half, -.14, -depth, 2 * half, .14, depth + .2, floor);
+  box(-half, 0, -depth, 2 * half, eave, thick, inner);
+  for (let i = 0; i < 60; i++) { const x = -half + 24 * i / 60, X = x + .4, y = roof(x), Y = roof(X);
+    quad([x, y, .2], [X, Y, .2], [X, Y, -depth], [x, y, -depth], cream); quad([x, y - .10, .0], [X, Y - .10, 0], [X, Y - .10, -depth], [x, y - .10, -depth], inner);
+    for (const z of [.21, -depth]) quad([x, eave, z], [X, eave, z], [X, Y, z], [x, y, z], cream);
+    quad([x, y - .18, .23], [X, Y - .18, .23], [X, Y, .23], [x, y, .23], edge); }
+  const lamps = [];
+  for (let z = -.35; z > -depth; z -= 4.8) { for (const sd of [-1, 1]) box(sd * (half - .36) - .09, 0, z - .16, .18, eave + .09, .19, steel);
+    for (let j = 0; j < 24; j++) { const x = -half + j, X = x + 1, y = roof(x) - .19, Y = roof(X) - .19; quad([x, y, z], [X, Y, z], [X, Y - .20, z], [x, y - .20, z], steel); quad([x, y - .20, z], [X, Y - .20, z], [X, Y - .20, z - .15], [x, y - .20, z - .15], steel.map(v => v * .82)); }
+    for (const x of [-6.6, 6.6]) { const y = roof(x) - .46; box(x - .5, y - .1, z - .32, 1, .09, .48, [.56, .54, .48]); lamps.push([x, y - .12, z - .08]); } }
+  for (const x of [-9, -6, -3, 0, 3, 6, 9]) box(x - .045, roof(x) - .22, -depth, .09, .10, depth, steel);
+  for (const x of [-8, -4, 0, 4, 8]) box(x, 0, -depth + .18, .12, roof(x) - .23, .12, steel);
+  for (const h of [2.4, 4.8]) { box(-half + .18, h, -depth + .18, 24 - .36, .09, .09, steel); for (const sd of [-1, 1]) box(sd * (half - .23) - .04, h, -depth + .18, .08, .09, depth - .18, steel); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+  const hangar = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x2b2820 })); hangar.name = 'Hangar'; hangar.receiveShadow = true; group.add(hangar);
+  // the roof lights glow, and light the floor and the jet
+  const lg = new THREE.PlaneGeometry(0.88 * S, 0.4 * S); lg.rotateX(Math.PI / 2);
+  const lm = new THREE.MeshBasicMaterial({ color: 0xfff1c8, toneMapped: false, side: THREE.DoubleSide });
+  for (const [x, y, z] of lamps) { const l = new THREE.Mesh(lg, lm); l.position.set(...P(x, y, z)); group.add(l); }
+  for (const z of [-6, -18]) { const pl = new THREE.PointLight(0xffe6b8, 60, 38, 1.4); pl.position.set(...P(0, 8.5, z)); group.add(pl); }
 }
 function park() { J.mode = 'parked'; J.x = PARK.x; J.z = PARK.z; J.y = 0; J.h = PARK.h; J.pitch = J.bank = J.v = 0; J.gear = 0; J.at = 'home'; if (model) { model.visible = true; setGear(model, 0); pose(model, J.x, 0, J.z, J.h, 0, 0); } }
 
@@ -83,13 +123,14 @@ function space(k) {
   if (!spaceM) {
     if (!k || !group) return;
     spaceM = new THREE.Group(); spaceM.renderOrder = -5;
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(5200, 24, 12), new THREE.MeshBasicMaterial({ color: 0x01020a, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false })); sky.renderOrder = -5; spaceM.add(sky);
+    const pt = new THREE.TextureLoader().load('st/jet/space.webp'); pt.colorSpace = THREE.SRGBColorSpace; pt.wrapS = THREE.RepeatWrapping; pt.repeat.x = -1;   // Mathilda's planet panorama (seen from inside)
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(5200, 48, 24), new THREE.MeshBasicMaterial({ map: pt, color: 0xffffff, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false })); sky.renderOrder = -5; sky.rotation.y = -Math.PI / 2; spaceM.add(sky);
     const pos = []; for (let i = 0; i < 2600; i++) { const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = 5000; pos.push(Math.sqrt(1 - u * u) * Math.cos(a) * r, Math.abs(u) * r * (Math.random() < 0.85 ? 1 : -0.3), Math.sqrt(1 - u * u) * Math.sin(a) * r); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     const st = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false })); st.renderOrder = -4; spaceM.add(st);
     group.parent.add(spaceM); spaceM.userData = { sky, st };
   }
-  spaceM.visible = k > 0.001; spaceM.userData.sky.material.opacity = Math.min(1, k * 1.15); spaceM.userData.st.material.opacity = Math.max(0, Math.min(1, k * 1.6 - 0.2));
+  spaceM.visible = k > 0.001; spaceM.userData.sky.material.opacity = Math.min(1, k * 1.15); spaceM.userData.st.material.opacity = Math.max(0, Math.min(0.5, k * 0.8 - 0.2)); spaceM.userData.sky.rotation.y = -Math.PI / 2 + performance.now() / 1000 * 0.004;   // the planets drift slowly round
   if (opts.onSpace) opts.onSpace(k);
 }
 
@@ -165,11 +206,12 @@ export function update(dt, want = new Set()) {
   J.t += dt;
   const up = want.has('forward'), down = want.has('back'), L = want.has('turnL') || want.has('left'), R = want.has('turnR') || want.has('right');
   const rwStart = { x: RW.x0 - 14, z: RW.z, h: -Math.PI / 2 };
-  if (J.mode === 'taxi') {   // a slow curve from the apron onto the runway (by itself)
-    const k = ease(Math.min(1, J.t / 7));
-    J.x = J.from.x + (rwStart.x - J.from.x) * k; J.z = J.from.z + (rwStart.z - J.from.z) * k; J.h = J.from.h + wrap(rwStart.h - J.from.h) * k; J.v = 6;
-    jetSound(0.3, 6, true, dt);
-    if (J.t > 7) { J.mode = 'ground'; J.t = 0; J.v = 0; J.thr = 0; setHud(); say('Your turn: hold ↑ for full power down the runway'); }
+  if (J.mode === 'taxi') {   // out of the hangar, then along to the start of the runway (by itself)
+    const T = 9, k = Math.min(1, J.t / T), mid = { x: PARK.x, z: RW.z };
+    if (k < 0.45) { const e = ease(k / 0.45); J.x = J.from.x; J.z = J.from.z + (mid.z - J.from.z) * e; J.h = J.from.h; }
+    else { const e = ease((k - 0.45) / 0.55); J.x = mid.x + (rwStart.x - mid.x) * e; J.z = mid.z; J.h = wrap(J.from.h + wrap(rwStart.h - J.from.h) * Math.min(1, e * 2.5)); }
+    J.v = 6; jetSound(0.3, 6, true, dt);
+    if (J.t > T) { J.mode = 'ground'; J.t = 0; J.v = 0; J.thr = 0; J.x = rwStart.x; J.z = rwStart.z; J.h = rwStart.h; setHud(); say('Your turn: hold ↑ for full power down the runway'); }
   } else if (J.mode === 'ground') {   // the take-off run, flown by you
     J.thr = Math.max(0, Math.min(1, J.thr + (up ? 0.7 : down ? -1.5 : -0.15) * dt));
     J.v = Math.max(0, J.v + (J.thr * 7.5 - 0.4 - (down ? 6 : 0)) * dt);
@@ -209,11 +251,13 @@ export function update(dt, want = new Set()) {
     J.pitch = Math.max(0, J.pitch - dt * 0.08); J.v = Math.max(0, J.v - 8.5 * dt); J.x += J.v * dt; J.h = Math.PI / 2;
     jetSound(J.t < 4 ? 0.62 : 0.28, J.v, true, dt);   // reverse thrust, then idle
     if (J.v <= 0.5) { J.mode = 'taxihome'; J.t = 0; J.from = { x: J.x, z: J.z, h: J.h }; }
-  } else if (J.mode === 'taxihome') {   // back along the runway (quicker than real life) and round onto the stand
-    const k = ease(Math.min(1, J.t / 7));
-    J.x = J.from.x + (PARK.x - J.from.x) * k; J.z = J.from.z + (PARK.z - J.from.z) * k; J.h = J.from.h + wrap(PARK.h - J.from.h) * Math.max(0, (k - 0.6) / 0.4); J.v = 10;
-    jetSound(k < 0.95 ? 0.3 : 0, 8, true, dt);
-    if (J.t > 7.5) { jetSound(0, 0, true, dt); stopJet(); park(); hud.hidden = true; say('The Gulfstream is back on its stand'); if (opts.onHome) opts.onHome(); return; }
+  } else if (J.mode === 'taxihome') {   // along to the hangar, turn nose out, and back in (quicker than real life)
+    const T = 9, k = Math.min(1, J.t / T), mid = { x: PARK.x, z: RW.z };
+    if (k < 0.5) { const e = ease(k / 0.5); J.x = J.from.x + (mid.x - J.from.x) * e; J.z = J.from.z + (mid.z - J.from.z) * e; J.h = Math.PI / 2; }
+    else if (k < 0.65) { J.x = mid.x; J.z = mid.z; J.h = Math.PI / 2 + (Math.PI / 2) * ease((k - 0.5) / 0.15); }
+    else { const e = ease((k - 0.65) / 0.35); J.x = mid.x; J.z = mid.z + (PARK.z - mid.z) * e; J.h = PARK.h; }
+    J.v = 8; jetSound(k < 0.95 ? 0.3 : 0, 8, true, dt);
+    if (J.t > T + 0.4) { jetSound(0, 0, true, dt); stopJet(); park(); hud.hidden = true; say('The Gulfstream is back in its hangar'); if (opts.onHome) opts.onHome(); return; }
   }
   setGear(model, J.gear); pose(model, J.x, J.y, J.z, J.h, J.pitch, J.bank);
   hud.querySelector('.hh-read').textContent = J.mode === 'taxi' ? 'Taxiing to the runway' : J.mode === 'ground' ? `Take-off run · ${Math.round(J.v * 3.6)} km/h · power ${Math.round(J.thr * 100)} %` : J.mode === 'air' ? (J.y > 8000 ? `Space · ${Math.round(J.y / 1000)} km up` : `${Math.round(J.y).toLocaleString('en-GB')} m · ${Math.round(J.v * 3.6)} km/h`) : J.mode === 'roll' ? `Take-off roll · ${Math.round(J.v * 3.6)} km/h` : J.mode === 'climb' ? `Climbing · ${Math.round(J.y)} m` : J.mode === 'approach' ? `Landing at home · ${Math.round(J.y)} m` : J.mode === 'rollout' ? `Touchdown · ${Math.round(J.v * 3.6)} km/h` : 'Back to the stand';
@@ -230,7 +274,7 @@ export function camera(cam, look, dragging) {
 export function abort() { hideFlyer(); space(0); closeOverlay(); hideHello(); if (pickEl) pickEl.hidden = true; stopJet(true); if (hud) hud.hidden = true; document.body.classList.remove('jet-on'); park(); }
 function skip() {
   if (J.mode === 'taxi' || J.mode === 'ground') { J.mode = 'air'; J.x = RW.x0 - 260; J.z = RW.z; J.h = -Math.PI / 2; J.y = 120; J.v = 95; J.pitch = 0.1; J.gear = 1; J.bank = 0; setHud(); say('Airborne! ↑ climb · ↓ descend · ← → turn'); }
-  else if (J.mode === 'approach' || J.mode === 'rollout' || J.mode === 'taxihome') { J.mode = 'taxihome'; J.t = 7; J.from = { x: PARK.x, z: PARK.z, h: PARK.h }; }
+  else if (J.mode === 'approach' || J.mode === 'rollout' || J.mode === 'taxihome') { J.mode = 'taxihome'; J.t = 9; J.from = { x: PARK.x, z: PARK.z, h: PARK.h }; }
   else if (O && O.phase) O.skip = true;
 }
 
@@ -407,4 +451,4 @@ function comeHome(fromAir) {   // back over the forest at the manor, gear down, 
   if (fromAir && opts.fade) opts.fade(go2); else go2();
 }
 // for testing
-export function test(k) { if (k === 'pick') return board(); if (DEST[k]) { hud.hidden = false; return go(k); } }
+export function test(k) { if (k === 'pick') return board(); if (DEST[k] || k === 'free') { hud.hidden = false; return go(k); } }

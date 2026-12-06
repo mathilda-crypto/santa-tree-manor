@@ -86,7 +86,7 @@ function allowed(x, z) {
 }
 
 // ---------------------------------------------------------------- build
-function loadJSON(url) { return fetch(url).then(r => r.json()).then(j => new Promise((ok, no) => { const bin = atob(j.glb), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => ok(g.scene), no); })); }
+function loadJSON(url) { return fetch(url).then(r => r.json()).then(j => new Promise((ok, no) => { const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();   /* j.u8: a packed model, already unpacked (index.html) */ new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => ok(g.scene), no); })); }
 export function setup(o) {
   opts = o; const scene = o.scene, env = o.env;
   // the silver spot in the snow
