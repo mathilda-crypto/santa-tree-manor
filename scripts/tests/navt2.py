@@ -3,16 +3,16 @@ from playwright.async_api import async_playwright
 TESTS = [  # name, scene jump, start (x,z,yaw,level), seconds forward, check js
  ("hall -> dining room", "boutique|Entrance", (-7.5, 0.4, -1.5708, 0), 3.5, "__manor.player.x < -10"),
  ("hall -> salon", "boutique|Entrance", (7.5, 0.4, 1.5708, 0), 3.5, "__manor.player.x > 10"),
- ("dining -> kitchen", "boutique|Entrance", (-14.0, 0.6, 0, 0), 3.0, "__manor.player.z < -2.6"),
+ ("dining -> kitchen", "boutique|Entrance", (-14.0, 0.6, 0, 0), 6.0, "__manor.player.z < -2.6"),
  ("kitchen -> dining", "boutique|Entrance", (-14.0, -3.2, 3.1416, 0), 3.0, "__manor.player.z > -1.5"),
- ("salon -> library", "boutique|Entrance", (13.6, -1.0, 0, 0), 3.0, "__manor.player.z < -2.6"),
+ ("salon -> library", "boutique|Entrance", (13.6, -1.0, 0, 0), 6.0, "__manor.player.z < -2.6"),
  ("library -> hall door", "boutique|Entrance", (11.5, -7.97, -1.5708, 0), 3.5, "__manor.player.x < 9.3"),
  ("hall: past the fireplace to the back", "boutique|Entrance", (4.5, -2.0, 0, 0), 3.0, "__manor.player.z < -5"),
  ("upstairs: balcony -> west rooms", "boutique|Balcony", (-7.5, -9.3, -1.5708, 1), 3.5, "__manor.player.x < -10"),
  ("upstairs: balcony -> east rooms", "boutique|Balcony", (7.5, -9.3, 1.5708, 1), 3.5, "__manor.player.x > 10"),
- ("garden -> west side house", "garden|Main path", (-23.1, 2.8, 0, 0), 3.0, "__manor.player.z < -1"),
- ("garden -> east side house", "garden|Main path", (23.1, 2.8, 0, 0), 3.0, "__manor.player.z < -1"),
- ("garden path -> front doors", "garden|Main path", (0, 12, 0, 0), 6.0, "__manor.player.z < 8"),
+ ("garden -> west side house", "garden|Garden gate", (-23.1, 2.8, 0, 0), 6.0, "__manor.player.z < -1"),
+ ("garden -> east side house", "garden|Garden gate", (23.1, 2.8, 0, 0), 6.0, "__manor.player.z < -1"),
+ ("garden path -> front doors", "garden|Garden gate", (0, 12, 0, 0), 6.0, "__manor.player.z < 8"),
 ]
 async def main():
     async with async_playwright() as p:

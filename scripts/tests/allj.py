@@ -14,6 +14,7 @@ async def main():
         opts = await pg.evaluate("[...document.querySelectorAll('#jump option')].map(o=>o.value).filter(v=>v)")
         print(len(opts), 'jumps')
         for v in opts:
+            if v.startswith('fly|'): continue   # 'Fly away' starts a flight (tested in the jet tests), it doesn't change scene
             await pg.select_option("#jump", v); await pg.wait_for_timeout(3000)
             for i in range(8):   # a change of scene fades over; the first one may still be waiting for the hall's own fade
                 if await pg.evaluate("__manor.active") == v.split('|')[0]: break

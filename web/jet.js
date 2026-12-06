@@ -9,6 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import { jet as jetSound, stopJet } from './jetsound.js';
 import { lang } from './i18n.js';
+import * as Music from './music.js';
 
 export const RW = { z: 17, x0: -98, x1: -660, w: 30 };          // the runway runs west from the apron
 export const APRON = { x0: -98, x1: -33, z0: -27, z1: 33 };   // 6 Dec: reaches back to the hangar, so walking there never leads into the forest
@@ -37,6 +38,28 @@ const CORAL = {   // 6 Dec: NOAA Coral Reef Watch (2023–2025) and the IUCN Red
   es: ['El 84 % de los arrecifes de coral del mundo', 'sufrió estrés térmico de nivel de blanqueamiento entre 2023 y 2025, el mayor jamás registrado.', 'Casi todos los ecosistemas de arrecifes de coral corren hoy un alto riesgo de colapso en 50 años.'],
   pt: ['84% dos recifes de coral do mundo', 'sofreram stress térmico de nível de branqueamento entre 2023 e 2025 – o maior alguma vez registado.', 'Quase todos os ecossistemas de recifes de coral enfrentam agora um risco elevado de colapso em 50 anos.']
 };
+const AIR = {   // 6 Dec: the fact sheet on the hangar wall. WHO 2022 (99%), State of Global Air 2024 (8.1 million), WHO household energy (2.1 billion),
+  // IEA via Our World in Data (transport CO2: road ~75%, aviation ~12%), Crippa et al., Nature Food 2021 (food ~1/3 of greenhouse gases)
+  en: { t: 'The air we all share', lead: '99% of people breathe air above the WHO’s safety limits.', pts: ['Air pollution is now the world’s second-biggest risk to life – 8.1 million deaths in 2021.', 'Home energy matters: 2.1 billion people still cook over open fires or polluting stoves.', 'On the move: road traffic makes three-quarters of transport’s CO₂, flying about an eighth.', 'What we eat counts all year: food makes about a third of greenhouse gases.'], now: 'Why now? Most of it comes from burning fuel – so cleaner air and a cooler planet are the same choice, and every step helps both, today.', read: 'Read the fact sheet (E)' },
+  sv: { t: 'Luften vi alla delar', lead: '99 % av alla människor andas luft över WHO:s gränsvärden.', pts: ['Luftföroreningar är nu världens näst största hot mot livet – 8,1 miljoner dödsfall 2021.', 'Energin hemma spelar roll: 2,1 miljarder människor lagar fortfarande mat över öppen eld eller förorenande spisar.', 'På väg: vägtrafiken står för tre fjärdedelar av transporternas koldioxid, flyget för ungefär en åttondel.', 'Det vi äter räknas hela året: maten står för ungefär en tredjedel av växthusgaserna.'], now: 'Varför nu? Det mesta kommer från förbränning – ren luft och en svalare planet är samma val, och varje steg hjälper båda, redan i dag.', read: 'Läs faktabladet (E)' },
+  de: { t: 'Die Luft, die wir alle teilen', lead: '99 % der Menschen atmen Luft über den Grenzwerten der WHO.', pts: ['Luftverschmutzung ist heute das zweitgrößte Lebensrisiko der Welt – 8,1 Millionen Todesfälle im Jahr 2021.', 'Energie zu Hause zählt: 2,1 Milliarden Menschen kochen noch über offenem Feuer oder auf schmutzigen Öfen.', 'Unterwegs: Der Straßenverkehr verursacht drei Viertel des CO₂ im Verkehr, das Fliegen etwa ein Achtel.', 'Was wir essen, zählt das ganze Jahr: Lebensmittel verursachen etwa ein Drittel der Treibhausgase.'], now: 'Warum jetzt? Das meiste stammt aus Verbrennung – saubere Luft und ein kühlerer Planet sind dieselbe Wahl, und jeder Schritt hilft beidem, schon heute.', read: 'Das Faktenblatt lesen (E)' },
+  fi: { t: 'Ilma, jonka kaikki jaamme', lead: '99 % ihmisistä hengittää ilmaa, joka ylittää WHO:n raja-arvot.', pts: ['Ilmansaaste on nyt maailman toiseksi suurin hengenvaara – 8,1 miljoonaa kuolemaa vuonna 2021.', 'Kodin energia ratkaisee: 2,1 miljardia ihmistä valmistaa yhä ruokaa avotulella tai saastuttavilla liesillä.', 'Liikkeellä: tieliikenne tuottaa kolme neljäsosaa liikenteen hiilidioksidista, lentäminen noin kahdeksasosan.', 'Ruoka ratkaisee ympäri vuoden: ruoka tuottaa noin kolmanneksen kasvihuonekaasuista.'], now: 'Miksi nyt? Suurin osa syntyy polttamisesta – puhtaampi ilma ja viileämpi planeetta ovat sama valinta, ja jokainen askel auttaa molempia jo tänään.', read: 'Lue faktalehti (E)' },
+  nb: { t: 'Luften vi alle deler', lead: '99 % av alle mennesker puster inn luft over WHOs grenseverdier.', pts: ['Luftforurensning er nå verdens nest største trussel mot livet – 8,1 millioner dødsfall i 2021.', 'Energien hjemme betyr noe: 2,1 milliarder mennesker lager fortsatt mat over åpen ild eller forurensende ovner.', 'På farten: veitrafikken står for tre firedeler av transportens CO₂, flyene for omtrent en åttendedel.', 'Det vi spiser teller hele året: maten står for omtrent en tredjedel av klimagassene.'], now: 'Hvorfor nå? Det meste kommer fra forbrenning – renere luft og en kjøligere planet er det samme valget, og hvert steg hjelper begge, allerede i dag.', read: 'Les faktaarket (E)' },
+  da: { t: 'Den luft, vi alle deler', lead: '99 % af alle mennesker indånder luft over WHO’s grænseværdier.', pts: ['Luftforurening er nu verdens næststørste trussel mod livet – 8,1 millioner dødsfald i 2021.', 'Energien derhjemme betyder noget: 2,1 milliarder mennesker laver stadig mad over åben ild eller forurenende komfurer.', 'På farten: vejtrafikken står for tre fjerdedele af transportens CO₂, flyene for omkring en ottendedel.', 'Det, vi spiser, tæller hele året: maden står for omkring en tredjedel af drivhusgasserne.'], now: 'Hvorfor nu? Det meste kommer fra afbrænding – renere luft og en køligere planet er det samme valg, og hvert skridt hjælper begge, allerede i dag.', read: 'Læs faktaarket (E)' },
+  es: { t: 'El aire que todos compartimos', lead: 'El 99 % de las personas respira aire por encima de los límites de la OMS.', pts: ['La contaminación del aire es hoy el segundo mayor riesgo para la vida en el mundo: 8,1 millones de muertes en 2021.', 'La energía en casa importa: 2.100 millones de personas aún cocinan con fuego abierto o cocinas contaminantes.', 'En movimiento: el tráfico por carretera genera tres cuartas partes del CO₂ del transporte; la aviación, cerca de un octavo.', 'Lo que comemos cuenta todo el año: la comida genera cerca de un tercio de los gases de efecto invernadero.'], now: '¿Por qué ahora? Casi todo viene de quemar combustibles: un aire más limpio y un planeta más fresco son la misma elección, y cada paso ayuda a ambos desde hoy.', read: 'Leer la hoja informativa (E)' },
+  pt: { t: 'O ar que todos partilhamos', lead: '99% das pessoas respiram ar acima dos limites da OMS.', pts: ['A poluição do ar é hoje o segundo maior risco para a vida no mundo – 8,1 milhões de mortes em 2021.', 'A energia em casa conta: 2,1 mil milhões de pessoas ainda cozinham em fogo aberto ou fogões poluentes.', 'Em movimento: o tráfego rodoviário produz três quartos do CO₂ dos transportes; a aviação, cerca de um oitavo.', 'O que comemos conta todo o ano: a comida produz cerca de um terço dos gases com efeito de estufa.'], now: 'Porquê agora? Quase tudo vem da queima de combustíveis – ar mais limpo e um planeta mais fresco são a mesma escolha, e cada passo ajuda ambos, já hoje.', read: 'Ler a folha informativa (E)' }
+};
+const AIR_SRC = 'WHO 2022 · State of Global Air 2024 · WHO household energy · IEA / Our World in Data · Crippa et al., Nature Food 2021';
+const GLACIER = {   // 6 Dec: WGMS (Nature Reviews Earth & Environment 2026) and Van Tricht et al. (Nature Climate Change 2025)
+  en: ['390 billion tonnes of ice', 'melt from the world’s glaciers every year – four times more than in the late 20th century.', 'On today’s path, about 3,000 glaciers a year could vanish by mid-century – raising the seas and taking water, farming and hydropower from the valleys below.'],
+  sv: ['390 miljarder ton is', 'smälter från världens glaciärer varje år – fyra gånger mer än i slutet av 1900-talet.', 'Med dagens kurs kan omkring 3 000 glaciärer om året försvinna kring mitten av seklet – haven stiger och dalarna nedanför förlorar vatten, jordbruk och vattenkraft.'],
+  de: ['390 Milliarden Tonnen Eis', 'schmelzen jedes Jahr von den Gletschern der Welt – viermal so viel wie Ende des 20. Jahrhunderts.', 'Auf dem heutigen Kurs könnten Mitte des Jahrhunderts rund 3.000 Gletscher pro Jahr verschwinden – der Meeresspiegel steigt, und den Tälern fehlen Wasser, Landwirtschaft und Wasserkraft.'],
+  fi: ['390 miljardia tonnia jäätä', 'sulaa maailman jäätiköistä joka vuosi – neljä kertaa enemmän kuin 1900-luvun lopulla.', 'Nykyisellä kurssilla noin 3 000 jäätikköä vuodessa voi kadota vuosisadan puoliväliin mennessä – meret nousevat, ja laaksoilta katoavat vesi, viljely ja vesivoima.'],
+  nb: ['390 milliarder tonn is', 'smelter fra verdens isbreer hvert år – fire ganger mer enn på slutten av 1900-tallet.', 'Med dagens kurs kan rundt 3000 isbreer i året forsvinne innen midten av århundret – havet stiger, og dalene nedenfor mister vann, jordbruk og vannkraft.'],
+  da: ['390 milliarder ton is', 'smelter fra verdens gletsjere hvert år – fire gange mere end i slutningen af 1900-tallet.', 'Med den nuværende kurs kan omkring 3.000 gletsjere om året forsvinde omkring midten af århundredet – havet stiger, og dalene nedenfor mister vand, landbrug og vandkraft.'],
+  es: ['390.000 millones de toneladas de hielo', 'se funden cada año en los glaciares del mundo, cuatro veces más que a finales del siglo XX.', 'Al ritmo actual, unos 3.000 glaciares al año podrían desaparecer a mediados de siglo: sube el mar y los valles pierden agua, cultivos y energía hidroeléctrica.'],
+  pt: ['390 mil milhões de toneladas de gelo', 'derretem todos os anos nos glaciares do mundo – quatro vezes mais do que no final do século XX.', 'Ao ritmo atual, cerca de 3.000 glaciares por ano poderão desaparecer a meio do século – o mar sobe e os vales perdem água, agricultura e energia hidroelétrica.']
+};
 export const DEST = {
   la: { key: 'la', name: 'Santa Monica', place: 'Los Angeles, USA', km: 8880, sky: ['#27306b', '#c2577e', '#ffaf66'], cloud: '#f1c3b4',
     arrive: 'st/jet/santa-monica-above.webp', film: 'st/jet/santa-monica.mp4', once: true, fact: [SAND, 'UNEP · Sand and Sustainability', 'sand'], land: [0.6, 0.74], welcome: 'st/jet/santa-monica-pier.webp', thumb: 'st/jet/t-santa-monica-pier.webp',
@@ -47,6 +70,9 @@ export const DEST = {
   ng: { key: 'ng', name: 'Nigeria', place: 'West Africa', km: 5300, sky: ['#04050d', '#10142e', '#3a2635'], cloud: null, video: 'st/jet/candlelight2.mp4', fact: [null, 'Tracking SDG7 · Energy Progress Report 2026', 'candle'], lights: [[0.3662, 0.6876, 0.99], [0.5535, 0.459, 0.93], [0.2, 0.185, 0.93], [0.3914, 0.5813, 0.96], [0.5477, 0.4157, 0.9], [0.5569, 0.4248, 0.95], [0.6042, 0.4743, 0.99], [0.4151, 0.6335, 1.0], [0.7289, 0.7225, 0.93], [0.1934, 0.2434, 0.95], [0.5129, 0.4123, 0.97], [0.5296, 0.4878, 0.86], [0.127, 0.6417, 0.97], [0.7897, 0.1709, 0.88], [0.7335, 0.733, 0.85], [0.3273, 0.6712, 0.8], [0.0541, 0.4355, 0.79], [0.3802, 0.7258, 0.95], [0.344, 0.6514, 0.9], [0.4079, 0.6257, 0.87], [0.5475, 0.4756, 0.79], [0.7958, 0.2088, 0.76], [0.5589, 0.466, 0.74], [0.5757, 0.5202, 0.72], [0.5368, 0.4416, 0.66], [0.7922, 0.1599, 0.65], [0.2186, 0.2067, 0.65], [0.7539, 0.2152, 0.63], [0.7731, 0.2334, 0.83], [0.1199, 0.6403, 0.62], [0.1785, 0.1812, 0.61], [0.7897, 0.791, 0.81], [0.745, 0.7166, 0.75], [0.8639, 0.3236, 0.51], [0.504, 0.8317, 0.67], [0.5739, 0.4245, 0.5], [0.3515, 0.1856, 0.65], [0.5379, 0.3716, 0.59], [0.2031, 0.1913, 0.4], [0.3792, 0.6838, 0.79], [0.3502, 0.6897, 0.79], [0.2282, 0.7285, 0.38], [0.5111, 0.4819, 0.32], [0.8042, 0.1622, 0.38], [0.7835, 0.2141, 0.56], [0.683, 0.1196, 0.54], [0.3642, 0.7083, 0.54], [0.2626, 0.1227, 0.52], [0.5582, 0.4307, 0.3], [0.2844, 0.4559, 0.41], [0.3657, 0.1807, 0.4], [0.3732, 0.6015, 0.75], [0.9034, 0.6026, 0.35], [0.1986, 0.1886, 0.3], [0.6803, 0.3783, 0.29], [0.4252, 0.6196, 0.32], [0.68, 0.3751, 0.31], [0.7775, 0.1647, 0.3], [0.3929, 0.5834, 0.28], [0.7626, 0.6706, 0.28], [0.3684, 0.6844, 0.28], [0.3684, 0.6908, 0.27], [0.3642, 0.6908, 0.26], [0.6029, 0.4761, 0.25]],
     arrive: 'st/jet/nigeria-night.webp', land: [0.55, 0.47], welcome: 'st/jet/nigeria-night.webp', thumb: 'st/jet/t-nigeria-night.webp',
     line: 'Candlelight scattered across the African night.' },
+  zermatt: { key: 'zermatt', name: 'Zermatt', place: 'The Swiss Alps', km: 1700, sky: ['#2a5aa8', '#8fb8e6', '#ffe6c2'], cloud: '#ffffff',
+    arrive: 'st/jet/zermatt.webp', film: 'st/jet/zermatt.mp4', once: true, fact: [GLACIER, 'WGMS 2026 · Van Tricht et al., Nature Climate Change 2025', 'glacier'], land: [0.5, 0.42], welcome: 'st/jet/zermatt.webp', thumb: 'st/jet/t-zermatt.webp',
+    line: 'Fresh powder under the Matterhorn.' },
   home: { key: 'home', name: 'Home', place: 'Sweden', sky: ['#040a1c', '#163056', '#2f7f74'], cloud: '#c9d6ea' }
 };
 const J = { mode: 'parked', x: PARK.x, z: PARK.z, y: 0, h: PARK.h, pitch: 0, bank: 0, v: 0, t: 0, gear: 0, camYaw: 0, camPitch: 0.18, dest: null, at: 'home', from: null };
@@ -154,6 +180,74 @@ function buildHangar() {
   const lm = new THREE.MeshBasicMaterial({ color: 0xfff1c8, toneMapped: false, side: THREE.DoubleSide });
   for (const [x, y, z] of lamps) { const l = new THREE.Mesh(lg, lm); l.position.set(...P(x, y, z)); group.add(l); }
   for (const z of [-6, -18]) { const pl = new THREE.PointLight(0xffe6b8, 60, 38, 1.4); pl.position.set(...P(0, 8.5, z)); group.add(pl); }
+  // 6 Dec: a roller door across the opening (open to start with), a switch outside and inside, and a fact sheet on the wall
+  const dc = document.createElement('canvas'); dc.width = 64; dc.height = 256; { const q = dc.getContext('2d'); q.fillStyle = '#c9c6bd'; q.fillRect(0, 0, 64, 256); for (let y = 0; y < 256; y += 16) { const gr = q.createLinearGradient(0, y, 0, y + 16); gr.addColorStop(0, '#e4e1d8'); gr.addColorStop(0.5, '#b9b5ab'); gr.addColorStop(1, '#8f8b82'); q.fillStyle = gr; q.fillRect(0, y, 64, 16); } }
+  const dt = new THREE.CanvasTexture(dc); dt.colorSpace = THREE.SRGBColorSpace; dt.wrapS = dt.wrapT = THREE.RepeatWrapping;
+  const W = 20.8 * S, H = eave * S; dt.repeat.set(12, 9);
+  const roll = new THREE.Group(); roll.position.set(...P(0, eave, -0.06)); group.add(roll);
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(0, -H / 2, 0), new THREE.MeshLambertMaterial({ map: dt, side: THREE.DoubleSide, emissive: 0x23221e })); door.name = 'HangarDoor'; roll.add(door);
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, W + 0.4, 20).rotateZ(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x8d8a82, emissive: 0x1c1b18 })); drum.position.set(...P(0, eave - 0.5, -0.5)); group.add(drum);
+  HD_.door = door; HD_.roll = roll; HD_.tex = dt; HD_.H = H;
+  const sw = (x, z, ry) => { const g2 = new THREE.Group(); g2.position.set(...P(x, 0, z)); g2.rotation.y = ry; group.add(g2);
+    const box2 = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.46, 0.12), new THREE.MeshLambertMaterial({ color: 0xe9c43a, emissive: 0x2a2208 })); box2.position.y = 1.35; g2.add(box2);
+    const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 16).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x35c46a })); btn.position.set(0, 1.42, 0.07); g2.add(btn);
+    const btn2 = btn.clone(); btn2.material = new THREE.MeshBasicMaterial({ color: 0x5a1d1d }); btn2.position.y = 1.27; g2.add(btn2);
+    g2.userData = { up: btn, down: btn2 }; HD_.switches.push(g2); return g2; };
+  sw(11.7, 0.27, 0);                         // outside, on the front wall right of the opening
+  sw(12 - 0.25, -2.2, -Math.PI / 2);         // inside, on the right-hand wall
+  // the fact sheet: printed paper on the left-hand wall inside, near the front
+  const L = AIR[lang] || AIR.en, pc = document.createElement('canvas'); pc.width = 900; pc.height = 1280; drawSheet(pc.getContext('2d'), L);
+  const ptx = new THREE.CanvasTexture(pc); ptx.colorSpace = THREE.SRGBColorSpace; ptx.anisotropy = 8;
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.99), new THREE.MeshLambertMaterial({ map: ptx, emissive: 0xffffff, emissiveMap: ptx, emissiveIntensity: 0.3, color: 0xa8a8a8, fog: false })); sheet.name = 'AirSheet';
+  sheet.position.set(...P(-12 + 0.2, 0, -2.75)); sheet.position.y = 1.85; sheet.rotation.y = Math.PI / 2; group.add(sheet);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.09, 1.5), new THREE.MeshLambertMaterial({ color: 0x3a2f22 })); frame.position.copy(sheet.position); frame.position.x -= 0.025; group.add(frame);
+  HD_.sheet = sheet; HD_.sheetAt = { x: sheet.position.x, z: sheet.position.z }; HD_.switchAt = HD_.switches.map(g2 => ({ x: g2.position.x, z: g2.position.z }));
+}
+function wrapT(q, text, x, y, w, lh) { const words = text.split(' '); let line = ''; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (q.measureText(t).width > w && line) { q.fillText(line, x, y); y += lh; line = wd; } else line = t; } if (line) { q.fillText(line, x, y); y += lh; } return y; }
+function drawSheet(q, L) {
+  const g = q.createLinearGradient(0, 0, 900, 1280); g.addColorStop(0, '#fbf5e6'); g.addColorStop(1, '#efe2c2'); q.fillStyle = g; q.fillRect(0, 0, 900, 1280);
+  q.strokeStyle = '#b8893c'; q.lineWidth = 4; q.strokeRect(26, 26, 848, 1228);
+  q.fillStyle = '#7a4b12'; q.textAlign = 'center'; q.font = '700 64px Georgia, serif'; let y = wrapT(q, L.t, 450, 130, 760, 70);
+  q.fillStyle = '#3a2c1a'; q.font = 'italic 40px Georgia, serif'; y = wrapT(q, L.lead, 450, y + 30, 760, 50);
+  q.textAlign = 'left'; q.font = '32px Georgia, serif';
+  y += 24; for (const pt of L.pts) { q.fillStyle = '#b8893c'; q.beginPath(); q.arc(92, y - 11, 8, 0, Math.PI * 2); q.fill(); q.fillStyle = '#2a2116'; y = wrapT(q, pt, 120, y, 700, 42) + 22; }
+  q.fillStyle = '#7a4b12'; q.font = '700 32px Georgia, serif'; y = wrapT(q, L.now, 92, y + 14, 728, 42);
+  q.fillStyle = '#7a6440'; q.textAlign = 'center'; q.font = '20px system-ui, sans-serif'; wrapT(q, AIR_SRC.toUpperCase(), 450, 1196, 760, 26);
+}
+const HD_ = { open: 1, target: 1, switches: [] };   // the hangar door: 1 = open
+export function doorNear(x, z) { if (!HD_.sheetAt) return null; if (HD_.switchAt.some(p => Math.hypot(x - p.x, z - p.z) < 2.4)) return 'door'; if (Math.hypot(x - HD_.sheetAt.x, z - HD_.sheetAt.z) < 3.2) return 'sheet'; return null; }
+export function doorLabel() { return HD_.target ? 'Close the hangar door (E)' : 'Open the hangar door (E)'; }
+export function sheetLabel() { return (AIR[lang] || AIR.en).read; }
+export function toggleDoor(v) { HD_.target = v === undefined ? (HD_.target ? 0 : 1) : v; doorSound(); say(HD_.target ? 'The hangar door rolls up' : 'The hangar door rolls down'); }
+export function doorState() { return { open: +HD_.open.toFixed(2), target: HD_.target }; }
+export function doorShut(x, z) { return HD_.open < 0.6 && Math.abs(x - HANGAR.cx) < 10.4 * HANGAR.S && z > HANGAR.front - 0.45 && z < HANGAR.front + 0.45; }   // you can't walk through a closed door
+export function doorHits(ray) { if (!HD_.sheet) return null; const h = ray.intersectObjects([HD_.sheet, ...HD_.switches], true)[0]; if (!h) return null; let o = h.object; while (o && o !== HD_.sheet && !HD_.switches.includes(o)) o = o.parent; return { kind: o === HD_.sheet ? 'sheet' : 'door', distance: h.distance }; }
+function doorTick(dt) {
+  if (!HD_.roll) return;
+  const was = HD_.open; HD_.open += Math.sign(HD_.target - HD_.open) * Math.min(Math.abs(HD_.target - HD_.open), dt / 5);   // five seconds up or down
+  const k = Math.max(0.004, 1 - HD_.open); HD_.roll.scale.y = k; HD_.roll.visible = k > 0.005; HD_.tex.repeat.y = 9 * k; HD_.tex.offset.y = 1 - 9 * k % 1;
+  for (const g2 of HD_.switches) { g2.userData.up.material.color.setHex(HD_.target ? 0x35c46a : 0x1d4a2c); g2.userData.down.material.color.setHex(HD_.target ? 0x5a1d1d : 0xe0463a); }
+  if (was !== HD_.open && HD_.open === HD_.target) stopDoorSound();
+}
+let doorHum = null;
+function doorSound() {
+  stopDoorSound(); const S = Music.sfx ? Music.sfx(5.2) : null; if (!S) return; const { ctx, out } = S, t = ctx.currentTime;
+  const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 52; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260;
+  const b = ctx.createBuffer(1, ctx.sampleRate * 5.2, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (0.6 + 0.4 * Math.sin(i / ctx.sampleRate * 2 * Math.PI * 9));
+  const n = ctx.createBufferSource(); n.buffer = b; const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 900; nf.Q.value = 2;
+  const gn = ctx.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(0.09, t + 0.3); gn.gain.setValueAtTime(0.09, t + 4.7); gn.gain.linearRampToValueAtTime(0, t + 5.1);
+  o.connect(f); f.connect(gn); n.connect(nf); nf.connect(gn); gn.connect(out); o.start(t); n.start(t); o.stop(t + 5.2); n.stop(t + 5.2); doorHum = { gn, ctx };
+}
+function stopDoorSound() { if (doorHum) { try { doorHum.gn.gain.cancelScheduledValues(doorHum.ctx.currentTime); doorHum.gn.gain.setTargetAtTime(0, doorHum.ctx.currentTime, 0.08); } catch (e) {} doorHum = null; } }
+// the fact sheet, read close up: a card like the flyers, standing still, with a ×
+export function openSheet() {
+  const L = AIR[lang] || AIR.en; let el = document.querySelector('.air-sheet');
+  if (!flyerEl) { showFlyer(); hideFlyer(); }   // the flyers' look (made with the first flyer)
+  if (!el) { el = document.createElement('div'); el.className = 'air-sheet jet-flyer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', L.t); document.body.appendChild(el);
+    el.addEventListener('pointerdown', e => e.stopPropagation()); addEventListener('keydown', e => { if (e.key === 'Escape') el.hidden = true; });
+    const st = document.createElement('style'); st.textContent = '.air-sheet{left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(460px,90vw)!important;max-height:86vh;overflow:auto;text-align:left!important}.air-sheet ul{margin:10px 0 0;padding-left:18px;font:15px/1.4 Georgia,serif;color:#2a2116}.air-sheet li{margin:6px 0}.air-sheet .now{display:block;margin-top:10px;font:700 15px/1.4 Georgia,serif;color:#7a4b12}'; document.head.appendChild(st); }
+  el.innerHTML = `<span class="big">${L.t}</span><span class="rest">${L.lead}</span><ul>${L.pts.map(p => `<li>${p}</li>`).join('')}</ul><span class="now">${L.now}</span><hr><small>${AIR_SRC}</small><button type="button" class="x" aria-label="Close">×</button>`;
+  el.querySelector('.x').onclick = () => { el.hidden = true; }; el.hidden = false; el.style.opacity = 1;
 }
 function park() { J.mode = 'parked'; J.x = PARK.x; J.z = PARK.z; J.y = 0; J.h = PARK.h; J.pitch = J.bank = J.v = 0; J.gear = 0; J.at = 'home'; if (model) { model.visible = true; setGear(model, 0); pose(model, J.x, 0, J.z, J.h, 0, 0); } }
 
@@ -217,7 +311,7 @@ export function board() {
 function showPick(at) {
   if (!pickEl) { pickEl = document.createElement('div'); pickEl.className = 'jet-pick'; pickEl.hidden = true; document.body.appendChild(pickEl);
     pickEl.addEventListener('pointerdown', e => e.stopPropagation()); pickEl.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') pickEl.hidden = true; }); }
-  const list = ['la', 'bondi', 'ng'].filter(k => k !== at).map(k => DEST[k]); if (at === 'air') at = 'home';
+  const list = ['la', 'bondi', 'ng', 'zermatt'].filter(k => k !== at).map(k => DEST[k]); if (at === 'air') at = 'home';
   pickEl.innerHTML = `<div class="jet-card" role="dialog" aria-label="Where to?"><button type="button" class="jet-x" aria-label="Close">×</button><h2>Where shall we fly?</h2><p>${J.mode === 'parked' ? 'You fly the Gulfstream yourself with the arrow keys: ↑ for power on the runway, then ↑ ↓ to climb and descend, ← → to turn.' : 'Choose where to go – the rest of the way flies itself.'}</p><div class="jet-dests">`
     + list.map(d => `<button type="button" class="jet-dest" data-k="${d.key}"><img src="${d.thumb}" alt=""><span>${d.name}<small>${d.place}${at === 'home' ? ' · ' + d.km.toLocaleString('en-GB') + ' km' : ''}</small></span></button>`).join('')
     + (at !== 'home' ? `<button type="button" class="jet-dest homecard" data-k="home"><img alt=""><span>Home<small>Sweden · back to the manor</small></span></button>` : '')
@@ -232,6 +326,7 @@ function go(k) {
   J.dest = k === 'free' ? null : DEST[k];
   if (J.mode === 'parked' && J.dest) { hud.hidden = false; J.at = 'home'; J.mode = 'flight'; if (model) model.visible = false; flight(J.dest); return; }
   if (k === 'space') { fly('space'); return; }
+  if (HD_.target === 0) toggleDoor(1);   // 6 Dec: the door rolls up before the jet comes out
   if (J.mode === 'parked') { J.mode = 'taxi'; J.t = 0; J.from = { x: J.x, z: J.z, h: J.h }; J.camYaw = J.h + 2.5; J.camPitch = 0.16; J.thr = 0; hud.hidden = false; setHud(); say('The engines start… taxiing to the runway'); }
   else if (J.mode === 'air') { J.mode = 'flight'; if (model) model.visible = false; flight(J.dest); }
   else { hideHello(); flight(J.dest); }
@@ -250,6 +345,7 @@ function setHud() {   // the panel's buttons follow what you are doing
 // ---------------------------------------------------------------- take-off and landing at the manor
 export function update(dt, want = new Set()) {
   document.body.classList.toggle('jet-on', J.mode !== 'parked');
+  doorTick(dt);
   if (!model || J.mode === 'parked' || J.mode === 'away' || J.mode === 'flight') return;
   J.t += dt;
   const up = want.has('forward'), down = want.has('back'), L = want.has('turnL') || want.has('left'), R = want.has('turnR') || want.has('right');
@@ -449,7 +545,7 @@ function afterFlyover(d) {   // a short card: fly on, or the jet turns for home 
   O.phase = null; J.at = d.key; J.mode = 'away';
   jetSound(0.5, 120, false, 0.016);
   if (!helloEl) { helloEl = document.createElement('div'); helloEl.className = 'jet-hello'; document.body.appendChild(helloEl); helloEl.addEventListener('pointerdown', e => e.stopPropagation()); }
-  const others = ['la', 'bondi', 'ng'].filter(k => k !== d.key).map(k => DEST[k]);
+  const others = ['la', 'bondi', 'ng', 'zermatt'].filter(k => k !== d.key).map(k => DEST[k]);
   helloEl.innerHTML = `<div class="jet-card" role="dialog" aria-label="${d.name}"><h2>${d.name}</h2><p>${d.place} · ${d.line}</p><div class="row">`
     + others.map(o => `<button type="button" data-k="${o.key}">✈ Fly on to ${o.name}</button>`).join('') + `<button type="button" class="home" data-k="home">Fly home to Sweden <span class="cd"></span></button></div></div>`;
   helloEl.hidden = false; hud.querySelector('.hh-read').textContent = `Over ${d.name} · heading home soon`;
@@ -479,12 +575,14 @@ export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progr
 .jet-flyer .rest{display:block;margin-top:6px;font:italic 17px/1.35 Georgia,serif;color:#3a2c1a}
 .jet-flyer .more{display:block;margin-top:8px;font:14px/1.35 Georgia,serif;color:#5a4426}
 .jet-flyer hr{border:0;height:1px;margin:12px auto 8px;width:60%;background:linear-gradient(90deg,transparent,#b8893c,transparent)}
-.jet-flyer .x{position:absolute;top:6px;right:6px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(122,75,18,.12);color:#7a4b12;font:22px/1 system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}.jet-flyer .x:hover,.jet-flyer .x:focus-visible{background:rgba(122,75,18,.28);outline:none}
+.jet-flyer .x{position:absolute;top:6px;right:6px;width:34px;height:34px;border:1.5px solid #b8893c;border-radius:50%;background:#fbf3df;color:#7a4b12;font:700 22px/1 system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer;display:flex;align-items:center;justify-content:center}.jet-flyer .x:hover,.jet-flyer .x:focus-visible{background:rgba(122,75,18,.28);outline:none}
 .jet-flyer small{display:block;font:11px/1.3 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a6440}`;
     document.head.appendChild(st);
   }
   const [big, rest, more] = texts[lang] || texts.en;
-  const art = icon === 'letter'
+  const art = icon === 'glacier'
+    ? `<svg viewBox="0 0 34 44" aria-hidden="true"><path d="M2 34L13 12l5 8 4-5 10 19z" fill="#e9f3fb" stroke="#4d7fa3" stroke-linejoin="round"/><path d="M13 12l-3 8 4-2 2 3 2-1" fill="none" stroke="#4d7fa3"/><path d="M8 38c2 1.6 3 1.6 5 0s3-1.6 5 0 3 1.6 5 0" stroke="#5fa7d4" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M24 22v5M24 30v1" stroke="#5fa7d4" stroke-width="2" stroke-linecap="round"/></svg>`
+    : icon === 'letter'
     ? `<svg viewBox="0 0 34 44" aria-hidden="true"><rect x="3" y="12" width="28" height="19" rx="2" fill="#f6ecd2" stroke="#8a6a3a"/><path d="M3 13l14 10 14-10" fill="none" stroke="#8a6a3a"/><rect x="23" y="15" width="5" height="6" fill="#c0392b"/><path d="M17 5c-2-3-6-1-4 2l4 4 4-4c2-3-2-5-4-2z" fill="#c0392b"/></svg>`
     : icon === 'sand'
     ? `<svg viewBox="0 0 34 44" aria-hidden="true"><path d="M9 4h16M9 40h16" stroke="#8a6a3a" stroke-width="2.4" stroke-linecap="round"/><path d="M10 6c0 9 7 11 7 16s-7 7-7 16h14c0-9-7-11-7-16s7-7 7-16z" fill="#f6ecd2" stroke="#8a6a3a"/><path d="M12.5 37c1.5-4 3-5 4.5-6 1.5 1 3 2 4.5 6z" fill="#d9a85a"/><path d="M14 11h6l-3 4z" fill="#d9a85a"/></svg>`

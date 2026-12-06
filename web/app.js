@@ -574,7 +574,7 @@ const JUMP_MENU = {
     ['boutique', 'The studio', 'Christmas cards'], ['boutique', 'The lift'], ['boutique', 'The stone room']],
   Upstairs: [['boutique', 'Balcony'], ['boutique', 'The X-In room'], ['boutique', 'The Think, Feel & Dream room'], ['boutique', 'The white bedroom'], ['boutique', 'The travel room']],
   Below: [['giftroom', 'Santa’s gift room'], ['aquarium', 'The aquarium ball pit']],
-  'Fly away': [['fly', 'space', 'Space'], ['fly', 'la', 'Santa Monica, Los Angeles'], ['fly', 'bondi', 'Bondi Beach, Sydney'], ['fly', 'ng', 'Nigeria']]   // 6 Dec (Zermatt is coming)
+  'Fly away': [['fly', 'space', 'Space'], ['fly', 'la', 'Santa Monica, Los Angeles'], ['fly', 'bondi', 'Bondi Beach, Sydney'], ['fly', 'ng', 'Nigeria'], ['fly', 'zermatt', 'Zermatt, Switzerland']]   // 6 Dec: Zermatt too
 };
 function fillJumps() {
   const opt = ([sc, k, label]) => (sc === 'fly' || (SCENES[sc] && SCENES[sc].jumps[k])) ? `<option value="${sc}|${k}">${label || k}</option>` : '';
@@ -772,6 +772,8 @@ function doAction() {
   else if (k === 'jet') Jet.board();
   else if (k === 'pump') Pump.pump();
   else if (k === 'mail') Mailbox.post();
+  else if (k === 'hdoor') Jet.toggleDoor();
+  else if (k === 'sheet') Jet.openSheet();
   else if (k === 'putFlowers') { Flowers.putDown(player.x, player.z, hall.level ? 3.6 : 0, hall.level, player.yaw); hint.textContent = 'The flowers stand here now'; }
   else if (k === 'lift-in') Lift.stepIn();
   else if (k === 'lift-in-up') glide = { x: 0, z: -11.3 + Lift.UP.dz, yaw: Math.PI };
@@ -930,6 +932,7 @@ canvas.addEventListener('pointerup', e => {
     { const ch = Car.hits(ray); if (ch && ch.distance < 14 && !Car.busy() && !Heli.busy()) { Car.start(); return; } }
     { const ph = Pump.hits(ray); if (ph && ph.distance < 6) { Pump.pump(); return; } }
     { const mh = Mailbox.hits(ray); if (mh && mh.distance < 8) { Mailbox.post(); return; } }
+    { const dh = Jet.doorHits(ray); if (dh && dh.distance < 9) { if (dh.kind === 'door') Jet.toggleDoor(); else Jet.openSheet(); return; } }
     { const jh = Jet.hits(ray); if (jh && !Car.busy() && !Heli.busy()) { if (Jet.near(player.x, player.z)) Jet.board(); else hint.textContent = 'Walk up to the Gulfstream to board it'; return; } }   // 6 Dec: only from where the prompt shows
     const hit = ray.intersectObjects([...doors, gardenDoorHit], true)[0];
     if (hit && hit.distance < 14) { if (!doorTarget) doorTarget = 1; else if (Math.hypot(player.x, player.z - 1) < 4) enterBoutique(); }
@@ -1064,7 +1067,7 @@ function tryMove(dx, dz) {
     player.x = nx; player.z = nz; roof.air = true; hint.textContent = 'Gliding… steer with the arrows or the joystick'; return;
   }
   if (active === 'garden') {
-    const ok = (x, z) => (Math.hypot(x, z + 6) <= FOREST_R + 1 || onRoad(x, z) || Math.hypot(x - Heli.PAD.x, z - Heli.PAD.z) < Heli.PAD.r + 10 || Jet.walkable(x, z)) && !blocked(x, z, colliders);
+    const ok = (x, z) => (Math.hypot(x, z + 6) <= FOREST_R + 1 || onRoad(x, z) || Math.hypot(x - Heli.PAD.x, z - Heli.PAD.z) < Heli.PAD.r + 10 || Jet.walkable(x, z)) && !blocked(x, z, colliders) && !Jet.doorShut(x, z);
     if (ok(player.x + dx, player.z + dz)) { player.x += dx; player.z += dz; }
     else if (ok(player.x + dx, player.z)) player.x += dx;
     else if (ok(player.x, player.z + dz)) player.z += dz;
@@ -1182,6 +1185,8 @@ function frame() {
     const nearFront = Math.hypot(player.x, player.z - 2.2) < 5 && player.z > 0.6;
     if (!flying && (Heli.near(player.x, player.z) || heliInSight())) { kind = 'heli'; label = 'Start the helicopter (E)'; }
     else if (!flying && Car.near(player.x, player.z)) { kind = 'car'; label = 'Drive the Porsche (E)'; }
+    else if (!flying && Jet.doorNear(player.x, player.z) === 'door') { kind = 'hdoor'; label = Jet.doorLabel(); }
+    else if (!flying && Jet.doorNear(player.x, player.z) === 'sheet') { kind = 'sheet'; label = Jet.sheetLabel(); }
     else if (!flying && Jet.near(player.x, player.z)) { kind = 'jet'; label = 'Board the Gulfstream (E)'; }
     else if (!flying && Pump.near(player.x, player.z)) { kind = 'pump'; label = 'Pump water (E)'; }
     else if (!flying && Mailbox.near(player.x, player.z)) { kind = 'mail'; label = 'Post a letter to Santa (E)'; }
@@ -1250,6 +1255,7 @@ function frame() {
       if (kind === 'heli') at = { x: Heli.PAD.x, y: gardenHeight(Heli.PAD.x, Heli.PAD.z) + 2.3, z: Heli.PAD.z };
       else if (kind === 'jet') at = { x: Jet.state.x, y: 4.5, z: Jet.state.z };
       else if (kind === 'pump') at = { x: Pump.AT.x, y: 1.6, z: Pump.AT.z };
+      else if (kind === 'hdoor' || kind === 'sheet') at = { x: player.x + Math.sin(player.yaw) * 1.2, y: 2.1, z: player.z - Math.cos(player.yaw) * 1.2 };
       else if (kind === 'mail') at = { x: Mailbox.AT.x, y: 1.8, z: Mailbox.AT.z };
       else if (kind === 'car') at = { x: Car.state.x, y: gardenHeight(Car.state.x, Car.state.z) + 1.7, z: Car.state.z };
       else if (kind === 'open-garden' || kind === 'enter') at = { x: 0, y: gardenHeight(0, 1.2) + 1.75, z: 0.75 };

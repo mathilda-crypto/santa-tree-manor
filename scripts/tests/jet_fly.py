@@ -25,7 +25,7 @@ async def main():
         await pg.keyboard.down('ArrowDown'); await pg.wait_for_timeout(6000); await pg.keyboard.up('ArrowDown'); print('descended (floor?)', await pg.evaluate(ST))
         await pg.evaluate("Object.assign(__manor.Jet.state,{y:9000,pitch:0.2})"); await pg.keyboard.down('ArrowUp'); await pg.wait_for_timeout(3000); await pg.keyboard.up('ArrowUp')
         print('space', await pg.evaluate(ST)); await pg.screenshot(path='/home/claude/n3.jpg', type='jpeg', quality=70)
-        await pg.click('.jet-hud .jh-go'); await pg.wait_for_timeout(2500)
+        await pg.click('.jet-hud .jh-pick'); await pg.wait_for_timeout(800); await pg.click('.jet-dest[data-k=la]'); await pg.wait_for_timeout(2500)   # 6 Dec: the air panel has 'Fly somewhere' (and 'To space')
         await pg.screenshot(path='/home/claude/n4.jpg', type='jpeg', quality=70)
         await pg.click('.jet-hud .jh-skip'); await pg.wait_for_timeout(5000)
         await pg.screenshot(path='/home/claude/n5.jpg', type='jpeg', quality=70)
