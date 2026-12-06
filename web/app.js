@@ -488,13 +488,13 @@ function toGLB(json) {
     faceDoors: (dt, lv) => { const k = Math.min(1, dt * 4); player.x += (0 - player.x) * k; player.z += ((lv ? -11.3 + Lift.UP.dz : -11.3) - player.z) * k; let d = Math.PI - player.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); player.yaw += d * k; player.pitch += (0.04 - player.pitch) * k; },
     closeHallDoor: lv => { (lv ? liftDoor2 : liftDoor).target = 0; }, openHallDoor: lv => { (lv ? liftDoor2 : liftDoor).target = 1; },
     onModal: on => { modal = on; keys.clear(); held.clear(); },
-    arriveFloor: lv => fadeTo(() => { if (active !== 'boutique') setScene('boutique', 0, -11.3, Math.PI); player.x = 0; player.z = lv ? -11.3 + Lift.UP.dz : -11.3; player.yaw = Math.PI; hall.level = lv; hall.onStair = false; hall.basement = false; liftDoor.open = liftDoor.target = 0; liftDoor2.open = liftDoor2.target = 0; Lift.arrived(lv); }, '', 0, '#151a12'),
+    arriveFloor: lv => fadeTo(() => { if (active !== 'boutique') setScene('boutique', 0, -11.3, Math.PI); player.x = 0; player.z = lv ? -11.3 + Lift.UP.dz : -11.3; player.yaw = Math.PI; hall.level = lv; hall.onStair = false; hall.basement = false; liftDoor.open = liftDoor.target = liftDoor.lin = 0; liftDoor2.open = liftDoor2.target = 0; Lift.arrived(lv); }, '', 0, '#151a12'),
     arriveRoof: () => fadeTo(() => { Lift.leave(); busy = false; setScene('garden', Roof.START.x, Roof.HOUSE.z1 - 0.4, Roof.START.yaw); roof.y = Roof.DECK.y; roof.air = false; roof.t = 0; glide = { x: Roof.START.x, z: Roof.START.z, yaw: Roof.START.yaw }; hint.textContent = 'On the roof of the manor! Walk to the edge and off it to glide down into the garden'; }, 'The roof', 500, '#151a12'),
-    arriveSpace: () => fadeTo(() => { Lift.leave(); SpaceLift.open(() => fadeTo(() => { SpaceLift.close(); setScene('boutique', 0, -11.3, Math.PI); hall.level = 0; hall.onStair = false; hall.basement = false; liftDoor.open = liftDoor.target = 0; Lift.backFromRoof(); }, 'The hall', 500, '#000')); hint.textContent = 'In space, in the open lift · drag to look around'; }, 'Space', 700, '#000'),   // 6 Dec: the lift's top stop
+    arriveSpace: () => fadeTo(() => { Lift.leave(); SpaceLift.open(() => fadeTo(() => { SpaceLift.close(); setScene('boutique', 0, -11.3, Math.PI); hall.level = 0; hall.onStair = false; hall.basement = false; liftDoor.open = liftDoor.target = liftDoor.lin = 0; Lift.backFromRoof(); }, 'The hall', 500, '#000')); hint.textContent = 'In space, in the open lift · drag to look around'; }, 'Space', 700, '#000'),   // 6 Dec: the lift's top stop
     arriveAqua: () => fadeTo(() => { Lift.leave(); setScene('aquarium', 0, -8.1, Math.PI); Aqua.liftDoorsNow(false); busy = true; setTimeout(() => { Aqua.liftDoors(true); setTimeout(() => { busy = false; hint.textContent = 'The aquarium · walk out of the lift into the ball pit'; }, 1100); }, 400); }, 'The aquarium', 500, '#050d20'),   // 6 Dec
     aquaDoors: open => Aqua.liftDoors(open),
     arriveGift: () => fadeTo(() => { setScene('giftroom', 0, 2.9, 0); Lift.inGift(); }, 'Santa’s private gift room', 500, '#151a12'),
-    leaveGift: () => fadeTo(() => { setScene('boutique', 0, -11.3, Math.PI); hall.level = 0; hall.onStair = false; hall.basement = false; liftDoor.open = 0; liftDoor.target = 0; Lift.startUp(); }, '', 0, '#151a12')
+    leaveGift: () => fadeTo(() => { setScene('boutique', 0, -11.3, Math.PI); hall.level = 0; hall.onStair = false; hall.basement = false; liftDoor.open = 0; liftDoor.target = 0; liftDoor.lin = 0; Lift.startUp(); }, '', 0, '#151a12')
   });
   SCENES.giftroom = { scene: Lift.giftScene(), exposure: 1.0, bloom: 0.12, eye: 1.6, speed: 2.0, jumps: { 'Santa’s gift room': [0, 2.9, 0] } };   // 5 Dec: a room you walk round
   fillJumps();
@@ -801,9 +801,9 @@ function doAction() {
   else if (k === 'card') Cards.openMaker();
   else if (k === 'bedIn' || k === 'bedOut') { glide = Bedroom.glideFor(k === 'bedIn' ? 'in' : 'out'); hint.textContent = k === 'bedIn' ? 'Bounce gently… walk about on the bed' : ''; }
   else if (k === 'aqua-up') { aquaSide = Aqua.doorAt(player.x, player.z) || aquaSide; leaveAquarium(); }
-  else if (k === 'aqua-lift') Lift.showPanel('aqua');
-  else if (k === 'ride') Lift.showPanel(hall.level);
-  else if (k === 'roofLift') fadeTo(() => { roof.y = null; roof.air = false; setScene('boutique', 0, -11.3, Math.PI); hall.level = 0; hall.onStair = false; hall.basement = false; liftDoor.open = liftDoor.target = 0; Lift.backFromRoof(); }, 'The hall', 500, '#151a12');
+  else if (k === 'aqua-lift') { Lift.showPanel('aqua'); setTimeout(() => SpaceLift.prepare(), 60); }
+  else if (k === 'ride') { Lift.showPanel(hall.level); setTimeout(() => SpaceLift.prepare(), 60); }   // 6 Dec: space gets ready while you choose
+  else if (k === 'roofLift') fadeTo(() => { roof.y = null; roof.air = false; setScene('boutique', 0, -11.3, Math.PI); hall.level = 0; hall.onStair = false; hall.basement = false; liftDoor.open = liftDoor.target = liftDoor.lin = 0; Lift.backFromRoof(); }, 'The hall', 500, '#151a12');
   else if (k === 'lift-up') Lift.goUp();
 }
 actionBtn.addEventListener('click', doAction);
@@ -1353,6 +1353,12 @@ function frame() {
   if (active === 'boutique') tickCellarGlow(t);
   if (active !== 'boutique' && Deco.trayOpen()) Deco.closeTray();
   for (const d of hallDoors) {
+    if (d.lift || d.lift2) {   // 6 Dec: the lift's landing doors slide aside into the wall (like real lift doors), at an even pace, in step with the cabin doors
+      d.lin = d.lin === undefined ? d.open : d.lin; d.lin += Math.sign(d.target - d.lin) * Math.min(Math.abs(d.target - d.lin), dt / 1.0);
+      const e = d.lin * d.lin * (3 - 2 * d.lin); d.open = e;
+      d.leaves.forEach((g, i) => { if (!g.userData.home) g.userData.home = g.position.clone(); g.rotation.y = 0; g.position.x = g.userData.home.x + (i ? 1 : -1) * e * (d.w / 2 - 0.02); });
+      continue;
+    }
     d.open += (d.target - d.open) * Math.min(1, dt * 3.2);
     d.leaves.forEach(g => g.rotation.y = g.userData.openAngle * d.open);
   }

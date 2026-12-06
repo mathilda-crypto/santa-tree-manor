@@ -9,18 +9,19 @@ import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 let V = null;
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 function earthTex() {   // oceans, land and clouds, made in the browser (fine enough for the part you look down on)
-  return canvasTex(2048, 1024, (g, W, H) => {
+  return canvasTex(1024, 512, (g, W0, H0) => {   // 6 Dec: half size (drawn at half scale): much quicker to make, the same look from the cage
+    g.scale(0.5, 0.5); const W = W0 * 2, H = H0 * 2;
     const sea = g.createLinearGradient(0, 0, 0, H); sea.addColorStop(0, '#0f3570'); sea.addColorStop(0.5, '#1b66b3'); sea.addColorStop(1, '#0f3570'); g.fillStyle = sea; g.fillRect(0, 0, W, H);
     let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     const blob = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); const n = 18; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, rr = r * (0.55 + rnd() * 0.6); g.lineTo(x + Math.cos(a) * rr * 1.5, y + Math.sin(a) * rr); } g.fill(); };
-    g.filter = 'blur(3px)';
+    g.filter = 'blur(1.5px)';
     for (let i = 0; i < 10; i++) {   // continents: clusters of smaller patches, green with sandy and darker parts
       const cx = rnd() * W, cy = H * (0.2 + rnd() * 0.6), size = 40 + rnd() * 110;
       for (let k = 0; k < 14; k++) blob(cx + (rnd() - 0.5) * size * 2.4, cy + (rnd() - 0.5) * size * 1.3, size * (0.25 + rnd() * 0.45), ['#4f8a45', '#6c9b4a', '#b49b63', '#3f7438', '#8fa25a'][k % 5]);
     }
-    g.filter = 'blur(1px)'; g.globalAlpha = 0.35; for (let i = 0; i < 600; i++) blob(rnd() * W, rnd() * H, 2 + rnd() * 6, rnd() < 0.5 ? '#2f6e2f' : '#c9b27a');   // texture in the land
-    g.globalAlpha = 1; g.filter = 'blur(10px)'; g.fillStyle = '#eef4fb'; g.fillRect(0, 0, W, H * 0.05); g.fillRect(0, H * 0.95, W, H * 0.05);   // ice caps
-    g.filter = 'blur(5px)'; g.globalAlpha = 0.42; g.fillStyle = '#ffffff';
+    g.filter = 'blur(0.5px)'; g.globalAlpha = 0.35; for (let i = 0; i < 600; i++) blob(rnd() * W, rnd() * H, 2 + rnd() * 6, rnd() < 0.5 ? '#2f6e2f' : '#c9b27a');   // texture in the land
+    g.globalAlpha = 1; g.filter = 'blur(5px)'; g.fillStyle = '#eef4fb'; g.fillRect(0, 0, W, H * 0.05); g.fillRect(0, H * 0.95, W, H * 0.05);   // ice caps
+    g.filter = 'blur(2.5px)'; g.globalAlpha = 0.42; g.fillStyle = '#ffffff';
     for (let i = 0; i < 420; i++) { const x = rnd() * W, y = rnd() * H, w = 14 + rnd() * 90; g.beginPath(); g.ellipse(x, y, w, 4 + rnd() * 11, rnd() * 0.5 - 0.25, 0, Math.PI * 2); g.fill(); }   // clouds
     g.globalAlpha = 1; g.filter = 'none';
   });
@@ -108,6 +109,11 @@ function loop() {
   V.r.render(V.scene, V.cam);
 }
 // app: arriving in space (the lift's top stop)
+// 6 Dec: made ready while you are still in the lift (built, textures uploaded, shaders compiled), so arriving is smooth
+export function prepare() {
+  if (V) return; build(); size();
+  try { V.r.compile(V.scene, V.cam); V.r.render(V.scene, V.cam); } catch (e) {}
+}
 export function open(onBack) {
   if (!V) build(); V.onBack = onBack; V.on = true; V.yaw = V.tYaw = 0; V.pitch = V.tPitch = 0.02; V.keys.clear(); V.c.classList.add('on'); V.hud.hidden = false; size(); V.last = 0;
   if (!V.raf) loop(); setTimeout(() => V.hud.querySelector('.sp-back').focus(), 50);

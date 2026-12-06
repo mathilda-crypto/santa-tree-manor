@@ -355,16 +355,18 @@ export function tick(dt) {
   } else if (state === 'ride') {   // doors close, a short ride, then (behind a fade) the other cabin
     if (t < 1.0) app.faceDoors(dt, from);
     if (t > 0.6) { if (from) slide2Target = 1; else slideTarget = 1; app.closeHallDoor(from); }
-    const r = ease((t - 1.5) / 1.6), sgn = dest === 'roof' || dest === 'space' || dest === 1 ? 1 : -1; dy = sgn * 0.5 * r + Math.sin(r * Math.PI) * Math.sin(t * 9) * 0.01;
-    if (t > 3.1 && t < 99) { t = 100; if (dest === 'roof') app.arriveRoof(); else if (dest === 'space') app.arriveSpace(); else if (dest === 'aqua') app.arriveAqua(); else if (dest === 'gift') app.arriveGift(); else app.arriveFloor(dest); }
+    const r = ease((t - 1.9) / 1.6), sgn = dest === 'roof' || dest === 'space' || dest === 1 ? 1 : -1; dy = sgn * 0.5 * r + Math.sin(r * Math.PI) * Math.sin(t * 9) * 0.01;
+    if (t > 3.5 && t < 99) { t = 100; if (dest === 'roof') app.arriveRoof(); else if (dest === 'space') app.arriveSpace(); else if (dest === 'aqua') app.arriveAqua(); else if (dest === 'gift') app.arriveGift(); else app.arriveFloor(dest); }
   } else if (state === 'arrive') {   // the last bit of the ride, then the doors open
-    const r = ease(t / 1.1); dy = (dest ? -0.5 : 0.5) * (1 - r);
-    if (t > 0.9) { if (dest) slide2Target = 0; else slideTarget = 0; app.openHallDoor(dest); }
-    if (t > 1.8) { state = 'in'; dy = 0; app.setBusy(false); app.setHint(dest ? 'Upstairs · walk out onto the balcony' : 'In the hall · walk out through the doors'); }
+    const r = ease(t / 1.1); dy = (dest ? -0.25 : 0.25) * (1 - r);
+    if (t > 1.15) { if (dest) slide2Target = 0; else slideTarget = 0; app.openHallDoor(dest); }
+    if (t > 2.3) { state = 'in'; dy = 0; app.setBusy(false); app.setHint(dest ? 'Upstairs · walk out onto the balcony' : 'In the hall · walk out through the doors'); }
   } else if (state === 'opening-gift') {
     if (t > 1.6) { state = 'up-fade'; app.leaveGift(); }
   }
-  slide += (slideTarget - slide) * Math.min(1, dt * 2.2); slide2 += (slide2Target - slide2) * Math.min(1, dt * 2.2); setSlide(slide, slide2);
+  // 6 Dec: the cabin doors move at an even pace (1.1 s end to end) with a soft start and stop, so they really shut before the ride
+  const step = (v, tg) => v + Math.sign(tg - v) * Math.min(Math.abs(tg - v), dt / 1.1);
+  slide = step(slide, slideTarget); slide2 = step(slide2, slide2Target); setSlide(ease(slide), ease(slide2));
   cabin.position.y = dy; if (cabin2) cabin2.position.y = UP.y + dy;
   giftOpen += (giftOpenTarget - giftOpen) * Math.min(1, dt * 2.4); if (giftLeaves) poseGift();
 }
@@ -407,7 +409,7 @@ function goFromAqua(d) {
   setTimeout(() => { if (d === 'roof') app.arriveRoof(); else if (d === 'space') app.arriveSpace(); else if (d === 'gift') app.arriveGift(); else app.arriveFloor(d); }, 2300);
 }
 // app: the player is now in the other cabin (behind a fade)
-export function arrived(level) { state = 'arrive'; t = 0; dest = level; if (level) { slide2 = 1; slide2Target = 1; } else { slide = 1; slideTarget = 1; } dy = level ? -0.5 : 0.5; }
+export function arrived(level) { state = 'arrive'; t = 0; dest = level; if (level) { slide2 = 1; slide2Target = 1; } else { slide = 1; slideTarget = 1; } dy = level ? -0.25 : 0.25; }
 // app: back from the roof, into the hall cabin
 export function backFromRoof() { from = 1; arrived(0); app.setBusy(true); }
 
