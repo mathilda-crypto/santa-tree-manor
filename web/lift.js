@@ -62,11 +62,11 @@ function wordTexture(word) {   // 5 Dec (evening): clear glass: almost no fill, 
   const gold = g.createLinearGradient(0, 220, 0, 300); gold.addColorStop(0, '#fff0b8'); gold.addColorStop(0.5, '#f0c65a'); gold.addColorStop(1, '#c8902c'); g.fillStyle = gold; g.fillText(word, 256, 262);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-const WORDS = ['Imagination', 'Wonder', 'Vision'];
+const WORDS = ['Imagination', 'Wonder', 'Vision', 'Possibility', 'Energy', 'Intention'];
 function addWordBubbles(group, cz) {
   const tex = WORDS.map(wordTexture), set = [];
-  for (let i = 0; i < 7; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex[i % 3], transparent: true, depthWrite: false, toneMapped: false })); sp.visible = false; group.add(sp);
-    set.push({ sp, life: -i * 0.9, cz }); }
+  for (let i = 0; i < 9; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex[i % tex.length], transparent: true, depthWrite: false, toneMapped: false })); sp.visible = false; group.add(sp);
+    set.push({ sp, life: -i * 0.72, cz }); }
   bubbleSets.push(set);
 }
 function tickBubbles(dt) {

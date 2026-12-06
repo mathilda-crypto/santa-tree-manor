@@ -9,7 +9,7 @@ import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Music from './music.js';
 import { showFlyer } from './jet.js';
 
-export const AT = { x: 21.6, z: 17.2, ry: 0, s: 0.85 };   // 6 Dec: moved over by the helipad (it stood by the path lantern at (2.3, 30))   // just right of the path lantern at (2.3, 30), towards the gate
+export const AT = { x: 14.6, z: 30.8, ry: 0, s: 0.85 };   // 6 Dec (night): moved again, to the open snow in front of the Valkyrie and the helipad;   // 6 Dec: moved over by the helipad (it stood by the path lantern at (2.3, 30))   // just right of the path lantern at (2.3, 30), towards the gate
 const PIVOT = new THREE.Vector2(0.15, 1.49), TOP = new THREE.Vector2(0, 1.66), FOOT = new THREE.Vector2(0, 1.265);
 const SPOUT = new THREE.Vector3(-0.306, 0.9, 0);
 const STROKE = 1.12;

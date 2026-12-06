@@ -267,13 +267,18 @@ deco.forEach(([x, z, h], k) => {
   Lights.register({ id: 'tree' + k, name: 'the lights on the tree', scene: 'garden', meshes: [hit], set: on => { pts.visible = on; } });
 });
 const FRONT_WORDS = { y: 4.36, z: 1.42 };
-{ const words = 'Hope & Possibility', c = document.createElement('canvas'); c.width = 2048; c.height = 256; const g = c.getContext('2d');   // 6 Dec (evening): gold words on the white over the front doors, outside
-  g.font = 'italic 230px "Snell Roundhand","Brush Script MT","Segoe Script",cursive'; g.textAlign = 'center'; g.textBaseline = 'middle';
+function goldWords(scene, words, x, y, z, w, h) {   // 6 Dec (evening): gold words outside on the white, over a door
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 256; const g = c.getContext('2d'); let fs = 230;
+  do { g.font = `italic ${fs}px "Snell Roundhand","Brush Script MT","Segoe Script",cursive`; fs -= 8; } while (g.measureText(words).width > 1980 && fs > 100); g.textAlign = 'center'; g.textBaseline = 'middle';
   const gr = g.createLinearGradient(0, 30, 0, 230); gr.addColorStop(0, '#b8862a'); gr.addColorStop(0.5, '#7a520c'); gr.addColorStop(1, '#c0922f');
   g.lineWidth = 7; g.strokeStyle = 'rgba(70,40,5,.7)'; g.strokeText(words, 1024, 132); g.fillStyle = gr; g.fillText(words, 1024, 132);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.33), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
-  m.position.set(0, FRONT_WORDS.y, FRONT_WORDS.z); garden.add(m); }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+  m.position.set(x, y, z); scene.add(m); return m;
+}
+goldWords(garden, 'Hope & Possibility', 0, FRONT_WORDS.y, FRONT_WORDS.z, 2.6, 0.33);
+goldWords(garden, 'Behavior shapes life', -23.1, 3.98, 0.33, 1.7, 0.22);   // over the Spa Gym's door
+goldWords(garden, 'Pleasuresome hardship', 23.1, 3.98, 0.33, 1.7, 0.22);   // and the stable's
 // the strings of lights on the house (garland, balcony wreath, window boxes) and the wall lanterns by the doors
 for (const lg of facadeSpots.lightGroups) Lights.register({ id: lg.id, name: lg.name, scene: 'garden', meshes: [lg.hit], set: on => { lg.points.visible = on; } });
 facadeSpots.wallLamps.forEach((m, k) => {
@@ -518,13 +523,15 @@ function toGLB(json) {
   Flowers.hallReady({ scene: boutique, bouquets: Furn.billboards, blockers: Furn.blockers, say: t => { hint.textContent = t; } });
   Stones.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.stones), setHint: t => hint.textContent = t });
   // 6 Dec (evening): gold words over the stone room, the Christmas card room and the lift
-  for (const [d, words] of [[hallDoors.find(d => d.stones), 'The way it should be'], [hallDoors.find(d => d.cards), 'The world to write'], [hallDoors.find(d => d.lift), 'Gravity calls you down'], [hallDoors.find(d => d.name === 'the room under the west stairs'), 'We can make things better'], [hallDoors.find(d => d.name === 'the east wing'), 'This is a place for rising, rest first']]) { const c = document.createElement('canvas'); c.width = 2048; c.height = 192; const g = c.getContext('2d');   // 6 Dec (evening): gold handwriting on the white moulding over the stone room's door
-    let fs = 190; do { g.font = `italic ${fs}px "Snell Roundhand","Brush Script MT","Segoe Script",cursive`; fs -= 8; } while (g.measureText(words).width > 1960 && fs > 100); g.textAlign = 'center'; g.textBaseline = 'middle';
-    const gr = g.createLinearGradient(0, 30, 0, 170); gr.addColorStop(0, '#a8761c'); gr.addColorStop(0.5, '#6e4808'); gr.addColorStop(1, '#b0822a');
-    g.lineWidth = 6; g.strokeStyle = 'rgba(70,40,5,.7)'; g.strokeText(words, 1024, 100); g.fillStyle = gr; g.fillText(words, 1024, 100);
+  for (const [d, words] of [[hallDoors.find(d => d.stones), 'The way it should be'], [hallDoors.find(d => d.cards), 'The world to write'], [hallDoors.find(d => d.lift), 'Gravity calls you down'], [hallDoors.find(d => d.name === 'the room under the west stairs'), 'We can make things better'], [hallDoors.find(d => d.name === 'the east wing'), 'This is a place for rising, rest first'], [hallDoors.find(d => d.name === 'the room under the east stairs'), 'In thought & in books, all things are possible'], [hallDoors.find(d => d.name === 'the west wing'), 'We can make things easier'], [hallDoors.find(d => d.name === 'the west balcony room'), 'Dreams unlock the universe'], [hallDoors.find(d => d.name === 'the east balcony room'), 'Attention can be captured']]) { const c = document.createElement('canvas'); c.width = 2048; c.height = 192; const g = c.getContext('2d');   // 6 Dec (evening): gold handwriting on the white moulding over the stone room's door
+    const two = words.length > 30, lines = two ? (() => { const mid = words.length / 2; let k = words.indexOf(', '); if (k < 0 || Math.abs(k - mid) > 12) { k = words.lastIndexOf(' ', mid + 4); return [words.slice(0, k), words.slice(k + 1)]; } return [words.slice(0, k + 1), words.slice(k + 2)]; })() : [words];   // 6 Dec (night): long words on two lines
+    if (two) c.height = 384;
+    let fs = 190; do { g.font = `italic ${fs}px "Snell Roundhand","Brush Script MT","Segoe Script",cursive`; fs -= 8; } while (Math.max(...lines.map(l => g.measureText(l).width)) > 1960 && fs > 100); g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach((l, i) => { const y = 100 + i * 184, gr = g.createLinearGradient(0, y - 70, 0, y + 70); gr.addColorStop(0, '#a8761c'); gr.addColorStop(0.5, '#6e4808'); gr.addColorStop(1, '#b0822a');
+      g.lineWidth = 6; g.strokeStyle = 'rgba(70,40,5,.7)'; g.strokeText(l, 1024, y); g.fillStyle = gr; g.fillText(l, 1024, y); });
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.14), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-    if (d.axis === 'z') { m.position.set(d.x - d.out[0] * 0.181, d.h + 0.24, d.z); m.rotation.y = -d.out[0] * Math.PI / 2; } else m.position.set(d.x, 3.04, d.z + 0.181);   // 6 Dec (evening): and over the kitchen door
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, two ? 0.28 : 0.14), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    if (d.axis === 'z') { m.position.set(d.x - d.out[0] * 0.181, d.y0 + d.h + (d.level ? 0.12 : 0.24) + (two ? 0.06 : 0), d.z); m.rotation.y = -d.out[0] * Math.PI / 2; } else m.position.set(d.x, 3.04, d.z + 0.181);   // 6 Dec (evening): and over the kitchen door
     boutique.add(m); }
   Cards.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.cards), setHint: t => hint.textContent = t, onModal: on => { modal = on; keys.clear(); held.clear(); } });
   Lift.hallReady({ scene: boutique, env,
@@ -1018,6 +1025,7 @@ canvas.addEventListener('pointerup', e => {
   const hit = ray.intersectObjects(clickable, false)[0];
   if (!hit) { offerGo(ray, e.clientX, e.clientY); return; }
   const d = hit.object.userData.door;
+  if (d.level === hall.level && hit.distance > 9) { offerGo(ray, e.clientX, e.clientY); return; }   // 6 Dec (evening): far off: offer to walk there
   if (hit.distance > 9 || d.level !== hall.level) { hint.textContent = 'Walk a little closer to open that door'; return; }
   if (d.lift || d.lift2) { d.target = 1; return; }   // 5 Dec: the lift doors just open; you step in (no old 'coming soon' note)
   if (d.open > 0.6 && wallDist(d) < 2.2 && !d.stones && !d.cards && !d.wing) intoVoid(d); else toggleDoor(d);
@@ -1035,24 +1043,33 @@ const _gn = new THREE.Vector3(), _gm = new THREE.Matrix3();
 function offerGo(ray, cx, cy) {
   if (Heli.busy() || Car.busy() || busy || inVoid || modal || (active !== 'boutique' && active !== 'garden')) return;
   const sc = SCENES[active].scene, hits = ray.intersectObject(sc, true);
+  const chip = (mode, x, y, z) => { goChip.dataset.mode = mode; goChip.dataset.x = x; goChip.dataset.z = z; goChip.dataset.y = y; goChip.innerHTML = '<span aria-hidden="true">' + (mode === 'space' ? '✦' : '➜') + '</span> ' + I18n.t(mode === 'space' ? 'Go to space' : 'Go here');
+    goChip.style.left = cx + 'px'; goChip.style.top = cy + 'px'; goChip.hidden = false; clearTimeout(goChip._t); goChip._t = setTimeout(() => { goChip.hidden = true; }, 6000); };
   for (const h of hits) {
+    if (h.distance > 200) break;   // the sky dome and the moon
     if (!h.face || !h.object.visible || h.object.isSprite || (h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5)) continue;
     _gn.copy(h.face.normal).applyMatrix3(_gm.getNormalMatrix(h.object.matrixWorld)).normalize();
-    if (_gn.y < 0.75) return;   // the first solid thing is a wall or furniture: no
     const p = h.point, fy = active === 'boutique' ? hallFloor() : gardenHeight(p.x, p.z);
-    if (h.distance > 30 || Math.abs(p.y - fy) > 0.6 || Math.hypot(p.x - player.x, p.z - player.z) < 0.8) return;   // another floor, too far, or right at your feet
-    goChip.dataset.x = p.x; goChip.dataset.z = p.z; goChip.dataset.y = p.y; goChip.style.left = cx + 'px'; goChip.style.top = cy + 'px'; goChip.hidden = false;
-    clearTimeout(goChip._t); goChip._t = setTimeout(() => { goChip.hidden = true; }, 6000);
-    return;
+    if (h.distance > 30) return;
+    if (_gn.y < 0.75) {   // 6 Dec (evening): a thing or a door: walk up to just in front of it
+      if (p.y < fy - 0.3 || p.y > fy + 3.2) return;   // on another floor
+      const dx = ray.ray.direction.x, dz = ray.ray.direction.z, L = Math.hypot(dx, dz) || 1, x = p.x - dx / L * 0.75, z = p.z - dz / L * 0.75;
+      if (Math.hypot(x - player.x, z - player.z) < 0.8) return;
+      chip('walk', x, active === 'boutique' ? fy : gardenHeight(x, z), z); return;
+    }
+    if (Math.abs(p.y - fy) > 0.6 || Math.hypot(p.x - player.x, p.z - player.z) < 0.8) return;   // another floor, or right at your feet
+    chip('walk', p.x, p.y, p.z); return;
   }
+  if (active === 'garden' && ray.ray.direction.y > 0.08) chip('space', 0, 0, 0);   // 6 Dec (evening): the sky: up to space
 }
+function goSpace() { stopGo(); fadeTo(() => { SpaceLift.open(() => fadeTo(() => { SpaceLift.close(); setScene('boutique', 0, -11.3, Math.PI); hall.level = 0; hall.onStair = false; hall.basement = false; liftDoor.open = liftDoor.target = liftDoor.lin = 0; Lift.backFromRoof(); }, 'The hall', 500, '#000')); hint.textContent = 'In space · drag to look around'; }, 'Space', 700, '#000'); }
 function goMarker(x, y, z) {
   if (!goMark) { goMark = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.28, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.25, 0.5), transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false })); goMark.rotation.x = -Math.PI / 2; }
   SCENES[active].scene.add(goMark); goMark.position.set(x, y + 0.03, z); goMark.visible = true;
 }
 function stopGo(msg) { goTo = null; if (goMark) goMark.visible = false; if (msg) hint.textContent = msg; }
 goChip.addEventListener('pointerdown', e => e.stopPropagation());
-goChip.addEventListener('click', e => { e.stopPropagation(); goChip.hidden = true; const x = +goChip.dataset.x, z = +goChip.dataset.z;
+goChip.addEventListener('click', e => { e.stopPropagation(); goChip.hidden = true; if (goChip.dataset.mode === 'space') { goSpace(); return; } const x = +goChip.dataset.x, z = +goChip.dataset.z;
   const path = findPath(x, z);   // through the doors
   goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; goMarker(x, +goChip.dataset.y, z); canvas.focus(); });
 addEventListener('keydown', e => { if (!goChip.hidden && e.key === 'Escape') goChip.hidden = true; });
