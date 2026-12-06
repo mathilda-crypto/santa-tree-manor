@@ -8,6 +8,7 @@
 //    Warm brown light shines out of it.
 // Furniture made in Blender (scripts/final_a.py → st/final/Houses_Set.json). Inside, the floor is 0.5 m up.
 import * as THREE from 'three';
+import * as Names from './nameplates.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 
@@ -205,6 +206,7 @@ export function build({ scene, wings, colliders, env }) {
             m.material = new THREE.MeshLambertMaterial({ map: s0.map, normalMap: s0.normalMap || null, emissive: 0xffffff, emissiveMap: s0.map, emissiveIntensity: 0.38 }); });
           inner.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(inner); inner.position.y -= bb.min.y; inner.position.x -= (bb.min.x + bb.max.x) / 2; inner.position.z -= (bb.min.z + bb.max.z) / 2;
           o.position.set(stab.cx + HORSE_AT.u, Y + 0.02, INs.z0 + HORSE_AT.z); o.rotation.y = HORSE_AT.ry; sG.add(o);
+          { const sign = Names.horseSign(); sign.name = 'PeaceSign'; sign.position.set(stab.cx + HORSE_AT.u, Y + 2.42, INs.z0 + 3.12); sG.add(sign); }   // 6 Dec: her name, Peace, over the stall
           mixer = new THREE.AnimationMixer(inner); if (g.animations[0]) { const act = mixer.clipAction(g.animations[0]); act.timeScale = 0.7; act.play(); }
           real3d.push({ who: 'Chestnut', o, body: null, tail: null, earL: null, earR: null, ph: 0, sp: 1, ry0: HORSE_AT.ry, r0: {}, flick: 1e9, fl: 0, side: 1, size: bb.getSize(new THREE.Vector3()).toArray().map(v => +v.toFixed(2)) });
         }); }).catch(e => console.warn('moving horse', e));

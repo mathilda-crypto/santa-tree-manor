@@ -9,7 +9,7 @@ import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Music from './music.js';
 import { showFlyer } from './jet.js';
 
-export const AT = { x: 3.45, z: 31.2, ry: 0, s: 0.85 };   // just right of the path lantern at (2.3, 30), towards the gate
+export const AT = { x: 21.6, z: 17.2, ry: 0, s: 0.85 };   // 6 Dec: moved over by the helipad (it stood by the path lantern at (2.3, 30))   // just right of the path lantern at (2.3, 30), towards the gate
 const PIVOT = new THREE.Vector2(0.15, 1.49), TOP = new THREE.Vector2(0, 1.66), FOOT = new THREE.Vector2(0, 1.265);
 const SPOUT = new THREE.Vector3(-0.306, 0.9, 0);
 const STROKE = 1.12;
@@ -52,7 +52,7 @@ export function pump() {
   if (!P || !P.model) return;
   if (P.t - P.t0 < STROKE) { P.queued = true; return; }
   P.t0 = P.t; P.released = 0; sound();
-  if (P.t - P.flyerAt > 90) { P.flyerAt = P.t; setTimeout(() => showFlyer(WATER, 'WHO / UNICEF · drinking water report 2025', 'drop'), 900); }
+  if (P.t - P.flyerAt > 90) { P.flyerAt = P.t; setTimeout(() => showFlyer(WATER, 'water', 'drop'), 900); }
 }
 export function update(dt) {
   if (!P || !P.model) return;

@@ -8,17 +8,17 @@ import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Music from './music.js';
 import { showFlyer } from './jet.js';
 
-export const AT = { x: 1.9, z: 30.9, ry: -0.35, s: 1 };   // right of the path, in front of the lantern, turned a little towards the gate
+export const AT = { x: 2.3, z: 27.5, ry: -1.07, s: 1 };   // 6 Dec: in the line of lanterns on the right of the path, between two of them, turned to the path and the gate   // right of the path, in front of the lantern, turned a little towards the gate
 const DROP = 1.6, CLIP = 3.4, FLAG = 0.5;   // seconds: the letter floats down, slides in, the flag goes up
-const BELIEVE = {   // Ipsos Holiday Season Poll, December 2022 (US adults); no cause given
-  en: ['1 in 5 adults', 'still say they believe in Santa Claus.', 'In a 2022 Ipsos poll, 21% of grown-ups said yes.'],
-  sv: ['1 av 5 vuxna', 'säger att de fortfarande tror på jultomten.', 'I en Ipsos-undersökning 2022 svarade 21 % av de vuxna ja.'],
-  de: ['1 von 5 Erwachsenen', 'sagt, dass er noch an den Weihnachtsmann glaubt.', 'In einer Ipsos-Umfrage von 2022 sagten 21 % der Erwachsenen ja.'],
-  fi: ['Joka viides aikuinen', 'sanoo uskovansa yhä joulupukkiin.', 'Vuoden 2022 Ipsos-kyselyssä 21 % aikuisista vastasi kyllä.'],
-  nb: ['1 av 5 voksne', 'sier at de fortsatt tror på julenissen.', 'I en Ipsos-undersøkelse i 2022 svarte 21 % av de voksne ja.'],
-  da: ['1 ud af 5 voksne', 'siger, at de stadig tror på julemanden.', 'I en Ipsos-måling fra 2022 svarede 21 % af de voksne ja.'],
-  es: ['1 de cada 5 adultos', 'dice que todavía cree en Papá Noel.', 'En una encuesta de Ipsos de 2022, el 21 % de los adultos dijo que sí.'],
-  pt: ['1 em cada 5 adultos', 'diz que ainda acredita no Pai Natal.', 'Numa sondagem Ipsos de 2022, 21% dos adultos disseram que sim.']
+const BELIEVE = {   // Ipsos Holiday Season Poll, December 2022 (US adults); five-year-olds: Woolley et al., Journal of Cognition and Development 2011
+  en: ['1 in 5 adults', 'still say they believe in Santa Claus.', 'And 83% of five-year-olds say Santa is real.'],
+  sv: ['1 av 5 vuxna', 'säger att de fortfarande tror på jultomten.', 'Och 83 % av femåringarna säger att tomten finns på riktigt.'],
+  de: ['1 von 5 Erwachsenen', 'sagt, dass er noch an den Weihnachtsmann glaubt.', 'Und 83 % der Fünfjährigen sagen, dass es den Weihnachtsmann wirklich gibt.'],
+  fi: ['Joka viides aikuinen', 'sanoo uskovansa yhä joulupukkiin.', 'Ja 83 % viisivuotiaista sanoo, että joulupukki on totta.'],
+  nb: ['1 av 5 voksne', 'sier at de fortsatt tror på julenissen.', 'Og 83 % av femåringene sier at julenissen finnes på ekte.'],
+  da: ['1 ud af 5 voksne', 'siger, at de stadig tror på julemanden.', 'Og 83 % af femårige siger, at julemanden findes i virkeligheden.'],
+  es: ['1 de cada 5 adultos', 'dice que todavía cree en Papá Noel.', 'Y el 83 % de los niños de cinco años dice que Papá Noel es real.'],
+  pt: ['1 em cada 5 adultos', 'diz que ainda acredita no Pai Natal.', 'E 83% das crianças de cinco anos dizem que o Pai Natal é real.']
 };
 let M = null;
 
@@ -59,7 +59,7 @@ export function update(dt, player) {
     if (d < 2.4 && M.away) { M.away = false; post(); }
     else if (d > 5) M.away = true; }
   const age = M.t - M.t0;
-  if (M.flyerDue && age > DROP + CLIP) { M.flyerDue = false; showFlyer(BELIEVE, 'Ipsos · Holiday Season Poll 2022', 'letter'); }
+  if (M.flyerDue && age > DROP + CLIP) { M.flyerDue = false; showFlyer(BELIEVE, 'santa', 'letter'); }
   if (age < DROP) {   // drifting down like a leaf, swaying
     const u = age / DROP, e = 1 - (1 - u) ** 3;
     M.letter.position.set(M.home.x + Math.sin(u * Math.PI * 2.5) * 0.18 * (1 - u), M.home.y + 1.5 * (1 - e), M.home.z + Math.sin(u * Math.PI * 1.5) * 0.06 * (1 - u));

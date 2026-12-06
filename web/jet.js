@@ -10,9 +10,10 @@ import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import { jet as jetSound, stopJet } from './jetsound.js';
 import { lang } from './i18n.js';
 import * as Music from './music.js';
+import * as Names from './nameplates.js';
 
 export const RW = { z: 17, x0: -98, x1: -660, w: 30 };          // the runway runs west from the apron
-export const APRON = { x0: -98, x1: -33, z0: -27, z1: 33 };   // 6 Dec: reaches back to the hangar, so walking there never leads into the forest
+export const APRON = { x0: -98, x1: -33, z0: -31, z1: 33 };   // 6 Dec: room to walk round the back of the hangar   // 6 Dec: reaches back to the hangar, so walking there never leads into the forest
 export const HANGAR = { cx: -66, front: 10, S: 1.4 };              // 6 Dec: Mathilda's ivory hangar, its doors towards the runway
 const PARK = { x: -66, z: -6, h: Math.PI };                        // inside the hangar, nose out
 const HW = 12 * HANGAR.S, HD = 25 * HANGAR.S;                     // half width, depth
@@ -86,6 +87,13 @@ export function walkable(x, z) {
   if (hx < HW + 0.8 && z > HANGAR.front - HD - 0.8 && z < HANGAR.front + 0.8 && !inHangar) return false;   // the hangar's walls
   if (inHangar && z > HANGAR.front - 1.2 && hx > 10.4 * HANGAR.S - 0.6) return false;                      // the folded doors
   return ((x > APRON.x0 && x < APRON.x1 && z > APRON.z0 && z < APRON.z1) || inHangar) && !(J.mode === 'parked' && Math.hypot(x - J.x, z - (J.z - 4)) < 10);
+}
+// 6 Dec: the edge of the land round the hangar: one step further and you wander into the dark woods (app.js fades out)
+export function fringe(x, z) {
+  const E = 1.6, inBox = (e) => x > APRON.x0 - e && x < APRON.x1 + e && z > APRON.z0 - e && z < APRON.z1 + e;
+  if (!inBox(E) || inBox(0)) return false;
+  if (x < APRON.x0 + 1 && Math.abs(z - RW.z) < RW.w / 2 + 2) return false;   // not onto the runway
+  return true;
 }
 export function clears(x, z, pad = 0) { return (x < -28 && x > RW.x1 - 900 && Math.abs(z - RW.z) < 26 + pad) || (x > HANGAR.cx - HW - 8 - pad && x < HANGAR.cx + HW + 8 + pad && z > HANGAR.front - HD - 8 - pad && z < 14); }   // keep trees off the airstrip and its approach
 
@@ -194,6 +202,8 @@ function buildHangar() {
     const btn2 = btn.clone(); btn2.material = new THREE.MeshBasicMaterial({ color: 0x5a1d1d }); btn2.position.y = 1.27; g2.add(btn2);
     g2.userData = { up: btn, down: btn2 }; HD_.switches.push(g2); return g2; };
   sw(11.7, 0.27, 0);                         // outside, on the front wall right of the opening
+  { const sign = Names.hangarSign(26); sign.position.set(...P(half + 0.04, 5.3, -12.5)); sign.rotation.y = Math.PI / 2; group.add(sign); }   // 6 Dec: the name in big gold letters on the side that faces the garden
+  Names.plate(group, 'jet', HANGAR.cx + 7.5, PARK.z + 9.5, 0);   // and a plate beside the jet's nose
   sw(12 - 0.25, -2.2, -Math.PI / 2);         // inside, on the right-hand wall
   // the fact sheet: printed paper on the left-hand wall inside, near the front
   const L = AIR[lang] || AIR.en, pc = document.createElement('canvas'); pc.width = 900; pc.height = 1280; drawSheet(pc.getContext('2d'), L);
@@ -212,7 +222,7 @@ function drawSheet(q, L) {
   q.textAlign = 'left'; q.font = '32px Georgia, serif';
   y += 24; for (const pt of L.pts) { q.fillStyle = '#b8893c'; q.beginPath(); q.arc(92, y - 11, 8, 0, Math.PI * 2); q.fill(); q.fillStyle = '#2a2116'; y = wrapT(q, pt, 120, y, 700, 42) + 22; }
   q.fillStyle = '#7a4b12'; q.font = '700 32px Georgia, serif'; y = wrapT(q, L.now, 92, y + 14, 728, 42);
-  q.fillStyle = '#7a6440'; q.textAlign = 'center'; q.font = '20px system-ui, sans-serif'; wrapT(q, AIR_SRC.toUpperCase(), 450, 1196, 760, 26);
+  q.fillStyle = '#7a6440'; q.textAlign = 'center'; q.font = '20px system-ui, sans-serif'; wrapT(q, 'SOURCES · THESANTATREE.COM/SOURCES', 450, 1196, 760, 26);
 }
 const HD_ = { open: 1, target: 1, switches: [] };   // the hangar door: 1 = open
 export function doorNear(x, z) { if (!HD_.sheetAt) return null; if (HD_.switchAt.some(p => Math.hypot(x - p.x, z - p.z) < 2.4)) return 'door'; if (Math.hypot(x - HD_.sheetAt.x, z - HD_.sheetAt.z) < 3.2) return 'sheet'; return null; }
@@ -246,7 +256,7 @@ export function openSheet() {
   if (!el) { el = document.createElement('div'); el.className = 'air-sheet jet-flyer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', L.t); document.body.appendChild(el);
     el.addEventListener('pointerdown', e => e.stopPropagation()); addEventListener('keydown', e => { if (e.key === 'Escape') el.hidden = true; });
     const st = document.createElement('style'); st.textContent = '.air-sheet{left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(460px,90vw)!important;max-height:86vh;overflow:auto;text-align:left!important}.air-sheet ul{margin:10px 0 0;padding-left:18px;font:15px/1.4 Georgia,serif;color:#2a2116}.air-sheet li{margin:6px 0}.air-sheet .now{display:block;margin-top:10px;font:700 15px/1.4 Georgia,serif;color:#7a4b12}'; document.head.appendChild(st); }
-  el.innerHTML = `<span class="big">${L.t}</span><span class="rest">${L.lead}</span><ul>${L.pts.map(p => `<li>${p}</li>`).join('')}</ul><span class="now">${L.now}</span><hr><small>${AIR_SRC}</small><button type="button" class="x" aria-label="Close">×</button>`;
+  el.innerHTML = `<span class="big">${L.t}</span><span class="rest">${L.lead}</span><ul>${L.pts.map(p => `<li>${p}</li>`).join('')}</ul><span class="now">${L.now}</span><hr>${sourcesLink('air')}<button type="button" class="x" aria-label="Close">×</button>`;
   el.querySelector('.x').onclick = () => { el.hidden = true; }; el.hidden = false; el.style.opacity = 1;
 }
 function park() { J.mode = 'parked'; J.x = PARK.x; J.z = PARK.z; J.y = 0; J.h = PARK.h; J.pitch = J.bank = J.v = 0; J.gear = 0; J.at = 'home'; if (model) { model.visible = true; setGear(model, 0); pose(model, J.x, 0, J.z, J.h, 0, 0); } }
@@ -275,8 +285,8 @@ function space(k) {
 
 // ---------------------------------------------------------------- the panel while flying (like the car's)
 function buildHud() {
-  hud = document.createElement('section'); hud.className = 'panel heli-hud jet-hud'; hud.hidden = true; hud.setAttribute('aria-label', 'The Gulfstream');
-  hud.innerHTML = `<b class="hh-read">The Gulfstream</b><div class="hh-row"><button type="button" class="jh-skip">⏭ Skip ahead</button><button type="button" class="jh-home">Take me home</button></div><small>Drag the screen to look around</small>`;
+  hud = document.createElement('section'); hud.className = 'panel heli-hud jet-hud'; hud.hidden = true; hud.setAttribute('aria-label', Names.name('jet'));
+  hud.innerHTML = `<b class="hh-read">${Names.name('jet')}</b><div class="hh-row"><button type="button" class="jh-skip">⏭ Skip ahead</button><button type="button" class="jh-home">Take me home</button></div><small>Drag the screen to look around</small>`;
   document.body.appendChild(hud);
   hud.addEventListener('pointerdown', e => e.stopPropagation());
   const st = document.createElement('style'); st.textContent = `
@@ -403,7 +413,7 @@ export function update(dt, want = new Set()) {
     else if (k < 0.65) { J.x = mid.x; J.z = mid.z; J.h = Math.PI / 2 + (Math.PI / 2) * ease((k - 0.5) / 0.15); }
     else { const e = ease((k - 0.65) / 0.35); J.x = mid.x; J.z = mid.z + (PARK.z - mid.z) * e; J.h = PARK.h; }
     J.v = 8; jetSound(k < 0.95 ? 0.3 : 0, 8, true, dt);
-    if (J.t > T + 0.4) { jetSound(0, 0, true, dt); stopJet(); park(); hud.hidden = true; say('The Gulfstream is back in its hangar'); if (opts.onHome) opts.onHome(); return; }
+    if (J.t > T + 0.4) { jetSound(0, 0, true, dt); stopJet(); park(); hud.hidden = true; say(`${Names.name('jet')} · back in the hangar`); if (opts.onHome) opts.onHome(); return; }
   }
   setGear(model, J.gear);
   { const fl = floatK(), ft = performance.now() / 1000;   // 6 Dec: a floating feel in the air, weightless up in space
@@ -566,6 +576,10 @@ const FLYER = {
   nb: ['Rundt 655 millioner', 'mennesker i verden lever uten strøm.'], da: ['Omkring 655 millioner', 'mennesker i verden lever uden elektricitet.'],
   es: ['Alrededor de 655 millones', 'de personas en el mundo viven sin electricidad.'], pt: ['Cerca de 655 milhões', 'de pessoas no mundo vivem sem eletricidade.']
 };
+// 6 Dec: the sources are on their own page (thesantatree.com/sources); each fact box links to its part of it
+const SRC_WORD = { en: 'Sources', sv: 'Källor', de: 'Quellen', fi: 'Lähteet', nb: 'Kilder', da: 'Kilder', es: 'Fuentes', pt: 'Fontes' };
+const SRC_KEY = s => /SDG7|electric/i.test(s) ? 'electricity' : /UNICEF|water/i.test(s) ? 'water' : /UNEP|sand/i.test(s) ? 'sand' : /NOAA|coral/i.test(s) ? 'coral' : /WGMS|glacier/i.test(s) ? 'glaciers' : /Ipsos|santa/i.test(s) ? 'santa' : /air|WHO 2022/i.test(s) ? 'air' : '';
+export function sourcesLink(s) { const k = SRC_KEY(s || ''), base = /thesantatree\.com$/.test(location.hostname) ? '/sources' : 'sources.html'; return `<a class="src" href="${base}${k ? '#' + k : ''}" target="_blank" rel="noopener">${SRC_WORD[lang] || SRC_WORD.en} ↗</a>`; }
 let flyerEl = null, flyerRaf = 0, FLYER_MS = 12000, flyerHold = false;
 export function flyerTime(ms) { FLYER_MS = ms; }
 export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progress Report 2026', icon = 'candle') {   // 6 Dec: also used by the water pump
@@ -582,6 +596,7 @@ export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progr
 .jet-flyer .more{display:block;margin-top:8px;font:14px/1.35 Georgia,serif;color:#5a4426}
 .jet-flyer hr{border:0;height:1px;margin:12px auto 8px;width:60%;background:linear-gradient(90deg,transparent,#b8893c,transparent)}
 .jet-flyer .x{position:absolute;top:6px;right:6px;width:34px;height:34px;border:1.5px solid #b8893c;border-radius:50%;background:#fbf3df;color:#7a4b12;font:700 22px/1 system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer;display:flex;align-items:center;justify-content:center}.jet-flyer .x:hover,.jet-flyer .x:focus-visible{background:rgba(122,75,18,.28);outline:none}
+.jet-flyer a.src{display:inline-block;font:12px/1.3 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a5b28;text-decoration:underline;text-underline-offset:3px}.jet-flyer a.src:hover,.jet-flyer a.src:focus-visible{color:#3a2a10}
 .jet-flyer small{display:block;font:11px/1.3 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a6440}`;
     document.head.appendChild(st);
   }
@@ -597,7 +612,7 @@ export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progr
     : icon === 'drop'
     ? `<svg viewBox="0 0 34 44" aria-hidden="true"><defs><linearGradient id="fd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd6ea"/><stop offset="1" stop-color="#2f7fa8"/></linearGradient></defs><path d="M17 3C12 12 6 19 6 27a11 11 0 0 0 22 0C28 19 22 12 17 3z" fill="url(#fd)" stroke="#1f5d7c"/><path d="M11 27a6 6 0 0 0 5 6" stroke="#e8f7fc" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`
     : `<svg viewBox="0 0 34 44" aria-hidden="true"><defs><radialGradient id="fg" cx="50%" cy="40%" r="50%"><stop offset="0" stop-color="#fff2b0"/><stop offset="1" stop-color="#ffb02e" stop-opacity="0"/></radialGradient></defs><circle cx="17" cy="12" r="11" fill="url(#fg)"/><path d="M17 3c3 4 4 7 0 12c-4-5-3-8 0-12z" fill="#f2a12b"/><rect x="11" y="18" width="12" height="22" rx="2" fill="#efe3c6" stroke="#b8893c"/><line x1="17" y1="15" x2="17" y2="18" stroke="#5a4020"/></svg>`;
-  flyerEl.innerHTML = `${art}<span class="big">${big}</span><span class="rest">${rest}</span>${more ? `<span class="more">${more}</span>` : ''}<hr><small>${source}</small><button type="button" class="x" aria-label="Close">×</button>`;
+  flyerEl.innerHTML = `${art}<span class="big">${big}</span><span class="rest">${rest}</span>${more ? `<span class="more">${more}</span>` : ''}<hr>${sourcesLink(source)}<button type="button" class="x" aria-label="Close">×</button>`;
   flyerEl.querySelector('.x').onclick = e => { e.stopPropagation(); hideFlyer(); };   // 6 Dec: easy to close
   flyerEl.hidden = false;
   const T = FLYER_MS; let el = 0, prev = performance.now();   // 6 Dec: it holds still while the pointer is on it, so the × is easy to hit
@@ -613,7 +628,7 @@ export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progr
 }
 export function hideFlyer() { cancelAnimationFrame(flyerRaf); flyerHold = false; if (flyerEl) flyerEl.hidden = true; }
 function quickHome() {   // 6 Dec: straight back to the hangar after a visit
-  hideHello(); hideFlyer(); const back = () => { closeOverlay(); stopJet(); space(0); park(); hud.hidden = true; document.body.classList.remove('jet-on'); say('Back home – the Gulfstream is in its hangar'); if (opts.onHome) opts.onHome(); };
+  hideHello(); hideFlyer(); const back = () => { closeOverlay(); stopJet(); space(0); park(); hud.hidden = true; document.body.classList.remove('jet-on'); say(`Back home – ${Names.name('jet')} is in its hangar`); if (opts.onHome) opts.onHome(); };
   if (opts.fade) opts.fade(back); else back();
 }
 function hideHello() { clearInterval(homeTimer); if (helloEl) helloEl.hidden = true; }
