@@ -44,7 +44,8 @@ const NOFLOW = { dy: 0, speed: 1 }, calmMotion = matchMedia('(prefers-reduced-mo
 import * as Looks from './looks.js';
 import * as HallFire from './hallfire.js';
 import * as Bulbs from './flyerbulbs.js';
-import * as Glitter from './glitter.js';   // 6 Dec (evening): the garden spruces glitter now and then   // 6 Dec: yellow bulbs where the fact flyers are
+import * as Glitter from './glitter.js';
+import * as FactCabinets from './factcabinets.js';   // 6 Dec (evening): the medicine and venom cabinets upstairs   // 6 Dec (evening): the garden spruces glitter now and then   // 6 Dec: yellow bulbs where the fact flyers are
 import * as Curtains from './curtains.js';
 import * as Weather from './weather.js';
 import * as Comfort from './comfort.js';
@@ -470,7 +471,8 @@ function toGLB(json) {
   HallFire.build({ scene: boutique, env });
   { const B = (x, z, open, level = 0, y0 = 0) => Bulbs.add(boutique, { x, z, y0, where: 'boutique', level, open, obstacles: Wings.obstacles });   // 6 Dec: the flyers' bulbs
     B(-4.7, -3.05, () => RoomFacts.show('streets')); B(5.75, -3.85, () => RoomFacts.show('dogs')); B(4.75, 0.55, () => ChildFacts.show());
-    B(-10.25, -6.55, () => RoomFacts.show('kitchen')); B(11.55, -6.75, () => Xin.showFact(), 1, 3.6); }
+    B(-10.25, -6.55, () => RoomFacts.show('kitchen')); B(11.55, -6.75, () => Xin.showFact(), 1, 3.6);
+    FactCabinets.build({ scene: boutique, env }); B(17.95, -10.5, () => RoomFacts.show('insulin'), 1, 3.6); B(18.15, 0.95, () => RoomFacts.show('antivenom'), 1, 3.6); }
   Curtains.hallReady(hallMeshes.filter(m => m.userData.matName === 'Curtain_Gold').map(m => m.material), Lights.refreshHall);
   Looks.register('salon', 'The Christmas salon', { floors: [{ mat: Salon.floorMats.salon, sx: 2.2, sy: 2.2 }] });
   Looks.register('library', 'The library', { floors: [{ mat: Salon.floorMats.library, sx: 2.2, sy: 2.2 }] });

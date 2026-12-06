@@ -6,6 +6,7 @@
 import { showFlyer } from './jet.js';
 import { roomIdAt } from './siderooms.js';
 import { SANTA, bowlAt } from './hallfire.js';
+import { MED, VEN } from './factcabinets.js';
 const ROOMS = {
   kitchen: { level: 0, src: 'single parents', icon: 'family', texts: {
     en: ['Over 100 million', 'mothers in the world raise children on their own, making up 84% of all single-parent homes.', 'The real number is higher still, as many live with relatives. Lone mothers are twice as likely to live in poverty as couple families.'],
@@ -42,6 +43,34 @@ const SPOTS = [
     da: ['Omkring 200 millioner', 'hunde i verden har intet hjem.', 'Og der er endnu flere hjemløse katte.', 'Mange børn ønsker sig en hvalp eller en killing til jul.'],
     es: ['Unos 200 millones', 'de perros en el mundo no tienen hogar.', 'Y hay todavía más gatos sin hogar.', 'Muchos niños piden un cachorro o un gatito por Navidad.'],
     pt: ['Cerca de 200 milhões', 'de cães no mundo não têm casa.', 'E há ainda mais gatos sem casa.', 'Muitas crianças pedem um cachorrinho ou um gatinho no Natal.']
+  } },
+  // 6 Dec (evening): by the medicine cabinet in the X-In room. WHO (12 Nov 2021): of the 60+ million people with type 2
+  // diabetes who need insulin, half do not get it (about 30 million). Herkert et al., JAMA Intern Med 2019: about 1 in 4
+  // insulin users at the Yale Diabetes Center used less than prescribed because of cost; deaths from rationing have been
+  // reported (AJMC). Mathilda's "43% mortality over 20 years in sub-Saharan Africa" could not be verified; in its place:
+  // Gregory et al., Lancet Diabetes Endocrinol 2022: remaining life expectancy at diagnosis aged 10 (2021) about 13 years in
+  // low-income countries, 65 in high-income countries.
+  { id: 'insulin', at: () => MED, r: 2.2, level: 1, src: 'insulin', icon: 'heart', texts: {
+    en: ['About 30 million people', 'who need insulin cannot get it. Half of everyone with type 2 diabetes who needs insulin goes without.', 'In the US, about 1 in 4 people who use insulin have rationed it because of the price, and some have died. A 10-year-old diagnosed with type 1 diabetes can expect about 13 more years of life in a low-income country, and 65 in a high-income one.', 'Not every medicine cabinet is full.'],
+    sv: ['Omkring 30 miljoner människor', 'som behöver insulin kan inte få det. Hälften av alla med typ 2-diabetes som behöver insulin blir utan.', 'I USA har ungefär 1 av 4 som använder insulin snålat på det på grund av priset, och några har dött. Ett 10-årigt barn som får typ 1-diabetes kan räkna med omkring 13 år till i ett låginkomstland, och 65 år i ett höginkomstland.', 'Alla medicinskåp är inte fyllda.'],
+    de: ['Rund 30 Millionen Menschen', 'die Insulin brauchen, bekommen es nicht. Die Hälfte aller Menschen mit Typ-2-Diabetes, die Insulin brauchen, geht leer aus.', 'In den USA hat etwa jeder vierte Insulinnutzer es wegen des Preises rationiert, und manche sind gestorben. Ein zehnjähriges Kind mit Typ-1-Diabetes kann in einem Land mit niedrigem Einkommen mit etwa 13 weiteren Lebensjahren rechnen, in einem Land mit hohem Einkommen mit 65.', 'Nicht jeder Medizinschrank ist gefüllt.'],
+    fi: ['Noin 30 miljoonaa ihmistä', 'tarvitsee insuliinia mutta ei saa sitä. Puolet tyypin 2 diabeetikoista, jotka tarvitsevat insuliinia, jäävät ilman.', 'Yhdysvalloissa noin joka neljäs insuliinin käyttäjä on säännöstellyt sitä hinnan vuoksi, ja jotkut ovat kuolleet. Tyypin 1 diabetekseen sairastunut 10-vuotias voi odottaa elävänsä noin 13 vuotta lisää matalan tulotason maassa ja 65 vuotta korkean tulotason maassa.', 'Kaikki lääkekaapit eivät ole täynnä.'],
+    nb: ['Rundt 30 millioner mennesker', 'som trenger insulin, får det ikke. Halvparten av alle med type 2-diabetes som trenger insulin, står uten.', 'I USA har omtrent 1 av 4 som bruker insulin, rasjonert det på grunn av prisen, og noen har dødd. Et 10 år gammelt barn med type 1-diabetes kan regne med rundt 13 år til i et lavinntektsland, og 65 år i et høyinntektsland.', 'Ikke alle medisinskap er fulle.'],
+    da: ['Omkring 30 millioner mennesker', 'der har brug for insulin, kan ikke få det. Halvdelen af alle med type 2-diabetes, der har brug for insulin, må undvære.', 'I USA har omkring 1 ud af 4 insulinbrugere rationeret det på grund af prisen, og nogle er døde. Et 10-årigt barn med type 1-diabetes kan regne med omkring 13 år mere i et lavindkomstland og 65 år i et højindkomstland.', 'Ikke alle medicinskabe er fyldte.'],
+    es: ['Unos 30 millones de personas', 'que necesitan insulina no pueden conseguirla. La mitad de las personas con diabetes tipo 2 que la necesitan se quedan sin ella.', 'En EE. UU., alrededor de 1 de cada 4 usuarios de insulina la ha racionado por su precio, y algunos han muerto. Un niño de 10 años con diabetes tipo 1 puede esperar vivir unos 13 años más en un país de ingresos bajos, y 65 en uno de ingresos altos.', 'No todos los botiquines están llenos.'],
+    pt: ['Cerca de 30 milhões de pessoas', 'que precisam de insulina não a conseguem obter. Metade das pessoas com diabetes tipo 2 que precisam de insulina ficam sem ela.', 'Nos EUA, cerca de 1 em cada 4 utilizadores de insulina racionou-a por causa do preço, e alguns morreram. Uma criança de 10 anos com diabetes tipo 1 pode esperar viver cerca de mais 13 anos num país de baixo rendimento, e 65 num de rendimento elevado.', 'Nem todos os armários de medicamentos estão cheios.']
+  } },
+  // 6 Dec (evening): by the venom cabinet in the Think, Feel & Dream room. WHO fact sheet (2023): 81,410–137,880 deaths a year
+  // from snakebite. MSF Access: the last batch of Fav-Afrique was produced in January 2014 and very quickly sold out.
+  { id: 'antivenom', at: () => VEN, r: 2.6, level: 1, src: 'antivenom', icon: 'gift', texts: {
+    en: ['81,000–138,000 people', 'die from snakebite every year.', 'The right antivenom, given in time, can save lives, yet many rural clinics struggle to get it. In 2014 the last batch of Fav-Afrique, an antivenom for bites from several African snakes, sold out quickly.', 'This could be a present too:'],
+    sv: ['81 000–138 000 människor', 'dör av ormbett varje år.', 'Rätt motgift i tid kan rädda liv, men många kliniker på landsbygden har svårt att få tag på det. 2014 tog den sista omgången av Fav-Afrique, ett motgift mot bett från flera afrikanska ormar, snabbt slut.', 'Det här kan också vara en julklapp:'],
+    de: ['81.000–138.000 Menschen', 'sterben jedes Jahr an Schlangenbissen.', 'Das richtige Gegengift, rechtzeitig gegeben, kann Leben retten, doch viele Kliniken auf dem Land kommen kaum daran. 2014 war die letzte Charge von Fav-Afrique, einem Gegengift gegen die Bisse mehrerer afrikanischer Schlangen, schnell ausverkauft.', 'Auch das könnte ein Geschenk sein:'],
+    fi: ['81 000–138 000 ihmistä', 'kuolee käärmeenpuremaan joka vuosi.', 'Oikea vastamyrkky ajoissa voi pelastaa hengen, mutta monien maaseudun klinikoiden on vaikea saada sitä. Vuonna 2014 viimeinen erä Fav-Afriquea, useiden afrikkalaisten käärmeiden puremiin käytettyä vastamyrkkyä, myytiin nopeasti loppuun.', 'Tämäkin voisi olla lahja:'],
+    nb: ['81 000–138 000 mennesker', 'dør av slangebitt hvert år.', 'Riktig motgift i tide kan redde liv, men mange klinikker på landsbygda strever med å skaffe det. I 2014 ble det siste partiet av Fav-Afrique, en motgift mot bitt fra flere afrikanske slanger, raskt utsolgt.', 'Dette kan også være en gave:'],
+    da: ['81.000–138.000 mennesker', 'dør af slangebid hvert år.', 'Den rette modgift i tide kan redde liv, men mange klinikker på landet har svært ved at skaffe den. I 2014 blev det sidste parti Fav-Afrique, en modgift mod bid fra flere afrikanske slanger, hurtigt udsolgt.', 'Dette kunne også være en gave:'],
+    es: ['Entre 81.000 y 138.000 personas', 'mueren cada año por mordedura de serpiente.', 'El antiveneno adecuado, a tiempo, puede salvar vidas, pero muchas clínicas rurales tienen dificultades para conseguirlo. En 2014, el último lote de Fav-Afrique, un antiveneno para las mordeduras de varias serpientes africanas, se agotó rápidamente.', 'Esto también podría ser un regalo:'],
+    pt: ['Entre 81 000 e 138 000 pessoas', 'morrem todos os anos por mordedura de cobra.', 'O antiveneno certo, a tempo, pode salvar vidas, mas muitas clínicas rurais têm dificuldade em obtê-lo. Em 2014, o último lote de Fav-Afrique, um antiveneno para mordeduras de várias cobras africanas, esgotou rapidamente.', 'Isto também podia ser um presente:']
   } }
 ];
 // 6 Dec: the bulbs by the flyers bring them back on a click
