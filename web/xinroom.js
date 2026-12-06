@@ -3,6 +3,7 @@
 // a marble vanity with two backlit mirrors, a crystal chandelier, cream pilasters, an olive tree and white hydrangeas, and
 // warm light glowing from the coves (furniture made in Blender: st/xin/XIn_Set.json). The walls are not for changing here;
 // instead the room has five lights: clean white, cosy yellow, dark blue TV, dark cosy TV and cinema.
+import { showFlyer } from './jet.js';   // 6 Dec: the fact flyer
 import * as THREE from 'three';
 import { obstacles, xinM, roomIdAt } from './siderooms.js';
 import * as Lights from './lights.js';
@@ -131,11 +132,28 @@ export function build({ scene, env }) {
 }
 
 // the screen drifts slowly, like a film; the little panel shows while you are in the room
+// 6 Dec: GLOBOCAN 2024 (IARC with the American Cancer Society, July 2026): 20.6 million new cancer cases in 2024.
+// WHO fact sheet "Childhood cancer" (2026): about 400,000 children and adolescents (0–19) develop cancer each year; in
+// high-income countries more than 80% of children with cancer are cured.
+const CANCER = {
+  en: ['20.6 million', 'people were diagnosed with cancer in 2024.', 'About 400,000 of them each year are children and teenagers. In high-income countries, more than 80% of children with cancer are cured.', 'Behind every number is a person, and a family.'],
+  sv: ['20,6 miljoner', 'människor fick ett cancerbesked under 2024.', 'Omkring 400 000 av dem varje år är barn och tonåringar. I höginkomstländer botas mer än 80 % av barnen med cancer.', 'Bakom varje siffra finns en människa, och en familj.'],
+  de: ['20,6 Millionen', 'Menschen erhielten 2024 eine Krebsdiagnose.', 'Rund 400.000 davon sind jedes Jahr Kinder und Jugendliche. In Ländern mit hohem Einkommen werden mehr als 80 % der krebskranken Kinder geheilt.', 'Hinter jeder Zahl steht ein Mensch, und eine Familie.'],
+  fi: ['20,6 miljoonaa', 'ihmistä sai syöpädiagnoosin vuonna 2024.', 'Heistä noin 400 000 on joka vuosi lapsia ja nuoria. Korkean tulotason maissa yli 80 % syöpää sairastavista lapsista paranee.', 'Jokaisen luvun takana on ihminen, ja perhe.'],
+  nb: ['20,6 millioner', 'mennesker fikk en kreftdiagnose i 2024.', 'Rundt 400 000 av dem hvert år er barn og tenåringer. I høyinntektsland blir mer enn 80 % av barn med kreft friske.', 'Bak hvert tall står et menneske, og en familie.'],
+  da: ['20,6 millioner', 'mennesker fik en kræftdiagnose i 2024.', 'Omkring 400.000 af dem hvert år er børn og teenagere. I højindkomstlande bliver mere end 80 % af børn med kræft helbredt.', 'Bag hvert tal er et menneske, og en familie.'],
+  es: ['20,6 millones', 'de personas fueron diagnosticadas con cáncer en 2024.', 'Cada año, unos 400.000 son niños y adolescentes. En los países de ingresos altos, más del 80 % de los niños con cáncer se curan.', 'Detrás de cada número hay una persona, y una familia.'],
+  pt: ['20,6 milhões', 'de pessoas foram diagnosticadas com cancro em 2024.', 'Cerca de 400 mil por ano são crianças e adolescentes. Nos países de rendimento elevado, mais de 80% das crianças com cancro são curadas.', 'Por trás de cada número há uma pessoa, e uma família.']
+};
+let wasIn = false, factAt = -1e9, factDue = 0;
 export function tick(dt, x, z, level, active) {
   if (!built) return;
   t += dt;
   if (screenMat) { const m = screenMat.map; m.offset.set(0.02 + 0.018 * Math.sin(t * 0.05), 0.02 + 0.01 * Math.sin(t * 0.037)); }
   const inside = active && level === 1 && roomIdAt(x, z, 1) === 'xin';
+  if (inside && !wasIn && t - factAt > 90) { factAt = t; factDue = t + 1.6; }   // 6 Dec: a flyer drifts in soon after you walk in
+  if (factDue && t > factDue) { factDue = 0; if (inside) showFlyer(CANCER, 'cancer', 'heart'); }
+  wasIn = inside;
   tickLoungers(dt); miniControl(x, z, inside);
   if (inside && !ui) showUi(); else if (!inside && ui) { ui.remove(); ui = null; if (lpanel) { lpanel.remove(); lpanel = null; } }
 }

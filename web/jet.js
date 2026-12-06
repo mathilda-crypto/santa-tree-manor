@@ -578,7 +578,7 @@ const FLYER = {
 };
 // 6 Dec: the sources are on their own page (thesantatree.com/sources); each fact box links to its part of it
 const SRC_WORD = { en: 'Sources', sv: 'Källor', de: 'Quellen', fi: 'Lähteet', nb: 'Kilder', da: 'Kilder', es: 'Fuentes', pt: 'Fontes' };
-const SRC_KEY = s => /children/i.test(s) ? 'children' : /SDG7|electric/i.test(s) ? 'electricity' : /UNICEF|water/i.test(s) ? 'water' : /UNEP|sand/i.test(s) ? 'sand' : /NOAA|coral/i.test(s) ? 'coral' : /WGMS|glacier/i.test(s) ? 'glaciers' : /Ipsos|santa/i.test(s) ? 'santa' : /air|WHO 2022/i.test(s) ? 'air' : '';
+const SRC_KEY = s => /children/i.test(s) ? 'children' : /cancer/i.test(s) ? 'cancer' : /SDG7|electric/i.test(s) ? 'electricity' : /UNICEF|water/i.test(s) ? 'water' : /UNEP|sand/i.test(s) ? 'sand' : /NOAA|coral/i.test(s) ? 'coral' : /WGMS|glacier/i.test(s) ? 'glaciers' : /Ipsos|santa/i.test(s) ? 'santa' : /air|WHO 2022/i.test(s) ? 'air' : '';
 export function sourcesLink(s) { const k = SRC_KEY(s || ''), base = /thesantatree\.com$/.test(location.hostname) ? '/sources' : 'sources.html'; return `<a class="src" href="${base}${k ? '#' + k : ''}" target="_blank" rel="noopener">${SRC_WORD[lang] || SRC_WORD.en} ↗</a>`; }
 let flyerEl = null, flyerRaf = 0, FLYER_MS = 12000, flyerHold = false;
 export function flyerTime(ms) { FLYER_MS = ms; }
@@ -602,7 +602,9 @@ export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progr
     document.head.appendChild(st);
   }
   const [big, rest, more, lead] = texts[lang] || texts.en;
-  const art = icon === 'gift'   // 6 Dec: a wrapped present
+  const art = icon === 'heart'   // 6 Dec: a heart held in two hands
+    ? `<svg viewBox="0 0 34 44" aria-hidden="true"><path d="M17 30C9 24 5 19 5 14.5 5 11 7.6 8.5 10.8 8.5c2.6 0 4.6 1.6 6.2 3.8 1.6-2.2 3.6-3.8 6.2-3.8 3.2 0 5.8 2.5 5.8 6 0 4.5-4 9.5-12 15.5z" fill="#d9586a" stroke="#8a2a3a"/><path d="M3 30c3 2 6 5 9 9h10c3-4 6-7 9-9" fill="none" stroke="#b8894a" stroke-width="2.2" stroke-linecap="round"/></svg>`
+    : icon === 'gift'   // 6 Dec: a wrapped present
     ? `<svg viewBox="0 0 34 44" aria-hidden="true"><rect x="5" y="18" width="24" height="20" rx="1.5" fill="#c0392b" stroke="#7a1f17"/><rect x="3" y="13" width="28" height="7" rx="1.5" fill="#d9493a" stroke="#7a1f17"/><path d="M17 13v25" stroke="#e8c15a" stroke-width="3.4"/><path d="M17 13c-3-6-10-6-8-1 1 2 5 2 8 1zM17 13c3-6 10-6 8-1-1 2-5 2-8 1z" fill="#f0cf6a" stroke="#a07a20"/></svg>`
     : icon === 'glacier'
     ? `<svg viewBox="0 0 34 44" aria-hidden="true"><path d="M2 34L13 12l5 8 4-5 10 19z" fill="#e9f3fb" stroke="#4d7fa3" stroke-linejoin="round"/><path d="M13 12l-3 8 4-2 2 3 2-1" fill="none" stroke="#4d7fa3"/><path d="M8 38c2 1.6 3 1.6 5 0s3-1.6 5 0 3 1.6 5 0" stroke="#5fa7d4" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M24 22v5M24 30v1" stroke="#5fa7d4" stroke-width="2" stroke-linecap="round"/></svg>`
