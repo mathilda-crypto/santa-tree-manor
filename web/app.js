@@ -474,9 +474,11 @@ function toGLB(json) {
     faceDoors: (dt, lv) => { const k = Math.min(1, dt * 4); player.x += (0 - player.x) * k; player.z += ((lv ? -11.3 + Lift.UP.dz : -11.3) - player.z) * k; let d = Math.PI - player.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); player.yaw += d * k; player.pitch += (0.04 - player.pitch) * k; },
     closeHallDoor: lv => { (lv ? liftDoor2 : liftDoor).target = 0; }, openHallDoor: lv => { (lv ? liftDoor2 : liftDoor).target = 1; },
     onModal: on => { modal = on; keys.clear(); held.clear(); },
-    arriveFloor: lv => fadeTo(() => { player.x = 0; player.z = lv ? -11.3 + Lift.UP.dz : -11.3; player.yaw = Math.PI; hall.level = lv; hall.onStair = false; hall.basement = false; liftDoor.open = liftDoor.target = 0; liftDoor2.open = liftDoor2.target = 0; Lift.arrived(lv); }, '', 0, '#151a12'),
+    arriveFloor: lv => fadeTo(() => { if (active !== 'boutique') setScene('boutique', 0, -11.3, Math.PI); player.x = 0; player.z = lv ? -11.3 + Lift.UP.dz : -11.3; player.yaw = Math.PI; hall.level = lv; hall.onStair = false; hall.basement = false; liftDoor.open = liftDoor.target = 0; liftDoor2.open = liftDoor2.target = 0; Lift.arrived(lv); }, '', 0, '#151a12'),
     arriveRoof: () => fadeTo(() => { Lift.leave(); busy = false; setScene('garden', Roof.START.x, Roof.HOUSE.z1 - 0.4, Roof.START.yaw); roof.y = Roof.DECK.y; roof.air = false; roof.t = 0; glide = { x: Roof.START.x, z: Roof.START.z, yaw: Roof.START.yaw }; hint.textContent = 'On the roof of the manor! Walk to the edge and off it to glide down into the garden'; }, 'The roof', 500, '#151a12'),
     arriveSpace: () => fadeTo(() => { Lift.leave(); SpaceLift.open(() => fadeTo(() => { SpaceLift.close(); setScene('boutique', 0, -11.3, Math.PI); hall.level = 0; hall.onStair = false; hall.basement = false; liftDoor.open = liftDoor.target = 0; Lift.backFromRoof(); }, 'The hall', 500, '#000')); hint.textContent = 'In space, in the open lift · drag to look around'; }, 'Space', 700, '#000'),   // 6 Dec: the lift's top stop
+    arriveAqua: () => fadeTo(() => { Lift.leave(); setScene('aquarium', 0, -8.1, Math.PI); Aqua.liftDoorsNow(false); busy = true; setTimeout(() => { Aqua.liftDoors(true); setTimeout(() => { busy = false; hint.textContent = 'The aquarium · walk out of the lift into the ball pit'; }, 1100); }, 400); }, 'The aquarium', 500, '#050d20'),   // 6 Dec
+    aquaDoors: open => Aqua.liftDoors(open),
     arriveGift: () => fadeTo(() => { setScene('giftroom', 0, 2.9, 0); Lift.inGift(); }, 'Santa’s private gift room', 500, '#151a12'),
     leaveGift: () => fadeTo(() => { setScene('boutique', 0, -11.3, Math.PI); hall.level = 0; hall.onStair = false; hall.basement = false; liftDoor.open = 0; liftDoor.target = 0; Lift.startUp(); }, '', 0, '#151a12')
   });
@@ -589,7 +591,7 @@ function setScene(name, x, z, yaw, keepPitch) {
   renderPass.scene = S.scene; renderer.toneMappingExposure = S.exposure; bloom.strength = S.bloom;
   bloom.threshold = name === 'garden' ? 0.92 : name === 'aquarium' ? 0.55 : 0.985;
   player.x = x; player.z = z; player.yaw = yaw; if (!keepPitch) player.pitch = name === 'boutique' ? 0.1 : -0.02;
-  hint.textContent = name === 'garden' ? 'Drag to look · ↑ ↓ to walk · ← → to turn · Shift to go faster' : name === 'giftroom' ? 'Santa’s private gift room · drag to look around · click the present, the drawers and the cabinets' : name === 'aquarium' ? 'The aquarium ball pit · wade through the glowing balls · walk back up the steps to return' : 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors';
+  hint.textContent = name === 'garden' ? 'Drag to look · ↑ ↓ to walk · ← → to turn · Shift to go faster' : name === 'giftroom' ? 'Santa’s private gift room · drag to look around · click the present, the drawers and the cabinets' : name === 'aquarium' ? 'The aquarium ball pit · wade through the glowing balls · the lift is in the middle of the steps, the stairs up to the hall on each side' : 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors';
   if (document.body.classList.contains('touchui') && name === 'garden') hint.textContent = 'Drag to look · push the round joystick to walk';
   fillJumps();
   const bb = document.getElementById('book'); if (bb) bb.hidden = true;   // 5 Dec (evening): the quote book is in the remote now
@@ -724,7 +726,7 @@ function sparkle(p) {
 let aquaSide = 1;
 function intoAquarium(side) {
   aquaSide = side;
-  fadeTo(() => { setScene('aquarium', side * 3.5, -4.9, Math.PI); hall.basement = false; }, 'The aquarium ball pit', 300, '#050d20');
+  fadeTo(() => { setScene('aquarium', side * Aqua.SD.x, -4.9, Math.PI); hall.basement = false; }, 'The aquarium ball pit', 300, '#050d20');   // 6 Dec: in through the door at the foot of that stair
 }
 function leaveAquarium() {
   fadeTo(() => { setScene('boutique', aquaSide * 7.9, -2.1, 0); hall.level = 0; hall.onStair = false; hall.basement = true; }, '', 0, '#050d20');
@@ -782,7 +784,8 @@ function doAction() {
   else if (k === 'stone') Stones.pick();
   else if (k === 'card') Cards.openMaker();
   else if (k === 'bedIn' || k === 'bedOut') { glide = Bedroom.glideFor(k === 'bedIn' ? 'in' : 'out'); hint.textContent = k === 'bedIn' ? 'Bounce gently… walk about on the bed' : ''; }
-  else if (k === 'aqua-up') leaveAquarium();
+  else if (k === 'aqua-up') { aquaSide = Aqua.doorAt(player.x, player.z) || aquaSide; leaveAquarium(); }
+  else if (k === 'aqua-lift') Lift.showPanel('aqua');
   else if (k === 'ride') Lift.showPanel(hall.level);
   else if (k === 'roofLift') fadeTo(() => { roof.y = null; roof.air = false; setScene('boutique', 0, -11.3, Math.PI); hall.level = 0; hall.onStair = false; hall.basement = false; liftDoor.open = liftDoor.target = 0; Lift.backFromRoof(); }, 'The hall', 500, '#151a12');
   else if (k === 'lift-up') Lift.goUp();
@@ -1207,8 +1210,9 @@ function frame() {
   } else if (Lift.inCabinUp(player.x, player.z) && hall.level === 1 && !hall.onStair) {
     Lift.nowIn(); if (!busy && !Lift.panelOpen()) { kind = 'ride'; label = 'Choose a floor (E)'; }
   } else if (active === 'aquarium') {
-    if (!busy && player.z < -5.45) leaveAquarium();
-    else if (!busy && player.z < -2.6) { kind = 'aqua-up'; label = 'Go back up to the hall (E)'; }
+    if (!busy && player.z < -5.45 && Aqua.doorAt(player.x, player.z)) { aquaSide = Aqua.doorAt(player.x, player.z); leaveAquarium(); }   // 6 Dec: out through either stair door
+    else if (!busy && Aqua.atLift(player.x, player.z)) { kind = 'aqua-lift'; label = 'Take the lift (E)'; }
+    else if (!busy && Aqua.doorAt(player.x, player.z)) { kind = 'aqua-up'; label = 'Go up the stairs to the hall (E)'; }
   } else if (hall.basement) {
     if (!busy && player.z > BASE.end) intoAquarium(player.x < 0 ? -1 : 1);
   } else if (!hall.onStair) {
@@ -1262,7 +1266,8 @@ function frame() {
       else if (kind === 'car') at = { x: Car.state.x, y: gardenHeight(Car.state.x, Car.state.z) + 1.7, z: Car.state.z };
       else if (kind === 'open-garden' || kind === 'enter') at = { x: 0, y: gardenHeight(0, 1.2) + 1.75, z: 0.75 };
       else if (kind === 'roofLift') at = { x: 0, y: Roof.DECK.y + 1.9, z: player.z - 1.2 };
-      else if (kind === 'aqua-up') at = { x: player.x * 0.5, y: Aqua.floorY(-5.4) + 1.5, z: -5.5 };
+      else if (kind === 'aqua-up') at = { x: Math.sign(player.x) * Aqua.SD.x, y: Aqua.floorY(-5.4) + 1.6, z: -5.6 };
+      else if (kind === 'aqua-lift') at = { x: 0, y: Aqua.floorY(-5.4) + 1.7, z: -8.4 };
       else if (kind === 'wish') at = { x: Deco.PEDESTAL.x, y: 1.75, z: Deco.PEDESTAL.z };
       else if (kind === 'stone') at = { x: Stones.PED.x, y: 1.35, z: Stones.PED.z };
       else if (kind === 'bedIn' || kind === 'bedOut') at = kind === 'bedIn' ? { x: Bedroom.BED.x, y: Bedroom.BED.y + 1.45, z: Bedroom.BED.z } : { x: player.x + Math.sin(player.yaw) * 1.6, y: Bedroom.BED.y + 0.9, z: player.z - Math.cos(player.yaw) * 1.6 };

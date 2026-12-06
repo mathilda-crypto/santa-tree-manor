@@ -8,6 +8,10 @@ import * as Lights from './lights.js';
 const PAL = [0x63c9ff, 0xa279ff, 0xf985f0, 0xffd17b, 0x546fff];
 const FISH = [0xff8b38, 0xffdf49, 0x33d9fb, 0xff75bd, 0x8b8dff];
 const IN = 11.8, OUT = 16.8, END = 42, LEN0 = -5.7;
+// 6 Dec: the lift corridor (half width CW, height CH, from the wall back to the lift doors at LIFTZ) and the two stair doors
+const CW = 1.2, CH = 2.9, LIFTZ = -8.7, Y0 = 1.12;
+export const SD = { x: 7.9, w: 1.8, h: 2.6 };
+let liftL = null, liftR = null, liftOpen = 1, liftTarget = 1;
 let scene = null, t = 0, seed = 32813;
 const rnd = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
 let balls = null, ballData = [], fishMesh = null, fishData = [], sharks = [], kelp = null, kelpData = [], bubbles = null, bubbleData = [], beams = [], caustic = null;
@@ -20,7 +24,55 @@ const glowTex = () => canvasTex(64, 64, (g) => { const gr = g.createRadialGradie
 
 // where your feet are: seven steps down from the door, then the floor of the pit
 export function floorY(z) { return 1.12 - Math.min(7, Math.max(0, (z + 5.4) / 0.83)) * 0.18; }
-export function clamp(x, z) { return [Math.max(-11.0, Math.min(11.0, x)), Math.max(-5.6, Math.min(40.5, z))]; }
+export function clamp(x, z) {   // 6 Dec: the wall at the top of the steps, with the corridor and the two doors in it
+  x = Math.max(-11.0, Math.min(11.0, x));
+  const inCorr = Math.abs(x) < CW - 0.35, atDoor = Math.abs(Math.abs(x) - SD.x) < SD.w / 2 - 0.25;
+  const zMin = inCorr ? LIFTZ + 0.45 : atDoor ? -5.6 : -5.3;
+  if (z < -5.35 && inCorr) x = Math.max(-(CW - 0.35), Math.min(CW - 0.35, x));   // in the corridor its walls hold you
+  return [x, Math.max(zMin, Math.min(40.5, z))];
+}
+export const inCorridor = (x, z) => z < -5.6 && Math.abs(x) < CW;
+export const atLift = (x, z) => z < LIFTZ + 1.4 && Math.abs(x) < CW;
+export function doorAt(x, z) { return z < -4.4 && Math.abs(Math.abs(x) - SD.x) < SD.w / 2 + 0.4 ? Math.sign(x) : 0; }
+export function liftDoors(open) { liftTarget = open ? 1 : 0; }
+export function liftDoorsNow(open) { liftOpen = liftTarget = open ? 1 : 0; }
+// the corridor: warm olive panels like the lift in the hall, a parquet floor, little brass lamps, and the lift doors at its end
+function buildCorridor(std, add, glow) {
+  const len = LEN0 - LIFTZ, mz = (LEN0 + LIFTZ) / 2;
+  const tx = (draw, w = 256, h = 256) => canvasTex(w, h, draw);
+  const olive = tx((g, W, H) => { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#716747'); gr.addColorStop(1, '#3d3923'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.strokeStyle = '#ab8a48'; g.lineWidth = 5; g.strokeRect(W * 0.1, H * 0.08, W * 0.8, H * 0.84); g.lineWidth = 2; g.strokeRect(W * 0.1 + 9, H * 0.08 + 9, W * 0.8 - 18, H * 0.84 - 18); });
+  const wallM = std(0xffffff, { map: olive, emissive: 0x2a2614, roughness: 0.6 }), brass = std(0xc5a15a, { metalness: 0.8, roughness: 0.3, emissive: 0x3a2c10 });
+  const park = tx((g, W, H) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#7a5634' : '#8d6a42'; g.fillRect(j * W / 4, i * H / 8, W / 4 - 2, H / 8 - 2); } });
+  add(new THREE.PlaneGeometry(CW * 2, len), std(0xffffff, { map: park, emissive: 0x1e140a }), 0, Y0 + 0.005, mz, -Math.PI / 2);
+  add(new THREE.PlaneGeometry(CW * 2, len), std(0xe8dcc0, { emissive: 0x2e2818, side: THREE.DoubleSide }), 0, Y0 + CH, mz, Math.PI / 2);
+  for (const sd of [-1, 1]) add(new THREE.PlaneGeometry(len, CH), wallM, sd * CW, Y0 + CH / 2, mz, 0, -sd * Math.PI / 2);
+  // a brass frame round the opening, and lamps on the walls
+  add(new THREE.BoxGeometry(CW * 2 + 0.3, 0.16, 0.12), brass, 0, Y0 + CH + 0.08, LEN0 + 0.05);
+  for (const sd of [-1, 1]) { add(new THREE.BoxGeometry(0.16, CH, 0.12), brass, sd * (CW + 0.08), Y0 + CH / 2, LEN0 + 0.05);
+    const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); lamp.position.set(sd * (CW - 0.08), Y0 + 2.1, mz); lamp.scale.setScalar(0.7); scene.add(lamp); }
+  const pl = new THREE.PointLight(0xffd9a0, 6, 7, 1.6); pl.position.set(0, Y0 + 2.5, mz); scene.add(pl);
+  // the lift: two sliding doors, and the warm cabin behind them
+  const doorTex = tx((g, W, H) => { g.fillStyle = '#4e492d'; g.fillRect(0, 0, W, H); g.strokeStyle = '#b8924c'; g.lineWidth = 6; g.strokeRect(14, 14, W - 28, H - 28); g.lineWidth = 2; g.strokeRect(26, 26, W - 52, H - 52); }, 128, 256);
+  const dm = std(0xffffff, { map: doorTex, metalness: 0.3, roughness: 0.5, emissive: 0x1a170c });
+  const dg = new THREE.BoxGeometry(CW - 0.02, CH - 0.25, 0.05);
+  liftL = add(dg, dm, -CW / 2, Y0 + (CH - 0.25) / 2, LIFTZ + 0.04); liftR = add(dg, dm, CW / 2, Y0 + (CH - 0.25) / 2, LIFTZ + 0.04);
+  add(new THREE.BoxGeometry(CW * 2, 0.25, 0.1), brass, 0, Y0 + CH - 0.125, LIFTZ + 0.05);
+  const cab = std(0xd8c48e, { emissive: 0x5a4a22, side: THREE.BackSide }); add(new THREE.BoxGeometry(CW * 2 - 0.1, CH - 0.3, 2.2), cab, 0, Y0 + (CH - 0.3) / 2, LIFTZ - 1.12);
+  const cl = new THREE.PointLight(0xffe2b0, 4, 4, 1.5); cl.position.set(0, Y0 + 2.3, LIFTZ - 1.1); scene.add(cl);
+  // the two doors up the cellar stairs: warm light coming down the steps, a stone frame, and a sign
+  for (const sd of [-1, 1]) {
+    const x = sd * SD.x;
+    add(new THREE.PlaneGeometry(SD.w, SD.h), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.3, 1.0) }), x, Y0 + SD.h / 2 + 0.5, LEN0 - 1.6);
+    for (let k = 0; k < 5; k++) add(new THREE.BoxGeometry(SD.w, 0.18, 0.3), std(0x8a8170, { emissive: 0x2a2418 }), x, Y0 + 0.09 + k * 0.18, LEN0 - 0.15 - k * 0.3 + 0.15);   // the first steps up
+    for (const e of [-1, 1]) add(new THREE.BoxGeometry(0.5, SD.h + 1, 1.6), std(0x8a8170, { emissive: 0x1a160f }), x + e * (SD.w / 2 + 0.25), Y0 + (SD.h + 1) / 2, LEN0 - 0.8);   // the stairwell's sides
+    add(new THREE.BoxGeometry(SD.w + 0.4, 0.22, 0.14), brass, x, Y0 + SD.h + 0.11, LEN0 + 0.06);
+    for (const e of [-1, 1]) add(new THREE.BoxGeometry(0.2, SD.h, 0.14), brass, x + e * (SD.w / 2 + 0.1), Y0 + SD.h / 2, LEN0 + 0.06);
+    const sign = tx((g, W, H) => { g.fillStyle = '#1b2038'; g.fillRect(0, 0, W, H); g.strokeStyle = '#c5a15a'; g.lineWidth = 4; g.strokeRect(4, 4, W - 8, H - 8); g.fillStyle = '#f6dc9a'; g.font = 'italic 600 34px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('↑ The hall', W / 2, H / 2); }, 256, 72);
+    add(new THREE.PlaneGeometry(1.4, 0.4), new THREE.MeshBasicMaterial({ map: sign }), x, Y0 + SD.h + 0.55, LEN0 + 0.08);
+  }
+  { const sign = tx((g, W, H) => { g.fillStyle = '#1b2038'; g.fillRect(0, 0, W, H); g.strokeStyle = '#c5a15a'; g.lineWidth = 4; g.strokeRect(4, 4, W - 8, H - 8); g.fillStyle = '#f6dc9a'; g.font = 'italic 600 34px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('The lift', W / 2, H / 2); }, 256, 72);
+    add(new THREE.PlaneGeometry(1.4, 0.4), new THREE.MeshBasicMaterial({ map: sign }), 0, Y0 + CH + 0.5, LEN0 + 0.08); }
+}
 
 export function build() {
   if (scene) return scene;
@@ -33,9 +85,13 @@ export function build() {
 
   // the floor of the pit, the entrance wall and the steps down
   add(new THREE.PlaneGeometry(IN * 2, END - 0.4), std(0x212541, { emissive: 0x0a0c1a }), 0, -0.34, (END + 0.4) / 2, -Math.PI / 2);
-  add(new THREE.PlaneGeometry(IN * 2, 8), std(0x1b2038, { emissive: 0x0b0e1c }), 0, 3.6, LEN0);
-  // a glowing doorway at the top of the steps: the way back up to the hall
-  add(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, 1.1) }), 0, 1.12 + 1.3, LEN0 + 0.02);
+  // 6 Dec: the entrance wall has three openings: the corridor to the lift in the middle, and a door each side up the cellar
+  // stairs to the hall (they line up with the stairs, as the lift lines up with the lift in the hall)
+  { const sh = new THREE.Shape(); sh.moveTo(-IN, -0.4); sh.lineTo(IN, -0.4); sh.lineTo(IN, 7.6); sh.lineTo(-IN, 7.6); sh.closePath();
+    const hole = (x0, x1, y0, y1) => { const h = new THREE.Path(); h.moveTo(x0, y0); h.lineTo(x0, y1); h.lineTo(x1, y1); h.lineTo(x1, y0); h.closePath(); sh.holes.push(h); };
+    hole(-CW, CW, 1.12, 1.12 + CH); for (const sd of [-1, 1]) hole(sd * SD.x - SD.w / 2, sd * SD.x + SD.w / 2, 1.12, 1.12 + SD.h);
+    add(new THREE.ShapeGeometry(sh), std(0x1b2038, { emissive: 0x0b0e1c, side: THREE.DoubleSide }), 0, 0, LEN0); }
+  buildCorridor(std, add, glow);
   for (let i = 0; i < 7; i++) {
     const z = -5.4 + i * 0.83, y = 1.12 - i * 0.18;
     add(new THREE.BoxGeometry(IN * 2, 0.18 + i * 0.18 + 0.4, 0.83), std(i % 2 ? 0x4e4c61 : 0x575568, { emissive: 0x15141f }), 0, y - (0.18 + i * 0.18 + 0.4) / 2, z + 0.415);
@@ -173,6 +229,7 @@ export function handleClick(ray) {
   return ['Up it goes!', 'Whee!', 'Off it flies!', 'Look at it go!'][Math.random() * 4 | 0];
 }
 export function tick(dt, player) {
+  if (liftL) { liftOpen += Math.sign(liftTarget - liftOpen) * Math.min(Math.abs(liftTarget - liftOpen), dt / 1.1); liftL.position.x = -CW / 2 - liftOpen * (CW - 0.1); liftR.position.x = CW / 2 + liftOpen * (CW - 0.1); }
   if (!scene) return;
   t += dt;
   caustic.offset.x = t * 0.02; caustic.offset.y = Math.sin(t * 0.3) * 0.02;
