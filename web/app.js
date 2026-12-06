@@ -126,9 +126,9 @@ const ground = add(garden, new THREE.PlaneGeometry(260, 260), groundMat); ground
 const pathMat = std(0xffffff, { map: stoneTex, roughness: 0.9 });
 // 6 Dec (evening): the paths are laid with real-looking flagstones now: grey, slate and brown stones of different sizes, damp
 // patches, snow packed into the joints and lying here and there (st/garden/path_stone*.webp, 3 m a tile, with a relief map)
-const pathTex = (() => { const L = new THREE.TextureLoader(), a = L.load('st/garden/path_stone.webp'), n = L.load('st/garden/path_stone_n.webp');
-  a.colorSpace = THREE.SRGBColorSpace; for (const t of [a, n]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; } return { a, n }; })();
-function path(x, z, w, d) { const a = pathTex.a.clone(), n = pathTex.n.clone(); for (const t of [a, n]) { t.repeat.set(w / 3, d / 3); t.needsUpdate = true; }
+const pathLoader = new THREE.TextureLoader();
+function path(x, z, w, d) { const a = pathLoader.load('st/garden/path_stone.webp'), n = pathLoader.load('st/garden/path_stone_n.webp'); a.colorSpace = THREE.SRGBColorSpace;   // each its own copy (the browser fetches the picture once)
+  for (const t of [a, n]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(w / 3, d / 3); }
   const m = add(garden, new THREE.PlaneGeometry(w, d), std(0xffffff, { map: a, normalMap: n, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.82, emissive: 0xffffff, emissiveMap: a, emissiveIntensity: 0.12 }), x, 0.012 + (path.n = (path.n || 0) + 1) * 0.002, z); m.rotation.x = -Math.PI / 2; }   // each a hair higher, so crossings do not flicker
 path(0, 21.2, 3.4, 37.6);          // main path z 2.4..40
 path(0, 11, 46, 2.2);              // cross path

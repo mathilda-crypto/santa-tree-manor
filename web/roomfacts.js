@@ -24,7 +24,7 @@ const ROOMS = {
 // statistical estimate (Child Indicators Research) gives 10–15 million (UNICEF's definition: under 18, the street as home).
 // Dogs: the World Health Organization estimates around 200 million stray dogs in the world (as quoted by Four Paws).
 const SPOTS = [
-  { id: 'streets', at: () => SANTA, r: 2.3, level: 0, src: 'street children', icon: 'gift', texts: {
+  { id: 'streets', at: () => SANTA, r: 2.3, level: 0, src: '#streets', icon: 'gift', texts: {
     en: ['Millions of children', 'live on the streets around the world, many of them alone.', 'Nobody knows the exact number. Estimates range from 10–15 million to as many as 100–150 million, because most of these children have never been counted.', 'Not every child has a home to come back to at Christmas.'],
     sv: ['Miljontals barn', 'lever på gatan runt om i världen, många av dem ensamma.', 'Ingen vet det exakta antalet. Uppskattningarna går från 10–15 miljoner till så många som 100–150 miljoner, eftersom de flesta av barnen aldrig har räknats.', 'Alla barn har inte ett hem att komma hem till i jul.'],
     de: ['Millionen Kinder', 'leben weltweit auf der Straße, viele von ihnen allein.', 'Niemand kennt die genaue Zahl. Die Schätzungen reichen von 10–15 Millionen bis zu 100–150 Millionen, weil die meisten dieser Kinder nie gezählt wurden.', 'Nicht jedes Kind hat an Weihnachten ein Zuhause.'],
