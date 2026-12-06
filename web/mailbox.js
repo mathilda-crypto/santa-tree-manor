@@ -1,0 +1,92 @@
+// Santa's mailbox (6 Dec): Mathilda's red enamel garden mailbox with "Santa" painted on the front, improved in Blender
+// (3D Manor House/mailbox3d/mailbox.blend: smooth-shaded enamel and snow, a little brass flag on the side). It stands by
+// the path just inside the gate, on the right, so you see it from the first view. Walk up to it and a letter to Santa
+// floats down from above, tips over and slides in through the slot; the flag pops up and a flyer glides by.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
+import * as Music from './music.js';
+import { showFlyer } from './jet.js';
+
+export const AT = { x: 1.9, z: 30.9, ry: -0.35, s: 1 };   // right of the path, in front of the lantern, turned a little towards the gate
+const DROP = 1.6, CLIP = 3.4, FLAG = 0.5;   // seconds: the letter floats down, slides in, the flag goes up
+const BELIEVE = {   // Ipsos Holiday Season Poll, December 2022 (US adults); no cause given
+  en: ['1 in 5 adults', 'still say they believe in Santa Claus.', 'In a 2022 Ipsos poll, 21% of grown-ups said yes.'],
+  sv: ['1 av 5 vuxna', 'säger att de fortfarande tror på jultomten.', 'I en Ipsos-undersökning 2022 svarade 21 % av de vuxna ja.'],
+  de: ['1 von 5 Erwachsenen', 'sagt, dass er noch an den Weihnachtsmann glaubt.', 'In einer Ipsos-Umfrage von 2022 sagten 21 % der Erwachsenen ja.'],
+  fi: ['Joka viides aikuinen', 'sanoo uskovansa yhä joulupukkiin.', 'Vuoden 2022 Ipsos-kyselyssä 21 % aikuisista vastasi kyllä.'],
+  nb: ['1 av 5 voksne', 'sier at de fortsatt tror på julenissen.', 'I en Ipsos-undersøkelse i 2022 svarte 21 % av de voksne ja.'],
+  da: ['1 ud af 5 voksne', 'siger, at de stadig tror på julemanden.', 'I en Ipsos-måling fra 2022 svarede 21 % af de voksne ja.'],
+  es: ['1 de cada 5 adultos', 'dice que todavía cree en Papá Noel.', 'En una encuesta de Ipsos de 2022, el 21 % de los adultos dijo que sí.'],
+  pt: ['1 em cada 5 adultos', 'diz que ainda acredita no Pai Natal.', 'Numa sondagem Ipsos de 2022, 21% dos adultos disseram que sim.']
+};
+let M = null;
+
+export function build(scene, opts = {}) {
+  const g = new THREE.Group(); g.name = 'SantaMailbox'; g.position.set(AT.x, 0, AT.z); g.rotation.y = AT.ry; g.scale.setScalar(AT.s); scene.add(g);
+  if (opts.collide) opts.collide(AT.x, AT.z, 0.3);
+  M = { g, model: null, letter: null, flag: null, q0: null, mixer: null, act: null, t: 0, t0: -99, last: -1e9, flyerAt: -1e9, away: true, say: opts.say || (() => {}) };
+  fetch('st/garden/Santa_Mailbox.json').then(r => r.json()).then(j => { const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', gl => {
+      const m = gl.scene; g.add(m); M.model = m;
+      m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; const n = o.material && o.material.name || '';
+        if (/Snow/.test(n)) o.material.emissive = new THREE.Color(0x3a4252);
+        else if (/Enamel|Trim|Painted/.test(n)) { o.material.emissive = new THREE.Color(0x1a0303); if (/Painted/.test(n)) { o.material.emissiveMap = o.material.map; o.material.emissive = new THREE.Color(0x2a2a2a); } }
+        else if (/paper|Santa, Up|Fold/.test(n)) { o.material.emissiveMap = o.material.map || null; o.material.emissive = new THREE.Color(o.material.map ? 0x555555 : 0x3a3020); } });
+      M.letter = m.getObjectByName('Letter_to_Santa') || m.getObjectByName('Letter to Santa'); M.flag = m.getObjectByName('Flag');
+      if (M.flag) M.q0 = M.flag.quaternion.clone();
+      M.mixer = new THREE.AnimationMixer(m);
+      if (gl.animations[0]) { M.act = M.mixer.clipAction(gl.animations[0]); M.act.setLoop(THREE.LoopOnce, 1); M.act.clampWhenFinished = true; M.act.timeScale = gl.animations[0].duration / CLIP; }
+      M.letter.visible = false;
+    });
+  }).catch(e => console.warn('mailbox', e));
+}
+export function near(x, z) { return M && M.model && Math.hypot(x - AT.x, z - AT.z) < 2.6; }
+export function hits(ray) { return M && M.model ? ray.intersectObject(M.model, true)[0] : null; }
+// post a letter: it floats down from above, then the clip from Blender tips it over and slides it in through the slot
+export function post() {
+  if (!M || !M.model || !M.act) return;
+  if (M.t - M.t0 < DROP + CLIP + FLAG + 1) return;
+  M.t0 = M.t; M.letter.visible = true; M.act.reset(); M.act.play(); M.act.paused = true; M.mixer.update(0);
+  M.home = M.letter.position.clone(); swish();
+  if (M.t - M.flyerAt > 90) { M.flyerAt = M.t; M.flyerDue = true; }
+}
+export function update(dt, player) {
+  if (!M || !M.model) return;
+  M.t += dt;
+  // walk up to it and a letter comes (once each visit)
+  if (player) { const d = Math.hypot(player.x - AT.x, player.z - AT.z);
+    if (d < 2.4 && M.away) { M.away = false; post(); }
+    else if (d > 5) M.away = true; }
+  const age = M.t - M.t0;
+  if (M.flyerDue && age > DROP + CLIP) { M.flyerDue = false; showFlyer(BELIEVE, 'Ipsos · Holiday Season Poll 2022', 'letter'); }
+  if (age < DROP) {   // drifting down like a leaf, swaying
+    const u = age / DROP, e = 1 - (1 - u) ** 3;
+    M.letter.position.set(M.home.x + Math.sin(u * Math.PI * 2.5) * 0.18 * (1 - u), M.home.y + 1.5 * (1 - e), M.home.z + Math.sin(u * Math.PI * 1.5) * 0.06 * (1 - u));
+    M.letter.rotation.z += Math.cos(u * Math.PI * 2.5) * dt * 0.8 * (1 - u);
+  } else if (age < DROP + CLIP + 0.2) {
+    if (M.act.paused) { M.act.paused = false; clunk(DROP + CLIP - age - 0.35); }
+    M.mixer.update(dt);
+  } else if (M.letter.visible) M.letter.visible = false;
+  if (M.flag) {   // up when the letter is in, slowly down again later
+    const up = age > DROP + CLIP - 0.2 && age < DROP + CLIP + 12 ? 1 : 0;
+    M.flagK = (M.flagK || 0) + (up - (M.flagK || 0)) * Math.min(1, dt * (up ? 7 : 1.5));
+    M.flag.quaternion.copy(M.q0).slerp(new THREE.Quaternion(), M.flagK);
+  }
+}
+// a paper swish as it floats down, and the clap of the flap when it goes in: made in the browser
+function noise(ctx, s) { const b = ctx.createBuffer(1, ctx.sampleRate * s, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = ctx.createBufferSource(); n.buffer = b; return n; }
+function swish() {
+  const S = Music.sfx(1.6); if (!S) return; const { ctx, out } = S, t = ctx.currentTime;
+  const n = noise(ctx, 1.6), f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(2600, t); f.frequency.linearRampToValueAtTime(1500, t + 1.5);
+  const gn = ctx.createGain(); gn.gain.setValueAtTime(0, t); for (let i = 0; i < 6; i++) { gn.gain.linearRampToValueAtTime(0.05, t + i * 0.26 + 0.1); gn.gain.linearRampToValueAtTime(0.012, t + i * 0.26 + 0.24); } gn.gain.linearRampToValueAtTime(0, t + 1.6);
+  n.connect(f); f.connect(gn); gn.connect(out); n.start(t); n.stop(t + 1.6);
+}
+function clunk(after) {
+  setTimeout(() => { const S = Music.sfx(0.8); if (!S) return; const { ctx, out } = S, t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(110, t + 0.18);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.4);
+    const n = noise(ctx, 0.12), hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500; const ng = ctx.createGain(); ng.gain.setValueAtTime(0.12, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    n.connect(hp); hp.connect(ng); ng.connect(out); n.start(t); n.stop(t + 0.12); }, Math.max(0, after) * 1000);
+}
+export function state() { return M && { ready: !!M.model, age: +(M.t - M.t0).toFixed(2), letter: !!(M.letter && M.letter.visible), flag: +(M.flagK || 0).toFixed(2) }; }

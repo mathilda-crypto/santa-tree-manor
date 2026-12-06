@@ -464,13 +464,14 @@ const FLYER = {
   nb: ['Rundt 655 millioner', 'mennesker i verden lever uten strøm.'], da: ['Omkring 655 millioner', 'mennesker i verden lever uden elektricitet.'],
   es: ['Alrededor de 655 millones', 'de personas en el mundo viven sin electricidad.'], pt: ['Cerca de 655 milhões', 'de pessoas no mundo vivem sem eletricidade.']
 };
-let flyerEl = null, flyerRaf = 0, FLYER_MS = 12000;
+let flyerEl = null, flyerRaf = 0, FLYER_MS = 12000, flyerHold = false;
 export function flyerTime(ms) { FLYER_MS = ms; }
 export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progress Report 2026', icon = 'candle') {   // 6 Dec: also used by the water pump
   if (!flyerEl) {
     flyerEl = document.createElement('div'); flyerEl.className = 'jet-flyer'; flyerEl.setAttribute('role', 'note'); document.body.appendChild(flyerEl);
+    flyerEl.addEventListener('pointerdown', e => e.stopPropagation()); flyerEl.addEventListener('pointerenter', () => { flyerHold = true; }); flyerEl.addEventListener('pointerleave', () => { flyerHold = false; }); addEventListener('keydown', e => { if (e.key === 'Escape' && !flyerEl.hidden) hideFlyer(); });
     const st = document.createElement('style'); st.textContent = `
-.jet-flyer{position:fixed;left:0;top:0;z-index:36;width:min(340px,78vw);padding:22px 24px 16px;border-radius:6px;pointer-events:none;color:#2a2116;
+.jet-flyer{position:fixed;left:0;top:0;z-index:36;width:min(340px,78vw);padding:22px 24px 16px;border-radius:6px;pointer-events:auto;color:#2a2116;
   background:radial-gradient(120% 90% at 30% 20%,#fffaf0,#f3e6c8 70%,#e9d6ad);box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 0 0 1px rgba(160,120,50,.35),inset 0 0 0 7px #fbf3e0,inset 0 0 0 8px rgba(184,140,60,.55);
   transform-origin:50% 0;will-change:transform;font-family:Georgia,'Times New Roman',serif;text-align:center}
 .jet-flyer svg{display:block;margin:0 auto 8px;width:34px;height:44px}
@@ -478,22 +479,27 @@ export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progr
 .jet-flyer .rest{display:block;margin-top:6px;font:italic 17px/1.35 Georgia,serif;color:#3a2c1a}
 .jet-flyer .more{display:block;margin-top:8px;font:14px/1.35 Georgia,serif;color:#5a4426}
 .jet-flyer hr{border:0;height:1px;margin:12px auto 8px;width:60%;background:linear-gradient(90deg,transparent,#b8893c,transparent)}
+.jet-flyer .x{position:absolute;top:6px;right:6px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(122,75,18,.12);color:#7a4b12;font:22px/1 system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}.jet-flyer .x:hover,.jet-flyer .x:focus-visible{background:rgba(122,75,18,.28);outline:none}
 .jet-flyer small{display:block;font:11px/1.3 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a6440}`;
     document.head.appendChild(st);
   }
   const [big, rest, more] = texts[lang] || texts.en;
-  const art = icon === 'sand'
+  const art = icon === 'letter'
+    ? `<svg viewBox="0 0 34 44" aria-hidden="true"><rect x="3" y="12" width="28" height="19" rx="2" fill="#f6ecd2" stroke="#8a6a3a"/><path d="M3 13l14 10 14-10" fill="none" stroke="#8a6a3a"/><rect x="23" y="15" width="5" height="6" fill="#c0392b"/><path d="M17 5c-2-3-6-1-4 2l4 4 4-4c2-3-2-5-4-2z" fill="#c0392b"/></svg>`
+    : icon === 'sand'
     ? `<svg viewBox="0 0 34 44" aria-hidden="true"><path d="M9 4h16M9 40h16" stroke="#8a6a3a" stroke-width="2.4" stroke-linecap="round"/><path d="M10 6c0 9 7 11 7 16s-7 7-7 16h14c0-9-7-11-7-16s7-7 7-16z" fill="#f6ecd2" stroke="#8a6a3a"/><path d="M12.5 37c1.5-4 3-5 4.5-6 1.5 1 3 2 4.5 6z" fill="#d9a85a"/><path d="M14 11h6l-3 4z" fill="#d9a85a"/></svg>`
     : icon === 'wave'
     ? `<svg viewBox="0 0 34 44" aria-hidden="true"><path d="M4 30c4-4 7-4 10 0s7 4 10 0 6-4 7-2" stroke="#2f7fa8" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M17 26V12M17 18l-5-5M17 16l5-6M12 13l-3 1M22 10l3-1" stroke="#e07a6a" stroke-width="2.2" stroke-linecap="round"/><path d="M4 37c4-4 7-4 10 0s7 4 10 0 6-4 7-2" stroke="#7fc0dc" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`
     : icon === 'drop'
     ? `<svg viewBox="0 0 34 44" aria-hidden="true"><defs><linearGradient id="fd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd6ea"/><stop offset="1" stop-color="#2f7fa8"/></linearGradient></defs><path d="M17 3C12 12 6 19 6 27a11 11 0 0 0 22 0C28 19 22 12 17 3z" fill="url(#fd)" stroke="#1f5d7c"/><path d="M11 27a6 6 0 0 0 5 6" stroke="#e8f7fc" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`
     : `<svg viewBox="0 0 34 44" aria-hidden="true"><defs><radialGradient id="fg" cx="50%" cy="40%" r="50%"><stop offset="0" stop-color="#fff2b0"/><stop offset="1" stop-color="#ffb02e" stop-opacity="0"/></radialGradient></defs><circle cx="17" cy="12" r="11" fill="url(#fg)"/><path d="M17 3c3 4 4 7 0 12c-4-5-3-8 0-12z" fill="#f2a12b"/><rect x="11" y="18" width="12" height="22" rx="2" fill="#efe3c6" stroke="#b8893c"/><line x1="17" y1="15" x2="17" y2="18" stroke="#5a4020"/></svg>`;
-  flyerEl.innerHTML = `${art}<span class="big">${big}</span><span class="rest">${rest}</span>${more ? `<span class="more">${more}</span>` : ''}<hr><small>${source}</small>`;
+  flyerEl.innerHTML = `${art}<span class="big">${big}</span><span class="rest">${rest}</span>${more ? `<span class="more">${more}</span>` : ''}<hr><small>${source}</small><button type="button" class="x" aria-label="Close">×</button>`;
+  flyerEl.querySelector('.x').onclick = e => { e.stopPropagation(); hideFlyer(); };   // 6 Dec: easy to close
   flyerEl.hidden = false;
-  const t0 = performance.now(), T = FLYER_MS;
+  const T = FLYER_MS; let el = 0, prev = performance.now();   // 6 Dec: it holds still while the pointer is on it, so the × is easy to hit
   const step = now => {
-    const u = Math.min(1, (now - t0) / T), s = 2 * u - 1, w = innerWidth, h = innerHeight, fw = flyerEl.offsetWidth;
+    if (!flyerHold) el += now - prev; prev = now;
+    const u = Math.min(1, el / T), s = 2 * u - 1, w = innerWidth, h = innerHeight, fw = flyerEl.offsetWidth;
     const x = w / 2 - fw / 2 - Math.sign(s) * Math.pow(Math.abs(s), 3) * (w * 0.75), y = h * 0.25 + Math.sin(u * Math.PI * 2) * h * 0.03;
     flyerEl.style.transform = `translate(${x}px,${y}px) perspective(800px) rotateZ(${Math.sin(u * Math.PI * 3) * 5}deg) rotateY(${Math.sin(u * Math.PI * 2) * 14}deg) rotateX(${8 + Math.sin(u * Math.PI * 4) * 6}deg)`;
     flyerEl.style.opacity = Math.min(1, u * 8, (1 - u) * 8);
@@ -501,7 +507,7 @@ export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progr
   };
   cancelAnimationFrame(flyerRaf); flyerRaf = requestAnimationFrame(step);
 }
-export function hideFlyer() { cancelAnimationFrame(flyerRaf); if (flyerEl) flyerEl.hidden = true; }
+export function hideFlyer() { cancelAnimationFrame(flyerRaf); flyerHold = false; if (flyerEl) flyerEl.hidden = true; }
 function quickHome() {   // 6 Dec: straight back to the hangar after a visit
   hideHello(); hideFlyer(); const back = () => { closeOverlay(); stopJet(); space(0); park(); hud.hidden = true; document.body.classList.remove('jet-on'); say('Back home – the Gulfstream is in its hangar'); if (opts.onHome) opts.onHome(); };
   if (opts.fade) opts.fade(back); else back();

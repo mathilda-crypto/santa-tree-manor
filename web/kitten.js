@@ -10,7 +10,7 @@ import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 
 const AREA = { x0: -17, x1: 17, z0: 6, z1: 30 };
 const SIZE = 0.36;
-const ROLL_R = 0.22, ROLL_T = 1.7;   // 6 Dec: the roll in and out of the snow   // the model is 1.39 tall: about 50 cm up on her hind legs
+const ROLL_R = 0.22, ROLL_T = 1.7, MOUND_T = 0.7, IN_T = ROLL_T + MOUND_T;   // 6 Dec: the mound rises, she rolls out; leaving is the same played backwards   // 6 Dec: the roll in and out of the snow   // the model is 1.39 tall: about 50 cm up on her hind legs
 let K = null;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -22,7 +22,7 @@ export function build(scene, okAt) {
   const body = new THREE.Group(); g.add(body);
   const roll = new THREE.Group(); roll.position.y = ROLL_R; body.add(roll);   // she rolls about her middle
   const moundGeo = new THREE.SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-  const mound = new THREE.Mesh(moundGeo, new THREE.MeshLambertMaterial({ color: 0xf2f5fb, emissive: 0x3a4250, transparent: true })); mound.scale.set(1, 0.42, 1); mound.position.y = -0.02; g.add(mound);
+  const mound = new THREE.Mesh(moundGeo, new THREE.MeshLambertMaterial({ color: 0xf2f5fb, emissive: 0x3a4250 })); mound.scale.set(1, 0.001, 1); mound.position.y = -0.02; g.add(mound);
   K = { g, body, roll, mound, mx: 0, mz: 0, side: 1, shadow, okAt, ready: false, mixer: null, act: null, x: 4, z: 14, y: 0, heading: 0, state: 'away', timer: rnd(8, 20), life: 0, tx: 0, tz: 0, hop: null, rest: 0, t: 0, fast: false };
   fetch('st/kitten/Cat_Play.json').then(r => r.json()).then(j => { const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();   /* j.u8: a packed model, already unpacked (index.html) */
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', gl => {
@@ -48,20 +48,22 @@ export function tick(dt, player, camera, active) {
   if (k.state === 'away') {
     k.g.visible = false;
     if (k.timer <= 0) { let p; for (let i = 0; i < 20; i++) { p = pick(AREA.x0, AREA.x1, AREA.z0, AREA.z1); if (Math.hypot(p[0] - player.x, p[1] - player.z) > 7) break; }
-      [k.mx, k.mz] = p; k.side = Math.random() < 0.5 ? 1 : -1; k.heading = rnd(-Math.PI, Math.PI); go('emerge', ROLL_T); }
+      [k.mx, k.mz] = p; k.side = Math.random() < 0.5 ? 1 : -1; k.heading = rnd(-Math.PI, Math.PI); go('emerge', IN_T); }
     return;
   }
   k.g.visible = true;
   if (k.mixer) k.mixer.update(dt * (k.state === 'play' ? 1 : k.state === 'watch' ? 0.5 : 0.3));
   // the mound she lives in, and where she is beside it
   const sx = Math.cos(k.heading) * k.side, sz = -Math.sin(k.heading) * k.side;   // sideways, the way she rolls
-  let out = 1, sink = 0, spin = 0, moundA = 1;
-  if (k.state === 'emerge') { const u = ease(Math.min(1, 1 - k.timer / ROLL_T)); out = u; sink = 1 - u; spin = (1 - u) * Math.PI * 2; if (k.timer <= 0) go('play', rnd(12, 20)); }
-  else if (k.state === 'hide') { const u = ease(Math.min(1, 1 - k.timer / ROLL_T)); out = 1 - u; sink = u; spin = -u * Math.PI * 2; if (k.timer <= 0) { go('gone', 1.2); } }
-  else if (k.state === 'gone') { out = 0; sink = 1; moundA = Math.max(0, k.timer / 1.2); if (k.timer <= 0) { k.mound.material.opacity = 1; k.mound.scale.y = 0.42; go('away', rnd(20, 45)); return; } }
-  else if (k.timer <= 0) {
+  // ph runs 0 → 1 as she arrives: first the mound rises out of the snow, then she rolls out of it. Leaving runs the same ph from 1 → 0.
+  let ph = 1;
+  if (k.state === 'emerge') { ph = 1 - Math.max(0, k.timer) / IN_T; if (k.timer <= 0) go('play', rnd(12, 20)); }
+  else if (k.state === 'hide') { ph = Math.max(0, k.timer) / IN_T; if (k.timer <= 0) { k.g.visible = false; go('away', rnd(20, 45)); return; } }
+  const mu = ease(Math.min(1, ph * IN_T / MOUND_T)), u = ease(Math.max(0, (ph * IN_T - MOUND_T) / ROLL_T));
+  const out = u, sink = 1 - u, spin = (1 - u) * Math.PI * 2, moundA = mu;
+  if (k.state !== 'emerge' && k.state !== 'hide' && k.timer <= 0) {
     if (k.state === 'play' && Math.random() < 0.35) go('watch', rnd(3, 5));
-    else if (Math.random() < 0.4) go('hide', ROLL_T);   // back into the snow
+    else if (Math.random() < 0.4) go('hide', IN_T);   // back into the snow
     else go('play', rnd(8, 14));
   }
   if ((k.state === 'play' || k.state === 'watch') && dist < 4) go('watch', 2);   // come close and she looks at you
@@ -71,11 +73,11 @@ export function tick(dt, player, camera, active) {
   k.g.position.set(k.mx, 0, k.mz);
   k.body.position.set(sx * 0.75 * out, -0.5 * sink, sz * 0.75 * out); k.body.rotation.set(0, k.heading, 0);
   k.roll.rotation.z = spin * k.side;   // rolling sideways, through the snow
-  k.mound.material.opacity = moundA; k.mound.scale.y = 0.42 * (0.6 + 0.4 * moundA) * (1 + Math.sin(Math.min(1, sink) * Math.PI) * 0.15);
-  k.shadow.position.set(k.body.position.x, 0.012, k.body.position.z); k.shadow.material.opacity = 1 - sink;
+  k.mound.visible = moundA > 0.002; k.mound.scale.set(0.4 + 0.6 * moundA, Math.max(0.001, 0.42 * moundA * (1 + Math.sin(Math.min(1, sink) * Math.PI) * 0.15)), 0.4 + 0.6 * moundA);
+  k.shadow.position.set(k.body.position.x, 0.012, k.body.position.z); k.shadow.material.opacity = 1 - sink; k.roll.visible = u > 0.001 || moundA > 0.98;
 }
 // for testing: bring the kitten out now, next to (x, z)
-export function comeOut(x, z) { if (!K) return; K.mx = x; K.mz = z; K.side = 1; K.heading = 0; go('emerge', ROLL_T); }
+export function comeOut(x, z) { if (!K) return; K.mx = x; K.mz = z; K.side = 1; K.heading = 0; go('emerge', IN_T); }
 export function state() { return K && { state: K.state, x: +K.x.toFixed(2), z: +K.z.toFixed(2), heading: +K.heading.toFixed(2), ready: K.ready }; }
 export function watch() { if (K) go('watch', 8); }
-export function hide() { if (K) go('hide', ROLL_T); }
+export function hide() { if (K && K.state !== 'away' && K.state !== 'hide') go('hide', IN_T); }
