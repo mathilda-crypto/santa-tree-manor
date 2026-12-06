@@ -83,11 +83,11 @@ export function tick(dt, x, z, level, on) {
   t += dt;
   const id = on ? roomIdAt(x, z, level) : null, R = id && ROOMS[id] && ROOMS[id].level === level ? id : null;
   if (R && R !== was && t - (last[R] || -1e9) > 90) { last[R] = t; due = { id: R, at: t + 1.6 }; }
-  if (due && t > due.at) { const d = due; due = null; if (R === d.id) { const r = ROOMS[d.id]; showFlyer(r.texts, r.src, r.icon); } }
+  if (due && t > due.at) due = null;   // 6 Dec (night): the room and hall flyers only open from their bulbs now, never by themselves
   was = R;
   for (const S of SPOTS) {   // the flyers by things in the hall
     const p = on && level === S.level ? S.at() : null, near = !!p && Math.hypot(x - p.x, z - p.z) < S.r;
-    if (near && !spotWas[S.id] && t - (spotLast[S.id] || -1e9) > 90) { spotLast[S.id] = t; showFlyer(S.texts, S.src, S.icon); }
+
     spotWas[S.id] = near;
   }
 }
@@ -139,9 +139,9 @@ let seaT = 0, seaLast = -1e9, seaShown = false, playShown = false, start = null;
 export function tickScene(dt, active, p) {
   if (active !== 'aquarium') { seaT = 0; seaShown = false; playShown = false; start = null; return; }
   seaT += dt; if (!start && p) start = { x: p.x, z: p.z };
-  if (!seaShown && seaT > 4 && t - seaLast > 90) { seaShown = true; seaLast = t; showFlyer(SEA, 'ocean plastic', 'wave'); }
+  // 6 Dec (night): the aquarium flyers open from their bulbs only
   const moved = p && start ? Math.hypot(p.x - start.x, p.z - start.z) : 0;
-  if (seaShown && !playShown && seaT > 20 && (moved > 3 || seaT > 45)) { playShown = true; showFlyer(PLAY, 'playfulness', 'gift'); }
+
 }
 
 // 6 Dec (evening): out in the garden, by the spruces before the hangar: forests. FAO, State of the World's Forests 2020
@@ -164,6 +164,6 @@ let forestWas = false, forestLast = -1e9;
 export function showForest() { showFlyer(FOREST, 'forests', 'gift'); }
 export function tickGarden(active, p) {
   const near = active === 'garden' && p && Math.hypot(p.x - FOREST_AT.x, p.z - FOREST_AT.z) < 4.2;
-  if (near && !forestWas && t - forestLast > 90) { forestLast = t; showForest(); }
+
   forestWas = near;
 }

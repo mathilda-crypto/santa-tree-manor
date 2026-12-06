@@ -20,6 +20,6 @@ let last = -1e9, away = true, t = 0;
 export function update(dt, player, level) {
   t += dt; if (!player) { away = true; return; }
   const d = Math.hypot(player.x - TREE.x, player.z - TREE.z), near = level === 0 && d < TREE.r + 1.9;
-  if (near && away && t - last > 90) { last = t; showFlyer(TEXTS, 'children', 'gift'); }
+  // 6 Dec (night): no flyer by itself any more: the bulb by the tree opens it
   away = !near && d > TREE.r + 3;
 }

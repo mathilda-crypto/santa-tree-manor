@@ -153,7 +153,7 @@ export function tick(dt, x, z, level, active) {
   if (screenMat) { const m = screenMat.map; m.offset.set(0.02 + 0.018 * Math.sin(t * 0.05), 0.02 + 0.01 * Math.sin(t * 0.037)); }
   const inside = active && level === 1 && roomIdAt(x, z, 1) === 'xin';
   if (inside && !wasIn && t - factAt > 90) { factAt = t; factDue = t + 1.6; }   // 6 Dec: a flyer drifts in soon after you walk in
-  if (factDue && t > factDue) { factDue = 0; if (inside) showFlyer(CANCER, 'cancer', 'heart'); }
+  if (factDue && t > factDue) factDue = 0;   // 6 Dec (night): the flyer opens from the bulb by the door only
   wasIn = inside;
   tickLoungers(dt); miniControl(x, z, inside);
   if (inside && !ui) showUi(); else if (!inside && ui) { ui.remove(); ui = null; if (lpanel) { lpanel.remove(); lpanel = null; } }

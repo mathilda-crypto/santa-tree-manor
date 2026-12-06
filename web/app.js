@@ -500,7 +500,7 @@ function toGLB(json) {
   Travel.build({ scene: boutique, env });   // 5 Dec: the travel room upstairs on the left
   HallFire.build({ scene: boutique, env });
   { const B = (x, z, open, level = 0, y0 = 0) => Bulbs.add(boutique, { x, z, y0, where: 'boutique', level, open, obstacles: Wings.obstacles });   // 6 Dec: the flyers' bulbs
-    B(-4.7, -3.05, () => RoomFacts.show('streets')); B(5.75, -3.85, () => RoomFacts.show('dogs')); B(4.75, 0.55, () => ChildFacts.show());
+    B(-5.35, -2.05, () => RoomFacts.show('streets'), 0, 0.3);   // 6 Dec (night): right over the Santa and his teddy B(5.75, -3.85, () => RoomFacts.show('dogs')); B(4.75, 0.55, () => ChildFacts.show());
     B(-10.25, -6.55, () => RoomFacts.show('kitchen')); B(11.55, -6.75, () => Xin.showFact(), 1, 3.6);
     FactCabinets.build({ scene: boutique, env }); B(17.95, -10.5, () => RoomFacts.show('insulin'), 1, 3.6); B(18.15, 0.95, () => RoomFacts.show('antivenom'), 1, 3.6);
     B(10.6, -4.7, () => RoomFacts.showRead()); }   // 6 Dec (evening): the reading flyer's bulb by the library bookcase
@@ -523,7 +523,7 @@ function toGLB(json) {
   Flowers.hallReady({ scene: boutique, bouquets: Furn.billboards, blockers: Furn.blockers, say: t => { hint.textContent = t; } });
   Stones.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.stones), setHint: t => hint.textContent = t });
   // 6 Dec (evening): gold words over the stone room, the Christmas card room and the lift
-  for (const [d, words] of [[hallDoors.find(d => d.stones), 'The way it should be'], [hallDoors.find(d => d.cards), 'The world to write'], [hallDoors.find(d => d.lift), 'Gravity calls you down'], [hallDoors.find(d => d.name === 'the room under the west stairs'), 'We can make things better'], [hallDoors.find(d => d.name === 'the east wing'), 'This is a place for rising, rest first'], [hallDoors.find(d => d.name === 'the room under the east stairs'), 'In books all things are possible'], [hallDoors.find(d => d.name === 'the west wing'), 'We can make things easier'], [hallDoors.find(d => d.name === 'the west balcony room'), 'Dreams unlock the universe'], [hallDoors.find(d => d.name === 'the east balcony room'), 'Attention can be captured']]) { const c = document.createElement('canvas'); c.width = 2048; c.height = 192; const g = c.getContext('2d');   // 6 Dec (evening): gold handwriting on the white moulding over the stone room's door
+  for (const [d, words] of [[hallDoors.find(d => d.stones), 'The way it should be'], [hallDoors.find(d => d.cards), 'The world to write'], [hallDoors.find(d => d.lift), 'Gravity calls you down'], [hallDoors.find(d => d.name === 'the room under the west stairs'), 'We can make things better'], [hallDoors.find(d => d.name === 'the east wing'), 'This is a place for rising'], [hallDoors.find(d => d.name === 'the room under the east stairs'), 'In books all things are possible'], [hallDoors.find(d => d.name === 'the west wing'), 'We can make things easier'], [hallDoors.find(d => d.name === 'the west balcony room'), 'Dreams unlock the universe'], [hallDoors.find(d => d.name === 'the east balcony room'), 'Attention can be captured']]) { const c = document.createElement('canvas'); c.width = 2048; c.height = 192; const g = c.getContext('2d');   // 6 Dec (evening): gold handwriting on the white moulding over the stone room's door
     const two = words.length > 32, lines = two ? (() => { const mid = words.length / 2; let k = words.indexOf(', '); if (k < 0 || Math.abs(k - mid) > 12) { k = words.lastIndexOf(' ', mid + 4); return [words.slice(0, k), words.slice(k + 1)]; } return [words.slice(0, k + 1), words.slice(k + 2)]; })() : [words];   // 6 Dec (night): long words on two lines
     if (two) c.height = 384;
     let fs = 190; do { g.font = `italic ${fs}px "Snell Roundhand","Brush Script MT","Segoe Script",cursive`; fs -= 8; } while (Math.max(...lines.map(l => g.measureText(l).width)) > 1960 && fs > 100); g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -531,7 +531,7 @@ function toGLB(json) {
       g.lineWidth = 6; g.strokeStyle = 'rgba(70,40,5,.7)'; g.strokeText(l, 1024, y); g.fillStyle = gr; g.fillText(l, 1024, y); });
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, two ? 0.28 : 0.14), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-    if (d.axis === 'z') { m.position.set(d.x - d.out[0] * 0.181, d.y0 + d.h + (d.level ? 0.12 : 0.24) + (two ? 0.06 : 0), d.z); m.rotation.y = -d.out[0] * Math.PI / 2; } else m.position.set(d.x, 3.04, d.z + 0.181);   // 6 Dec (evening): and over the kitchen door
+    if (d.axis === 'z') { m.position.set(d.x - d.out[0] * 0.181, d.y0 + d.h + (d.level ? 0.1 : 0.24) + (two ? 0.06 : 0), d.z); m.rotation.y = -d.out[0] * Math.PI / 2; } else m.position.set(d.x, 3.04, d.z + 0.181);   // 6 Dec (evening): and over the kitchen door
     boutique.add(m); }
   Cards.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.cards), setHint: t => hint.textContent = t, onModal: on => { modal = on; keys.clear(); held.clear(); } });
   Lift.hallReady({ scene: boutique, env,

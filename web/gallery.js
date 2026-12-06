@@ -107,6 +107,7 @@ export function build({ scene, hallMeshes, mats }) {
     // both doors in the gallery wall: architraves, head and reveals through to the rooms
     for (const d of doorsHere) { const z0 = d.z - d.w / 2, z1 = d.z + d.w / 2, top = YF + d.h;
       for (const zz of [z0 - 0.065, z1 + 0.065]) along(zz - 0.065, zz + 0.065, YF, top + 0.13, 0.035, white);
+      along(z0 - 0.13, z1 + 0.13, top, top + 0.13, 0.035, white);   // 6 Dec (night): a white head over the door, as downstairs (the gold words sit on it)
       along(z0 - 0.18, z1 + 0.18, top + 0.13, top + 0.2, 0.06, white); along(z0 - 0.22, z1 + 0.22, top + 0.2, top + 0.24, 0.09, white);
       for (const zz of [z0, z1]) { const r = new THREE.BoxGeometry(0.45, d.h, 0.02); r.translate(X(XG + 0.2), YF + d.h / 2, zz); add(r, white); }
       { const r = new THREE.BoxGeometry(0.45, 0.02, d.w); r.translate(X(XG + 0.2), top, d.z); add(r, white); } }
