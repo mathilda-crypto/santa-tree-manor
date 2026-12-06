@@ -578,7 +578,7 @@ const FLYER = {
 };
 // 6 Dec: the sources are on their own page (thesantatree.com/sources); each fact box links to its part of it
 const SRC_WORD = { en: 'Sources', sv: 'Källor', de: 'Quellen', fi: 'Lähteet', nb: 'Kilder', da: 'Kilder', es: 'Fuentes', pt: 'Fontes' };
-const SRC_KEY = s => /children/i.test(s) ? 'children' : /cancer/i.test(s) ? 'cancer' : /single parent/i.test(s) ? 'parents' : /SDG7|electric/i.test(s) ? 'electricity' : /UNICEF|water/i.test(s) ? 'water' : /UNEP|sand/i.test(s) ? 'sand' : /NOAA|coral/i.test(s) ? 'coral' : /WGMS|glacier/i.test(s) ? 'glaciers' : /Ipsos|santa/i.test(s) ? 'santa' : /air|WHO 2022/i.test(s) ? 'air' : '';
+const SRC_KEY = s => /children/i.test(s) ? 'children' : /cancer/i.test(s) ? 'cancer' : /single parent/i.test(s) ? 'parents' : /street children/i.test(s) ? 'streets' : /stray dogs/i.test(s) ? 'dogs' : /SDG7|electric/i.test(s) ? 'electricity' : /UNICEF|water/i.test(s) ? 'water' : /UNEP|sand/i.test(s) ? 'sand' : /NOAA|coral/i.test(s) ? 'coral' : /WGMS|glacier/i.test(s) ? 'glaciers' : /Ipsos|santa/i.test(s) ? 'santa' : /air|WHO 2022/i.test(s) ? 'air' : '';
 export function sourcesLink(s) { const k = SRC_KEY(s || ''), base = /thesantatree\.com$/.test(location.hostname) ? '/sources' : 'sources.html'; return `<a class="src" href="${base}${k ? '#' + k : ''}" target="_blank" rel="noopener">${SRC_WORD[lang] || SRC_WORD.en} ↗</a>`; }
 let flyerEl = null, flyerRaf = 0, FLYER_MS = 12000, flyerHold = false;
 export function flyerTime(ms) { FLYER_MS = ms; }
@@ -602,7 +602,9 @@ export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progr
     document.head.appendChild(st);
   }
   const [big, rest, more, lead] = texts[lang] || texts.en;
-  const art = icon === 'family'   // 6 Dec: a parent holding a child's hand
+  const art = icon === 'paw'   // 6 Dec: a paw print
+    ? `<svg viewBox="0 0 34 44" aria-hidden="true"><g fill="#8a5a2e"><ellipse cx="17" cy="29" rx="8" ry="6.5"/><ellipse cx="8" cy="20" rx="3.2" ry="4"/><ellipse cx="14" cy="14.5" rx="3.2" ry="4.2"/><ellipse cx="20" cy="14.5" rx="3.2" ry="4.2"/><ellipse cx="26" cy="20" rx="3.2" ry="4"/></g></svg>`
+    : icon === 'family'   // 6 Dec: a parent holding a child's hand
     ? `<svg viewBox="0 0 34 44" aria-hidden="true"><circle cx="12" cy="9" r="4" fill="#c0392b"/><path d="M6 40V24c0-5 3-8 6-8s6 3 6 8v16" fill="#d9493a" stroke="#7a1f17"/><circle cx="25" cy="21" r="3" fill="#e8a33a"/><path d="M21 40v-9c0-3 2-5 4-5s4 2 4 5v9" fill="#f0c060" stroke="#a07a20"/><path d="M17 27c2 1 3 1 5 1" stroke="#7a1f17" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`
     : icon === 'heart'   // 6 Dec: a heart held in two hands
     ? `<svg viewBox="0 0 34 44" aria-hidden="true"><path d="M17 30C9 24 5 19 5 14.5 5 11 7.6 8.5 10.8 8.5c2.6 0 4.6 1.6 6.2 3.8 1.6-2.2 3.6-3.8 6.2-3.8 3.2 0 5.8 2.5 5.8 6 0 4.5-4 9.5-12 15.5z" fill="#d9586a" stroke="#8a2a3a"/><path d="M3 30c3 2 6 5 9 9h10c3-4 6-7 9-9" fill="none" stroke="#b8894a" stroke-width="2.2" stroke-linecap="round"/></svg>`

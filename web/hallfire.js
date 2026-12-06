@@ -9,6 +9,8 @@ import { obstacles } from './siderooms.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 let bowl = null, bowlMix = null, lastT = 0, wreath = null;
+export const SANTA = { x: -5.35, z: -2.05, ry: Math.PI / 2, s: 1.0 };   // 6 Dec: by the sofa (the sofa stands at x -5.2, z -3.6)
+export function bowlAt() { return bowl ? { x: bowl.position.x, z: bowl.position.z } : null; }
 const WREATH = { x: -0.02, y: 1.62, s: 0.8 };   // in the fireplace's own metres: over the painted willow wreath
 // a glow under a door on a side wall of the hall (x = the wall, z = the door's middle, dir = +1 if the hall is towards +x)
 const glows = [];
@@ -45,6 +47,13 @@ export function build({ scene, env, colliders }) {
         else if (o.material.emissive) o.material.emissive.setHex(0x222222); });
       if (gl.animations[0]) { bowlMix = new THREE.AnimationMixer(b); bowlMix.clipAction(gl.animations[0]).play(); }
     }); }).catch(e => console.warn('dog bowl', e));
+  // 6 Dec: the Nordic Santa and his teddy (Mathilda's model, st/hall/Nordic_Santa.json) beside the velvet sofa, facing the hall
+  fetch('st/hall/Nordic_Santa.json').then(r => r.json()).then(j => { const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', gl => {
+      const m = gl.scene; m.position.set(SANTA.x, 0.005, SANTA.z); m.rotation.y = SANTA.ry; m.scale.setScalar(SANTA.s); scene.add(m);
+      m.traverse(o => { if (o.isMesh && o.material.emissive) o.material.emissive.setHex(0x1c1814); });
+      obstacles.push({ x0: SANTA.x - 0.25, x1: SANTA.x + 0.25, z0: SANTA.z - 0.45, z1: SANTA.z + 0.45, level: 0 });
+    }); }).catch(e => console.warn('nordic santa', e));
   // 6 Dec: spruce branches instead of the willow wreath: the garden's Christmas wreath (Blender), hung over the painted one
   fp.ready.then(() => fetch('st/garden/Christmas_Wreath.json')).then(r => r.json()).then(j => { const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', gl => {
