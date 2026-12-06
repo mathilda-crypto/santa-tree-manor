@@ -922,7 +922,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'garden') {
     { const hh = Heli.hits(ray); if (hh && hh.distance < 18 && !Heli.busy()) { Heli.start(); return; } }
     { const ch = Car.hits(ray); if (ch && ch.distance < 14 && !Car.busy() && !Heli.busy()) { Car.start(); return; } }
-    { const jh = Jet.hits(ray); if (jh && jh.distance < 40 && !Car.busy() && !Heli.busy()) { Jet.board(); return; } }
+    { const jh = Jet.hits(ray); if (jh && !Car.busy() && !Heli.busy()) { if (Jet.near(player.x, player.z)) Jet.board(); else hint.textContent = 'Walk up to the Gulfstream to board it'; return; } }   // 6 Dec: only from where the prompt shows
     const hit = ray.intersectObjects([...doors, gardenDoorHit], true)[0];
     if (hit && hit.distance < 14) { if (!doorTarget) doorTarget = 1; else if (Math.hypot(player.x, player.z - 1) < 4) enterBoutique(); }
     else offerGo(ray, e.clientX, e.clientY);
