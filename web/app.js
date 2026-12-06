@@ -45,7 +45,8 @@ import * as Looks from './looks.js';
 import * as HallFire from './hallfire.js';
 import * as Bulbs from './flyerbulbs.js';
 import * as Glitter from './glitter.js';
-import * as FactCabinets from './factcabinets.js';   // 6 Dec (evening): the medicine and venom cabinets upstairs   // 6 Dec (evening): the garden spruces glitter now and then   // 6 Dec: yellow bulbs where the fact flyers are
+import * as FactCabinets from './factcabinets.js';
+import * as GardenFacts from './gardenfacts.js';   // 6 Dec (evening): ten more facts round the garden, behind lit bulbs   // 6 Dec (evening): the medicine and venom cabinets upstairs   // 6 Dec (evening): the garden spruces glitter now and then   // 6 Dec: yellow bulbs where the fact flyers are
 import * as Curtains from './curtains.js';
 import * as Weather from './weather.js';
 import * as Comfort from './comfort.js';
@@ -233,7 +234,8 @@ allTrees.forEach(([x, z, h], i) => {
 });
 garden.add(imG, imS);
 deco.forEach(([x, z, h]) => circ(x, z, h * 0.36));
-Bulbs.add(garden, { x: RoomFacts.FOREST_AT.x, z: RoomFacts.FOREST_AT.z, where: 'garden', open: () => RoomFacts.showForest() }); circ(RoomFacts.FOREST_AT.x, RoomFacts.FOREST_AT.z, 0.25);   // 6 Dec (evening): the forest flyer's bulb
+Bulbs.add(garden, { x: RoomFacts.FOREST_AT.x, z: RoomFacts.FOREST_AT.z, where: 'garden', open: () => RoomFacts.showForest(), pooled: true });
+for (const f of GardenFacts.LIST) { Bulbs.add(garden, { x: f.x, z: f.z, where: 'garden', open: f.show, pooled: true }); circ(f.x, f.z, 0.25); }   // click the bulb for the fact circ(RoomFacts.FOREST_AT.x, RoomFacts.FOREST_AT.z, 0.25);   // 6 Dec (evening): the forest flyer's bulb
 Glitter.build(garden, [...deco.map(([x, z, h]) => [x, z, h, 70]), ...forest.filter(([x, z]) => Math.hypot(x, z + 6) < 62).map(([x, z, h]) => [x, z, h, 30])]);
 Pump.build(garden, { collide: (x, z, r) => circ(x, z, r), say: m => { hint.textContent = m; } });
 Mailbox.build(garden, { collide: (x, z, r) => circ(x, z, r) });   // 6 Dec: Santa's mailbox by the gate
