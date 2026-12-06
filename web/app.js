@@ -19,6 +19,7 @@ import * as I18n from './i18n.js';
 import * as Labels from './labels.js';
 import * as Kitten from './kitten.js';
 import * as Mailbox from './mailbox.js';
+import * as SpaceLift from './spacelift.js';
 import * as Houses from './houses.js';
 import * as Travel from './travel.js';
 import * as Aqua from './aquarium.js';
@@ -475,6 +476,7 @@ function toGLB(json) {
     onModal: on => { modal = on; keys.clear(); held.clear(); },
     arriveFloor: lv => fadeTo(() => { player.x = 0; player.z = lv ? -11.3 + Lift.UP.dz : -11.3; player.yaw = Math.PI; hall.level = lv; hall.onStair = false; hall.basement = false; liftDoor.open = liftDoor.target = 0; liftDoor2.open = liftDoor2.target = 0; Lift.arrived(lv); }, '', 0, '#151a12'),
     arriveRoof: () => fadeTo(() => { Lift.leave(); busy = false; setScene('garden', Roof.START.x, Roof.HOUSE.z1 - 0.4, Roof.START.yaw); roof.y = Roof.DECK.y; roof.air = false; roof.t = 0; glide = { x: Roof.START.x, z: Roof.START.z, yaw: Roof.START.yaw }; hint.textContent = 'On the roof of the manor! Walk to the edge and off it to glide down into the garden'; }, 'The roof', 500, '#151a12'),
+    arriveSpace: () => fadeTo(() => { Lift.leave(); SpaceLift.open(() => fadeTo(() => { SpaceLift.close(); setScene('boutique', 0, -11.3, Math.PI); hall.level = 0; hall.onStair = false; hall.basement = false; liftDoor.open = liftDoor.target = 0; Lift.backFromRoof(); }, 'The hall', 500, '#000')); hint.textContent = 'In space, in the open lift · drag to look around'; }, 'Space', 700, '#000'),   // 6 Dec: the lift's top stop
     arriveGift: () => fadeTo(() => { setScene('giftroom', 0, 2.9, 0); Lift.inGift(); }, 'Santa’s private gift room', 500, '#151a12'),
     leaveGift: () => fadeTo(() => { setScene('boutique', 0, -11.3, Math.PI); hall.level = 0; hall.onStair = false; hall.basement = false; liftDoor.open = 0; liftDoor.target = 0; Lift.startUp(); }, '', 0, '#151a12')
   });
@@ -1342,7 +1344,7 @@ function frame() {
     const fz = Math.cos(player.yaw) * Math.cos(player.pitch);       // how straight we look towards the hall
     hallCam.near = Math.max(0.05, (hallCam.position.z - 5.5) * Math.max(0.2, fz) - 0.05); hallCam.updateProjectionMatrix();
   }
-  if (!Jet.overlayOn()) composer.render(dt);   // during the flight the jet's own picture is on top
+  if (!Jet.overlayOn() && !SpaceLift.on()) composer.render(dt);   // during the flight the jet's own picture is on top
   if (!started) { started = true; loaderEl.style.opacity = 0; setTimeout(() => loaderEl.remove(), 650); showIntro(); }
   requestAnimationFrame(frame);
 }
@@ -1367,4 +1369,4 @@ Remote.setup({ quotes: () => { if (boutiqueReady) Deco.showQuoteBook(); }, book:
 Remote.quickLinks(document.querySelector('nav.panel'));   // 6 Dec: map, lights, rooms and sound at the bottom
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
-window.__manor = { Jet, Mailbox, findPath, standOk, lineOk, hallState: () => ({ ...hall }), goTest: (x, z) => { const path = findPath(x, z); goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; return path; }, Car, Deco, Houses, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
+window.__manor = { Jet, Mailbox, SpaceLift, findPath, standOk, lineOk, hallState: () => ({ ...hall }), goTest: (x, z) => { const path = findPath(x, z); goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; return path; }, Car, Deco, Houses, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };

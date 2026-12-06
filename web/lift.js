@@ -355,8 +355,8 @@ export function tick(dt) {
   } else if (state === 'ride') {   // doors close, a short ride, then (behind a fade) the other cabin
     if (t < 1.0) app.faceDoors(dt, from);
     if (t > 0.6) { if (from) slide2Target = 1; else slideTarget = 1; app.closeHallDoor(from); }
-    const r = ease((t - 1.5) / 1.6), sgn = dest === 'roof' || dest === 1 ? 1 : -1; dy = sgn * 0.5 * r + Math.sin(r * Math.PI) * Math.sin(t * 9) * 0.01;
-    if (t > 3.1 && t < 99) { t = 100; if (dest === 'roof') app.arriveRoof(); else if (dest === 'gift') app.arriveGift(); else app.arriveFloor(dest); }
+    const r = ease((t - 1.5) / 1.6), sgn = dest === 'roof' || dest === 'space' || dest === 1 ? 1 : -1; dy = sgn * 0.5 * r + Math.sin(r * Math.PI) * Math.sin(t * 9) * 0.01;
+    if (t > 3.1 && t < 99) { t = 100; if (dest === 'roof') app.arriveRoof(); else if (dest === 'space') app.arriveSpace(); else if (dest === 'gift') app.arriveGift(); else app.arriveFloor(dest); }
   } else if (state === 'arrive') {   // the last bit of the ride, then the doors open
     const r = ease(t / 1.1); dy = (dest ? -0.5 : 0.5) * (1 - r);
     if (t > 0.9) { if (dest) slide2Target = 0; else slideTarget = 0; app.openHallDoor(dest); }
@@ -384,12 +384,12 @@ export function showPanel(level) {
   if (!document.getElementById('liftCss')) { const st = document.createElement('style'); st.id = 'liftCss'; st.textContent = PCSS; document.head.appendChild(st); }
   panel = document.createElement('div'); panel.className = 'lift-pick'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Choose a floor');
   const here = level ? 1 : 0;
-  panel.innerHTML = `<h3>Where to?</h3><div class="lp-b"><button data-d="roof">▲ The roof</button><button data-d="1" ${here === 1 ? 'disabled' : ''}>The balcony floor${here === 1 ? ' (you are here)' : ''}</button><button data-d="0" ${here === 0 ? 'disabled' : ''}>The hall${here === 0 ? ' (you are here)' : ''}</button><button data-d="gift">▼ Santa’s private gift room</button></div><button class="lp-x">Stay here</button>`;
+  panel.innerHTML = `<h3>Where to?</h3><div class="lp-b"><button data-d="space">✦ Space</button><button data-d="roof">▲ The roof</button><button data-d="1" ${here === 1 ? 'disabled' : ''}>The balcony floor${here === 1 ? ' (you are here)' : ''}</button><button data-d="0" ${here === 0 ? 'disabled' : ''}>The hall${here === 0 ? ' (you are here)' : ''}</button><button data-d="gift">▼ Santa’s private gift room</button></div><button class="lp-x">Stay here</button>`;
   document.body.appendChild(panel); app.onModal && app.onModal(true);
   panel.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') hidePanel(); });
   panel.addEventListener('pointerdown', e => e.stopPropagation());
   panel.querySelector('.lp-x').onclick = hidePanel;
-  panel.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const d = b.dataset.d; hidePanel(); go(here, d === 'roof' || d === 'gift' ? d : +d); });
+  panel.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const d = b.dataset.d; hidePanel(); go(here, d === 'roof' || d === 'gift' || d === 'space' ? d : +d); });
   panel.querySelector('button:not([disabled])').focus();
 }
 function hidePanel() { if (!panel) return; panel.remove(); panel = null; app.onModal && app.onModal(false); }
@@ -397,7 +397,7 @@ export const panelOpen = () => !!panel;
 function go(here, d) {
   if (d === 'gift' && here === 0) { goDown(); return; }
   from = here; dest = d; state = 'ride'; t = 0; app.setBusy(true);
-  app.setHint(d === 'roof' ? 'Up to the roof…' : d === 'gift' ? 'Down to Santa’s private gift room…' : d ? 'Up to the balcony floor…' : 'Down to the hall…');
+  app.setHint(d === 'space' ? 'Up, up, up… to space' : d === 'roof' ? 'Up to the roof…' : d === 'gift' ? 'Down to Santa’s private gift room…' : d ? 'Up to the balcony floor…' : 'Down to the hall…');
 }
 // app: the player is now in the other cabin (behind a fade)
 export function arrived(level) { state = 'arrive'; t = 0; dest = level; if (level) { slide2 = 1; slide2Target = 1; } else { slide = 1; slideTarget = 1; } dy = level ? -0.5 : 0.5; }
