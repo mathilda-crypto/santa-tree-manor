@@ -16,6 +16,7 @@ export function setup(src, garden, spot, onAdded) {
   const set = src.clone(true); set.position.set(spot.x, 0, spot.z); set.rotation.y = 0.3; garden.add(set); set.updateMatrixWorld(true);
   const chairs = ['Chair', 'Chair001', 'Chair.001'].map(n => set.getObjectByName(n)).filter((c, i, a) => c && a.indexOf(c) === i);
   for (const c of chairs) garden.attach(c);   // the chairs stand on their own now
+  glow(set);   // 6 Dec: warm light under the parasol
   table = { name: 'table', obj: set, r: 0.45, x: spot.x, z: spot.z, ry: 0.3 }; pieces.push(table);
   for (const [i, c] of chairs.entries()) {
     const p = { name: 'chair' + i, obj: c, r: 0.34, x: c.position.x, z: c.position.z, ry: c.rotation.y };
@@ -58,4 +59,29 @@ export function move(ray, ok) {
 export function drop() {
   if (!drag) return; drag = null;
   try { const sv = {}; for (const p of pieces) sv[p.name] = { x: p.x, z: p.z, ry: p.ry }; localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) {}
+}
+
+// 6 Dec: the feeling of light under the parasol: little warm bulbs round its rim, a soft glow under the canopy, a cone of
+// light falling to the snow and a warm pool on the snow. Made of glowing shapes, not real lights, so it costs very little.
+function grad(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function glow(set) {
+  set.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(set), top = bb.max.y, r = Math.max(0.9, Math.min(1.6, Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 * 0.95)), rim = top * 0.8;
+  const ctr = set.worldToLocal(bb.getCenter(new THREE.Vector3())), G = new THREE.Group(); G.position.set(ctr.x, 0, ctr.z); set.add(G);
+  const add = (o) => { o.renderOrder = 3; G.add(o); return o; };
+  const mat = (map, op) => new THREE.MeshBasicMaterial({ map, color: 0xffb35c, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const radial = grad(128, 128, (g, w) => { const q = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.45, 'rgba(255,255,255,.45)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, w, w); });
+  const fall = grad(4, 128, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(0.6, 'rgba(255,255,255,.25)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); });
+  // the pool of light on the snow
+  { const m = add(new THREE.Mesh(new THREE.CircleGeometry(r * 1.55, 40), mat(radial, 0.9))); m.material.color.set(0xff8a2a); m.rotation.x = -Math.PI / 2; m.position.y = 0.03; }
+  // the glow under the canopy
+  { const m = add(new THREE.Mesh(new THREE.CircleGeometry(r * 0.95, 40), mat(radial, 0.75))); m.rotation.x = Math.PI / 2; m.position.y = rim - 0.06; }
+  // the light falling from the canopy (brightest at the top)
+  { const m = add(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.85, r * 1.25, rim, 40, 1, true), mat(fall, 0.2))); m.position.y = rim / 2; }
+  // and one real warm light, so the table, the chairs and the snow under it are lit
+  { const L = new THREE.PointLight(0xffa04a, 6, 5.5, 1.6); L.position.y = rim - 0.25; G.add(L); }
+  // the bulbs round the rim
+  { const N = 32, b = new THREE.InstancedMesh(new THREE.SphereGeometry(0.026, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false }), N), M = new THREE.Matrix4();
+    for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; M.makeTranslation(Math.sin(a) * r * 0.97, rim - 0.04 - (i % 2) * 0.05, Math.cos(a) * r * 0.97); b.setMatrixAt(i, M); }
+    add(b); }
 }
