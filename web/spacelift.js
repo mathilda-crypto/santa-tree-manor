@@ -67,7 +67,7 @@ function build() {
   // 6 Dec: weightless: a few Christmas things tumbling slowly in the cage, and dust drifting past
   const floaters = [], mk = (geo, mat, path) => { const m = new THREE.Mesh(geo, mat); m.userData = path; cage.add(m); floaters.push(m); return m; };
   const bauble = new THREE.Group(); { const b = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 16), new THREE.MeshStandardMaterial({ color: 0xd0282f, metalness: 0.15, roughness: 0.22, emissive: 0x3a0608 })); const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 12), brass); cap.position.y = 0.12; bauble.add(b, cap); }
-  bauble.userData = { c: [-0.38, -0.08, -0.92], a: [0.28, 0.22, 0.2], w: [0.21, 0.17, 0.13], spin: [0.4, 0.7, 0.2] }; cage.add(bauble); floaters.push(bauble);
+  bauble.userData = { c: [-0.5, -0.42, -0.92], a: [0.28, 0.22, 0.2], w: [0.21, 0.17, 0.13], spin: [0.4, 0.7, 0.2] }; cage.add(bauble); floaters.push(bauble);
   const star = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.05 : 0.13, a = i / 10 * Math.PI * 2; i ? star.lineTo(Math.sin(a) * r, Math.cos(a) * r) : star.moveTo(Math.sin(a) * r, Math.cos(a) * r); }
   mk(new THREE.ExtrudeGeometry(star, { depth: 0.03, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01 }), new THREE.MeshStandardMaterial({ color: 0xf2c14e, metalness: 0.2, roughness: 0.3, emissive: 0x5a420a }), { c: [0.42, 0.22, -0.85], a: [0.25, 0.25, 0.2], w: [0.15, 0.19, 0.23], spin: [0.3, 0.9, 0.5] });
   { const gift = new THREE.Group(); gift.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 0.2), new THREE.MeshStandardMaterial({ color: 0x2f6e4a, roughness: 0.6 })));
@@ -82,7 +82,14 @@ function build() {
   const dot = canvasTex(32, 32, (g) => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(230,240,255,1)'); r.addColorStop(1, 'rgba(230,240,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); });
   const dust = new THREE.Points(dg, new THREE.PointsMaterial({ map: dot, color: 0xcfe0ff, size: 0.03, transparent: true, opacity: 0.6, depthWrite: false })); scene.add(dust);
   const warm = new THREE.PointLight(0xffe2b8, 1.6, 4, 1.5); warm.position.set(0, 1.0, 0); cage.add(warm);   // a lamp in the cage roof
-  V = { floaters, dust, dv, tYaw: 0, tPitch: 0.02, c, r, scene, cam, hud, earth, air, planets: null, on: false, yaw: 0, pitch: 0.02, t: 0, keys: new Set(), raf: 0, last: 0, onBack: null };
+  // 6 Dec (evening): gold handwriting out in space, in front of you as you step out of the lift (fades in)
+  const wt = canvasTex(2048, 512, (g, W, H) => { g.textAlign = 'center'; g.textBaseline = 'middle';
+    const font = fs => `italic ${fs}px "Snell Roundhand","Brush Script MT","Segoe Script",cursive`;
+    const lines = ['Fear of regret must be bigger', 'than fear of rejection']; let fs = 170; g.font = font(fs); while (Math.max(...lines.map(l => g.measureText(l).width)) > 1960 && fs > 90) { fs -= 8; g.font = font(fs); }
+    const gr = g.createLinearGradient(0, 60, 0, 450); gr.addColorStop(0, '#fff1b8'); gr.addColorStop(0.45, '#e0b24a'); gr.addColorStop(0.55, '#c8902c'); gr.addColorStop(1, '#ffe39a');
+    lines.forEach((l, i) => { const y = 150 + i * 210; g.shadowColor = 'rgba(255,200,90,.85)'; g.shadowBlur = 28; g.fillStyle = gr; g.fillText(l, W / 2, y); g.shadowBlur = 0; g.lineWidth = 3; g.strokeStyle = 'rgba(120,80,10,.6)'; g.strokeText(l, W / 2, y); g.fillText(l, W / 2, y); }); });
+  const words = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.8), new THREE.MeshBasicMaterial({ map: wt, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); words.position.set(0, 1.45, -8.5); scene.add(words);
+  V = { words, floaters, dust, dv, tYaw: 0, tPitch: 0.02, c, r, scene, cam, hud, earth, air, planets: null, on: false, yaw: 0, pitch: 0.02, t: 0, keys: new Set(), raf: 0, last: 0, onBack: null };
   // looking around: drag, or the arrow keys
   let drag = null;
   c.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw: V.tYaw, pitch: V.tPitch }; c.classList.add('dragging'); c.setPointerCapture(e.pointerId); });
@@ -96,7 +103,7 @@ function build() {
 function size() { if (!V) return; V.r.setSize(innerWidth, innerHeight, false); V.cam.aspect = innerWidth / innerHeight; V.cam.updateProjectionMatrix(); }
 function loop() {
   V.raf = requestAnimationFrame(loop); if (!V.on) { cancelAnimationFrame(V.raf); V.raf = 0; return; }
-  const now = performance.now(), dt = Math.min(0.05, V.last ? (now - V.last) / 1000 : 0.016); V.last = now; V.t += dt;
+  const now = performance.now(), dt = Math.min(0.05, V.last ? (now - V.last) / 1000 : 0.016); V.last = now; V.t += dt; if (V.words.material.opacity < 1) V.words.material.opacity = Math.min(1, V.words.material.opacity + dt * 0.5);
   const k = V.keys; if (k.has('ArrowLeft')) V.tYaw -= dt * 1.1; if (k.has('ArrowRight')) V.tYaw += dt * 1.1; if (k.has('ArrowUp')) V.tPitch = Math.min(1.2, V.tPitch + dt * 0.9); if (k.has('ArrowDown')) V.tPitch = Math.max(-1.35, V.tPitch - dt * 0.9);
   // floating: the view glides after where you look, and you drift and sway a little, weightless
   const gk = Math.min(1, dt * 2.2); V.yaw += (V.tYaw - V.yaw) * gk; V.pitch += (V.tPitch - V.pitch) * gk; const ft = V.t;
@@ -115,7 +122,7 @@ export function prepare() {
   try { V.r.compile(V.scene, V.cam); V.r.render(V.scene, V.cam); } catch (e) {}
 }
 export function open(onBack) {
-  if (!V) build(); V.onBack = onBack; V.on = true; V.yaw = V.tYaw = 0; V.pitch = V.tPitch = 0.02; V.keys.clear(); V.c.classList.add('on'); V.hud.hidden = false; size(); V.last = 0;
+  if (!V) build(); V.onBack = onBack; V.on = true; V.yaw = V.tYaw = 0; V.pitch = V.tPitch = 0.02; V.words.material.opacity = 0; V.keys.clear(); V.c.classList.add('on'); V.hud.hidden = false; size(); V.last = 0;
   if (!V.raf) loop(); setTimeout(() => V.hud.querySelector('.sp-back').focus(), 50);
 }
 function back() { if (V && V.on && V.onBack) V.onBack(); }
