@@ -690,7 +690,7 @@ function jumpTo(sc, name) {
   }, sc === 'boutique' ? 'The Santa Tree Hall' : sc === 'giftroom' ? 'Santa’s private gift room' : sc === 'aquarium' ? 'The aquarium ball pit' : '');
 }
 
-let busy = false, glide = null;
+let busy = false, glide = null; const joyS = { x: 0, y: 0 };
 const soonEl = document.createElement('div'); soonEl.setAttribute('aria-live', 'polite'); soonEl.innerHTML = '<span>Coming soon</span><small>This little house is being made ready</small>';
 Object.assign(soonEl.style, { position: 'fixed', left: '50%', top: '38%', transform: 'translate(-50%,-50%)', zIndex: '3', pointerEvents: 'none', opacity: '0', transition: 'opacity .6s', textAlign: 'center', color: '#fff8e8', textShadow: '0 2px 18px #000a', font: 'italic 600 clamp(34px,6vw,64px) Georgia,serif', display: 'flex', flexDirection: 'column', gap: '6px' });
 soonEl.querySelector('small').style.cssText = 'font:italic 400 clamp(15px,2vw,20px) Georgia,serif;opacity:.9';
@@ -1154,7 +1154,7 @@ function tryMove(dx, dz) {
     player.x = nx; player.z = nz; roof.air = true; hint.textContent = 'Gliding… steer with the arrows or the joystick'; return;
   }
   if (active === 'garden') {
-    const ok = (x, z) => (Math.hypot(x, z + 6) <= FOREST_R + 1 || onRoad(x, z) || Math.hypot(x - Heli.PAD.x, z - Heli.PAD.z) < Heli.PAD.r + 10 || Jet.walkable(x, z) || Jet.fringe(x, z)) && !blocked(x, z, colliders) && !Jet.doorShut(x, z);   // 6 Dec: the fringe round the hangar leads off into the dark woods
+    const ok = (x, z) => (Math.hypot(x, z + 6) <= FOREST_R + 5 || onRoad(x, z) || Math.hypot(x - Heli.PAD.x, z - Heli.PAD.z) < Heli.PAD.r + 10 || Jet.walkable(x, z) || Jet.fringe(x, z)) && !blocked(x, z, colliders) && !Jet.doorShut(x, z);   // 6 Dec: the fringe round the hangar leads off into the dark woods
     if (ok(player.x + dx, player.z + dz)) { player.x += dx; player.z += dz; }
     else if (ok(player.x + dx, player.z)) player.x += dx;
     else if (ok(player.x, player.z + dz)) player.z += dz;
@@ -1205,9 +1205,10 @@ function frame() {
   let walking = false;
   if (!busy && !inVoid && !modal && !glide && !flying && !(active === 'giftroom' && Lift.headInHatch())) {
     const want = new Set([...keys, ...held]);
-    const turn = (want.has('turnR') ? 1 : 0) - (want.has('turnL') ? 1 : 0);
+    const jk = Math.min(1, dt * 9); joyS.x += (Comfort.joy.x - joyS.x) * jk; joyS.y += (Comfort.joy.y - joyS.y) * jk;   // 6 Dec (night): the joystick, smoothed: sideways turns you, up and down walks
+    const jt = Math.sign(joyS.x) * joyS.x * joyS.x, turn = (want.has('turnR') ? 1 : 0) - (want.has('turnL') ? 1 : 0) + jt;
     if (turn) player.yaw += turn * 1.7 * dt;
-    let f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0) - Comfort.joy.y, s = (want.has('right') ? 1 : 0) - (want.has('left') ? 1 : 0) + Comfort.joy.x;
+    let f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0) - joyS.y, s = (want.has('right') ? 1 : 0) - (want.has('left') ? 1 : 0);
     walking = Math.abs(f) > 0.01 || Math.abs(s) > 0.01;
     if ((walking || turn) && goTo) stopGo();
     if (!walking && goTo) walking = goStep(dt, S.speed * 3.4 * dt * (active === 'boutique' ? bedroomFlow.speed : 1));   // 5 Dec (evening): Go here is always the fast walk
@@ -1271,7 +1272,7 @@ function frame() {
   if (inVoid) { kind = 'back'; label = 'Walk back into the hall (E)'; }
   else if (active === 'garden') {
     const road = onRoad(player.x, player.z);
-    if (roof.y === null && !busy && !flying && Math.hypot(player.x, player.z + 6) > FOREST_R && !road && Math.hypot(player.x - Heli.PAD.x, player.z - Heli.PAD.z) > Heli.PAD.r + 10.5 && !Jet.walkable(player.x, player.z)) intoForest();
+    if (roof.y === null && !busy && !flying && Math.hypot(player.x, player.z + 6) > FOREST_R + 4 && !road && Math.hypot(player.x - Heli.PAD.x, player.z - Heli.PAD.z) > Heli.PAD.r + 10.5 && !Jet.walkable(player.x, player.z)) intoForest();
     if (!busy && !flying && road && player.z > ROAD_Z1 - 8) intoForest(true);
     roadDark.style.opacity = road && !flying ? Math.min(1, Math.max(0, (player.z - 48) / (ROAD_Z1 - 8 - 48))) ** 1.4 : 0;
     const nearFront = Math.hypot(player.x, player.z - 2.2) < 5 && player.z > 0.6;

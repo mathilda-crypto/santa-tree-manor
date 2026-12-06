@@ -77,8 +77,9 @@ export function hangarSign(len) {
     const gold = g.createLinearGradient(0, 0, 0, H); gold.addColorStop(0, '#f3d27a'); gold.addColorStop(1, '#b8862f');
     g.fillStyle = gold; g.fillRect(0, 14, W, 10); g.fillRect(0, H - 24, W, 10);
     g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, text, '700 #px Georgia, serif', W - 300, 150);
-    g.fillStyle = '#1b2a52'; g.fillText(text, W / 2 + 3, H / 2 + 5); g.fillStyle = gold; g.fillText(text, W / 2, H / 2);
+    const ink = g.createLinearGradient(0, 40, 0, H - 40); ink.addColorStop(0, '#c99a3a'); ink.addColorStop(1, '#8a5c14');   // 6 Dec (night): deeper gold with a navy edge, so the name stands out
+    g.fillStyle = '#1b2a52'; g.fillText(text, W / 2 + 4, H / 2 + 6); g.lineWidth = 5; g.strokeStyle = '#1b2a52'; g.strokeText(text, W / 2, H / 2); g.fillStyle = ink; g.fillText(text, W / 2, H / 2);
     const w = g.measureText(text).width; star(g, W / 2 - w / 2 - 80, H / 2, 46, gold); star(g, W / 2 + w / 2 + 80, H / 2, 46, gold);
   });
-  return new THREE.Mesh(new THREE.PlaneGeometry(len, len / 8), new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, emissive: 0x3a3428, side: THREE.FrontSide }));
+  return new THREE.Mesh(new THREE.PlaneGeometry(len, len / 8), new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.62, side: THREE.FrontSide }));   // 6 Dec (night): lit from within, so it reads at night and on a phone
 }
