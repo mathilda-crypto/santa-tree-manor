@@ -271,7 +271,7 @@ const flake = canvasTex(32, 32, (g) => { const gr = g.createRadialGradient(16, 1
 const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ map: flake, size: 0.12, transparent: true, depthWrite: false, color: 0xffffff }));
 snow.frustumCulled = false; garden.add(snow);
 Valley.build(garden, { pad: Heli.PAD, clear: (x, z) => Car.routeDist(x, z) < 14 || Jet.clears(x, z, 20) });
-Jet.build(garden, { say: m => { hint.textContent = m; }, onHome: () => { Object.assign(player, { x: -52, z: 21, yaw: -2.0, pitch: 0.02 }); } });
+Jet.build(garden, { say: m => { hint.textContent = m; }, fade: fn => fadeTo(fn), flash: () => { fadeEl.style.background = '#000'; fadeEl.style.opacity = 0.85; setTimeout(() => { fadeEl.style.opacity = 0; }, 250); }, onSpace: k => { spaceK = k; }, onHome: () => { Object.assign(player, { x: -52, z: 21, yaw: -2.0, pitch: 0.02 }); } });
 Car.setup({ scene: garden, env: null, floor: (x, z) => gardenHeight(x, z), gardenOk: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 1.5 && !blocked(x, z, colliders, 0.95), gardenEnd: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 0.8 && !blocked(x, z, colliders, 0.45), say: m => { hint.textContent = m; },
   fade: (fn, msg) => fadeTo(fn, msg), onDone: () => { player.x = Car.PORT.x + 4.6; player.z = Car.PORT.z + 2.2; player.yaw = -2.0; player.pitch = -0.05; } });
 Kitten.build(garden, (x, z) => z > 4.5 && Math.hypot(x, z + 6) < FOREST_R - 3 && !onRoad(x, z) && !blocked(x, z, colliders, 0.35));   // 5 Dec: the kitten in the garden
@@ -778,6 +778,7 @@ actionBtn.addEventListener('click', doAction);
 
 // ---------------------------------------------------------------- input
 const keys = new Set(), held = new Set();
+let spaceK = 0;   // 6 Dec: how far up towards space the jet is (0…1)
 // 5 Dec: ← → turn the view (A / D still step sideways)
 const KEYMAP = { KeyR: 'up', PageUp: 'up', KeyF: 'down', PageDown: 'down', KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'turnL', KeyD: 'right', ArrowRight: 'turnR', KeyQ: 'turnL' };
 addEventListener('keydown', e => {
@@ -1147,11 +1148,11 @@ function frame() {
   if (active === 'garden') {   // 5 Dec: the helicopter, and the sky that travels with you
     Heli.update(dt, new Set([...keys, ...held]), Comfort.joy, !!drag);
     Car.update(dt, new Set([...keys, ...held]), Comfort.joy, !!drag);
-    Jet.update(dt);
+    Jet.update(dt, new Set([...keys, ...held]));
     if (Jet.busy()) { Jet.camera(camera, heliLook, !!drag); heliLook.dyaw = heliLook.dpitch = 0; player.x = Jet.state.x; player.z = Jet.state.z; }
     if (Car.busy()) { Car.camera(camera, heliLook); heliLook.dyaw = heliLook.dpitch = 0; player.x = Car.state.x; player.z = Car.state.z; }
     if (flying && Heli.busy()) { Heli.camera(camera, heliLook); heliLook.dyaw = heliLook.dpitch = 0; player.x = Heli.state.x; player.z = Heli.state.z; }
-    const far = flying ? 6000 : 400; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
+    const far = flying ? (Jet.busy() ? Math.max(6000, Jet.state.y * 1.6 + 5000) : 6000) : 400; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
     { const vx = Jet.busy() ? Jet.state.x : Car.busy() ? Car.state.x : Heli.state.x, vz = Jet.busy() ? Jet.state.z : Car.busy() ? Car.state.z : Heli.state.z, high = (Heli.busy() && (Heli.state.y || 0) > 18) || (Jet.busy() && Jet.state.y > 18);
       Valley.setVisible(flying && (high || Math.hypot(vx, vz + 6) > FOREST_R + 6)); }   // 5 Dec (night): the city is not seen from the courtyard, only once you are out of the garden or up high
     if (!moonBase.lengthSq()) moonBase.copy(moonDisc.position);
@@ -1268,7 +1269,7 @@ function frame() {
     }
     doors[0].rotation.y = -doorOpen * 1.45; doors[1].rotation.y = doorOpen * 1.45;
     Weather.tick(dt);
-    if (flying) garden.fog.density = 0.00042 + garden.fog.density * 0.01;   // up in the air you see far
+    if (flying) garden.fog.density = (0.00042 + garden.fog.density * 0.01) * (1 - spaceK * 0.95);   // up in the air you see far (and further still towards space)
     const arr = snowGeo.attributes.position.array;
     for (let i = 0; i < SNOW; i++) {
       let y = arr[i * 3 + 1] - snowVel[i] * dt; let x = arr[i * 3] + Math.sin(t * 0.7 + i) * 0.15 * dt;

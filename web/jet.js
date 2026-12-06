@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import { jet as jetSound, stopJet } from './jetsound.js';
+import { lang } from './i18n.js';
 
 export const RW = { z: 17, x0: -98, x1: -660, w: 30 };          // the runway runs west from the apron
 export const APRON = { x0: -98, x1: -33, z0: 1, z1: 33 };
@@ -21,7 +22,7 @@ export const DEST = {
   bondi: { key: 'bondi', name: 'Bondi Beach', place: 'Sydney, Australia', km: 15600, sky: ['#2f62a8', '#94c1e8', '#ffe2b0'], cloud: '#ffffff',
     arrive: 'st/jet/bondi.webp', land: [0.33, 0.36], welcome: 'st/jet/bondi.webp', thumb: 'st/jet/t-bondi.webp',
     line: 'Sunrise over the sand, the surf and the Icebergs pool.' },
-  ng: { key: 'ng', name: 'Nigeria', place: 'West Africa', km: 5300, sky: ['#04050d', '#10142e', '#3a2635'], cloud: null, video: 'st/jet/candlelight.mp4',
+  ng: { key: 'ng', name: 'Nigeria', place: 'West Africa', km: 5300, sky: ['#04050d', '#10142e', '#3a2635'], cloud: null, video: 'st/jet/candlelight2.mp4', lights: [[0.3662, 0.6876, 0.99], [0.5535, 0.459, 0.93], [0.2, 0.185, 0.93], [0.3914, 0.5813, 0.96], [0.5477, 0.4157, 0.9], [0.5569, 0.4248, 0.95], [0.6042, 0.4743, 0.99], [0.4151, 0.6335, 1.0], [0.7289, 0.7225, 0.93], [0.1934, 0.2434, 0.95], [0.5129, 0.4123, 0.97], [0.5296, 0.4878, 0.86], [0.127, 0.6417, 0.97], [0.7897, 0.1709, 0.88], [0.7335, 0.733, 0.85], [0.3273, 0.6712, 0.8], [0.0541, 0.4355, 0.79], [0.3802, 0.7258, 0.95], [0.344, 0.6514, 0.9], [0.4079, 0.6257, 0.87], [0.5475, 0.4756, 0.79], [0.7958, 0.2088, 0.76], [0.5589, 0.466, 0.74], [0.5757, 0.5202, 0.72], [0.5368, 0.4416, 0.66], [0.7922, 0.1599, 0.65], [0.2186, 0.2067, 0.65], [0.7539, 0.2152, 0.63], [0.7731, 0.2334, 0.83], [0.1199, 0.6403, 0.62], [0.1785, 0.1812, 0.61], [0.7897, 0.791, 0.81], [0.745, 0.7166, 0.75], [0.8639, 0.3236, 0.51], [0.504, 0.8317, 0.67], [0.5739, 0.4245, 0.5], [0.3515, 0.1856, 0.65], [0.5379, 0.3716, 0.59], [0.2031, 0.1913, 0.4], [0.3792, 0.6838, 0.79], [0.3502, 0.6897, 0.79], [0.2282, 0.7285, 0.38], [0.5111, 0.4819, 0.32], [0.8042, 0.1622, 0.38], [0.7835, 0.2141, 0.56], [0.683, 0.1196, 0.54], [0.3642, 0.7083, 0.54], [0.2626, 0.1227, 0.52], [0.5582, 0.4307, 0.3], [0.2844, 0.4559, 0.41], [0.3657, 0.1807, 0.4], [0.3732, 0.6015, 0.75], [0.9034, 0.6026, 0.35], [0.1986, 0.1886, 0.3], [0.6803, 0.3783, 0.29], [0.4252, 0.6196, 0.32], [0.68, 0.3751, 0.31], [0.7775, 0.1647, 0.3], [0.3929, 0.5834, 0.28], [0.7626, 0.6706, 0.28], [0.3684, 0.6844, 0.28], [0.3684, 0.6908, 0.27], [0.3642, 0.6908, 0.26], [0.6029, 0.4761, 0.25]],
     arrive: 'st/jet/nigeria-night.webp', land: [0.55, 0.47], welcome: 'st/jet/nigeria-night.webp', thumb: 'st/jet/t-nigeria-night.webp',
     line: 'Candlelight scattered across the African night.' },
   home: { key: 'home', name: 'Home', place: 'Sweden', sky: ['#040a1c', '#163056', '#2f7f74'], cloud: '#c9d6ea' }
@@ -76,14 +77,28 @@ export function build(scene, o) {
 }
 function park() { J.mode = 'parked'; J.x = PARK.x; J.z = PARK.z; J.y = 0; J.h = PARK.h; J.pitch = J.bank = J.v = 0; J.gear = 0; J.at = 'home'; if (model) { model.visible = true; setGear(model, 0); pose(model, J.x, 0, J.z, J.h, 0, 0); } }
 
+// ---------------------------------------------------------------- up into space (a starry black for now; Mathilda's picture comes)
+let spaceM = null;
+function space(k) {
+  if (!spaceM) {
+    if (!k || !group) return;
+    spaceM = new THREE.Group(); spaceM.renderOrder = -5;
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(5200, 24, 12), new THREE.MeshBasicMaterial({ color: 0x01020a, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false })); sky.renderOrder = -5; spaceM.add(sky);
+    const pos = []; for (let i = 0; i < 2600; i++) { const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = 5000; pos.push(Math.sqrt(1 - u * u) * Math.cos(a) * r, Math.abs(u) * r * (Math.random() < 0.85 ? 1 : -0.3), Math.sqrt(1 - u * u) * Math.sin(a) * r); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const st = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false })); st.renderOrder = -4; spaceM.add(st);
+    group.parent.add(spaceM); spaceM.userData = { sky, st };
+  }
+  spaceM.visible = k > 0.001; spaceM.userData.sky.material.opacity = Math.min(1, k * 1.15); spaceM.userData.st.material.opacity = Math.max(0, Math.min(1, k * 1.6 - 0.2));
+  if (opts.onSpace) opts.onSpace(k);
+}
+
 // ---------------------------------------------------------------- the panel while flying (like the car's)
 function buildHud() {
   hud = document.createElement('section'); hud.className = 'panel heli-hud jet-hud'; hud.hidden = true; hud.setAttribute('aria-label', 'The Gulfstream');
   hud.innerHTML = `<b class="hh-read">The Gulfstream</b><div class="hh-row"><button type="button" class="jh-skip">⏭ Skip ahead</button><button type="button" class="jh-home">Take me home</button></div><small>Drag the screen to look around</small>`;
   document.body.appendChild(hud);
   hud.addEventListener('pointerdown', e => e.stopPropagation());
-  hud.querySelector('.jh-skip').onclick = () => skip();
-  hud.querySelector('.jh-home').onclick = () => { closeOverlay(); stopJet(true); park(); hud.hidden = true; if (opts.onHome) opts.onHome(); };
   const st = document.createElement('style'); st.textContent = `
 .jet-hud{left:50%!important;transform:translateX(-50%);top:14px;padding:10px 14px 9px;z-index:40!important;position:fixed;display:flex;flex-direction:column;align-items:center;gap:6px}.jet-hud[hidden]{display:none}.jet-hud button{min-height:40px}
 body.jet-on header.panel{display:none}
@@ -96,7 +111,7 @@ body.jet-on header.panel{display:none}
 .jet-card h2{margin:0 0 2px;font:600 22px Georgia,serif;color:#f6dc9a}.jet-card p{margin:0 0 12px;font-size:13px;color:rgba(243,230,196,.75)}
 .jet-dests{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .jet-dest{all:unset;cursor:pointer;border-radius:12px;overflow:hidden;border:1px solid rgba(216,178,94,.35);background:#0d1220;display:flex;flex-direction:column}
-.jet-dest:hover,.jet-dest:focus-visible{border-color:#f6dc9a;box-shadow:0 0 0 2px rgba(246,220,154,.35)}
+.jet-dest:hover,.jet-dest:focus-visible{border-color:#f6dc9a;box-shadow:0 0 0 2px rgba(246,220,154,.35);background:#141b30!important;color:inherit!important}
 .jet-dest img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#05070d}.jet-dest span{padding:8px 10px 10px;font:600 15px Georgia,serif;color:#f6dc9a}.jet-dest small{display:block;font:12px system-ui,sans-serif;color:rgba(243,230,196,.7);margin-top:2px}
 .jet-dest.homecard img{background:linear-gradient(160deg,#0a1630,#1d5a5a 60%,#e9eef7)}
 .jet-x{all:unset;cursor:pointer;float:right;font-size:20px;color:#f6dc9a;padding:0 4px}
@@ -116,42 +131,74 @@ export function board() {
 function showPick(at) {
   if (!pickEl) { pickEl = document.createElement('div'); pickEl.className = 'jet-pick'; pickEl.hidden = true; document.body.appendChild(pickEl);
     pickEl.addEventListener('pointerdown', e => e.stopPropagation()); pickEl.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') pickEl.hidden = true; }); }
-  const list = ['la', 'bondi', 'ng'].filter(k => k !== at).map(k => DEST[k]);
-  pickEl.innerHTML = `<div class="jet-card" role="dialog" aria-label="Where to?"><button type="button" class="jet-x" aria-label="Close">×</button><h2>Where shall we fly?</h2><p>The Gulfstream is ready. Choose a destination.</p><div class="jet-dests">`
+  const list = ['la', 'bondi', 'ng'].filter(k => k !== at).map(k => DEST[k]); if (at === 'air') at = 'home';
+  pickEl.innerHTML = `<div class="jet-card" role="dialog" aria-label="Where to?"><button type="button" class="jet-x" aria-label="Close">×</button><h2>Where shall we fly?</h2><p>${J.mode === 'parked' ? 'You fly the Gulfstream yourself with the arrow keys: ↑ for power on the runway, then ↑ ↓ to climb and descend, ← → to turn.' : 'Choose where to go – the rest of the way flies itself.'}</p><div class="jet-dests">`
     + list.map(d => `<button type="button" class="jet-dest" data-k="${d.key}"><img src="${d.thumb}" alt=""><span>${d.name}<small>${d.place}${at === 'home' ? ' · ' + d.km.toLocaleString('en-GB') + ' km' : ''}</small></span></button>`).join('')
-    + (at !== 'home' ? `<button type="button" class="jet-dest homecard" data-k="home"><img alt=""><span>Home<small>Sweden · back to the manor</small></span></button>` : '') + `</div></div>`;
+    + (at !== 'home' ? `<button type="button" class="jet-dest homecard" data-k="home"><img alt=""><span>Home<small>Sweden · back to the manor</small></span></button>` : '')
+    + (at === 'home' && J.mode === 'parked' ? `<button type="button" class="jet-dest homecard" data-k="free"><img alt=""><span>Just fly<small>Around the manor – and up into space</small></span></button>` : '') + `</div></div>`;
   pickEl.hidden = false;
   pickEl.querySelector('.jet-x').onclick = () => { pickEl.hidden = true; };
   pickEl.querySelectorAll('.jet-dest').forEach(b => b.onclick = () => { pickEl.hidden = true; go(b.dataset.k); });
   const f = pickEl.querySelector('.jet-dest'); if (f) f.focus();
 }
 function go(k) {
-  J.dest = DEST[k];
-  if (J.at === 'home') { J.mode = 'taxi'; J.t = 0; J.from = { x: J.x, z: J.z, h: J.h }; J.camYaw = J.h + 2.5; J.camPitch = 0.16; hud.hidden = false; say('The engines start… taxiing to the runway'); }
+  J.dest = k === 'free' ? null : DEST[k];
+  if (J.mode === 'parked') { J.mode = 'taxi'; J.t = 0; J.from = { x: J.x, z: J.z, h: J.h }; J.camYaw = J.h + 2.5; J.camPitch = 0.16; J.thr = 0; hud.hidden = false; setHud(); say('The engines start… taxiing to the runway'); }
+  else if (J.mode === 'air') { J.mode = 'flight'; if (model) model.visible = false; flight(J.dest); }
   else { hideHello(); flight(J.dest); }
+}
+function setHud() {   // the panel's buttons follow what you are doing
+  const row = hud.querySelector('.hh-row'), help = hud.querySelector('small'), m = J.mode;
+  const b = (cls, txt) => `<button type="button" class="${cls}">${txt}</button>`;
+  if (m === 'ground') { row.innerHTML = b('jh-skip', '⏭ Take off for me') + b('jh-home', 'Take me home'); help.textContent = 'Hold ↑ for power · ← → keep it on the runway'; }
+  else if (m === 'air') { row.innerHTML = (J.dest ? b('jh-go', `✈ Fly to ${J.dest.name}`) : b('jh-pick', '✈ Fly somewhere')) + b('jh-land', 'Land at home') + b('jh-home', 'Take me home'); help.textContent = '↑ climb · ↓ descend · ← → turn · keep climbing for space · drag to look around'; }
+  else { row.innerHTML = b('jh-skip', '⏭ Skip ahead') + b('jh-home', 'Take me home'); help.textContent = 'Drag the screen to look around'; }
+  const on = (c, f) => { const e = row.querySelector(c); if (e) e.onclick = f; };
+  on('.jh-skip', () => skip()); on('.jh-home', () => { closeOverlay(); hideHello(); hideFlyer(); stopJet(true); park(); hud.hidden = true; space(0); if (opts.onHome) opts.onHome(); });
+  on('.jh-go', () => go(J.dest.key)); on('.jh-pick', () => showPick('air')); on('.jh-land', () => comeHome(true));
 }
 
 // ---------------------------------------------------------------- take-off and landing at the manor
-export function update(dt) {
+export function update(dt, want = new Set()) {
   document.body.classList.toggle('jet-on', J.mode !== 'parked');
   if (!model || J.mode === 'parked' || J.mode === 'away' || J.mode === 'flight') return;
   J.t += dt;
+  const up = want.has('forward'), down = want.has('back'), L = want.has('turnL') || want.has('left'), R = want.has('turnR') || want.has('right');
   const rwStart = { x: RW.x0 - 14, z: RW.z, h: -Math.PI / 2 };
-  if (J.mode === 'taxi') {   // a slow curve from the apron onto the runway
-    const k = ease(Math.min(1, J.t / 9));
+  if (J.mode === 'taxi') {   // a slow curve from the apron onto the runway (by itself)
+    const k = ease(Math.min(1, J.t / 7));
     J.x = J.from.x + (rwStart.x - J.from.x) * k; J.z = J.from.z + (rwStart.z - J.from.z) * k; J.h = J.from.h + wrap(rwStart.h - J.from.h) * k; J.v = 6;
     jetSound(0.3, 6, true, dt);
-    if (J.t > 9) { J.mode = 'roll'; J.t = 0; J.v = 0; say('Take-off: full power'); }
-  } else if (J.mode === 'roll') {
-    J.v += (J.v < 30 ? 6.5 : 5) * dt; J.x -= J.v * dt; J.z += (RW.z - J.z) * Math.min(1, dt * 2); J.h = -Math.PI / 2;
-    if (J.v > 62) J.pitch = Math.min(0.17, J.pitch + dt * 0.12);
-    jetSound(1, J.v, true, dt);
-    if (J.v > 72) { J.mode = 'climb'; J.t = 0; }
-  } else if (J.mode === 'climb') {
-    J.v = Math.min(95, J.v + 3 * dt); J.pitch += (0.2 - J.pitch) * Math.min(1, dt); J.y += J.v * Math.sin(J.pitch) * dt; J.x -= J.v * Math.cos(J.pitch) * dt;
-    J.gear = Math.min(1, Math.max(0, (J.t - 1.2) / 3)); J.bank = Math.sin(Math.min(1, J.t / 8) * Math.PI) * 0.12;
-    jetSound(0.9, J.v, false, dt);
-    if (J.t > 9) { J.mode = 'flight'; model.visible = false; flight(J.dest); }
+    if (J.t > 7) { J.mode = 'ground'; J.t = 0; J.v = 0; J.thr = 0; setHud(); say('Your turn: hold ↑ for full power down the runway'); }
+  } else if (J.mode === 'ground') {   // the take-off run, flown by you
+    J.thr = Math.max(0, Math.min(1, J.thr + (up ? 0.7 : down ? -1.5 : -0.15) * dt));
+    J.v = Math.max(0, J.v + (J.thr * 7.5 - 0.4 - (down ? 6 : 0)) * dt);
+    J.h = wrap(J.h + (R ? 1 : L ? -1 : 0) * 0.35 * dt * Math.max(0.15, 1 - J.v / 110));
+    J.x += Math.sin(J.h) * J.v * dt; J.z -= Math.cos(J.h) * J.v * dt;
+    if (J.v > 62) J.pitch = Math.min(0.14, J.pitch + dt * 0.1);
+    jetSound(0.25 + J.thr * 0.75, J.v, true, dt);
+    if (Math.abs(J.z - RW.z) > RW.w / 2 + 2 || J.x < RW.x1 + 5) {   // off the runway: back to the start
+      J.v = 0; J.thr = 0; J.pitch = 0; say('Off the runway – back to the start. Keep it between the lights with ← →');
+      J.x = rwStart.x; J.z = rwStart.z; J.h = rwStart.h; J.camYaw = J.h;
+      if (opts.flash) opts.flash();
+    }
+    if (J.v > 70) { J.mode = 'air'; J.t = 0; J.bank = 0; setHud(); say('Airborne! ↑ climb · ↓ descend · ← → turn'); }
+  } else if (J.mode === 'air') {   // flying, gently: it cannot crash and it never goes too far
+    J.gear = Math.min(1, J.gear + dt / 3);
+    let wantBank = R ? 0.45 : L ? -0.45 : 0;
+    const dHome = Math.hypot(J.x - PARK.x, J.z - PARK.z);
+    if (dHome > 14000 && !L && !R) { const toHome = Math.atan2(PARK.x - J.x, -(PARK.z - J.z)); wantBank = Math.max(-0.45, Math.min(0.45, wrap(toHome - J.h) * 0.8)); }   // too far out: it turns back by itself
+    J.bank += (wantBank - J.bank) * Math.min(1, dt * 1.6);
+    J.h = wrap(J.h + J.bank * 0.55 * dt);
+    let wantPitch = up ? 0.24 : down ? -0.12 : 0.03;
+    if (J.y < 60 && wantPitch < 0.06) wantPitch = 0.06; if (J.y < 30) wantPitch = 0.2;   // a soft floor: no crashing
+    J.pitch += (wantPitch - J.pitch) * Math.min(1, dt * 1.1);
+    const cruise = 95 + Math.min(1, J.y / 3000) * 70; J.v += (cruise - J.v) * Math.min(1, dt * 0.4);
+    const boost = J.pitch > 0.1 && J.y > 1500 ? 1 + (J.y - 1500) / 1200 : 1;   // up towards space the climb speeds up
+    J.y = Math.max(22, J.y + Math.sin(J.pitch) * J.v * boost * dt);
+    const hv = Math.cos(J.pitch) * J.v; J.x += Math.sin(J.h) * hv * dt; J.z -= Math.cos(J.h) * hv * dt;
+    jetSound(up ? 0.95 : down ? 0.45 : 0.7, J.v, false, dt);
+    space(Math.max(0, Math.min(1, (J.y - 2500) / 9000)));
   } else if (J.mode === 'approach') {   // home: in low over the forest, from the west, and down onto the runway
     const tdX = RW.x1 + 70;
     J.v = Math.max(68, J.v - 2 * dt); J.x += J.v * dt; J.h = Math.PI / 2; J.z += (RW.z - J.z) * Math.min(1, dt);
@@ -163,13 +210,13 @@ export function update(dt) {
     jetSound(J.t < 4 ? 0.62 : 0.28, J.v, true, dt);   // reverse thrust, then idle
     if (J.v <= 0.5) { J.mode = 'taxihome'; J.t = 0; J.from = { x: J.x, z: J.z, h: J.h }; }
   } else if (J.mode === 'taxihome') {   // back along the runway (quicker than real life) and round onto the stand
-    const k = ease(Math.min(1, J.t / 10));
+    const k = ease(Math.min(1, J.t / 7));
     J.x = J.from.x + (PARK.x - J.from.x) * k; J.z = J.from.z + (PARK.z - J.from.z) * k; J.h = J.from.h + wrap(PARK.h - J.from.h) * Math.max(0, (k - 0.6) / 0.4); J.v = 10;
     jetSound(k < 0.95 ? 0.3 : 0, 8, true, dt);
-    if (J.t > 10.5) { jetSound(0, 0, true, dt); stopJet(); park(); hud.hidden = true; say('The Gulfstream is back on its stand'); if (opts.onHome) opts.onHome(); return; }
+    if (J.t > 7.5) { jetSound(0, 0, true, dt); stopJet(); park(); hud.hidden = true; say('The Gulfstream is back on its stand'); if (opts.onHome) opts.onHome(); return; }
   }
   setGear(model, J.gear); pose(model, J.x, J.y, J.z, J.h, J.pitch, J.bank);
-  hud.querySelector('.hh-read').textContent = J.mode === 'taxi' ? 'Taxiing to the runway' : J.mode === 'roll' ? `Take-off roll · ${Math.round(J.v * 3.6)} km/h` : J.mode === 'climb' ? `Climbing · ${Math.round(J.y)} m` : J.mode === 'approach' ? `Landing at home · ${Math.round(J.y)} m` : J.mode === 'rollout' ? `Touchdown · ${Math.round(J.v * 3.6)} km/h` : 'Back to the stand';
+  hud.querySelector('.hh-read').textContent = J.mode === 'taxi' ? 'Taxiing to the runway' : J.mode === 'ground' ? `Take-off run · ${Math.round(J.v * 3.6)} km/h · power ${Math.round(J.thr * 100)} %` : J.mode === 'air' ? (J.y > 8000 ? `Space · ${Math.round(J.y / 1000)} km up` : `${Math.round(J.y).toLocaleString('en-GB')} m · ${Math.round(J.v * 3.6)} km/h`) : J.mode === 'roll' ? `Take-off roll · ${Math.round(J.v * 3.6)} km/h` : J.mode === 'climb' ? `Climbing · ${Math.round(J.y)} m` : J.mode === 'approach' ? `Landing at home · ${Math.round(J.y)} m` : J.mode === 'rollout' ? `Touchdown · ${Math.round(J.v * 3.6)} km/h` : 'Back to the stand';
 }
 export function camera(cam, look, dragging) {
   if (!model || J.mode === 'parked') return;
@@ -178,11 +225,12 @@ export function camera(cam, look, dragging) {
   const dist = 44, back = new THREE.Vector3(-Math.sin(J.camYaw), 0, Math.cos(J.camYaw));
   cam.position.set(J.x, J.y + 3, J.z).addScaledVector(back, dist * Math.cos(J.camPitch)); cam.position.y += dist * Math.sin(J.camPitch) + 4;
   cam.lookAt(J.x + Math.sin(J.h) * 6, J.y + 3, J.z - Math.cos(J.h) * 6);
+  if (spaceM) spaceM.position.copy(cam.position);
 }
-export function abort() { closeOverlay(); hideHello(); if (pickEl) pickEl.hidden = true; stopJet(true); if (hud) hud.hidden = true; document.body.classList.remove('jet-on'); park(); }
+export function abort() { hideFlyer(); space(0); closeOverlay(); hideHello(); if (pickEl) pickEl.hidden = true; stopJet(true); if (hud) hud.hidden = true; document.body.classList.remove('jet-on'); park(); }
 function skip() {
-  if (J.mode === 'taxi' || J.mode === 'roll' || J.mode === 'climb') { J.mode = 'flight'; if (model) model.visible = false; flight(J.dest); }
-  else if (J.mode === 'approach' || J.mode === 'rollout' || J.mode === 'taxihome') { J.mode = 'taxihome'; J.t = 10; J.from = { x: PARK.x, z: PARK.z, h: PARK.h }; }
+  if (J.mode === 'taxi' || J.mode === 'ground') { J.mode = 'air'; J.x = RW.x0 - 260; J.z = RW.z; J.h = -Math.PI / 2; J.y = 120; J.v = 95; J.pitch = 0.1; J.gear = 1; J.bank = 0; setHud(); say('Airborne! ↑ climb · ↓ descend · ← → turn'); }
+  else if (J.mode === 'approach' || J.mode === 'rollout' || J.mode === 'taxihome') { J.mode = 'taxihome'; J.t = 7; J.from = { x: PARK.x, z: PARK.z, h: PARK.h }; }
   else if (O && O.phase) O.skip = true;
 }
 
@@ -234,13 +282,13 @@ function loop() {
 }
 // above the clouds, towards d
 function flight(d) {
-  openOverlay(); J.mode = 'flight'; J.dest = d;
+  openOverlay(); J.mode = 'flight'; J.dest = d; setHud();
   if (d.arrive) { tex(d.arrive); tex(d.welcome); }   // ready by the time we land
   const from = J.at, cs = d.sky.map(c => new THREE.Color(c)); O.skyU.top.value.copy(cs[0]); O.skyU.mid.value.copy(cs[2]); O.skyU.low.value.copy(cs[1]);
   const night = d.key === 'ng' || d.key === 'home';
   O.clouds.visible = O.clouds2.visible = !!d.cloud; if (d.cloud) { O.clouds.material.color.set(d.cloud); O.clouds2.material.color.set(d.cloud); }
-  O.groundV.visible = !!d.video; if (d.video) { O.video.src = d.video; O.video.play().catch(() => {}); }
-  O.back.visible = false; O.sky.visible = true; O.jetM.visible = true; setGear(O.jetM, 1);
+  O.groundV.visible = !!d.video; if (d.video) { if (!O.video.src.endsWith(d.video)) O.video.src = d.video; O.video.play().catch(() => {}); O.groundV.material.color.setScalar(2.2); }
+  O.back.visible = false; O.sky.visible = true; O.jetM.visible = true; setGear(O.jetM, 1); if (O.tw) O.tw.visible = false;
   hud.querySelector('.hh-read').textContent = d.key === 'home' ? 'Flying home' : `Flying to ${d.name}`;
   O.cap.querySelector('b').textContent = d.key === 'home' ? 'Flying home to Sweden' : `Flying to ${d.name}`;
   O.cap.querySelector('span').textContent = d.key === 'home' ? 'Back to the manor in the snow' : d.place + (from === 'home' ? ` · ${d.km.toLocaleString('en-GB')} km` : '');
@@ -254,48 +302,109 @@ function flight(d) {
     O.cam.position.set(Math.cos(a) * rr, 9 + Math.sin(O.t * 0.3) * 4, Math.sin(a) * rr); O.cam.lookAt(0, 0, 0);
     pose(O.jetM, 0, Math.sin(O.t * 0.9) * 0.6, 0, -Math.PI / 2, 0.02, Math.sin(O.t * 0.5) * 0.06);
     jetSound(0.72, 230, false, dt); bar.style.width = (k * 100) + '%';
-    if (k >= 1 || O.skip) { O.cap.classList.remove('on'); if (d.key === 'home') comeHome(); else arrive(d); }
+    if (k >= 1 || O.skip) { O.cap.classList.remove('on'); if (d.key === 'home') comeHome(); else flyover(d); }
   };
 }
-// coming in to land in the picture of the place
-function arrive(d) {
+// low over the place in its picture, a turn, and away again
+function flyover(d) {
   O.clouds.visible = O.clouds2.visible = false; O.groundV.visible = false;
   const t = tex(d.arrive); O.back.material.map = t; O.back.material.needsUpdate = true; O.back.visible = true; O.sky.visible = false;
-  hud.querySelector('.hh-read').textContent = `Landing · ${d.name}`;
+  hud.querySelector('.hh-read').textContent = `Flying low over ${d.name}`;
   O.cam.position.set(0, 0, 0); O.cam.rotation.set(0, 0, 0); O.cam.fov = 48; O.cam.updateProjectionMatrix();
   const D = 2400, vh = 2 * D * Math.tan(THREE.MathUtils.degToRad(O.cam.fov / 2)), vw = vh * O.cam.aspect;
   const img = t.image, ar = img && img.width ? img.width / img.height : 2;
-  let pw = vw, ph = vw / ar; if (ph < vh) { ph = vh; pw = vh * ar; }   // cover the view
+  let pw = vw, ph = vw / ar; if (ph < vh) { ph = vh; pw = vh * ar; }
   O.back.scale.set(pw, ph, 1); O.back.position.set(0, 0, -D);
-  const target = new THREE.Vector3((d.land[0] - 0.5) * pw * 0.985, (0.5 - d.land[1]) * ph * 0.985, -D * 0.985);
-  const start = new THREE.Vector3(10, 3, -26), T = 11; O.t = 0; O.skip = false;
-  O.cap.querySelector('b').textContent = d.name; O.cap.querySelector('span').textContent = 'Coming in to land · ' + d.place; O.cap.querySelector('.bar i').style.width = '100%'; O.cap.classList.add('on');
+  twinkles(d, pw, ph, D); if (O.tw) O.tw.visible = true;
+  // the path: from behind you, low over the place, a wide turn above it, and back out over your head
+  const at = (u, v, depth) => new THREE.Vector3((u - 0.5) * pw * depth / D, (0.5 - v) * ph * depth / D, -depth);
+  const P = [new THREE.Vector3(16, -3, 12), at(d.land[0], d.land[1] - 0.06, 260), at(d.land[0] + 0.25, d.land[1] - 0.2, 700), new THREE.Vector3(-60, 34, 10)];
+  const bez = k => { const u = 1 - k; return P[0].clone().multiplyScalar(u * u * u).add(P[1].clone().multiplyScalar(3 * u * u * k)).add(P[2].clone().multiplyScalar(3 * u * k * k)).add(P[3].clone().multiplyScalar(k * k * k)); };
+  const T = d.key === 'ng' ? 16 : 12; O.t = 0; O.skip = false; O.jetM.visible = true; setGear(O.jetM, 1);
+  O.cap.querySelector('b').textContent = d.name; O.cap.querySelector('span').textContent = 'Flying low over ' + d.place; O.cap.querySelector('.bar i').style.width = '100%'; O.cap.classList.add('on');
+  if (d.key === 'ng') showFlyer();
+  let prevH = null;
   O.phase = dt => {
-    const k = Math.min(1, O.t / T), R = D / 26, e = (Math.pow(R, k) - 1) / (R - 1);   // even shrinking: it stays big for a while, then fades into the picture
-    const p = start.clone().lerp(target, e), ahead = start.clone().lerp(target, Math.min(1, e + 0.02));
-    const dir = ahead.sub(p); const h = Math.atan2(dir.x, -dir.z), pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
-    setGear(O.jetM, Math.max(0, 1 - k * 3)); pose(O.jetM, p.x, p.y, p.z, h, pitch * 0.5, Math.sin(k * Math.PI) * -0.12);
-    jetSound(0.4 - k * 0.15, 120 - k * 50, false, dt);
-    if (k >= 1 || O.skip) { O.jetM.visible = false; O.cap.classList.remove('on'); landed(d); }
+    const k = Math.min(1, O.t / T), p = bez(k), q = bez(Math.min(1, k + 0.01)), dir = q.sub(p);
+    const h = Math.atan2(dir.x, -dir.z), pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+    const turn = prevH === null ? 0 : wrap(h - prevH) / Math.max(dt, 1e-3); prevH = h;
+    pose(O.jetM, p.x, p.y, p.z, h, pitch * 0.6, Math.max(-0.7, Math.min(0.7, turn * 0.9)));
+    if (O.tw) O.tw.material.uniforms.t.value = O.t;
+    const near = Math.max(0, 1 - p.length() / 400);
+    jetSound(0.55 + near * 0.3, 110, false, dt);
+    if (O.t > 4) O.cap.classList.remove('on');
+    if (k >= 1 || O.skip) { O.jetM.visible = false; hideFlyer(); afterFlyover(d); }
   };
 }
-let helloEl = null;
-function landed(d) {
-  O.phase = null; J.at = d.key; J.mode = 'away'; stopJet();
-  if (d.welcome !== d.arrive) { O.back.material.map = tex(d.welcome); O.back.material.needsUpdate = true; }
-  if (d.video) { O.back.material.map = O.vtex; O.back.material.needsUpdate = true; O.video.src = d.video; O.video.play().catch(() => {}); }
+function twinkles(d, pw, ph, D) {   // the candles in the picture flicker
+  if (O.tw) { O.scene.remove(O.tw); O.tw.geometry.dispose(); O.tw = null; }
+  if (!d.lights) return;
+  const pos = [], seed = [], size = [];
+  for (const [u, v, b] of d.lights) { pos.push((u - 0.5) * pw * 0.995, (0.5 - v) * ph * 0.995, -D * 0.995); seed.push(Math.random() * 100); size.push(18 + b * 26); }
+  for (let i = 0; i < 90; i++) { const [u, v] = d.lights[Math.floor(Math.random() * d.lights.length)]; pos.push((u - 0.5 + (Math.random() - 0.5) * 0.04) * pw, (0.5 - v + (Math.random() - 0.5) * 0.04) * ph, -D * 0.995); seed.push(Math.random() * 100); size.push(8 + Math.random() * 10); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('seed', new THREE.Float32BufferAttribute(seed, 1)); g.setAttribute('size', new THREE.Float32BufferAttribute(size, 1));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, k: { value: innerHeight / 900 } },
+    vertexShader: 'attribute float seed; attribute float size; uniform float t; uniform float k; varying float f; void main(){ f = 0.55 + 0.25*sin(t*7.0+seed) + 0.2*sin(t*13.0+seed*3.1) + 0.12*sin(t*2.1+seed*0.7); vec4 mv = modelViewMatrix*vec4(position,1.0); gl_Position = projectionMatrix*mv; gl_PointSize = size*k*(0.75+0.35*f); }',
+    fragmentShader: 'varying float f; void main(){ vec2 c = gl_PointCoord-0.5; float r = length(c); float a = smoothstep(0.5,0.0,r); float core = smoothstep(0.16,0.0,r); gl_FragColor = vec4(vec3(1.0,0.72,0.28)*a*f + vec3(1.0,0.95,0.8)*core*f, a*f); }' });
+  O.tw = new THREE.Points(g, m); O.tw.renderOrder = 2; O.scene.add(O.tw);
+}
+let helloEl = null, homeTimer = 0;
+function afterFlyover(d) {   // a short card: fly on, or the jet turns for home by itself
+  O.phase = null; J.at = d.key; J.mode = 'away';
+  jetSound(0.5, 120, false, 0.016);
   if (!helloEl) { helloEl = document.createElement('div'); helloEl.className = 'jet-hello'; document.body.appendChild(helloEl); helloEl.addEventListener('pointerdown', e => e.stopPropagation()); }
   const others = ['la', 'bondi', 'ng'].filter(k => k !== d.key).map(k => DEST[k]);
-  helloEl.innerHTML = `<div class="jet-card" role="dialog" aria-label="Welcome to ${d.name}"><h2>Welcome to ${d.name}</h2><p>${d.place} · ${d.line}</p><div class="row">`
-    + others.map(o => `<button type="button" data-k="${o.key}">✈ Fly on to ${o.name}</button>`).join('') + `<button type="button" class="home" data-k="home">Fly home to Sweden</button></div></div>`;
-  helloEl.hidden = false; hud.querySelector('.hh-read').textContent = `Landed · ${d.name}`;
-  helloEl.querySelectorAll('button').forEach(b => b.onclick = () => go(b.dataset.k));
+  helloEl.innerHTML = `<div class="jet-card" role="dialog" aria-label="${d.name}"><h2>${d.name}</h2><p>${d.place} · ${d.line}</p><div class="row">`
+    + others.map(o => `<button type="button" data-k="${o.key}">✈ Fly on to ${o.name}</button>`).join('') + `<button type="button" class="home" data-k="home">Fly home to Sweden <span class="cd"></span></button></div></div>`;
+  helloEl.hidden = false; hud.querySelector('.hh-read').textContent = `Over ${d.name} · heading home soon`;
+  helloEl.querySelectorAll('button').forEach(b => b.onclick = () => { clearInterval(homeTimer); go(b.dataset.k); });
+  let n = 10; const cd = helloEl.querySelector('.cd'); cd.textContent = `(${n})`;
+  clearInterval(homeTimer); homeTimer = setInterval(() => { n--; if (cd) cd.textContent = `(${n})`; if (n <= 0) { clearInterval(homeTimer); if (J.mode === 'away') go('home'); } }, 1000);
 }
-function hideHello() { if (helloEl) helloEl.hidden = true; }
-function comeHome() {   // back over the forest at the manor, gear down, onto the runway
-  closeOverlay(); J.at = 'home'; J.dest = null;
-  J.mode = 'approach'; J.t = 0; J.x = RW.x1 - 900; J.z = RW.z; J.h = Math.PI / 2; J.v = 75; J.gear = 0; J.camYaw = J.h; J.camPitch = 0.12;
+// a flyer gliding over Africa (in the visitor's language)
+const FLYER = {
+  en: ['Around 655 million', 'people in the world live without electricity.'], sv: ['Omkring 655 miljoner', 'människor i världen lever utan elektricitet.'],
+  de: ['Rund 655 Millionen', 'Menschen weltweit leben ohne Strom.'], fi: ['Noin 655 miljoonaa', 'ihmistä maailmassa elää ilman sähköä.'],
+  nb: ['Rundt 655 millioner', 'mennesker i verden lever uten strøm.'], da: ['Omkring 655 millioner', 'mennesker i verden lever uden elektricitet.'],
+  es: ['Alrededor de 655 millones', 'de personas en el mundo viven sin electricidad.'], pt: ['Cerca de 655 milhões', 'de pessoas no mundo vivem sem eletricidade.']
+};
+let flyerEl = null, flyerRaf = 0;
+function showFlyer() {
+  if (!flyerEl) {
+    flyerEl = document.createElement('div'); flyerEl.className = 'jet-flyer'; flyerEl.setAttribute('role', 'note'); document.body.appendChild(flyerEl);
+    const st = document.createElement('style'); st.textContent = `
+.jet-flyer{position:fixed;left:0;top:0;z-index:36;width:min(340px,78vw);padding:22px 24px 16px;border-radius:6px;pointer-events:none;color:#2a2116;
+  background:radial-gradient(120% 90% at 30% 20%,#fffaf0,#f3e6c8 70%,#e9d6ad);box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 0 0 1px rgba(160,120,50,.35),inset 0 0 0 7px #fbf3e0,inset 0 0 0 8px rgba(184,140,60,.55);
+  transform-origin:50% 0;will-change:transform;font-family:Georgia,'Times New Roman',serif;text-align:center}
+.jet-flyer svg{display:block;margin:0 auto 8px;width:34px;height:44px}
+.jet-flyer .big{display:block;font:700 30px/1.08 Georgia,serif;letter-spacing:.01em;color:#7a4b12}
+.jet-flyer .rest{display:block;margin-top:6px;font:italic 17px/1.35 Georgia,serif;color:#3a2c1a}
+.jet-flyer hr{border:0;height:1px;margin:12px auto 8px;width:60%;background:linear-gradient(90deg,transparent,#b8893c,transparent)}
+.jet-flyer small{display:block;font:11px/1.3 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a6440}`;
+    document.head.appendChild(st);
+  }
+  const [big, rest] = FLYER[lang] || FLYER.en;
+  flyerEl.innerHTML = `<svg viewBox="0 0 34 44" aria-hidden="true"><defs><radialGradient id="fg" cx="50%" cy="40%" r="50%"><stop offset="0" stop-color="#fff2b0"/><stop offset="1" stop-color="#ffb02e" stop-opacity="0"/></radialGradient></defs><circle cx="17" cy="12" r="11" fill="url(#fg)"/><path d="M17 3c3 4 4 7 0 12c-4-5-3-8 0-12z" fill="#f2a12b"/><rect x="11" y="18" width="12" height="22" rx="2" fill="#efe3c6" stroke="#b8893c"/><line x1="17" y1="15" x2="17" y2="18" stroke="#5a4020"/></svg><span class="big">${big}</span><span class="rest">${rest}</span><hr><small>Tracking SDG7 · Energy Progress Report 2026</small>`;
+  flyerEl.hidden = false;
+  const t0 = performance.now(), T = 15000;
+  const step = now => {
+    const u = Math.min(1, (now - t0) / T), s = 2 * u - 1, w = innerWidth, h = innerHeight, fw = flyerEl.offsetWidth;
+    const x = w / 2 - fw / 2 - Math.sign(s) * Math.pow(Math.abs(s), 3) * (w * 0.75), y = h * 0.25 + Math.sin(u * Math.PI * 2) * h * 0.03;
+    flyerEl.style.transform = `translate(${x}px,${y}px) perspective(800px) rotateZ(${Math.sin(u * Math.PI * 3) * 5}deg) rotateY(${Math.sin(u * Math.PI * 2) * 14}deg) rotateX(${8 + Math.sin(u * Math.PI * 4) * 6}deg)`;
+    flyerEl.style.opacity = Math.min(1, u * 8, (1 - u) * 8);
+    if (u < 1) flyerRaf = requestAnimationFrame(step); else hideFlyer();
+  };
+  cancelAnimationFrame(flyerRaf); flyerRaf = requestAnimationFrame(step);
+}
+function hideFlyer() { cancelAnimationFrame(flyerRaf); if (flyerEl) flyerEl.hidden = true; }
+function hideHello() { clearInterval(homeTimer); if (helloEl) helloEl.hidden = true; }
+function comeHome(fromAir) {   // back over the forest at the manor, gear down, onto the runway
+  closeOverlay(); hideHello(); J.at = 'home'; J.dest = null;
+  const go2 = () => {
+  J.mode = 'approach'; J.t = 0; J.x = RW.x1 - 520; J.z = RW.z; J.h = Math.PI / 2; J.v = 72; J.gear = 0; J.camYaw = J.h + 0.5; J.camPitch = 0.1; J.bank = 0; space(0); setHud();
   if (model) model.visible = true; say('Home: coming in to land at the manor');
+  };
+  if (fromAir && opts.fade) opts.fade(go2); else go2();
 }
 // for testing
 export function test(k) { if (k === 'pick') return board(); if (DEST[k]) { hud.hidden = false; return go(k); } }
