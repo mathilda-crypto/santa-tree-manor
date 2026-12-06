@@ -1,14 +1,15 @@
 // Music (5 Dec): songs 1–3 from The Santa Tree, each a seamless loop.
 // The garden plays "Kitchen Nocturne", the hall and its rooms "Snowlight Waltz", Santa's gift room "The Quiet Room".
-// Down in the aquarium the waltz sounds as if heard under water. Songs cross-fade when you move between places.
+// Down in the aquarium: "Disco Sleigh", an 80s disco Jingle Bells (6 Dec; it was the waltz, as if under water). Songs cross-fade when you move between places.
 // Browsers only allow sound after the visitor has clicked or pressed a key, so it starts then. On / off and volume
 // are in the remote control and remembered on this device.
 const TRACKS = {
   nocturne: { f: 'st/music/music-nocturne.mp4', len: 45.714, n: 'Kitchen Nocturne' },
   waltz: { f: 'st/music/music-waltz.mp4', len: 55.385, n: 'Snowlight Waltz' },
-  quiet: { f: 'st/music/music-giftroom.mp4', len: 60.952, n: 'The Quiet Room' }
+  quiet: { f: 'st/music/music-giftroom.mp4', len: 60.952, n: 'The Quiet Room' },
+  disco: { f: 'st/music/music-disco.mp4', len: 64.0, n: 'Disco Sleigh' }   // 6 Dec: an 80s disco Jingle Bells for the aquarium
 };
-const FOR = { garden: 'nocturne', boutique: 'waltz', giftroom: 'quiet', aquarium: 'waltz' };
+const FOR = { garden: 'nocturne', boutique: 'waltz', giftroom: 'quiet', aquarium: 'disco' };
 const KEY = 'stm-manor-music';
 let ctx = null, master = null, filter = null, cur = null, want = 'garden', buffers = {}, prefs = { on: true, vol: 0.55 };
 try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
@@ -30,7 +31,7 @@ function start() {
 async function play(scene, now) {
   want = scene; if (!ctx) return;
   const k = FOR[scene] || 'waltz';
-  filter.frequency.setTargetAtTime(scene === 'aquarium' ? 520 : 20000, ctx.currentTime, 0.4);
+  filter.frequency.setTargetAtTime(20000, ctx.currentTime, 0.4);   // 6 Dec: the aquarium has its own disco loop now, played clear (it was the waltz, muffled as under water)
   if (cur && cur.k === k) return;
   const old = cur; cur = { k };
   const buf = await buffer(k); if (cur.k !== k) return;

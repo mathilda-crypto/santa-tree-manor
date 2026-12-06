@@ -405,16 +405,22 @@ export function update(dt, want = new Set()) {
     J.v = 8; jetSound(k < 0.95 ? 0.3 : 0, 8, true, dt);
     if (J.t > T + 0.4) { jetSound(0, 0, true, dt); stopJet(); park(); hud.hidden = true; say('The Gulfstream is back in its hangar'); if (opts.onHome) opts.onHome(); return; }
   }
-  setGear(model, J.gear); pose(model, J.x, J.y, J.z, J.h, J.pitch, J.bank);
+  setGear(model, J.gear);
+  { const fl = floatK(), ft = performance.now() / 1000;   // 6 Dec: a floating feel in the air, weightless up in space
+    pose(model, J.x, J.y + fl * 1.6 * Math.sin(ft * 0.6), J.z, J.h, J.pitch + fl * 0.035 * Math.sin(ft * 0.45), J.bank + fl * 0.07 * Math.sin(ft * 0.37)); }
   hud.querySelector('.hh-read').textContent = J.mode === 'taxi' ? 'Taxiing to the runway' : J.mode === 'ground' ? `Take-off run · ${Math.round(J.v * 3.6)} km/h · power ${Math.round(J.thr * 100)} %` : J.mode === 'air' ? (J.y > 8000 ? `Space · ${Math.round(J.y / 1000)} km up` : `${(Math.round(J.y / 100) * 100).toLocaleString('en-GB')} m · ${Math.round(J.v * 3.6)} km/h`) : J.mode === 'roll' ? `Take-off roll · ${Math.round(J.v * 3.6)} km/h` : J.mode === 'climb' ? `Climbing · ${Math.round(J.y)} m` : J.mode === 'approach' ? `Landing at home · ${Math.round(J.y)} m` : J.mode === 'rollout' ? `Touchdown · ${Math.round(J.v * 3.6)} km/h` : 'Back to the stand';
 }
+function floatK() { return J.mode === 'air' ? Math.min(1, 0.3 + Math.max(0, J.y - 1500) / 7000) : 0; }   // gentle low down, full in space
 export function camera(cam, look, dragging) {
   if (!model || J.mode === 'parked') return;
   J.camYaw += look.dyaw; J.camPitch = Math.max(-0.05, Math.min(1.0, J.camPitch + look.dpitch));
   if (!dragging) J.camYaw += wrap(J.h - J.camYaw) * Math.min(1, (J.mode === 'taxi' ? 0.25 : 0.9) / 60);
   const dist = 44, back = new THREE.Vector3(-Math.sin(J.camYaw), 0, Math.cos(J.camYaw));
   cam.position.set(J.x, J.y + 3, J.z).addScaledVector(back, dist * Math.cos(J.camPitch)); cam.position.y += dist * Math.sin(J.camPitch) + 4;
+  const fl = floatK(), ft = performance.now() / 1000;
+  if (fl) { cam.position.x += fl * 1.4 * Math.sin(ft * 0.33); cam.position.y += fl * 1.8 * Math.sin(ft * 0.41 + 1); cam.position.z += fl * 1.1 * Math.sin(ft * 0.29 + 2); }
   cam.lookAt(J.x + Math.sin(J.h) * 6, J.y + 3, J.z - Math.cos(J.h) * 6);
+  if (fl) cam.rotateZ(fl * 0.045 * Math.sin(ft * 0.23));   // a slow sway, as if floating
   if (spaceM) spaceM.position.copy(cam.position);
 }
 export function abort() { hideFlyer(); space(0); closeOverlay(); hideHello(); if (pickEl) pickEl.hidden = true; stopJet(true); if (hud) hud.hidden = true; document.body.classList.remove('jet-on'); park(); }
