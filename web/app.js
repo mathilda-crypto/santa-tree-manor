@@ -43,7 +43,8 @@ const roof = { y: null, air: false, t: 0 };   // 5 Dec: on the roof top (y = fee
 const NOFLOW = { dy: 0, speed: 1 }, calmMotion = matchMedia('(prefers-reduced-motion: reduce)').matches; let bedroomFlow = NOFLOW;
 import * as Looks from './looks.js';
 import * as HallFire from './hallfire.js';
-import * as Bulbs from './flyerbulbs.js';   // 6 Dec: yellow bulbs where the fact flyers are
+import * as Bulbs from './flyerbulbs.js';
+import * as Glitter from './glitter.js';   // 6 Dec (evening): the garden spruces glitter now and then   // 6 Dec: yellow bulbs where the fact flyers are
 import * as Curtains from './curtains.js';
 import * as Weather from './weather.js';
 import * as Comfort from './comfort.js';
@@ -226,6 +227,7 @@ allTrees.forEach(([x, z, h], i) => {
 });
 garden.add(imG, imS);
 deco.forEach(([x, z, h]) => circ(x, z, h * 0.36));
+Glitter.build(garden, [...deco.map(([x, z, h]) => [x, z, h, 70]), ...forest.filter(([x, z]) => Math.hypot(x, z + 6) < 62).map(([x, z, h]) => [x, z, h, 30])]);
 Pump.build(garden, { collide: (x, z, r) => circ(x, z, r), say: m => { hint.textContent = m; } });
 Mailbox.build(garden, { collide: (x, z, r) => circ(x, z, r) });   // 6 Dec: Santa's mailbox by the gate
 // 6 Dec: name plates by the Snowcrawler's carport and the Airspeeder's pad (the Falcon's is in the hangar)
@@ -487,6 +489,13 @@ function toGLB(json) {
   Furn.hallReady({ scene: boutique, camera, env, setHint: t => hint.textContent = t, onModal: on => { modal = on; keys.clear(); held.clear(); } });
   Flowers.hallReady({ scene: boutique, bouquets: Furn.billboards, blockers: Furn.blockers, say: t => { hint.textContent = t; } });
   Stones.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.stones), setHint: t => hint.textContent = t });
+  { const d = hallDoors.find(d => d.stones), c = document.createElement('canvas'); c.width = 2048; c.height = 192; const g = c.getContext('2d');   // 6 Dec (evening): gold handwriting on the white moulding over the stone room's door
+    g.font = 'italic 190px "Snell Roundhand","Brush Script MT","Segoe Script",cursive'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const gr = g.createLinearGradient(0, 30, 0, 170); gr.addColorStop(0, '#a8761c'); gr.addColorStop(0.5, '#6e4808'); gr.addColorStop(1, '#b0822a');
+    g.lineWidth = 6; g.strokeStyle = 'rgba(70,40,5,.7)'; g.strokeText('The way it should be', 1024, 100); g.fillStyle = gr; g.fillText('The way it should be', 1024, 100);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.14), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.position.set(d.x, 3.04, d.z + 0.181); boutique.add(m); }
   Cards.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.cards), setHint: t => hint.textContent = t, onModal: on => { modal = on; keys.clear(); held.clear(); } });
   Lift.hallReady({ scene: boutique, env,
     setBusy: b => { busy = b; keys.clear(); held.clear(); }, setHint: t => hint.textContent = t,
@@ -1196,7 +1205,7 @@ function frame() {
   if (active === 'garden') {   // 5 Dec: the helicopter, and the sky that travels with you
     Heli.update(dt, new Set([...keys, ...held]), Comfort.joy, !!drag);
     Car.update(dt, new Set([...keys, ...held]), Comfort.joy, !!drag);
-    Sled.update(dt, new Set([...keys, ...held]), Comfort.joy);
+    Sled.update(dt, new Set([...keys, ...held]), Comfort.joy); Glitter.tick(dt);
     Jet.update(dt, new Set([...keys, ...held])); Pump.update(dt); Mailbox.update(dt, active === 'garden' ? player : null);
     if (Jet.busy()) { Jet.camera(camera, heliLook, !!drag); heliLook.dyaw = heliLook.dpitch = 0; player.x = Jet.state.x; player.z = Jet.state.z; }
     if (Sled.busy()) { Sled.camera(camera, heliLook); heliLook.dyaw = heliLook.dpitch = 0; player.x = Sled.state.x; player.z = Sled.state.z; }

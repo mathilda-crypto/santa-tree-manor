@@ -360,7 +360,7 @@ export function tick(dt) {
       const k = Math.max(0, Math.min(1, (d.open - 0.35) / 0.65)), e = k * k * (3 - 2 * k);
       m.position.y = b.y + e * 0.62; m.position.z = b.z + e * 0.12; m.rotation.x = -0.62 + e * 0.5; m.scale.setScalar(1 + e * 0.45); m.renderOrder = e > 0 ? 3 : 0; });
     { const tr = d.g.getObjectByName('giftTrio'), b = tr && tr.userData.boxGift; if (b) { const k = Math.max(0, Math.min(1, (d.open - 0.3) / 0.7)), e = k * k * (3 - 2 * k);   // the presents lift a little and tip towards you
-      tr.position.y = b.y + e * 0.36; tr.position.z = b.z + e * 0.12; tr.rotation.x = e * 0.32; tr.scale.setScalar(1 + e * 0.25); } } }
+      tr.position.y = b.y + e * 0.44; tr.position.z = b.z + e * 0.03; tr.rotation.x = 0; tr.scale.setScalar(1 + e * 0.12); } } }   // 6 Dec (evening): straight up, clear of the rim, so nothing cuts through the box's front
   { const tw = 0.85 + 0.15 * Math.sin(performance.now() / 700); for (const g of doorGlows) { g.pool.material.opacity = 0.75 * tw; g.light.intensity = 1.4 * tw; } }
   t += dt;
   if (state === 'down') {

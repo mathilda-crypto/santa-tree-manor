@@ -122,6 +122,7 @@ export function setup(o) {
         if (Math.abs(c.x - cx) < 0.36 && Math.abs(c.z - cz) < 0.2 && c.y < 0.7 && s.x < 0.75) spinG.attach(m); }
       wheels.push({ steerG, spinG, front: cx < 0 });
     }
+    roofLights(car);
     place();
   }).catch(e => console.warn('porsche', e));
   buildHud();
@@ -156,6 +157,33 @@ export function near(x, z) { return C.mode === 'parked' && Math.hypot(x - C.x, z
 
 // ---------------------------------------------------------------- the panel (as the helicopter's)
 let say = () => {}, mini = null;
+// 6 Dec (evening): a string of Christmas lights round the roof, so the Snowcrawler is easy to see in the dark. The bulbs sit on
+// the roof itself (found by dropping a ray onto the car) and twinkle slowly.
+let lights = null, lightCols = [], lt = 0;
+const LCOL = [[2.2, 0.25, 0.2], [2.2, 1.6, 0.4], [0.35, 1.9, 0.5], [0.45, 0.8, 2.4], [2.1, 2.0, 1.7]];
+function roofLights(car) {
+  const ms = []; car.traverse(m => { if (m.isMesh) ms.push(m); }); car.updateMatrixWorld(true);
+  const rc = new THREE.Raycaster(), inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), pts = [];
+  const N = 34, cx = 0.08, hx = 0.62, hz = 0.5;
+  for (let i = 0; i < N; i++) {   // round the roof: a rounded rectangle, walked at an even pace
+    const a = i / N * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), k = 1 / Math.pow(Math.abs(c) ** 4 + Math.abs(sn) ** 4, 0.25);
+    const lx = cx + c * k * hx, lz = sn * k * hz, o = new THREE.Vector3(lx, 3, lz).applyMatrix4(model.matrixWorld);
+    rc.set(o, new THREE.Vector3(0, -1, 0)); const h = rc.intersectObjects(ms, false)[0]; if (!h) continue;
+    const p = h.point.applyMatrix4(inv); if (p.y < 0.9) continue; p.y += 0.02; pts.push(p);
+  }
+  if (!pts.length) return;
+  lights = new THREE.InstancedMesh(new THREE.SphereGeometry(0.036, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), pts.length);
+  const M = new THREE.Matrix4(), col = new THREE.Color();
+  pts.forEach((p, i) => { M.makeTranslation(p.x, p.y, p.z); lights.setMatrixAt(i, M); lightCols.push(LCOL[i % LCOL.length]); col.setRGB(...lightCols[i]); lights.setColorAt(i, col); });
+  lights.frustumCulled = false; model.add(lights);
+  const wire = new THREE.Line(new THREE.BufferGeometry().setFromPoints([...pts, pts[0]].map(p => p.clone().setY(p.y - 0.012))), new THREE.LineBasicMaterial({ color: 0x14301c })); model.add(wire);
+}
+function twinkle(dt) {
+  if (!lights) return; lt += dt; if (lt % 0.12 > dt) return;   // a few times a second is plenty
+  const col = new THREE.Color();
+  for (let i = 0; i < lightCols.length; i++) { const f = 0.55 + 0.45 * Math.max(0, Math.sin(lt * 1.7 + i * 2.39)); const [r, g, b] = lightCols[i]; lights.setColorAt(i, col.setRGB(r * f, g * f, b * f)); }
+  lights.instanceColor.needsUpdate = true;
+}
 function buildHud() {
   say = opts.say || say;
   hud = document.createElement('section'); hud.className = 'panel heli-hud car-hud'; hud.hidden = true; hud.setAttribute('aria-label', 'The Porsche');
@@ -182,6 +210,7 @@ export function abort() { stopDrive(); document.body.classList.remove('car-on');
 // ---------------------------------------------------------------- driving
 export function update(dt, want, joy, dragging) {
   document.body.classList.toggle('car-on', C.mode !== 'parked');
+  twinkle(dt);
   if (C.mode === 'parked') return;
   C.t += dt;
   if (C.turn) {   // turning round (a three-point turn): one way round, edging back or forward where it is tight

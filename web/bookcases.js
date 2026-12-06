@@ -102,10 +102,45 @@ export function handleClick(ray, closer = []) {
   else part.drawers[k].target = part.drawers[k].target ? 0 : 1;
   return true;
 }
+// 6 Dec (evening): now and then a gold card with a question lies in one of the drawers. Once you have opened that drawer and
+// closed it again, the card is gone, and a while later it turns up in another drawer with another question (Mathilda's words).
+const QUESTIONS = ['Haven’t found what you are looking for?', 'What should be in this box?', 'Sorry, this box is empty', 'Curious?', 'Have you been here before?',
+  'Are you a person that has questions or answers?', 'What do you most think about, the past or the future?', 'What do you most think about, the problems or the opportunities?'];
+const TAKEN = ['1:0', '3:1', '4:1', '7:0'];   // drawers that can hold one of the hidden quote cards (decorate.js)
+const Q = { mesh: null, at: null, seen: false, next: 35, t: 0, order: [], last: '' };
+function qTexture(text) {
+  const c = document.createElement('canvas'); c.width = 768; c.height = 480; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 768, 480); gr.addColorStop(0, '#f6dc8f'); gr.addColorStop(0.45, '#d9ae55'); gr.addColorStop(1, '#f2d27c'); g.fillStyle = gr; g.fillRect(0, 0, 768, 480);
+  g.strokeStyle = '#8a6420'; g.lineWidth = 6; g.strokeRect(22, 22, 724, 436); g.lineWidth = 2; g.strokeRect(36, 36, 696, 408);
+  g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  let fs = 84, lines; for (;;) { g.font = `italic 700 ${fs}px Georgia, serif`; lines = []; let ln = ''; for (const w of text.split(' ')) { const tr = ln ? ln + ' ' + w : w; if (g.measureText(tr).width > 620 && ln) { lines.push(ln); ln = w; } else ln = tr; } lines.push(ln); if (lines.length * fs * 1.25 < 340 || fs < 34) break; fs -= 4; }
+  lines.forEach((l, i) => g.fillText(l, 384, 240 + (i - (lines.length - 1) / 2) * fs * 1.25));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function placeQuestion() {
+  const free = []; parts.forEach(p => p.drawers.forEach((d, k) => { const key = p.i + ':' + k; if (!TAKEN.includes(key) && key !== Q.last && d.target === 0 && d.open < 0.05) free.push({ d, key }); }));
+  if (!free.length) { Q.next = Q.t + 20; return; }
+  const f = free[Math.floor(Math.random() * free.length)];
+  if (!Q.order.length) Q.order = QUESTIONS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  const text = QUESTIONS[Q.order.pop()];
+  if (!Q.mesh) Q.mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3125), new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.35, emissive: 0x3a2a08 }));
+  if (Q.mesh.material.map) Q.mesh.material.map.dispose(); Q.mesh.material.map = qTexture(text); Q.mesh.material.emissiveMap = Q.mesh.material.map; Q.mesh.material.emissive.setHex(0x6a5020); Q.mesh.material.needsUpdate = true;
+  Q.mesh.position.set(0, -9 * S + 0.07, 2 * SZ); Q.mesh.rotation.set(-Math.PI / 2 + 0.6, 0, 0); f.d.g.add(Q.mesh); Q.mesh.visible = true;
+  Q.at = f; Q.seen = false; Q.last = f.key;
+}
+function tickQuestion(dt) {
+  Q.t += dt;
+  if (!Q.at) { if (Q.t > Q.next) placeQuestion(); return; }
+  const d = Q.at.d;
+  if (d.open > 0.6) Q.seen = true;
+  else if (Q.seen && d.target === 0 && d.open < 0.08) { Q.mesh.visible = false; Q.mesh.removeFromParent(); Q.at = null; Q.next = Q.t + 90 + Math.random() * 150; }
+}
 export function tick(dt) {
   const k = Math.min(1, dt * 4);
+  if (parts.length) tickQuestion(dt);
   for (const p of parts) {
     p.door.open += (p.door.target - p.door.open) * k; p.door.g.rotation.y = -1.83 * p.door.open;
     for (const d of p.drawers) { d.open += (d.target - d.open) * k; d.g.position.z = d.base + 0.3 * d.open; }
   }
 }
+export const _question = Q;   // for tests
