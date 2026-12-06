@@ -407,11 +407,12 @@ export function showPanel(level) {
   if (!document.getElementById('liftCss')) { const st = document.createElement('style'); st.id = 'liftCss'; st.textContent = PCSS; document.head.appendChild(st); }
   panel = document.createElement('div'); panel.className = 'lift-pick'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Choose a floor');
   const here = level === 'aqua' ? 'aqua' : level ? 1 : 0;
-  panel.innerHTML = `<h3>Where to?</h3><div class="lp-b"><button data-d="space">✦ Space</button><button data-d="roof">▲ The roof</button><button data-d="1" ${here === 1 ? 'disabled' : ''}>The balcony floor${here === 1 ? ' (you are here)' : ''}</button><button data-d="0" ${here === 0 ? 'disabled' : ''}>The hall${here === 0 ? ' (you are here)' : ''}</button><button data-d="aqua" ${here === 'aqua' ? 'disabled' : ''}>▼ The aquarium${here === 'aqua' ? ' (you are here)' : ''}</button><button data-d="gift">▼ Santa’s private gift room</button></div><button class="lp-x">Stay here</button>`;
+  panel.innerHTML = `<h3>Where to?</h3><div class="lp-b"><button data-d="space">✦ Space</button><button data-d="roof">▲ The roof</button>${here === 1 ? '<button data-out="1">Step out onto the balcony floor (you are here)</button>' : '<button data-d="1">The balcony floor</button>'}${here === 0 ? '<button data-out="0">Step out into the hall (you are here)</button>' : '<button data-d="0">The hall</button>'}<button data-d="aqua" ${here === 'aqua' ? 'disabled' : ''}>▼ The aquarium${here === 'aqua' ? ' (you are here)' : ''}</button><button data-d="gift">▼ Santa’s private gift room</button></div><button class="lp-x">Stay here</button>`;
   document.body.appendChild(panel); app.onModal && app.onModal(true);
   panel.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') hidePanel(); });
   panel.addEventListener('pointerdown', e => e.stopPropagation());
   panel.querySelector('.lp-x').onclick = hidePanel;
+  const out = panel.querySelector('[data-out]'); if (out) out.onclick = () => { const lv = +out.dataset.out; hidePanel(); if (lv) slide2Target = 0; else slideTarget = 0; app.openHallDoor(lv); app.walkTo(0, lv ? -11.3 : -8.6, Math.PI); };   // 6 Dec (evening): out of the lift again, where you are
   panel.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const d = b.dataset.d; hidePanel(); go(here, d === 'roof' || d === 'gift' || d === 'space' || d === 'aqua' ? d : +d); });
   panel.querySelector('button:not([disabled])').focus();
 }

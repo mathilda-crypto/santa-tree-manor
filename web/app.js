@@ -266,6 +266,14 @@ deco.forEach(([x, z, h], k) => {
   const hit = new THREE.Mesh(new THREE.ConeGeometry(h * 0.4, h, 10), hitInvisible); hit.position.set(x, h / 2, z); garden.add(hit);
   Lights.register({ id: 'tree' + k, name: 'the lights on the tree', scene: 'garden', meshes: [hit], set: on => { pts.visible = on; } });
 });
+const FRONT_WORDS = { y: 4.36, z: 1.42 };
+{ const words = 'Hope & Possibility', c = document.createElement('canvas'); c.width = 2048; c.height = 256; const g = c.getContext('2d');   // 6 Dec (evening): gold words on the white over the front doors, outside
+  g.font = 'italic 230px "Snell Roundhand","Brush Script MT","Segoe Script",cursive'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const gr = g.createLinearGradient(0, 30, 0, 230); gr.addColorStop(0, '#b8862a'); gr.addColorStop(0.5, '#7a520c'); gr.addColorStop(1, '#c0922f');
+  g.lineWidth = 7; g.strokeStyle = 'rgba(70,40,5,.7)'; g.strokeText(words, 1024, 132); g.fillStyle = gr; g.fillText(words, 1024, 132);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.33), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+  m.position.set(0, FRONT_WORDS.y, FRONT_WORDS.z); garden.add(m); }
 // the strings of lights on the house (garland, balcony wreath, window boxes) and the wall lanterns by the doors
 for (const lg of facadeSpots.lightGroups) Lights.register({ id: lg.id, name: lg.name, scene: 'garden', meshes: [lg.hit], set: on => { lg.points.visible = on; } });
 facadeSpots.wallLamps.forEach((m, k) => {
