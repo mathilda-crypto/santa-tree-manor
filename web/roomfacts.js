@@ -59,3 +59,38 @@ export function tick(dt, x, z, level, on) {
     spotWas[S.id] = near;
   }
 }
+
+// 6 Dec: the aquarium: a flyer about plastic in the sea, a few seconds after you arrive. Facts: van Sebille et al., Environmental
+// Research Letters 2015 (15–51 trillion floating microplastic particles); Savoca et al., Global Change Biology 2021 (across
+// studies about one in four fish had eaten plastic); an estimate quoted by PIRG (518–3,078 microplastic pieces a year for an
+// adult eating fish one to four times a week).
+const SEA = {
+  en: ['Up to 51 trillion', 'tiny pieces of plastic float in the world’s oceans.', 'Across studies, about 1 in 4 fish had eaten plastic. Someone who eats fish 1–4 times a week may swallow around 500 to 3,000 pieces of microplastic a year.', 'The sea is home to the fish in this aquarium – and to plastic.'],
+  sv: ['Upp till 51 biljoner', 'små plastbitar flyter i världens hav.', 'I studier hade ungefär 1 av 4 fiskar ätit plast. Den som äter fisk 1–4 gånger i veckan kan få i sig omkring 500 till 3 000 mikroplastbitar om året.', 'Havet är hem för fiskarna i det här akvariet – och för plast.'],
+  de: ['Bis zu 51 Billionen', 'winzige Plastikteilchen treiben in den Weltmeeren.', 'In Studien hatte etwa jeder vierte Fisch Plastik gefressen. Wer 1–4 Mal pro Woche Fisch isst, nimmt womöglich rund 500 bis 3.000 Mikroplastikteilchen im Jahr auf.', 'Das Meer ist das Zuhause der Fische in diesem Aquarium – und von Plastik.'],
+  fi: ['Jopa 51 biljoonaa', 'pientä muovinpalaa kelluu maailman merissä.', 'Tutkimuksissa noin joka neljäs kala oli syönyt muovia. Kalaa 1–4 kertaa viikossa syövä voi niellä noin 500–3 000 mikromuovihiukkasta vuodessa.', 'Meri on tämän akvaarion kalojen koti – ja muovin.'],
+  nb: ['Opptil 51 billioner', 'små plastbiter flyter i verdenshavene.', 'I studier hadde omtrent 1 av 4 fisker spist plast. Den som spiser fisk 1–4 ganger i uken, kan få i seg rundt 500 til 3 000 mikroplastbiter i året.', 'Havet er hjem for fiskene i dette akvariet – og for plast.'],
+  da: ['Op til 51 billioner', 'små plaststykker flyder i verdenshavene.', 'I undersøgelser havde omkring 1 ud af 4 fisk spist plast. Den, der spiser fisk 1–4 gange om ugen, kan få omkring 500 til 3.000 stykker mikroplast i sig om året.', 'Havet er hjem for fiskene i dette akvarium – og for plast.'],
+  es: ['Hasta 51 billones', 'de pequeños trozos de plástico flotan en los océanos del mundo.', 'En los estudios, alrededor de 1 de cada 4 peces había comido plástico. Quien come pescado de 1 a 4 veces por semana puede ingerir entre unos 500 y 3.000 trozos de microplástico al año.', 'El mar es el hogar de los peces de este acuario, y también del plástico.'],
+  pt: ['Até 51 biliões', 'de pequenos pedaços de plástico flutuam nos oceanos do mundo.', 'Nos estudos, cerca de 1 em cada 4 peixes tinha comido plástico. Quem come peixe 1 a 4 vezes por semana pode ingerir cerca de 500 a 3.000 pedaços de microplástico por ano.', 'O mar é a casa dos peixes deste aquário – e do plástico.']
+};
+// 6 Dec: and by the balls, when you have walked into the ball pit: play. OnePoll survey for Tropicana (2023, 2,000 British
+// adults): 56% said they had lost their sense of fun, on average at age 27 (CBS News).
+const PLAY = {
+  en: ['More than half', 'of adults say they have lost their sense of fun as they grew older.', 'In a survey of 2,000 British adults, 56% said so – on average, the fun faded at age 27. The balls are waiting.', 'Remember how it felt to jump into a ball pit?'],
+  sv: ['Mer än hälften', 'av alla vuxna säger att de har tappat sin känsla för lek och skoj med åren.', 'I en undersökning med 2 000 brittiska vuxna sa 56 % det – i snitt försvann det vid 27 års ålder. Bollarna väntar.', 'Minns du hur det kändes att hoppa ner i ett bollhav?'],
+  de: ['Mehr als die Hälfte', 'der Erwachsenen sagt, dass ihnen der Spaß mit den Jahren abhandengekommen ist.', 'In einer Umfrage unter 2.000 britischen Erwachsenen sagten das 56 % – im Schnitt mit 27 Jahren. Die Bälle warten.', 'Weißt du noch, wie es war, in ein Bällebad zu springen?'],
+  fi: ['Yli puolet', 'aikuisista sanoo menettäneensä hauskanpidon tunteen vanhetessaan.', 'Kyselyssä, johon vastasi 2 000 brittiaikuista, 56 % sanoi niin – keskimäärin 27-vuotiaana. Pallot odottavat.', 'Muistatko, miltä tuntui hypätä pallomereen?'],
+  nb: ['Mer enn halvparten', 'av voksne sier at de har mistet følelsen av lek og moro med årene.', 'I en undersøkelse blant 2 000 britiske voksne sa 56 % det – i snitt forsvant det ved 27 års alder. Ballene venter.', 'Husker du hvordan det føltes å hoppe ned i et ballbasseng?'],
+  da: ['Mere end halvdelen', 'af voksne siger, at de har mistet følelsen af leg og sjov med årene.', 'I en undersøgelse blandt 2.000 britiske voksne sagde 56 % det – i gennemsnit forsvandt det ved 27-årsalderen. Boldene venter.', 'Kan du huske, hvordan det føltes at hoppe ned i et boldbassin?'],
+  es: ['Más de la mitad', 'de los adultos dice que ha perdido las ganas de divertirse con los años.', 'En una encuesta a 2.000 adultos británicos, el 56 % lo dijo: de media, la diversión se apagó a los 27 años. Las bolas te esperan.', '¿Recuerdas lo que se sentía al saltar a una piscina de bolas?'],
+  pt: ['Mais de metade', 'dos adultos diz que perdeu o sentido de diversão com a idade.', 'Num inquérito a 2.000 adultos britânicos, 56% disseram-no – em média, a diversão desapareceu aos 27 anos. As bolas estão à espera.', 'Lembras-te de como era saltar para uma piscina de bolas?']
+};
+let seaT = 0, seaLast = -1e9, seaShown = false, playShown = false, start = null;
+export function tickScene(dt, active, p) {
+  if (active !== 'aquarium') { seaT = 0; seaShown = false; playShown = false; start = null; return; }
+  seaT += dt; if (!start && p) start = { x: p.x, z: p.z };
+  if (!seaShown && seaT > 4 && t - seaLast > 90) { seaShown = true; seaLast = t; showFlyer(SEA, 'ocean plastic', 'wave'); }
+  const moved = p && start ? Math.hypot(p.x - start.x, p.z - start.z) : 0;
+  if (seaShown && !playShown && seaT > 20 && (moved > 3 || seaT > 45)) { playShown = true; showFlyer(PLAY, 'playfulness', 'gift'); }
+}
