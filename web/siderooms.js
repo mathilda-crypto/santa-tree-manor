@@ -215,12 +215,7 @@ function buildRoom(B, M, room) {
           } else { cg.translate(px, cb + ch / 2, pz); B.add(M.curtain, cg); }
         }
         onFace(B, M.brass, w.axis, w.at, w.inward, o0 - 0.6, o1 + 0.6, top - 0.45, top - 0.42, 0.03, 0.2);
-        const vg = new THREE.PlaneGeometry(c.w + 1.1, 0.34, 40, 1), vp = vg.attributes.position;
-        for (let i = 0; i < vp.count; i++) { const x = vp.getX(i), y = vp.getY(i); vp.setZ(i, 0.03 * Math.sin(x * 22) + 0.06); if (y < 0) vp.setY(i, y - 0.05 * Math.abs(Math.sin(x * Math.PI / 0.62))); }
-        vg.computeVertexNormals();
-        if (w.axis === 'x') { vg.rotateY(w.inward > 0 ? Math.PI / 2 : -Math.PI / 2); vg.translate(w.at + w.inward * 0.2, top - 0.58, c.c); }
-        else { if (w.inward < 0) vg.rotateY(Math.PI); vg.translate(c.c, top - 0.58, w.at + w.inward * 0.2); }
-        B.add(M.curtain, vg);
+        // 6 Dec: no pleated valance over the windows any more (Mathilda)
       }
     }
   }

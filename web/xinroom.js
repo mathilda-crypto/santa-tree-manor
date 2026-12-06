@@ -145,6 +145,7 @@ const CANCER = {   // (6 Dec, Mathilda's wording) rising: 19.3 million new cases
   es: ['Más de 20 millones', 'de personas reciben un diagnóstico de cáncer cada año, y la cifra aumenta.', 'Unos 400.000 son niños y adolescentes. En los países de ingresos altos, hoy se cura a más del 80 % de los niños con cáncer.'],
   pt: ['Mais de 20 milhões', 'de pessoas recebem um diagnóstico de cancro todos os anos, e o número está a aumentar.', 'Cerca de 400 mil são crianças e adolescentes. Nos países de rendimento elevado, hoje mais de 80% das crianças com cancro são curadas.']
 };
+export function showFact() { showFlyer(CANCER, 'cancer', 'heart'); }   // 6 Dec: from the bulb by the door
 let wasIn = false, factAt = -1e9, factDue = 0;
 export function tick(dt, x, z, level, active) {
   if (!built) return;

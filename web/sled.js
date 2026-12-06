@@ -13,6 +13,28 @@ export const state = C;
 const R_MAX = 128, G = 9.8;
 let model = null, opts = {}, hud = null, mini = null, fastOn = false, lamp = null, say = () => {};
 const trees = [];   // [x, z, r] what you can hit
+// 6 Dec: the trees bow aside for the Valkyrie: those near the line from the camera to a little ahead of her lean away from it,
+// each to its own side, and stand up again when she has passed. A group: {x, y, z, inst: [[mesh, index, matrix]], a, dx, dz}
+const bendG = [], bendM = new Set(), _M = new THREE.Matrix4(), _T = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _ax = new THREE.Vector3();
+function bendSet(G) {
+  _ax.set(G.dz, 0, -G.dx).normalize(); _Q.setFromAxisAngle(_ax, G.a);
+  for (const [m, i, M0] of G.inst) { _M.makeTranslation(-G.x, -G.y, -G.z).premultiply(_T.makeRotationFromQuaternion(_Q)); _M.premultiply(_T.makeTranslation(G.x, G.y, G.z)).multiply(M0); m.setMatrixAt(i, _M); bendM.add(m); }
+}
+function bendTick(dt, cx, cz) {
+  const fx = Math.sin(C.h), fz = -Math.cos(C.h), ax = C.x + fx * 7, az = C.z + fz * 7, sx = ax - cx, sz = az - cz, L = sx * sx + sz * sz || 1, k = Math.min(1, dt * 3);
+  for (const G of bendG) {
+    let want = 0;
+    if (cx !== null && Math.abs(G.x - C.x) < 24 && Math.abs(G.z - C.z) < 24) {
+      const t = Math.max(0, Math.min(1, ((G.x - cx) * sx + (G.z - cz) * sz) / L)), nx = cx + sx * t, nz = cz + sz * t; let dx = G.x - nx, dz = G.z - nz; const d = Math.hypot(dx, dz);
+      if (d < 4.2) { want = 0.62 * (1 - d / 4.2) ** 0.7; if (d < 0.05) { dx = fz; dz = -fx; } const l = Math.hypot(dx, dz); G.dx = dx / l; G.dz = dz / l; }
+    }
+    if (Math.abs(want - G.a) < 0.002 && !(want === 0 && G.a > 0)) continue;
+    G.a += (want - G.a) * (want > G.a ? k * 1.6 : k * 0.6); if (G.a < 0.004 && want === 0) G.a = 0; bendSet(G);
+  }
+  for (const m of bendM) m.instanceMatrix.needsUpdate = true; bendM.clear();
+}
+function straighten() { for (const G of bendG) if (G.a) { G.a = 0; bendSet(G); } for (const m of bendM) m.instanceMatrix.needsUpdate = true; bendM.clear(); }
+
 // ---------------------------------------------------------------- the ground
 const sm = (a, b, t) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
 // snow drifts to jump from: a long gentle ramp up to a lip, then a short steep drop. dir = the way you ride up them
@@ -66,9 +88,10 @@ function buildTerrain(scene) {
     if (DRIFTS.some(D => { const fx = Math.sin(D.dir), fz = -Math.cos(D.dir), u = (x - D.x) * fx + (z - D.z) * fz, v = (x - D.x) * fz - (z - D.z) * fx; return u > -18 && u < 34 && Math.abs(v) < 9; })) continue;
     if (trees.some(t => Math.hypot(t[0] - x, t[1] - z) < 5)) continue;
     const h = 6 + rnd() * 7, y = height(x, z) - 0.3; Q.setFromAxisAngle(up, rnd() * 6);
-    M.compose(new THREE.Vector3(x, y, z), Q, new THREE.Vector3(h * 0.36, h * 0.62, h * 0.36)); tr.setMatrixAt(n * 2, M);
-    M.compose(new THREE.Vector3(x, y + h * 0.4, z), Q, new THREE.Vector3(h * 0.27, h * 0.6, h * 0.27)); tr.setMatrixAt(n * 2 + 1, M);
-    M.compose(new THREE.Vector3(x, y + h * 0.62, z), Q, new THREE.Vector3(h * 0.17, h * 0.4, h * 0.17)); cap.setMatrixAt(n, M);
+    const G = { x, y, z, a: 0, dx: 1, dz: 0, inst: [] }; bendG.push(G);
+    M.compose(new THREE.Vector3(x, y, z), Q, new THREE.Vector3(h * 0.36, h * 0.62, h * 0.36)); tr.setMatrixAt(n * 2, M); G.inst.push([tr, n * 2, M.clone()]);
+    M.compose(new THREE.Vector3(x, y + h * 0.4, z), Q, new THREE.Vector3(h * 0.27, h * 0.6, h * 0.27)); tr.setMatrixAt(n * 2 + 1, M); G.inst.push([tr, n * 2 + 1, M.clone()]);
+    M.compose(new THREE.Vector3(x, y + h * 0.62, z), Q, new THREE.Vector3(h * 0.17, h * 0.4, h * 0.17)); cap.setMatrixAt(n, M); G.inst.push([cap, n, M.clone()]);
     trees.push([x, z, 1.1]); n++;
   }
   tr.count = n * 2; cap.count = n; tr.name = 'HillSpruces'; scene.add(tr, cap);
@@ -116,6 +139,7 @@ function loadJSON(url) { return fetch(url).then(r => r.json()).then(j => new Pro
 export function setup(o) {
   opts = o; say = o.say || say; const scene = o.scene;
   for (const [x, z, h] of (o.trees || [])) trees.push([x, z, 0.55 + h * 0.07]);
+  (o.trees || []).forEach(([x, z], i) => { const G = { x, y: 0, z, a: 0, dx: 1, dz: 0, inst: [] }; for (const m of (o.bend || [])) { const M0 = new THREE.Matrix4(); m.getMatrixAt(i, M0); G.inst.push([m, i, M0]); } if (G.inst.length) bendG.push(G); });   // 6 Dec: the forest bows too
   for (let a = 0, k = 0; a < Math.PI * 2 && DRIFTS.length < 12; a += 0.13) {
     const r = k % 2 ? 100 : 110, x = Math.sin(a) * r, z = -6 + Math.cos(a) * r, dir = -a + (k % 2 ? 0 : Math.PI) + Math.PI / 2, fx = Math.sin(dir), fz = -Math.cos(dir);
     if ([-14, -6, 0, 8, 18, 28].some(u => mask(x + fx * u, z + fz * u) < 0.95 || Math.hypot(x + fx * u, z + fz * u + 6) > R_MAX - 3)) continue;
@@ -163,7 +187,7 @@ export function abort() {
   if (C.mode !== 'parked') Music.scene('garden');
   soundOff(); document.body.classList.remove('sled-on'); if (hud) hud.hidden = true; if (mini) mini.hidden = true;
   Object.assign(C, { mode: 'parked', x: PARK.x, z: PARK.z, h: PARK.h, v: 0, vy: 0, steer: 0, pitch: 0, roll: 0, air: false }); C.y = height(C.x, C.z);
-  if (lamp) lamp.intensity = 0; if (spray) spray.visible = false; place();
+  if (lamp) lamp.intensity = 0; if (spray) spray.visible = false; place(); straighten();
 }
 export function testFree(x, z, h) { return body(x, z, h); }
 export function testAt(x, z, h, v = 0) { if (C.mode === 'parked') start(); C.x = x; C.z = z; C.h = h; C.v = v; C.y = height(x, z); C.air = false; place(); }   // for testing
@@ -230,5 +254,6 @@ export function camera(cam, look) {
   const dist = 6 + Math.abs(C.v) * 0.05, back = new THREE.Vector3(-Math.sin(C.camYaw), 0, Math.cos(C.camYaw));
   const pos = new THREE.Vector3(C.x, C.y + 1.1, C.z).addScaledVector(back, dist * Math.cos(C.camPitch)); pos.y += dist * Math.sin(C.camPitch) + 0.7;
   pos.y = Math.max(pos.y, height(pos.x, pos.z) + 0.8);
+  bendTick(1 / 60, pos.x, pos.z);   // 6 Dec
   cam.position.copy(pos); cam.lookAt(C.x + Math.sin(C.h) * 2, C.y + 1.0, C.z - Math.cos(C.h) * 2);
 }

@@ -15,6 +15,7 @@ const TEXTS = {   // [big, rest, more, lead]
   es: ['412 millones de niños', 'viven en pobreza extrema, con menos de 3 dólares al día.', 'Más de 200 millones de niños necesitarán ayuda humanitaria en 2026. Incluso en los 37 países más ricos, unos 50 millones de niños viven en la pobreza.', 'No todos los niños encontrarán un regalo bajo el árbol esta Navidad.'],
   pt: ['412 milhões de crianças', 'vivem em pobreza extrema, com menos de 3 dólares por dia.', 'Mais de 200 milhões de crianças vão precisar de ajuda humanitária em 2026. Mesmo nos 37 países mais ricos, cerca de 50 milhões de crianças vivem na pobreza.', 'Nem todas as crianças vão encontrar um presente debaixo da árvore neste Natal.']
 };
+export function show() { showFlyer(TEXTS, 'children', 'gift'); }   // 6 Dec: from the bulb by the tree
 let last = -1e9, away = true, t = 0;
 export function update(dt, player, level) {
   t += dt; if (!player) { away = true; return; }

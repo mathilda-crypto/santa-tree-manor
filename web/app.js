@@ -43,6 +43,7 @@ const roof = { y: null, air: false, t: 0 };   // 5 Dec: on the roof top (y = fee
 const NOFLOW = { dy: 0, speed: 1 }, calmMotion = matchMedia('(prefers-reduced-motion: reduce)').matches; let bedroomFlow = NOFLOW;
 import * as Looks from './looks.js';
 import * as HallFire from './hallfire.js';
+import * as Bulbs from './flyerbulbs.js';   // 6 Dec: yellow bulbs where the fact flyers are
 import * as Curtains from './curtains.js';
 import * as Weather from './weather.js';
 import * as Comfort from './comfort.js';
@@ -214,7 +215,7 @@ Car.buildRoute(roadX);   // 5 Dec (evening): the road on to the city, and room f
 for (let i = forest.length - 1; i >= 0; i--) { const [x, z, h] = forest[i]; if (Math.hypot(x - Car.PORT.x, z - Car.PORT.z) < 12 || Jet.clears(x, z, h * 0.5) || (z > 100 && Car.routeDist(x, z) < 5 + h * 0.42)) forest.splice(i, 1); }
 // 6 Dec: a few snowy spruces between the carport and the hangar
 for (const [x, z, h] of [[-36.5, 9.5, 6.5], [-39.5, 15.5, 8], [-36.8, 21.5, 6], [-41.5, 23.5, 7.5], [-42.5, 7, 7], [-40, 28.5, 6.5]]) { forest.push([x, z, h]); circ(x, z, h * 0.12 + 0.3); }
-const deco = [[-8, 22, 4.7], [8, 22, 4.7], [-7.3, 7.2, 3.8], [7.3, 7.2, 3.8], [-26.5, 9.3, 3.2], [23.4, 22.2, 3.2],   /* 5 Dec (evening): the east one stands in the helipad view, to the right, clear of the pad */ [-15, 8.4, 2.9], [15, 8.4, 2.9]];
+const deco = [[-15, 28.5, 4.7] /* 6 Dec: moved well to the left so the carport and the car are seen from the path */, [8, 22, 4.7], [-7.3, 7.2, 3.8], [7.3, 7.2, 3.8], [-26.5, 9.3, 3.2], [23.4, 22.2, 3.2],   /* 5 Dec (evening): the east one stands in the helipad view, to the right, clear of the pad */ [-15, 8.4, 2.9], [15, 8.4, 2.9]];
 const allTrees = forest;   // 5 Dec: the decorated garden spruces are the Blender model (gardenmodels.js)
 const imG = new THREE.InstancedMesh(pineG, std(0x1f3b2c, { roughness: 0.9 }), allTrees.length);
 const imS = new THREE.InstancedMesh(pineS, std(0xe9eefa, { roughness: 0.95, side: THREE.DoubleSide }), allTrees.length);
@@ -228,7 +229,9 @@ deco.forEach(([x, z, h]) => circ(x, z, h * 0.36));
 Pump.build(garden, { collide: (x, z, r) => circ(x, z, r), say: m => { hint.textContent = m; } });
 Mailbox.build(garden, { collide: (x, z, r) => circ(x, z, r) });   // 6 Dec: Santa's mailbox by the gate
 // 6 Dec: name plates by the Snowcrawler's carport and the Airspeeder's pad (the Falcon's is in the hangar)
-Names.plate(garden, 'car', Car.PORT.x + 3.6, Car.PORT.z - 3.1, Math.PI / 2); circ(Car.PORT.x + 3.6, Car.PORT.z - 3.1, 0.25);
+{ const pg = Names.plate(garden, 'car', Car.PORT.x + 3.4, Car.PORT.z, Math.PI / 2, -0.016); const [post, foot, board, rim] = pg.children;   // 6 Dec: hangs from the carport's front edge, 1.8 times bigger
+  post.visible = foot.visible = false; board.rotation.x = rim.rotation.x = 0; rim.position.set(0, 1.12, -0.02); pg.scale.setScalar(1.8);
+  for (const sx of [-0.4, 0.4]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.13, 6), rim.material); ch.position.set(sx, 1.378, -0.01); pg.add(ch); } }
 { const pg = Names.plate(garden, 'sled', Sled.PARK.x + 2.4, Sled.PARK.z - 2.6, -0.4); const [post, , board, rim] = pg.children; post.scale.y = 1.65; post.position.y = 0.825; board.position.y += 0.65; rim.position.y += 0.65; }   // 6 Dec: a taller post, so the plate shows over Valkyrie
 circ(Sled.PARK.x + 2.4, Sled.PARK.z - 2.6, 0.25); circ(Sled.PARK.x, Sled.PARK.z, 1.1); circ(Sled.PARK.x + 0.35, Sled.PARK.z - 1.3, 0.8); circ(Sled.PARK.x - 0.4, Sled.PARK.z + 1.2, 0.8);   // 6 Dec: Valkyrie
 Names.plate(garden, 'heli', Heli.PAD.x - Heli.PAD.r - 1.2, Heli.PAD.z - 3.6, -Math.PI / 2 + 0.35); circ(Heli.PAD.x - Heli.PAD.r - 1.2, Heli.PAD.z - 3.6, 0.25);
@@ -291,7 +294,7 @@ Jet.build(garden, { say: m => { hint.textContent = m; }, fade: fn => fadeTo(fn),
 Car.setup({ scene: garden, env: null, floor: (x, z) => gardenHeight(x, z), gardenOk: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 1.5 && !blocked(x, z, colliders, 0.95), gardenEnd: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 0.8 && !blocked(x, z, colliders, 0.45), say: m => { hint.textContent = m; },
   fade: (fn, msg) => fadeTo(fn, msg), onDone: () => { player.x = Car.PORT.x + 4.6; player.z = Car.PORT.z + 2.2; player.yaw = -2.0; player.pitch = -0.05; } });
 let sledCols_ = null; const sledCols = () => sledCols_ || (sledCols_ = colliders.filter(c => !(c.r !== undefined && Math.hypot(c.x - Sled.PARK.x, c.z - Sled.PARK.z) < 1.6)));   // (not the sled's own spot)
-Sled.setup({ scene: garden, groundMat, trees: allTrees, routeDist: (x, z) => Car.routeDist(x, z), blocked: (x, z) => blocked(x, z, sledCols(), 0.7), say: m => { hint.textContent = m; },   // 6 Dec: Valkyrie
+Sled.setup({ scene: garden, groundMat, trees: allTrees, bend: [imG, imS], routeDist: (x, z) => Car.routeDist(x, z), blocked: (x, z) => blocked(x, z, sledCols(), 0.7), say: m => { hint.textContent = m; },   // 6 Dec: Valkyrie
   fade: (fn, msg) => fadeTo(fn, msg), onDone: () => { player.x = Sled.PARK.x - 2.4; player.z = Sled.PARK.z + 3.2; player.yaw = 0.5; player.pitch = -0.08; } });
 Kitten.build(garden, (x, z) => z > 4.5 && Math.hypot(x, z + 6) < FOREST_R - 3 && !onRoad(x, z) && !blocked(x, z, colliders, 0.35));   // 5 Dec: the kitten in the garden
 Roof.build(garden);   // 5 Dec: the roof top with the lift house
@@ -463,6 +466,9 @@ function toGLB(json) {
   Tfd.build({ scene: boutique, env, door: hallDoors.find(d => d.name === 'the east upstairs room') });   // 5 Dec: the Think, Feel & Dream room, with green bubbles under its door
   Travel.build({ scene: boutique, env });   // 5 Dec: the travel room upstairs on the left
   HallFire.build({ scene: boutique, env });
+  { const B = (x, z, open, level = 0, y0 = 0) => Bulbs.add(boutique, { x, z, y0, where: 'boutique', level, open, obstacles: Wings.obstacles });   // 6 Dec: the flyers' bulbs
+    B(-4.7, -3.05, () => RoomFacts.show('streets')); B(5.75, -3.85, () => RoomFacts.show('dogs')); B(4.75, 0.55, () => ChildFacts.show());
+    B(-10.25, -6.55, () => RoomFacts.show('kitchen')); B(11.55, -6.75, () => Xin.showFact(), 1, 3.6); }
   Curtains.hallReady(hallMeshes.filter(m => m.userData.matName === 'Curtain_Gold').map(m => m.material), Lights.refreshHall);
   Looks.register('salon', 'The Christmas salon', { floors: [{ mat: Salon.floorMats.salon, sx: 2.2, sy: 2.2 }] });
   Looks.register('library', 'The library', { floors: [{ mat: Salon.floorMats.library, sx: 2.2, sy: 2.2 }] });
@@ -571,6 +577,8 @@ const SCENES = {
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
     jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.3, 3.2, 1.43, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
 };
+Bulbs.add(SCENES.aquarium.scene, { x: 2.1, z: -5.1, y0: Aqua.floorY(-5.1), where: 'aquarium', open: () => RoomFacts.showSea() });   // 6 Dec: the sea flyer's bulb
+Bulbs.add(SCENES.aquarium.scene, { x: 2.6, z: 1.8, y0: Aqua.floorY(1.8) + 0.3, where: 'aquarium', open: () => RoomFacts.showPlay() });   // and the one by the balls
 let active = 'garden';
 const player = { x: 0, z: 34, yaw: 0, pitch: -0.02 };
 
@@ -942,6 +950,7 @@ canvas.addEventListener('pointerup', e => {
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   if (active === 'giftroom') { Lift.giftClick(ray); return; }
+  { const msg = Bulbs.handleClick(ray, active); if (msg) { hint.textContent = msg; return; } }   // 6 Dec: a flyer's bulb
   if (active === 'aquarium') { const msg = Aqua.handleClick(ray); if (msg) { hint.textContent = msg; Labels.sayAt(msg, e.clientX, e.clientY, 'aqua-ball'); } return; }   // 5 Dec: the flying balls
   if (active === 'boutique') { const msg = Lift.handleClick(ray); if (msg) { hint.textContent = msg; return; } }
   if (active === 'boutique' && hall.level === 0) { const msg = Kitchen.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 6 Dec: Drawer 01 in the kitchen   // 5 Dec: the box under the seat in the lift
@@ -1181,7 +1190,7 @@ function frame() {
     player.pitch += (Math.max(-1.1, Math.min(1.1, Math.atan2(dy, Math.hypot(dx, dz)))) - player.pitch) * k;
   }
   camera.rotation.set(player.pitch, -player.yaw, 0);
-  RoomFacts.tickScene(dt, active, player);   // 6 Dec: the plastic flyer in the aquarium
+  Bulbs.tick(active, player, hall.onStair ? -1 : hall.level); RoomFacts.tickScene(dt, active, player);   // 6 Dec: the plastic flyer in the aquarium
   RoomFacts.tick(dt, player.x, player.z, hall.onStair ? -1 : hall.level, active === 'boutique' && boutiqueReady);
   ChildFacts.update(dt, active === 'boutique' && boutiqueReady && !hall.onStair ? player : null, hall.level);   // 6 Dec
   if (active === 'garden') {   // 5 Dec: the helicopter, and the sky that travels with you
