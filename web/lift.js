@@ -2,6 +2,8 @@
 // gift room below (the photo room from thesantatree.com, st/giftroom/*.webp). The lift comes out of the green south wall
 // of the gift room. Step in, press the button, the doors close and the cabin goes slowly down; the same way back up.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 
 const CAB = { x0: -1.15, x1: 1.15, front: -10.34, back: -12.85, h: 2.8 };
 const DROP = 6.5;                                 // metres the cabin travels
@@ -86,12 +88,24 @@ function glowAt(scene, x, z, y) {
   const light = new THREE.PointLight(0x9fc84a, 1.4, 4, 1.6); light.position.set(x, y + 0.4, z + 0.6); scene.add(light);
   return { pool, light, line };
 }
-// a click on the box under the seat opens it (and shows the card up close); again closes it
+// 6 Dec: the three gold presents in the seat boxes (one model, shared by both cabins)
+let giftsLoading = false;
+function loadGifts() {
+  if (giftsLoading) return; giftsLoading = true;
+  fetch('st/giftroom/Lift_Gifts.json').then(r => r.json()).then(j => { const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', gl => {
+      gl.scene.traverse(o => { if (o.isMesh && o.material) { o.material.envMap = app && app.env || null; o.material.envMapIntensity = 1.1; if (o.material.emissive) o.material.emissive.setHex(0x2a1c06); } });
+      const at = { Gift_Parcel: [-0.5, 0.25], Gift_Round: [0.02, -0.1], Gift_Bow: [0.5, 0.3] };
+      for (const d of drawers) { const tr = d.g.getObjectByName('giftTrio'); if (!tr) continue;
+        for (const [n, [x, ry]] of Object.entries(at)) { const src = gl.scene.getObjectByName(n); if (!src) continue; const o = src.clone(); o.position.set(x, 0, 0); o.rotation.set(0, ry, 0); tr.add(o); } }
+    }); }).catch(e => { giftsLoading = false; console.warn('lift gifts', e); });
+}
+// a click on the box under the seat opens it (and shows the presents); again closes it
 export function handleClick(ray) {
   if (!drawers.length) return null;
   for (const d of drawers) { const hits = []; d.g.traverse(m => { if (m.isMesh && m.name === 'drawerFront') hits.push(m); });
     const h = ray.intersectObjects(hits, false)[0]; if (!h || h.distance > 4) continue;
-    d.target = d.target ? 0 : 1; return d.target ? 'Inside the box: Imagination takes you everywhere · click the box to close it' : 'The box closes';
+    d.target = d.target ? 0 : 1; if (d.target) loadGifts(); return d.target ? 'Inside the box: three little gold presents · click the box to close it' : 'The box closes';
   }
   return null;
 }
@@ -138,11 +152,16 @@ export function hallReady(a) {
     // 5 Dec (evening): a real open box (sides and a back), the card propped up inside so the gold words read from where you stand
     for (const sx of [-1, 1]) { const sd = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.3, 0.42), plain); sd.position.set(sx * (W - 0.42) / 2, 0.2, 0.03); sd.name = 'drawerFront'; dr.add(sd); }
     { const bk = new THREE.Mesh(new THREE.BoxGeometry(W - 0.4, 0.3, 0.025), plain); bk.position.set(0, 0.2, -0.18); bk.name = 'drawerFront'; dr.add(bk); }
-    const cw = Math.min(0.78, W - 0.5), card = new THREE.Mesh(new THREE.PlaneGeometry(cw, cw * 0.586), new THREE.MeshBasicMaterial({ map: noteTexture(), toneMapped: false }));
-    card.rotation.x = -0.62; card.position.set(0, 0.07 + cw * 0.586 * 0.5 * Math.cos(0.62), -0.02); card.name = 'drawerFront'; card.userData.boxCard = { y: card.position.y, z: card.position.z }; dr.add(card);
+    // 6 Dec: in the box now: three little gold presents (Mathilda's models, worked in Blender: lift_gifts/lift_gifts.blend), they rise as it opens
+    const trio = new THREE.Group(); trio.name = 'giftTrio'; trio.position.set(0, 0.07, 0.02); trio.userData.boxGift = { y: 0.07, z: 0.02 }; dr.add(trio);
     const glow = new THREE.PointLight(0xffd88a, 0, 1.2, 2); glow.name = 'boxGlow'; glow.position.set(0, 0.45, 0.25); dr.add(glow); }
+  // 6 Dec: the gold sign hangs on the back wall over the bench, in a brass frame
+  { const sw = 0.92, sh = sw * 0.586, sy = 1.66;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.07, sh + 0.07, 0.025), brass); frame.position.set(0, sy, CAB.back + 0.013); cabin.add(frame);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: noteTexture(), toneMapped: false })); sign.position.set(0, sy, CAB.back + 0.027); sign.name = 'liftSign'; cabin.add(sign); }
   cabin2 = cabin.clone(true); cabin2.position.set(0, UP.y, UP.dz); a.scene.add(cabin2);
   for (const c of [cabin, cabin2]) { drawers.push({ g: c.getObjectByName('seatDrawer'), open: 0, target: 0 }); addWordBubbles(c, cz); }
+  setTimeout(loadGifts, 3500);   // 6 Dec: the presents for the boxes, a little after the hall is ready
   doorGlows = [glowAt(a.scene, 0, -10.175 + 0.02, 0), glowAt(a.scene, 0, -12.555 + 0.02, UP.y)];   // olive green light under the lift doors
   slideL2 = cabin2.getObjectByName('slideL'); slideR2 = cabin2.getObjectByName('slideR');
   setSlide(0);
@@ -339,7 +358,9 @@ export function tick(dt) {
   for (const d of drawers) { d.open += (d.target - d.open) * Math.min(1, dt * 4); d.g.position.z = CAB.back + 0.27 + d.open * 0.42; const gl = d.g.getObjectByName('boxGlow'); if (gl) gl.intensity = 0.8 * d.open;
     d.g.traverse(m => { const b = m.userData && m.userData.boxCard; if (!b) return;   // 5 Dec (night): the card rises out of the box towards your eyes, so it is easy to read
       const k = Math.max(0, Math.min(1, (d.open - 0.35) / 0.65)), e = k * k * (3 - 2 * k);
-      m.position.y = b.y + e * 0.62; m.position.z = b.z + e * 0.12; m.rotation.x = -0.62 + e * 0.5; m.scale.setScalar(1 + e * 0.45); m.renderOrder = e > 0 ? 3 : 0; }); }
+      m.position.y = b.y + e * 0.62; m.position.z = b.z + e * 0.12; m.rotation.x = -0.62 + e * 0.5; m.scale.setScalar(1 + e * 0.45); m.renderOrder = e > 0 ? 3 : 0; });
+    { const tr = d.g.getObjectByName('giftTrio'), b = tr && tr.userData.boxGift; if (b) { const k = Math.max(0, Math.min(1, (d.open - 0.3) / 0.7)), e = k * k * (3 - 2 * k);   // the presents lift a little and tip towards you
+      tr.position.y = b.y + e * 0.36; tr.position.z = b.z + e * 0.12; tr.rotation.x = e * 0.32; tr.scale.setScalar(1 + e * 0.25); } } }
   { const tw = 0.85 + 0.15 * Math.sin(performance.now() / 700); for (const g of doorGlows) { g.pool.material.opacity = 0.75 * tw; g.light.intensity = 1.4 * tw; } }
   t += dt;
   if (state === 'down') {
