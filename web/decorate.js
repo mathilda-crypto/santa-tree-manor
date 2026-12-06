@@ -512,8 +512,8 @@ function pickOrRemove(ray, level) {
     putBack(p.k); setHint(p.k === 'candle' ? 'The candle is out. A new one waits on the shelf.' : 'Back on its shelf'); return true;
   }
   // 3) a hidden quote card
-  const qh = ray.intersectObjects(quoteCards, false)[0];
-  if (qh && qh.distance < 14) { const i = qh.object.userData.quote; showQuote(i, 'A note found in the hall'); collect(i); return true; }
+  const qh = ray.intersectObjects(quoteCards.filter(c => c.visible), false)[0];
+  if (qh && qh.distance < 14) { const m = qh.object, i = m.userData.quote; showQuote(i, 'A note found in the hall'); collect(i); takeCard(m); return true; }
   // 4) the wish pedestal
   if (level === 0) {
     const ph = ray.intersectObject(ctx.pedestalHit, false)[0];
@@ -547,7 +547,7 @@ export function nearPedestal(x, z, level) { return level === 0 && Math.hypot(x -
 const CARD_SPOTS = [      // x, y, z, facing yaw (0 = faces +z) – or ['drawer', bookcase, drawer]: hidden in a bookcase drawer
   ['drawer', 1, 0], ['drawer', 3, 1], ['drawer', 4, 1], ['drawer', 7, 0], [0, 4.62, -5.0, 0], [-5.575, 0.955, 5.42, Math.PI], [6.03, 1.36, -1.84, 0]
 ];
-export const quoteMeshes = () => quoteCards;
+export const quoteMeshes = () => quoteCards.filter(c => c.visible);   // 6 Dec: a taken note is not in the way
 function cardTexture() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 176; const g = c.getContext('2d');
   g.fillStyle = '#fbf5e8'; g.fillRect(0, 0, 256, 176);
@@ -568,6 +568,16 @@ function buildQuoteCards() {
     m.userData.quote = 25 + ((day * CARD_SPOTS.length + i) % Math.max(1, pool));   // new notes every day, from the extra pool
     if (!m.parent) ctx.scene.add(m); quoteCards.push(m);
   });
+}
+// 6 Dec: a note you have read is taken away; five minutes later a new one (one you have not found yet) is in its place
+function takeCard(m) {
+  m.visible = false; clearTimeout(m.userData.back);
+  m.userData.back = setTimeout(() => {
+    const pool = QB.length - 25, used = new Set([...S.quotes, ...quoteCards.map(c => c.userData.quote)]);
+    let q = m.userData.quote;
+    for (let k = 1; k <= pool; k++) { const c = 25 + ((m.userData.quote - 25 + k * 7) % Math.max(1, pool)); if (!used.has(c)) { q = c; break; } }
+    m.userData.quote = q; m.visible = true;
+  }, 5 * 60 * 1000);
 }
 function quoteText(i) {
   const q = QB[i]; if (!q) return { t: '', a: '' };
