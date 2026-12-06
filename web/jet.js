@@ -11,7 +11,7 @@ import { jet as jetSound, stopJet } from './jetsound.js';
 import { lang } from './i18n.js';
 
 export const RW = { z: 17, x0: -98, x1: -660, w: 30 };          // the runway runs west from the apron
-export const APRON = { x0: -98, x1: -33, z0: 1, z1: 33 };
+export const APRON = { x0: -98, x1: -33, z0: -27, z1: 33 };   // 6 Dec: reaches back to the hangar, so walking there never leads into the forest
 export const HANGAR = { cx: -66, front: 10, S: 1.4 };              // 6 Dec: Mathilda's ivory hangar, its doors towards the runway
 const PARK = { x: -66, z: -6, h: Math.PI };                        // inside the hangar, nose out
 const HW = 12 * HANGAR.S, HD = 25 * HANGAR.S;                     // half width, depth
@@ -22,7 +22,7 @@ export const DEST = {
     arrive: 'st/jet/santa-monica-above.webp', land: [0.6, 0.74], welcome: 'st/jet/santa-monica-pier.webp', thumb: 'st/jet/t-santa-monica-pier.webp',
     line: 'The pier, the big wheel and the Pacific at sunset.' },
   bondi: { key: 'bondi', name: 'Bondi Beach', place: 'Sydney, Australia', km: 15600, sky: ['#2f62a8', '#94c1e8', '#ffe2b0'], cloud: '#ffffff',
-    arrive: 'st/jet/bondi.webp', land: [0.33, 0.36], welcome: 'st/jet/bondi.webp', thumb: 'st/jet/t-bondi.webp',
+    arrive: 'st/jet/bondi.webp', film: 'st/jet/bondi.mp4', land: [0.33, 0.36], welcome: 'st/jet/bondi.webp', thumb: 'st/jet/t-bondi.webp',
     line: 'Sunrise over the sand, the surf and the Icebergs pool.' },
   ng: { key: 'ng', name: 'Nigeria', place: 'West Africa', km: 5300, sky: ['#04050d', '#10142e', '#3a2635'], cloud: null, video: 'st/jet/candlelight2.mp4', lights: [[0.3662, 0.6876, 0.99], [0.5535, 0.459, 0.93], [0.2, 0.185, 0.93], [0.3914, 0.5813, 0.96], [0.5477, 0.4157, 0.9], [0.5569, 0.4248, 0.95], [0.6042, 0.4743, 0.99], [0.4151, 0.6335, 1.0], [0.7289, 0.7225, 0.93], [0.1934, 0.2434, 0.95], [0.5129, 0.4123, 0.97], [0.5296, 0.4878, 0.86], [0.127, 0.6417, 0.97], [0.7897, 0.1709, 0.88], [0.7335, 0.733, 0.85], [0.3273, 0.6712, 0.8], [0.0541, 0.4355, 0.79], [0.3802, 0.7258, 0.95], [0.344, 0.6514, 0.9], [0.4079, 0.6257, 0.87], [0.5475, 0.4756, 0.79], [0.7958, 0.2088, 0.76], [0.5589, 0.466, 0.74], [0.5757, 0.5202, 0.72], [0.5368, 0.4416, 0.66], [0.7922, 0.1599, 0.65], [0.2186, 0.2067, 0.65], [0.7539, 0.2152, 0.63], [0.7731, 0.2334, 0.83], [0.1199, 0.6403, 0.62], [0.1785, 0.1812, 0.61], [0.7897, 0.791, 0.81], [0.745, 0.7166, 0.75], [0.8639, 0.3236, 0.51], [0.504, 0.8317, 0.67], [0.5739, 0.4245, 0.5], [0.3515, 0.1856, 0.65], [0.5379, 0.3716, 0.59], [0.2031, 0.1913, 0.4], [0.3792, 0.6838, 0.79], [0.3502, 0.6897, 0.79], [0.2282, 0.7285, 0.38], [0.5111, 0.4819, 0.32], [0.8042, 0.1622, 0.38], [0.7835, 0.2141, 0.56], [0.683, 0.1196, 0.54], [0.3642, 0.7083, 0.54], [0.2626, 0.1227, 0.52], [0.5582, 0.4307, 0.3], [0.2844, 0.4559, 0.41], [0.3657, 0.1807, 0.4], [0.3732, 0.6015, 0.75], [0.9034, 0.6026, 0.35], [0.1986, 0.1886, 0.3], [0.6803, 0.3783, 0.29], [0.4252, 0.6196, 0.32], [0.68, 0.3751, 0.31], [0.7775, 0.1647, 0.3], [0.3929, 0.5834, 0.28], [0.7626, 0.6706, 0.28], [0.3684, 0.6844, 0.28], [0.3684, 0.6908, 0.27], [0.3642, 0.6908, 0.26], [0.6029, 0.4761, 0.25]],
     arrive: 'st/jet/nigeria-night.webp', land: [0.55, 0.47], welcome: 'st/jet/nigeria-night.webp', thumb: 'st/jet/t-nigeria-night.webp',
@@ -75,13 +75,33 @@ export function build(scene, o) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const glow = document.createElement('canvas'); glow.width = glow.height = 64; { const c = glow.getContext('2d'), r = c.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); }
     group.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 2.2, map: new THREE.CanvasTexture(glow), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }))); }
-  buildHangar();
+  buildHangar(); buildForest();
   loadJSON('st/jet/Gulfstream.json').then(gl => {
     model = gl.scene; model.name = 'Gulfstream';
     model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.jet = true; if (o.material && o.material.name === 'Pearl enamel') { o.material.envMapIntensity = 1; o.material.emissive = new THREE.Color(0x2a2e38); } } });
     group.add(model); park();
   }).catch(e => console.warn('jet', e));
   buildHud();
+}
+// a forest around the airstrip and behind the hangar (the valley's own trees only show when you fly)
+function buildForest() {
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const spots = [];
+  for (let i = 0; i < 4000 && spots.length < 900; i++) {
+    const x = -40 - rnd() * 700, z = -120 + rnd() * 270;
+    if (Math.abs(z - RW.z) < 34 && x < RW.x0 + 6) continue;                                  // the runway and its edges
+    if (x > APRON.x0 - 8 && z > HANGAR.front - HD - 10 && z < APRON.z1 + 10) continue;          // the apron and the hangar
+    if (Math.hypot(x, z + 6) < 52) continue;                                                     // the garden
+    if (x < RW.x1 - 40 && Math.abs(z - RW.z) < 60) continue;                                     // the approach
+    spots.push([x, z, 0.75 + rnd() * 0.9, rnd() * Math.PI * 2]);
+  }
+  const cone = new THREE.ConeGeometry(2.6, 8, 7); cone.translate(0, 4.6, 0);
+  const cap = new THREE.ConeGeometry(1.5, 3.2, 7); cap.translate(0, 7.4, 0);
+  const trunk = new THREE.CylinderGeometry(0.35, 0.45, 1.4, 6); trunk.translate(0, 0.7, 0);
+  const meshes = [[cone, new THREE.MeshLambertMaterial({ color: 0x173326, emissive: 0x050c09 })], [cap, new THREE.MeshLambertMaterial({ color: 0xe8eef6, emissive: 0x2a3140 })], [trunk, new THREE.MeshLambertMaterial({ color: 0x3a2a1e })]]
+    .map(([g, m]) => { const im = new THREE.InstancedMesh(g, m, spots.length); im.name = 'AirstripForest'; group.add(im); return im; });
+  const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  spots.forEach(([x, z, k, r], i) => { M.compose(v.set(x, 0, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r), sc.set(k, k * (0.9 + (i % 5) * 0.06), k)); meshes.forEach(m => m.setMatrixAt(i, M)); });
 }
 // Mathilda's ivory hangar (from her walkthrough page): curved roof, steel frames, lights in the roof, folded doors
 function buildHangar() {
@@ -123,14 +143,19 @@ function space(k) {
   if (!spaceM) {
     if (!k || !group) return;
     spaceM = new THREE.Group(); spaceM.renderOrder = -5;
-    const pt = new THREE.TextureLoader().load('st/jet/space.webp'); pt.colorSpace = THREE.SRGBColorSpace; pt.wrapS = THREE.RepeatWrapping; pt.repeat.x = -1;   // Mathilda's planet panorama (seen from inside)
+    const pt = new THREE.TextureLoader().load('st/jet/space-stars.webp'); pt.colorSpace = THREE.SRGBColorSpace; pt.wrapS = THREE.RepeatWrapping; pt.repeat.x = -1;   // Mathilda's planet panorama (seen from inside)
     const sky = new THREE.Mesh(new THREE.SphereGeometry(5200, 48, 24), new THREE.MeshBasicMaterial({ map: pt, color: 0xffffff, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false })); sky.renderOrder = -5; sky.rotation.y = -Math.PI / 2; spaceM.add(sky);
     const pos = []; for (let i = 0; i < 2600; i++) { const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = 5000; pos.push(Math.sqrt(1 - u * u) * Math.cos(a) * r, Math.abs(u) * r * (Math.random() < 0.85 ? 1 : -0.3), Math.sqrt(1 - u * u) * Math.sin(a) * r); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     const st = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false })); st.renderOrder = -4; spaceM.add(st);
-    group.parent.add(spaceM); spaceM.userData = { sky, st };
+    group.parent.add(spaceM); spaceM.userData = { sky, st, planets: null };
+    // 6 Dec: the eight planets as real spheres, made in Blender from Mathilda's planet picture (3D Manor House/space3d/planets.blend)
+    loadJSON('st/jet/Planets.json').then(gl => { const p = gl.scene; p.scale.setScalar(55); p.traverse(o => { if (o.isMesh) { o.material.fog = false; o.frustumCulled = false; if (/ring/i.test(o.name)) { o.material.transparent = true; o.material.side = THREE.DoubleSide; o.material.depthWrite = false; } } });
+      p.children.forEach(o => { const r = Math.hypot(o.position.x, o.position.z), an = Math.atan2(o.position.x, -o.position.z) * 2.9; o.position.x = Math.sin(an) * r; o.position.z = -Math.cos(an) * r; });   // spread round the whole sky
+      spaceM.add(p); spaceM.userData.planets = p; }).catch(e => console.warn('planets', e));
   }
-  spaceM.visible = k > 0.001; spaceM.userData.sky.material.opacity = Math.min(1, k * 1.15); spaceM.userData.st.material.opacity = Math.max(0, Math.min(0.5, k * 0.8 - 0.2)); spaceM.userData.sky.rotation.y = -Math.PI / 2 + performance.now() / 1000 * 0.004;   // the planets drift slowly round
+  spaceM.visible = k > 0.001; spaceM.userData.sky.material.opacity = Math.min(1, k * 1.15); spaceM.userData.st.material.opacity = Math.max(0, Math.min(0.5, k * 0.8 - 0.2)); spaceM.userData.sky.rotation.y = -Math.PI / 2 + performance.now() / 1000 * 0.004;   // the stars drift slowly round
+  const pl = spaceM.userData.planets; if (pl) { pl.visible = k > 0.15; pl.children.forEach((o, i) => { o.rotation.y = performance.now() / 1000 * (0.05 + i * 0.013); }); }   // each planet turns
   if (opts.onSpace) opts.onSpace(k);
 }
 
@@ -353,6 +378,7 @@ function flight(d) {
 function flyover(d) {
   O.clouds.visible = O.clouds2.visible = false; O.groundV.visible = false;
   const t = tex(d.arrive); O.back.material.map = t; O.back.material.needsUpdate = true; O.back.visible = true; O.sky.visible = false;
+  if (d.film) { O.video.src = d.film; O.video.play().then(() => { O.back.material.map = O.vtex; O.back.material.needsUpdate = true; }).catch(() => {}); }   // 6 Dec: Bondi from the drone (the picture until the film runs)
   hud.querySelector('.hh-read').textContent = `Flying low over ${d.name}`;
   O.cam.position.set(0, 0, 0); O.cam.rotation.set(0, 0, 0); O.cam.fov = 48; O.cam.updateProjectionMatrix();
   const D = 2400, vh = 2 * D * Math.tan(THREE.MathUtils.degToRad(O.cam.fov / 2)), vw = vh * O.cam.aspect;
@@ -449,6 +475,16 @@ function comeHome(fromAir) {   // back over the forest at the manor, gear down, 
   if (model) model.visible = true; say('Home: coming in to land at the manor');
   };
   if (fromAir && opts.fade) opts.fade(go2); else go2();
+}
+// 6 Dec: straight to space, or straight to a place, from the Jump menu
+export function fly(k) {
+  if (!model) return;
+  if (J.mode !== 'parked') abort();
+  hud.hidden = false; J.at = 'home';
+  if (k === 'space') {
+    J.dest = null; J.mode = 'air'; J.x = -300; J.z = RW.z; J.h = -Math.PI / 2; J.y = 14000; J.v = 160; J.pitch = 0.04; J.bank = 0; J.gear = 1; J.camYaw = J.h + 0.6; J.camPitch = 0.12;
+    model.visible = true; setGear(model, 1); setHud(); say('Space · ↑ ↓ ← → to fly · Land at home brings you back');
+  } else if (DEST[k]) { J.dest = DEST[k]; J.mode = 'flight'; model.visible = false; openOverlay(); setHud(); flyover(DEST[k]); }
 }
 // for testing
 export function test(k) { if (k === 'pick') return board(); if (DEST[k] || k === 'free') { hud.hidden = false; return go(k); } }

@@ -570,9 +570,10 @@ const JUMP_MENU = {
     ['boutique', 'The studio', 'Christmas cards'], ['boutique', 'The lift'], ['boutique', 'The stone room']],
   Upstairs: [['boutique', 'Balcony'], ['boutique', 'The X-In room'], ['boutique', 'The Think, Feel & Dream room'], ['boutique', 'The white bedroom'], ['boutique', 'The travel room']],
   Below: [['giftroom', 'Santa’s gift room'], ['aquarium', 'The aquarium ball pit']],
+  'Fly away': [['fly', 'space', 'Space'], ['fly', 'la', 'Santa Monica, Los Angeles'], ['fly', 'bondi', 'Bondi Beach, Sydney'], ['fly', 'ng', 'Nigeria']]   // 6 Dec (Zermatt is coming)
 };
 function fillJumps() {
-  const opt = ([sc, k, label]) => SCENES[sc] && SCENES[sc].jumps[k] ? `<option value="${sc}|${k}">${label || k}</option>` : '';
+  const opt = ([sc, k, label]) => (sc === 'fly' || (SCENES[sc] && SCENES[sc].jumps[k])) ? `<option value="${sc}|${k}">${label || k}</option>` : '';
   jumpSel.innerHTML = `<option value="">${I18n.t('Jump to…')}</option>` + Object.entries(JUMP_MENU).map(([g, list]) => `<optgroup label="${g}">${list.map(opt).join('')}</optgroup>`).join('');
 }
 function setScene(name, x, z, yaw, keepPitch) {
@@ -591,6 +592,7 @@ function setScene(name, x, z, yaw, keepPitch) {
 }
 jumpSel.addEventListener('change', () => {
   const [sc, name] = jumpSel.value.split('|'); jumpSel.value = ''; canvas.focus();
+  if (sc === 'fly') { if (active !== 'garden') { jumpTo('garden', 'The Gulfstream'); setTimeout(() => Jet.fly(name), 1600); } else Jet.fly(name); return; }   // 6 Dec: space and the places the jet flies to
   jumpTo(sc, name);
 });
 // go to a named place (from the Jump menu or the floor plan); j = [x, z, yaw, level, door to open]
