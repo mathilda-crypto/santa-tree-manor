@@ -227,7 +227,8 @@ Pump.build(garden, { collide: (x, z, r) => circ(x, z, r), say: m => { hint.textC
 Mailbox.build(garden, { collide: (x, z, r) => circ(x, z, r) });   // 6 Dec: Santa's mailbox by the gate
 // 6 Dec: name plates by the Snowcrawler's carport and the Airspeeder's pad (the Falcon's is in the hangar)
 Names.plate(garden, 'car', Car.PORT.x + 3.6, Car.PORT.z - 3.1, Math.PI / 2); circ(Car.PORT.x + 3.6, Car.PORT.z - 3.1, 0.25);
-Names.plate(garden, 'sled', Sled.PARK.x + 2.3, Sled.PARK.z - 2.2, -Math.PI / 2 + 0.5); circ(Sled.PARK.x + 2.3, Sled.PARK.z - 2.2, 0.25); circ(Sled.PARK.x, Sled.PARK.z, 1.1); circ(Sled.PARK.x + 0.35, Sled.PARK.z - 1.3, 0.8); circ(Sled.PARK.x - 0.4, Sled.PARK.z + 1.2, 0.8);   // 6 Dec: Valkyrie
+{ const pg = Names.plate(garden, 'sled', Sled.PARK.x + 2.4, Sled.PARK.z - 2.6, -0.4); const [post, , board, rim] = pg.children; post.scale.y = 1.65; post.position.y = 0.825; board.position.y += 0.65; rim.position.y += 0.65; }   // 6 Dec: a taller post, so the plate shows over Valkyrie
+circ(Sled.PARK.x + 2.4, Sled.PARK.z - 2.6, 0.25); circ(Sled.PARK.x, Sled.PARK.z, 1.1); circ(Sled.PARK.x + 0.35, Sled.PARK.z - 1.3, 0.8); circ(Sled.PARK.x - 0.4, Sled.PARK.z + 1.2, 0.8);   // 6 Dec: Valkyrie
 Names.plate(garden, 'heli', Heli.PAD.x - Heli.PAD.r - 1.2, Heli.PAD.z - 3.6, -Math.PI / 2 + 0.35); circ(Heli.PAD.x - Heli.PAD.r - 1.2, Heli.PAD.z - 3.6, 0.25);
 GardenModels.build(garden, { lanterns, glass: lampGlass, trees: deco, spots: facadeSpots, rnd, onAdded: o => { if (o.position.z < 1.35) manorParts.push(o); } });
 // fairy lights on the decorated garden trees: one string per tree, so each tree can be clicked off and on (5 Dec)
@@ -563,7 +564,7 @@ function hallFloor() {
 // ================================================================ STATE / NAV
 const SCENES = {
   garden: { scene: garden, exposure: 0.95, bloom: 0.38, eye: 1.7, speed: 4.2,
-    jumps: { 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'The carport': [-19.2, 19.5, -1.25], 'Valkyrie': [1.2, 26.5, 0.55], 'The Gulfstream': [-60, 16, -0.28], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0], 'The helipad': [17.5, 17.6, Math.PI / 2] } },
+    jumps: { 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'The carport': [-19.2, 19.5, -1.25], 'Valkyrie': [8.2, 27.2, 0.5], 'The Gulfstream': [-60, 16, -0.28], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0], 'The helipad': [17.5, 17.6, Math.PI / 2] } },
   aquarium: { scene: Aqua.build(), exposure: 1.0, bloom: 0.55, eye: 1.6, speed: 2.6, jumps: { 'The aquarium ball pit': [0, -3.6, Math.PI] } },
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
     jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.3, 3.2, 1.43, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
