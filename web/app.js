@@ -234,7 +234,15 @@ Mailbox.build(garden, { collide: (x, z, r) => circ(x, z, r) });   // 6 Dec: Sant
 // 6 Dec: name plates by the Snowcrawler's carport and the Airspeeder's pad (the Falcon's is in the hangar)
 { const pg = Names.plate(garden, 'car', Car.PORT.x + 3.4, Car.PORT.z, Math.PI / 2, -0.016); const [post, foot, board, rim] = pg.children;   // 6 Dec: hangs from the carport's front edge, 1.8 times bigger
   post.visible = foot.visible = false; board.rotation.x = rim.rotation.x = 0; rim.position.set(0, 1.12, -0.02); pg.scale.setScalar(1.8);
-  for (const sx of [-0.4, 0.4]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.13, 6), rim.material); ch.position.set(sx, 1.378, -0.01); pg.add(ch); } }
+  for (const sx of [-0.4, 0.4]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.13, 6), rim.material); ch.position.set(sx, 1.378, -0.01); pg.add(ch); }
+  // 6 Dec (evening): Christmas lights round the sign, and the sign lit a little from within, so the name reads in the dark
+  { const f = board.material[4]; f.emissive.setHex(0xffffff); f.emissiveMap = f.map; f.emissiveIntensity = 0.55; f.needsUpdate = true; }
+  { const pts = [], W = 0.54, H = 0.23, N = 30; for (let i = 0; i < N; i++) { const t = i / N * 2 * (W + H) * 2, per = 2 * (W * 2 + H * 2); let d = (i / N) * per, x, y;
+      if (d < 2 * W) { x = -W + d; y = H; } else if ((d -= 2 * W) < 2 * H) { x = W; y = H - d; } else if ((d -= 2 * H) < 2 * W) { x = W - d; y = -H; } else { d -= 2 * W; x = -W; y = -H + d; } pts.push([x, 1.12 + y, 0.03]); }
+    const cols = [[2.2, 0.3, 0.25], [2.2, 1.7, 0.45], [0.4, 1.9, 0.5], [0.5, 0.9, 2.4], [2.1, 2.0, 1.7]], c = new THREE.Color();
+    const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.018, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), pts.length); const M = new THREE.Matrix4();
+    pts.forEach(([x, y, z], i) => { M.makeTranslation(x, y, z); bulbs.setMatrixAt(i, M); bulbs.setColorAt(i, c.setRGB(...cols[i % cols.length])); }); pg.add(bulbs);
+    const lamp = new THREE.PointLight(0xffe2b0, 1.2, 3.2, 2); lamp.position.set(0, 1.12, 0.55); pg.add(lamp); } }
 { const pg = Names.plate(garden, 'sled', Sled.PARK.x + 2.4, Sled.PARK.z - 2.6, -0.4); const [post, , board, rim] = pg.children; post.scale.y = 1.65; post.position.y = 0.825; board.position.y += 0.65; rim.position.y += 0.65; }   // 6 Dec: a taller post, so the plate shows over Valkyrie
 circ(Sled.PARK.x + 2.4, Sled.PARK.z - 2.6, 0.25); circ(Sled.PARK.x, Sled.PARK.z, 1.1); circ(Sled.PARK.x + 0.35, Sled.PARK.z - 1.3, 0.8); circ(Sled.PARK.x - 0.4, Sled.PARK.z + 1.2, 0.8);   // 6 Dec: Valkyrie
 Names.plate(garden, 'heli', Heli.PAD.x - Heli.PAD.r - 1.2, Heli.PAD.z - 3.6, -Math.PI / 2 + 0.35); circ(Heli.PAD.x - Heli.PAD.r - 1.2, Heli.PAD.z - 3.6, 0.25);
@@ -1344,6 +1352,7 @@ function frame() {
     }
     doors[0].rotation.y = -doorOpen * 1.45; doors[1].rotation.y = doorOpen * 1.45;
     Weather.tick(dt);
+    snow.visible = spaceK < 0.15;   // 6 Dec (evening): no snowflakes up in space
     if (flying) garden.fog.density = (0.00042 + garden.fog.density * 0.01) * (1 - spaceK * 0.95);   // up in the air you see far (and further still towards space)
     const arr = snowGeo.attributes.position.array;
     for (let i = 0; i < SNOW; i++) {

@@ -122,7 +122,7 @@ export function setup(o) {
         if (Math.abs(c.x - cx) < 0.36 && Math.abs(c.z - cz) < 0.2 && c.y < 0.7 && s.x < 0.75) spinG.attach(m); }
       wheels.push({ steerG, spinG, front: cx < 0 });
     }
-    roofLights(car);
+    // 6 Dec (evening): the lights were meant for the name sign over the car, not the car (app.js)
     place();
   }).catch(e => console.warn('porsche', e));
   buildHud();

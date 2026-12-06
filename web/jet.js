@@ -209,9 +209,10 @@ function buildHangar() {
   // the fact sheet: printed paper on the left-hand wall inside, near the front
   const L = AIR[lang] || AIR.en, pc = document.createElement('canvas'); pc.width = 900; pc.height = 1280; drawSheet(pc.getContext('2d'), L);
   const ptx = new THREE.CanvasTexture(pc); ptx.colorSpace = THREE.SRGBColorSpace; ptx.anisotropy = 8;
-  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.99), new THREE.MeshLambertMaterial({ map: ptx, emissive: 0xffffff, emissiveMap: ptx, emissiveIntensity: 0.3, color: 0xa8a8a8, fog: false })); sheet.name = 'AirSheet';
-  sheet.position.set(...P(-12 + 0.2, 0, -2.75)); sheet.position.y = 1.85; sheet.rotation.y = Math.PI / 2; group.add(sheet);
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.09, 1.5), new THREE.MeshLambertMaterial({ color: 0x3a2f22 })); frame.position.copy(sheet.position); frame.position.x -= 0.025; group.add(frame);
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 4.98),   // 6 Dec (evening): as big as two of the wall's panels
+    new THREE.MeshLambertMaterial({ map: ptx, emissive: 0xffffff, emissiveMap: ptx, emissiveIntensity: 0.3, color: 0xa8a8a8, fog: false })); sheet.name = 'AirSheet';
+  sheet.position.set(...P(-12 + 0.32, 0, -2.75)); sheet.position.y = 3.25; sheet.rotation.y = Math.PI / 2; group.add(sheet);   // out in front of the wall's rail
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.03, 5.14, 3.66), new THREE.MeshLambertMaterial({ color: 0x3a2f22 })); frame.position.copy(sheet.position); frame.position.x -= 0.025; group.add(frame);
   HD_.sheet = sheet; HD_.sheetAt = { x: sheet.position.x, z: sheet.position.z }; HD_.switchAt = HD_.switches.map(g2 => ({ x: g2.position.x, z: g2.position.z }));
 }
 function wrapT(q, text, x, y, w, lh) { const words = text.split(' '); let line = ''; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (q.measureText(t).width > w && line) { q.fillText(line, x, y); y += lh; line = wd; } else line = t; } if (line) { q.fillText(line, x, y); y += lh; } return y; }
