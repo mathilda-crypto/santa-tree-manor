@@ -19,7 +19,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const ease = k => k * k * (3 - 2 * k);
 export const DEST = {
   la: { key: 'la', name: 'Santa Monica', place: 'Los Angeles, USA', km: 8880, sky: ['#27306b', '#c2577e', '#ffaf66'], cloud: '#f1c3b4',
-    arrive: 'st/jet/santa-monica-above.webp', land: [0.6, 0.74], welcome: 'st/jet/santa-monica-pier.webp', thumb: 'st/jet/t-santa-monica-pier.webp',
+    arrive: 'st/jet/santa-monica-above.webp', film: 'st/jet/santa-monica.mp4', once: true, land: [0.6, 0.74], welcome: 'st/jet/santa-monica-pier.webp', thumb: 'st/jet/t-santa-monica-pier.webp',
     line: 'The pier, the big wheel and the Pacific at sunset.' },
   bondi: { key: 'bondi', name: 'Bondi Beach', place: 'Sydney, Australia', km: 15600, sky: ['#2f62a8', '#94c1e8', '#ffe2b0'], cloud: '#ffffff',
     arrive: 'st/jet/bondi.webp', film: 'st/jet/bondi.mp4', land: [0.33, 0.36], welcome: 'st/jet/bondi.webp', thumb: 'st/jet/t-bondi.webp',
@@ -356,7 +356,7 @@ function flight(d) {
   const from = J.at, cs = d.sky.map(c => new THREE.Color(c)); O.skyU.top.value.copy(cs[0]); O.skyU.mid.value.copy(cs[2]); O.skyU.low.value.copy(cs[1]);
   const night = d.key === 'ng' || d.key === 'home';
   O.clouds.visible = O.clouds2.visible = !!d.cloud; if (d.cloud) { O.clouds.material.color.set(d.cloud); O.clouds2.material.color.set(d.cloud); }
-  O.groundV.visible = !!d.video; if (d.video) { if (!O.video.src.endsWith(d.video)) O.video.src = d.video; O.video.play().catch(() => {}); O.groundV.material.color.setScalar(2.2); }
+  O.groundV.visible = !!d.video; if (d.video) { O.video.loop = true; O.video.playbackRate = 1; if (!O.video.src.endsWith(d.video)) O.video.src = d.video; O.video.play().catch(() => {}); O.groundV.material.color.setScalar(2.2); }
   O.back.visible = false; O.sky.visible = true; O.jetM.visible = true; setGear(O.jetM, 1); if (O.tw) O.tw.visible = false;
   hud.querySelector('.hh-read').textContent = d.key === 'home' ? 'Flying home' : `Flying to ${d.name}`;
   O.cap.querySelector('b').textContent = d.key === 'home' ? 'Flying home to Sweden' : `Flying to ${d.name}`;
@@ -378,7 +378,8 @@ function flight(d) {
 function flyover(d) {
   O.clouds.visible = O.clouds2.visible = false; O.groundV.visible = false;
   const t = tex(d.arrive); O.back.material.map = t; O.back.material.needsUpdate = true; O.back.visible = true; O.sky.visible = false;
-  if (d.film) { O.video.src = d.film; O.video.play().then(() => { O.back.material.map = O.vtex; O.back.material.needsUpdate = true; }).catch(() => {}); }   // 6 Dec: Bondi from the drone (the picture until the film runs)
+  if (d.film) { O.video.src = d.film; O.video.loop = !d.once; O.video.onloadedmetadata = () => { O.video.playbackRate = d.once ? Math.max(0.5, O.video.duration / (d.key === 'ng' ? 16 : 12)) : 1; };   // 6 Dec: Santa Monica's drone flight plays once, slowed to the length of the pass
+    O.video.play().then(() => { O.back.material.map = O.vtex; O.back.material.needsUpdate = true; }).catch(() => {}); }   // 6 Dec: Bondi from the drone (the picture until the film runs)
   hud.querySelector('.hh-read').textContent = `Flying low over ${d.name}`;
   O.cam.position.set(0, 0, 0); O.cam.rotation.set(0, 0, 0); O.cam.fov = 48; O.cam.updateProjectionMatrix();
   const D = 2400, vh = 2 * D * Math.tan(THREE.MathUtils.degToRad(O.cam.fov / 2)), vw = vh * O.cam.aspect;
