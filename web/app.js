@@ -510,13 +510,14 @@ function toGLB(json) {
   Flowers.hallReady({ scene: boutique, bouquets: Furn.billboards, blockers: Furn.blockers, say: t => { hint.textContent = t; } });
   Stones.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.stones), setHint: t => hint.textContent = t });
   // 6 Dec (evening): gold words over the stone room, the Christmas card room and the lift
-  for (const [d, words] of [[hallDoors.find(d => d.stones), 'The way it should be'], [hallDoors.find(d => d.cards), 'The world to write'], [hallDoors.find(d => d.lift), 'Gravity calls you down']]) { const c = document.createElement('canvas'); c.width = 2048; c.height = 192; const g = c.getContext('2d');   // 6 Dec (evening): gold handwriting on the white moulding over the stone room's door
+  for (const [d, words] of [[hallDoors.find(d => d.stones), 'The way it should be'], [hallDoors.find(d => d.cards), 'The world to write'], [hallDoors.find(d => d.lift), 'Gravity calls you down'], [hallDoors.find(d => d.name === 'the room under the west stairs'), 'We can make things better']]) { const c = document.createElement('canvas'); c.width = 2048; c.height = 192; const g = c.getContext('2d');   // 6 Dec (evening): gold handwriting on the white moulding over the stone room's door
     let fs = 190; do { g.font = `italic ${fs}px "Snell Roundhand","Brush Script MT","Segoe Script",cursive`; fs -= 8; } while (g.measureText(words).width > 1960 && fs > 100); g.textAlign = 'center'; g.textBaseline = 'middle';
     const gr = g.createLinearGradient(0, 30, 0, 170); gr.addColorStop(0, '#a8761c'); gr.addColorStop(0.5, '#6e4808'); gr.addColorStop(1, '#b0822a');
     g.lineWidth = 6; g.strokeStyle = 'rgba(70,40,5,.7)'; g.strokeText(words, 1024, 100); g.fillStyle = gr; g.fillText(words, 1024, 100);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.14), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-    m.position.set(d.x, 3.04, d.z + 0.181); boutique.add(m); }
+    if (d.axis === 'z') { m.position.set(d.x - d.out[0] * 0.181, d.h + 0.24, d.z); m.rotation.y = -d.out[0] * Math.PI / 2; } else m.position.set(d.x, 3.04, d.z + 0.181);   // 6 Dec (evening): and over the kitchen door
+    boutique.add(m); }
   Cards.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.cards), setHint: t => hint.textContent = t, onModal: on => { modal = on; keys.clear(); held.clear(); } });
   Lift.hallReady({ scene: boutique, env,
     setBusy: b => { busy = b; keys.clear(); held.clear(); }, setHint: t => hint.textContent = t,
