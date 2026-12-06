@@ -771,6 +771,7 @@ function doAction() {
   else if (k === 'through' && nearDoor) intoVoid(nearDoor);
   else if (k === 'tree') { if (Deco.trayOpen()) Deco.closeTray(); else Deco.openTray(); }
   else if (k === 'wish') Deco.openWish();
+  else if (k === 'books') Furn.chooseBook();
   else if (k === 'heli') Heli.start();
   else if (k === 'car') Car.start();
   else if (k === 'jet') Jet.board();
@@ -1223,6 +1224,7 @@ function frame() {
       const dd = Math.hypot(player.x - d.x, player.z - d.z); if (dd < bd) { bd = dd; best = d; }
     }
     if (!best && boutiqueReady && Deco.nearTree(player.x, player.z, hall.level)) { kind = 'tree'; label = Deco.trayOpen() ? 'Close the decorations (E)' : 'Decorate the tree (E)'; }
+    else if (!best && boutiqueReady && Furn.nearBooks(player.x, player.z, hall.level)) { kind = 'books'; label = 'Choose a book to read (E)'; }   // 6 Dec
     else if (!best && boutiqueReady && Deco.nearPedestal(player.x, player.z, hall.level) && globeInView()) { label = Deco.wishLabel(); kind = label ? 'wish' : ''; }
     Lift.nowOut();
     if (boutiqueReady && hall.level === 0 && Stones.nearBowl(player.x, player.z)) { best = null; if (!Stones.picking()) { kind = 'stone'; label = 'Pick your stone (E)'; } }
@@ -1268,6 +1270,7 @@ function frame() {
       else if (kind === 'roofLift') at = { x: 0, y: Roof.DECK.y + 1.9, z: player.z - 1.2 };
       else if (kind === 'aqua-up') at = { x: Math.sign(player.x) * Aqua.SD.x, y: Aqua.floorY(-5.4) + 1.6, z: -5.6 };
       else if (kind === 'aqua-lift') at = { x: 0, y: Aqua.floorY(-5.4) + 1.7, z: -8.4 };
+      else if (kind === 'books') at = Furn.booksAt();
       else if (kind === 'wish') at = { x: Deco.PEDESTAL.x, y: 1.75, z: Deco.PEDESTAL.z };
       else if (kind === 'stone') at = { x: Stones.PED.x, y: 1.35, z: Stones.PED.z };
       else if (kind === 'bedIn' || kind === 'bedOut') at = kind === 'bedIn' ? { x: Bedroom.BED.x, y: Bedroom.BED.y + 1.45, z: Bedroom.BED.z } : { x: player.x + Math.sin(player.yaw) * 1.6, y: Bedroom.BED.y + 0.9, z: player.z - Math.cos(player.yaw) * 1.6 };

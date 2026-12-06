@@ -451,7 +451,7 @@ export function turn(ray, level) {
 export function handleClick(ray) {
   if (!ctx) return false;
   const h = pick(ray); if (!h) return false;
-  if (h.object.userData.book) { if (h.object.userData.book === 'pink') PowerBook.show(ctx); else openBook(); return true; }
+  if (h.object.userData.book) { chooseBook(h.object.userData.book); return true; }   // 6 Dec: both books side by side to choose from
   return false;
 }
 // walking: furniture and the balcony pieces block the way
@@ -548,6 +548,45 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeViewer();
 });
 let lastFocus = null;
+// 6 Dec: choosing a book: walk up to the table (or click either book) and both lie open to view, side by side, large:
+// the cover, the title, what is inside, and a button to read it. ← → move between them, Enter reads, Esc puts them down.
+let chooser = null;
+const CCSS = `.book-choose{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;background:rgba(12,10,8,.72);backdrop-filter:blur(3px);padding:16px}
+.book-choose[hidden]{display:none}.bc-box{position:relative;width:min(900px,96vw);max-height:94vh;overflow:auto;background:#fbf3e3;border:1px solid #b8924c;border-radius:16px;padding:20px 22px 18px;box-shadow:0 20px 60px #000b;font-family:Georgia,serif;color:#3a2a20;text-align:center}
+.bc-box h2{margin:0 0 4px;font:italic 600 26px Georgia,serif;color:#5a3d1c}.bc-box>p{margin:0 0 14px;color:#7a6440;font-size:15px}
+.bc-row{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:620px){.bc-row{grid-template-columns:1fr}}
+.bc-card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 14px 16px;border-radius:14px;border:2px solid transparent;background:#f4e8d0;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
+.bc-card:hover,.bc-card:focus-within{transform:translateY(-4px);border-color:#b8924c;box-shadow:0 10px 26px rgba(90,61,28,.25)}
+.bc-art{width:100%;aspect-ratio:1160/905;display:flex;align-items:center;justify-content:center;border-radius:8px;overflow:hidden;background:#2b2018}.bc-art img,.bc-art svg{width:100%;height:100%;object-fit:cover;display:block}
+.bc-card h3{margin:4px 0 0;font:600 19px Georgia,serif}.bc-card .bc-what{margin:0;font-size:14.5px;line-height:1.4;color:#5a4a36}.bc-card .bc-eg{margin:2px 0 4px;font:italic 14px Georgia,serif;color:#7a5b33}
+.bc-card button{min-height:44px;padding:0 22px;border-radius:999px;border:1px solid #9c7a3c;background:#5a3d1c;color:#fbf0d9;font:16px Georgia,serif;cursor:pointer}.bc-card button:hover,.bc-card button:focus-visible{background:#7a5428;outline:2px solid #e3b75b;outline-offset:2px}
+.bc-blue button{background:#1f2f5a;border-color:#3d5288}.bc-blue button:hover,.bc-blue button:focus-visible{background:#2d4380}.bc-pink button{background:#8a2456;border-color:#b23c73}.bc-pink button:hover,.bc-pink button:focus-visible{background:#a52f69}
+.bc-x{position:absolute;top:10px;right:12px;width:36px;height:36px;border-radius:50%;border:1.5px solid #b8924c;background:#fbf3df;color:#7a4b12;font:700 22px/1 system-ui,sans-serif;cursor:pointer}`;
+export function chooseBook(focus) {
+  if (!ctx) return;
+  if (!chooser) {
+    const st = document.createElement('style'); st.textContent = CCSS; document.head.appendChild(st);
+    chooser = document.createElement('div'); chooser.className = 'book-choose'; chooser.hidden = true; chooser.setAttribute('role', 'dialog'); chooser.setAttribute('aria-modal', 'true'); chooser.setAttribute('aria-label', 'Choose a book to read');
+    const eg = PowerBook.ENTRIES[0];
+    chooser.innerHTML = `<div class="bc-box"><button type="button" class="bc-x" aria-label="Put the books down">×</button><h2>Which book would you like to read?</h2><p>Two velvet books lie on the table.</p><div class="bc-row">
+      <div class="bc-card bc-blue" data-k="blue"><div class="bc-art"><img src="st/hall/book_cover.webp" alt="The midnight-blue velvet prayer book with gold-edged pages"></div><h3>The blue velvet prayer book</h3><p class="bc-what">${PRAYERS.length} short prayers, one on each page – quiet, gentle words for the day.</p><p class="bc-eg">“${PRAYERS[0]}”</p><button type="button">📘 Read the prayer book</button></div>
+      <div class="bc-card bc-pink" data-k="pink"><div class="bc-art">${PowerBook.COVER}</div><h3>Invisible Power · Whispers</h3><p class="bc-what">${PowerBook.ENTRIES.length} whispers of courage and kindness, one on each page.</p><p class="bc-eg">${eg[0]}: “${eg[1]}”</p><button type="button">📕 Read Invisible Power</button></div></div></div>`;
+    document.body.appendChild(chooser);
+    const close = () => { chooser.hidden = true; ctx.onModal(false); };
+    chooser.querySelector('.bc-x').onclick = close;
+    chooser.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === chooser) close(); });
+    chooser.querySelectorAll('.bc-card').forEach(c => c.onclick = () => { const k = c.dataset.k; chooser.hidden = true; setBook(k); setTimeout(() => { if (k === 'pink') PowerBook.show(ctx); else openBook(); showSwap(); }, 40); });
+    chooser.addEventListener('keydown', e => { e.stopPropagation();
+      if (e.key === 'Escape') close();
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const bs = [...chooser.querySelectorAll('.bc-card button')]; bs[e.key === 'ArrowLeft' ? 0 : 1].focus(); e.preventDefault(); } });
+  }
+  chooser.hidden = false; ctx.onModal(true);
+  chooser.querySelector(`.bc-card[data-k="${focus === 'pink' ? 'pink' : 'blue'}"] button`).focus();
+}
+// the prompt by the table
+const _bt = new THREE.Vector3();
+export function booksAt() { bookMesh.getWorldPosition(_bt); return { x: _bt.x, y: _bt.y + 0.55, z: _bt.z }; }
+export function nearBooks(x, z, level) { if (level !== 0 || !bookMesh) return false; bookMesh.getWorldPosition(_bt); return Math.hypot(x - _bt.x, z - _bt.z) < 2.2; }
 function openBook() {
   if (!cover.src) { cover.src = 'st/hall/book_cover.webp'; spread.src = 'st/hall/book_spread.webp'; }
   page = 0; render(); lastFocus = document.activeElement; wrap.hidden = false; ctx.onModal(true); nextB.focus();

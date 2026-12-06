@@ -1,7 +1,7 @@
 // The pink velvet book "Invisible Power · Whispers" (5 Dec), from Mathilda's Invisible-Power-Whispers.html: a choice for the
 // book on the sofa table instead of the blue prayer book. Click it on the table and it opens here: the velvet cover, then
 // one whisper on each page (25), with Previous, Next and Close.
-const ENTRIES = [
+export const ENTRIES = [
   [
     "Courage",
     "Take the first step, even if your knees are still shaking."
@@ -103,7 +103,7 @@ const ENTRIES = [
     "Take a wish you’ve kept quiet and give it a place in your day."
   ]
 ];
-const COVER = `<svg viewBox="0 0 1160 905" aria-hidden="true" focusable="false">
+export const COVER = `<svg viewBox="0 0 1160 905" aria-hidden="true" focusable="false">
 <defs>
   <path id="front" d="M56 534 697 39 Q718 20 742 31 L1129 236 Q1153 250 1137 265 L582 816 Q565 834 542 825 L61 589 Q31 573 56 534Z"/>
   <clipPath id="velvet-cut"><use href="#front"/></clipPath>
