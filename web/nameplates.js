@@ -10,12 +10,14 @@ export const NAMES = {   // [en, sv, de, fi, nb, da, es, pt]
   jet: ['Santa Falcon', 'Tomtefalken', 'Santa-Falke', 'Joulupukin Haukka', 'Nissefalken', 'Julemandsfalken', 'Halcón de Papá Noel', 'Falcão do Pai Natal'],
   car: ['Santa Snowcrawler', 'Tomtens Snökrypare', 'Santas Schneekriecher', 'Joulupukin Lumiryömijä', 'Nissens Snøkryper', 'Julemandens Snekravler', 'Oruga de Nieve de Papá Noel', 'Lagarta de Neve do Pai Natal'],
   heli: ['Airspeeder-5', 'Luftsnabben-5', 'Luftflitzer-5', 'Ilmakiituri-5', 'Luftfareren-5', 'Luftfareren-5', 'Aeroveloz-5', 'Aeroveloz-5'],
-  horse: ['Peace', 'Frid', 'Frieden', 'Rauha', 'Fred', 'Fred', 'Paz', 'Paz']
+  horse: ['Peace', 'Frid', 'Frieden', 'Rauha', 'Fred', 'Fred', 'Paz', 'Paz'],
+  sled: ['Valkyrie', 'Valkyria', 'Walküre', 'Valkyyria', 'Valkyrie', 'Valkyrie', 'Valquiria', 'Valquíria']   // 6 Dec: the snowmobile
 };
 const KIND = {
   jet: ['Private jet', 'Privatjet', 'Privatjet', 'Yksityiskone', 'Privatfly', 'Privatfly', 'Jet privado', 'Jato privado'],
   car: ['Sports car', 'Sportbil', 'Sportwagen', 'Urheiluauto', 'Sportsbil', 'Sportsvogn', 'Deportivo', 'Desportivo'],
-  heli: ['Helicopter', 'Helikopter', 'Hubschrauber', 'Helikopteri', 'Helikopter', 'Helikopter', 'Helicóptero', 'Helicóptero']
+  heli: ['Helicopter', 'Helikopter', 'Hubschrauber', 'Helikopteri', 'Helikopter', 'Helikopter', 'Helicóptero', 'Helicóptero'],
+  sled: ['Snowmobile', 'Snöskoter', 'Schneemobil', 'Moottorikelkka', 'Snøscooter', 'Snescooter', 'Moto de nieve', 'Mota de neve']
 };
 const HANGAR = ['SANTA FALCON · HANGAR', 'TOMTEFALKENS HANGAR', 'HANGAR SANTA-FALKE', 'JOULUPUKIN HAUKAN HALLI', 'NISSEFALKENS HANGAR', 'JULEMANDSFALKENS HANGAR', 'HANGAR DEL HALCÓN DE PAPÁ NOEL', 'HANGAR DO FALCÃO DO PAI NATAL'];
 export const name = k => pick(NAMES[k]);

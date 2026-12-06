@@ -51,6 +51,7 @@ import * as Valley from './valley.js';
 import * as Jet from './jet.js';
 import * as Pump from './pump.js';   // 6 Dec: the water pump by the garden path   // 5 Dec (night): the Gulfstream
 import * as Car from './car.js';
+import * as Sled from './sled.js';   // 6 Dec: Valkyrie, the snowmobile
 import * as Flowers from './flowers.js';
 
 const $ = s => document.querySelector(s);
@@ -226,6 +227,7 @@ Pump.build(garden, { collide: (x, z, r) => circ(x, z, r), say: m => { hint.textC
 Mailbox.build(garden, { collide: (x, z, r) => circ(x, z, r) });   // 6 Dec: Santa's mailbox by the gate
 // 6 Dec: name plates by the Snowcrawler's carport and the Airspeeder's pad (the Falcon's is in the hangar)
 Names.plate(garden, 'car', Car.PORT.x + 3.6, Car.PORT.z - 3.1, Math.PI / 2); circ(Car.PORT.x + 3.6, Car.PORT.z - 3.1, 0.25);
+Names.plate(garden, 'sled', Sled.PARK.x + 2.3, Sled.PARK.z - 2.2, -Math.PI / 2 + 0.5); circ(Sled.PARK.x + 2.3, Sled.PARK.z - 2.2, 0.25); circ(Sled.PARK.x, Sled.PARK.z, 1.1); circ(Sled.PARK.x + 0.35, Sled.PARK.z - 1.3, 0.8); circ(Sled.PARK.x - 0.4, Sled.PARK.z + 1.2, 0.8);   // 6 Dec: Valkyrie
 Names.plate(garden, 'heli', Heli.PAD.x - Heli.PAD.r - 1.2, Heli.PAD.z - 3.6, -Math.PI / 2 + 0.35); circ(Heli.PAD.x - Heli.PAD.r - 1.2, Heli.PAD.z - 3.6, 0.25);
 GardenModels.build(garden, { lanterns, glass: lampGlass, trees: deco, spots: facadeSpots, rnd, onAdded: o => { if (o.position.z < 1.35) manorParts.push(o); } });
 // fairy lights on the decorated garden trees: one string per tree, so each tree can be clicked off and on (5 Dec)
@@ -285,6 +287,9 @@ Valley.build(garden, { pad: Heli.PAD, clear: (x, z) => Car.routeDist(x, z) < 14 
 Jet.build(garden, { say: m => { hint.textContent = m; }, fade: fn => fadeTo(fn), flash: () => { fadeEl.style.background = '#000'; fadeEl.style.opacity = 0.85; setTimeout(() => { fadeEl.style.opacity = 0; }, 250); }, onSpace: k => { spaceK = k; }, onHome: () => { Object.assign(player, { x: -52, z: 21, yaw: -2.0, pitch: 0.02 }); } });
 Car.setup({ scene: garden, env: null, floor: (x, z) => gardenHeight(x, z), gardenOk: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 1.5 && !blocked(x, z, colliders, 0.95), gardenEnd: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 0.8 && !blocked(x, z, colliders, 0.45), say: m => { hint.textContent = m; },
   fade: (fn, msg) => fadeTo(fn, msg), onDone: () => { player.x = Car.PORT.x + 4.6; player.z = Car.PORT.z + 2.2; player.yaw = -2.0; player.pitch = -0.05; } });
+let sledCols_ = null; const sledCols = () => sledCols_ || (sledCols_ = colliders.filter(c => !(c.r !== undefined && Math.hypot(c.x - Sled.PARK.x, c.z - Sled.PARK.z) < 1.6)));   // (not the sled's own spot)
+Sled.setup({ scene: garden, groundMat, trees: allTrees, routeDist: (x, z) => Car.routeDist(x, z), blocked: (x, z) => blocked(x, z, sledCols(), 0.7), say: m => { hint.textContent = m; },   // 6 Dec: Valkyrie
+  fade: (fn, msg) => fadeTo(fn, msg), onDone: () => { player.x = Sled.PARK.x - 2.4; player.z = Sled.PARK.z + 3.2; player.yaw = 0.5; player.pitch = -0.08; } });
 Kitten.build(garden, (x, z) => z > 4.5 && Math.hypot(x, z + 6) < FOREST_R - 3 && !onRoad(x, z) && !blocked(x, z, colliders, 0.35));   // 5 Dec: the kitten in the garden
 Roof.build(garden);   // 5 Dec: the roof top with the lift house
 // 5 Dec: how high things stand in the garden and beyond, for the helicopter (it always flies over them)
@@ -558,7 +563,7 @@ function hallFloor() {
 // ================================================================ STATE / NAV
 const SCENES = {
   garden: { scene: garden, exposure: 0.95, bloom: 0.38, eye: 1.7, speed: 4.2,
-    jumps: { 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'The carport': [-19.2, 19.5, -1.25], 'The Gulfstream': [-60, 16, -0.28], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0], 'The helipad': [17.5, 17.6, Math.PI / 2] } },
+    jumps: { 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'The carport': [-19.2, 19.5, -1.25], 'Valkyrie': [1.2, 26.5, 0.55], 'The Gulfstream': [-60, 16, -0.28], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0], 'The helipad': [17.5, 17.6, Math.PI / 2] } },
   aquarium: { scene: Aqua.build(), exposure: 1.0, bloom: 0.55, eye: 1.6, speed: 2.6, jumps: { 'The aquarium ball pit': [0, -3.6, Math.PI] } },
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
     jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.3, 3.2, 1.43, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
@@ -579,7 +584,7 @@ composer.addPass(gardenPass); composer.addPass(hallPass); composer.addPass(rende
 // one list for the whole place: the garden outside and the hall inside
 // 5 Dec (evening): a shorter Jump list, as Mathilda chose (every place still has its jump for the floor plan)
 const JUMP_MENU = {
-  Outside: [['garden', 'Garden gate'], ['garden', 'The helipad', `The helipad · ${Names.name('heli')}`], ['garden', 'The carport', `The carport · ${Names.name('car')}`], ['garden', 'The Gulfstream', `The hangar · ${Names.name('jet')}`], ['garden', 'The west side house'], ['garden', 'The east side house']],
+  Outside: [['garden', 'Garden gate'], ['garden', 'The helipad', `The helipad · ${Names.name('heli')}`], ['garden', 'The carport', `The carport · ${Names.name('car')}`], ['garden', 'Valkyrie', `The snowmobile · ${Names.name('sled')}`], ['garden', 'The Gulfstream', `The hangar · ${Names.name('jet')}`], ['garden', 'The west side house'], ['garden', 'The east side house']],
   Downstairs: [['boutique', 'Entrance'], ['boutique', 'The Santa Tree'], ['boutique', 'The kitchen'], ['boutique', 'The dining room'], ['boutique', 'The Christmas salon'], ['boutique', 'The library'],
     ['boutique', 'The studio', 'Christmas cards'], ['boutique', 'The lift'], ['boutique', 'The stone room']],
   Upstairs: [['boutique', 'Balcony'], ['boutique', 'The X-In room'], ['boutique', 'The Think, Feel & Dream room'], ['boutique', 'The white bedroom'], ['boutique', 'The travel room']],
@@ -592,7 +597,7 @@ function fillJumps() {
 }
 function setScene(name, x, z, yaw, keepPitch) {
   roof.y = null; roof.air = false;
-  if (name !== 'garden') { Heli.abort(); Car.abort(); Jet.abort(); }   // 5 Dec: the helicopter (and its panel) wait on the pad
+  if (name !== 'garden') { Heli.abort(); Car.abort(); Jet.abort(); Sled.abort(); }   // 5 Dec: the helicopter (and its panel) wait on the pad
   active = name; const S = SCENES[name];
   renderPass.scene = S.scene; renderer.toneMappingExposure = S.exposure; bloom.strength = S.bloom;
   bloom.threshold = name === 'garden' ? 0.92 : name === 'aquarium' ? 0.55 : 0.985;
@@ -780,6 +785,7 @@ function doAction() {
   else if (k === 'books') Furn.chooseBook();
   else if (k === 'heli') Heli.start();
   else if (k === 'car') Car.start();
+  else if (k === 'sled') Sled.start();
   else if (k === 'jet') Jet.board();
   else if (k === 'pump') Pump.pump();
   else if (k === 'mail') Mailbox.post();
@@ -824,7 +830,7 @@ fastBtn.addEventListener('click', () => { fast = !fast; fastBtn.setAttribute('ar
 // 5 Dec: Reset takes you back to where the visit starts, at the garden gate; the language button sits top right
 { const rb = document.createElement('button'); rb.id = 'reset'; rb.textContent = '⟲ ' + I18n.t('Reset'); rb.title = 'Back to the start, at the garden gate';
   fastBtn.before(rb);
-  rb.addEventListener('click', () => { canvas.focus(); if (busy) { location.reload(); return; } Heli.abort(); Car.abort(); Jet.abort(); document.querySelectorAll('.cm-wrap,.xin-ui.xin-lp').forEach(e => e.remove());
+  rb.addEventListener('click', () => { canvas.focus(); if (busy) { location.reload(); return; } Heli.abort(); Car.abort(); Jet.abort(); Sled.abort(); document.querySelectorAll('.cm-wrap,.xin-ui.xin-lp').forEach(e => e.remove());
     { const S = facadeSpots.sled, H = facadeSpots.sledHome, o = facadeSpots.sledObj; if (S && H) { Object.assign(S, H); if (o) { o.position.x = H.x; o.position.z = H.z; o.rotation.y = H.ry; } } try { localStorage.removeItem('stm-manor-sled'); } catch (e) {} }   // the sled home again
     Cafe.reset();   // and the café table and chairs
     jumpTo('garden', 'Garden gate'); }); }
@@ -1117,7 +1123,7 @@ function frame() {
   { const now = performance.now(), rd = Math.min(1, (now - (night.t || now)) / 1000); night.t = now; night.cur += (night.target - night.cur) * (1 - Math.exp(-rd * 3)); }
   renderer.toneMappingExposure = SCENES[active].exposure * night.cur;
   const S = SCENES[active];
-  const flying = active === 'garden' && (Heli.busy() || Car.busy() || Jet.busy());   // (the Porsche counts as flying: the same camera, the far view)
+  const flying = active === 'garden' && (Heli.busy() || Car.busy() || Jet.busy() || Sled.busy());   // (the Porsche counts as flying: the same camera, the far view)
   // gliding into the lift
   if (glide) {
     const dx = glide.x - player.x, dz = glide.z - player.z, dd = Math.hypot(dx, dz), st = Math.min(dd, 2.2 * dt);
@@ -1174,13 +1180,15 @@ function frame() {
   if (active === 'garden') {   // 5 Dec: the helicopter, and the sky that travels with you
     Heli.update(dt, new Set([...keys, ...held]), Comfort.joy, !!drag);
     Car.update(dt, new Set([...keys, ...held]), Comfort.joy, !!drag);
+    Sled.update(dt, new Set([...keys, ...held]), Comfort.joy);
     Jet.update(dt, new Set([...keys, ...held])); Pump.update(dt); Mailbox.update(dt, active === 'garden' ? player : null);
     if (Jet.busy()) { Jet.camera(camera, heliLook, !!drag); heliLook.dyaw = heliLook.dpitch = 0; player.x = Jet.state.x; player.z = Jet.state.z; }
+    if (Sled.busy()) { Sled.camera(camera, heliLook); heliLook.dyaw = heliLook.dpitch = 0; player.x = Sled.state.x; player.z = Sled.state.z; }
     if (Car.busy()) { Car.camera(camera, heliLook); heliLook.dyaw = heliLook.dpitch = 0; player.x = Car.state.x; player.z = Car.state.z; }
     if (flying && Heli.busy()) { Heli.camera(camera, heliLook); heliLook.dyaw = heliLook.dpitch = 0; player.x = Heli.state.x; player.z = Heli.state.z; }
     const far = flying ? (Jet.busy() ? Math.max(6000, Jet.state.y * 1.6 + 5000) : 6000) : 400; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
     { const vx = Jet.busy() ? Jet.state.x : Car.busy() ? Car.state.x : Heli.state.x, vz = Jet.busy() ? Jet.state.z : Car.busy() ? Car.state.z : Heli.state.z, high = (Heli.busy() && (Heli.state.y || 0) > 18) || (Jet.busy() && Jet.state.y > 18);
-      Valley.setVisible(flying && (high || Math.hypot(vx, vz + 6) > FOREST_R + 6)); }   // 5 Dec (night): the city is not seen from the courtyard, only once you are out of the garden or up high
+      Valley.setVisible(flying && !Sled.busy() && (high || Math.hypot(vx, vz + 6) > FOREST_R + 6)); }   // 5 Dec (night): the city is not seen from the courtyard, only once you are out of the garden or up high
     if (!moonBase.lengthSq()) moonBase.copy(moonDisc.position);
     skyDome.position.copy(camera.position); if (starPts) starPts.position.copy(camera.position); moonDisc.position.copy(moonBase).add(camera.position);
   }
@@ -1196,6 +1204,7 @@ function frame() {
     roadDark.style.opacity = road && !flying ? Math.min(1, Math.max(0, (player.z - 48) / (ROAD_Z1 - 8 - 48))) ** 1.4 : 0;
     const nearFront = Math.hypot(player.x, player.z - 2.2) < 5 && player.z > 0.6;
     if (!flying && (Heli.near(player.x, player.z) || heliInSight())) { kind = 'heli'; label = I18n.t('Start the Airspeeder-5 (E)'); }
+    else if (!flying && Sled.near(player.x, player.z)) { kind = 'sled'; label = I18n.t('Ride Valkyrie (E)'); }
     else if (!flying && Car.near(player.x, player.z)) { kind = 'car'; label = I18n.t('Drive the Santa Snowcrawler (E)'); }
     else if (!flying && Jet.doorNear(player.x, player.z) === 'door') { kind = 'hdoor'; label = Jet.doorLabel(); }
     else if (!flying && Jet.doorNear(player.x, player.z) === 'sheet') { kind = 'sheet'; label = Jet.sheetLabel(); }
@@ -1271,6 +1280,7 @@ function frame() {
       else if (kind === 'pump') at = { x: Pump.AT.x, y: 1.6, z: Pump.AT.z };
       else if (kind === 'hdoor' || kind === 'sheet') at = { x: player.x + Math.sin(player.yaw) * 1.2, y: 2.1, z: player.z - Math.cos(player.yaw) * 1.2 };
       else if (kind === 'mail') at = { x: Mailbox.AT.x, y: 1.8, z: Mailbox.AT.z };
+      else if (kind === 'sled') at = { x: Sled.state.x, y: 1.5, z: Sled.state.z };
       else if (kind === 'car') at = { x: Car.state.x, y: gardenHeight(Car.state.x, Car.state.z) + 1.7, z: Car.state.z };
       else if (kind === 'open-garden' || kind === 'enter') at = { x: 0, y: gardenHeight(0, 1.2) + 1.75, z: 0.75 };
       else if (kind === 'roofLift') at = { x: 0, y: Roof.DECK.y + 1.9, z: player.z - 1.2 };
@@ -1383,4 +1393,4 @@ Remote.setup({ quotes: () => { if (boutiqueReady) Deco.showQuoteBook(); }, book:
 Remote.quickLinks(document.querySelector('nav.panel'));   // 6 Dec: map, lights, rooms and sound at the bottom
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
-window.__manor = { garden, Jet, Mailbox, SpaceLift, findPath, standOk, lineOk, hallState: () => ({ ...hall }), goTest: (x, z) => { const path = findPath(x, z); goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; return path; }, Car, Deco, Houses, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
+window.__manor = { garden, Sled, Cards, Jet, Mailbox, SpaceLift, findPath, standOk, lineOk, hallState: () => ({ ...hall }), goTest: (x, z) => { const path = findPath(x, z); goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; return path; }, Car, Deco, Houses, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };

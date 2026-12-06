@@ -47,7 +47,7 @@ export function place(parent, s) {
     m0.traverse(m => { if (!m.isMesh) return; const o = m.material; if (o.map) o.map.colorSpace = THREE.SRGBColorSpace;
       m.material = new THREE.MeshLambertMaterial({ map: o.map, normalMap: o.normalMap || null, emissive: 0xffffff, emissiveMap: o.map, emissiveIntensity: 0.4 }); });
     // 6 Dec: living flames over the painted fire: three crossed sheets with a moving-fire shader (glowing, not paper), and sparks
-    const w = 0.62 * s, h = 0.62 * s, cx = BOX.x * s, cy = (BOX.y0 + 0.02) * s + h / 2, cz = BOX.z * s;
+    const w = 0.62 * s, h = 0.62 * s, cx = BOX.x * s, cy = (BOX.y0 - 0.05) * s + h / 2, cz = (BOX.z - 0.11) * s;   // 6 Dec: the flames start low, behind the logs
     for (const [ry, ph] of [[0, 0], [0.6, 1.7], [-0.6, 3.1]]) {
       const mat = fireMat(ph); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(cx, cy, cz + (ry ? -0.02 : 0.03) * s); m.rotation.y = ry; m.renderOrder = 4; g.add(m); fires.push(mat); }
     const N = 26, pos = new Float32Array(N * 3), sp = []; for (let i = 0; i < N; i++) sp.push({ t: Math.random(), x: (Math.random() - 0.5) * 0.4 * s, z: (Math.random() - 0.5) * 0.15 * s, v: (0.25 + Math.random() * 0.35) * s });

@@ -18,6 +18,8 @@ const TABLE = { x: -5.25, z: -13.4, hx: 1.05, hz: 0.42 };          // the easel 
 // your name and message go on a small note at the foot. [key, name, picture, small picture, ready-made]
 const PICS = [
   ['st7', 'Ice tree, yellow', 'st/cards/card7.webp', 'st/cards/t7.webp', true], ['st8', 'Copper tree, green', 'st/cards/card8.webp', 'st/cards/t8.webp', true],
+  // 6 Dec: the manor and its friends
+  ['st9', 'The manor in the snow', 'st/cards/card9.webp', 'st/cards/t9.webp', true], ['st10', 'Santa Falcon', 'st/cards/card10.webp', 'st/cards/t10.webp', true], ['st11', 'Santa Snowcrawler', 'st/cards/card11.webp', 'st/cards/t11.webp', true], ['st12', 'Peace the horse', 'st/cards/card12.webp', 'st/cards/t12.webp', true], ['st13', 'Airspeeder-5', 'st/cards/card13.webp', 'st/cards/t13.webp', true], ['st14', 'The wish', 'st/cards/card14.webp', 'st/cards/t14.webp', true], ['st15', 'Valkyrie', 'st/cards/card15.webp', 'st/cards/t15.webp', true],
   ['st1', 'Gold tinsel', 'st/cards/card1.webp', 'st/cards/t1.webp', true], ['st2', 'Icy blue tinsel', 'st/cards/card2.webp', 'st/cards/t2.webp', true],
   ['st3', 'Wine red tinsel', 'st/cards/card3.webp', 'st/cards/t3.webp', true], ['st4', 'Candle, green', 'st/cards/card4.webp', 'st/cards/t4.webp', true],
   ['st5', 'Frosted tree, blue', 'st/cards/card5.webp', 'st/cards/t5.webp', true], ['st6', 'Ivory Santa, red', 'st/cards/card6.webp', 'st/cards/t6.webp', true],
@@ -70,13 +72,13 @@ function drawCard(g, W, H, c, im) {
   g.strokeStyle = accent; g.lineWidth = 1.5; g.beginPath(); g.moveTo(W * 0.3, gy + H * 0.03); g.lineTo(W * 0.7, gy + H * 0.03); g.stroke();
   g.fillStyle = ink; let y = gy + H * 0.075;
   const lines = [];
-  if (c.to) lines.push(['Dear ' + c.to + ',', 'italic']);
+  if (c.to) lines.push([c.to, 'italic']);   // 6 Dec: no "Dear", no to and from – the message is free
   if (c.msg) {       // wrap the message
     g.font = `${W * 0.045}px Georgia, serif`;
     for (const para of c.msg.split('\n')) { let line = ''; for (const w of para.split(' ')) { const tryL = line ? line + ' ' + w : w; if (g.measureText(tryL).width > pw * 0.92 && line) { lines.push([line, '']); line = w; } else line = tryL; } lines.push([line, '']); }
   }
-  if (c.from) lines.push(['– ' + c.from, 'italic']);
-  for (const [txt, st] of lines.slice(0, 6)) { g.font = `${st} ${W * 0.045}px Georgia, serif`; g.fillText(txt, W / 2, y); y += W * 0.058; }
+  if (c.from) lines.push([c.from, 'italic']);
+  for (const [txt, st] of lines.slice(0, 8)) { g.font = `${st} ${W * 0.045}px Georgia, serif`; g.fillText(txt, W / 2, y); y += W * 0.058; }
   const q = c.quote && todaysQuote();
   if (q) {   // today's quote, small, at the foot of the card
     g.fillStyle = accent; g.font = `italic ${W * 0.034}px Georgia, serif`; const words = q.t.split(' '); let line = '', qy = Math.max(y + W * 0.03, H - W * 0.2), out = [];
@@ -92,12 +94,12 @@ function drawReady(g, W, H, c, im) {
     const rc = Math.max(W / im.width, H / im.height); g.save(); g.filter = 'blur(' + Math.round(W * 0.03) + 'px)'; g.drawImage(im, (W - im.width * rc) / 2, (H - im.height * rc) / 2, im.width * rc, im.height * rc); g.restore();
     const r = Math.min(W / im.width, H / im.height), w = im.width * r, h = im.height * r; g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
   }
-  const lines = []; if (c.to) lines.push(['Dear ' + c.to + ',', 'italic']);
+  const lines = []; if (c.to) lines.push([c.to, 'italic']);
   g.font = `${W * 0.04}px Georgia, serif`;
   if (c.msg) for (const para of c.msg.split('\n')) { let line = ''; for (const w2 of para.split(' ')) { const t2 = line ? line + ' ' + w2 : w2; if (g.measureText(t2).width > W * 0.74 && line) { lines.push([line, '']); line = w2; } else line = t2; } if (line) lines.push([line, '']); }
-  if (c.from) lines.push(['– ' + c.from, 'italic']);
+  if (c.from) lines.push([c.from, 'italic']);
   if (!lines.length) return;
-  const L = lines.slice(0, 5), lh = W * 0.052, bh = L.length * lh + W * 0.06, by = H - bh - W * 0.05;
+  const L = lines.slice(0, 7), lh = W * 0.052, bh = L.length * lh + W * 0.06, by = H - bh - W * 0.05;
   g.fillStyle = 'rgba(251,246,234,.93)'; g.strokeStyle = '#c9a45c'; g.lineWidth = Math.max(1, W * 0.004);
   const x0 = W * 0.09, bw = W * 0.82; g.beginPath(); g.roundRect ? g.roundRect(x0, by, bw, bh, W * 0.02) : g.rect(x0, by, bw, bh); g.fill(); g.stroke();
   g.fillStyle = '#3a2c22'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; let y = by + W * 0.03 + lh * 0.8;
@@ -344,14 +346,13 @@ export function openMaker() {
     <div>
       <label>Picture</label><div class="pics">${PICS.map(([k, n, s, t]) => `<button type="button" data-k="${k}" title="${n}" aria-label="${n}" style="background-image:url(${t || s})"></button>`).join('')}</div>
       <label for="cmGreet">Greeting</label><select id="cmGreet">${GREETINGS.map(g => `<option>${g}</option>`).join('')}</select>
-      <div class="row"><div><label for="cmTo">To</label><input id="cmTo" maxlength="40" placeholder="Name"></div><div><label for="cmFrom">From</label><input id="cmFrom" maxlength="40" placeholder="Your name"></div></div>
-      <label for="cmMsg">Message</label><textarea id="cmMsg" maxlength="220" placeholder="Wishing you a calm and happy Christmas…"></textarea>
+      <label for="cmMsg">Your words</label><textarea id="cmMsg" maxlength="320" rows="5" placeholder="Write anything you like – a line, a wish, a name or two…"></textarea>
       <div class="row"><div><label for="cmFmt">Format</label><select id="cmFmt">${Object.entries(FORMATS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></div>
         <div><label>Extras</label><label class="cm-chk"><input type="checkbox" id="cmFrame" checked> Gold frame</label><label class="cm-chk"><input type="checkbox" id="cmQuote"> Include today's quote</label></div></div>
       <label>Paper</label><div class="papers">${Object.entries(PAPERS).map(([k, v]) => `<button type="button" data-p="${k}" aria-label="${k} paper" style="background:${v[0]}"></button>`).join('')}</div>
     </div>
     <div><canvas width="600" height="840" aria-label="Your card"></canvas>
-      <div class="acts"><button type="button" class="primary cm-hang">Hang it on the card line</button><button type="button" class="cm-dl">Save picture</button><div class="cm-share"><button type="button" class="cm-sh">Share…</button><button type="button" class="cm-wa">WhatsApp</button><button type="button" class="cm-sms">SMS</button><button type="button" class="cm-cp">Copy link</button></div><small class="cm-note">On a phone you pick the app in the share sheet. On a computer the picture is saved – add it to your message. Your card is made on this device and is not sent to us.</small></div></div>
+      <div class="acts"><button type="button" class="primary cm-hang">Hang it on the card line</button><button type="button" class="cm-dl">Save picture</button><div class="cm-share"><button type="button" class="cm-sh">Share…</button><button type="button" class="cm-wa">WhatsApp</button><button type="button" class="cm-sms">SMS</button><button type="button" class="cm-cp">Copy link</button><button type="button" class="cm-x2">X</button><button type="button" class="cm-fb">Facebook</button><button type="button" class="cm-li">LinkedIn</button><button type="button" class="cm-tt">TikTok</button></div><small class="cm-note">On a phone, Share… lets you pick any app (TikTok and Instagram too) with the picture. X, Facebook, LinkedIn and TikTok also save the picture, so you can add it to your post. Your card is made on this device and is not sent to us.</small></div></div>
   </div>`;
   document.body.appendChild(ui);
   app.onModal && app.onModal(true);
@@ -370,14 +371,14 @@ export function openMaker() {
   $('#cmFmt').onchange = e => { c.fmt = e.target.value; const f = FORMATS[c.fmt]; cv.width = f[1]; cv.height = f[2]; draw(); };
   $('#cmFrame').onchange = e => { c.frame = e.target.checked; draw(); };
   $('#cmQuote').onchange = e => { c.quote = e.target.checked; draw(); };
-  for (const [id, k] of [['#cmTo', 'to'], ['#cmFrom', 'from'], ['#cmMsg', 'msg']]) $(id).oninput = e => { c[k] = e.target.value; draw(); };
+  for (const [id, k] of [['#cmMsg', 'msg']]) $(id).oninput = e => { c[k] = e.target.value; draw(); };
   $('.cm-hang').onclick = () => {
     const list = saved(); list.push({ ...c }); try { localStorage.setItem(KEY, JSON.stringify(list.slice(-12))); } catch (e) {}
     hangAll(); showNewest(); close();   // 5 Dec (evening): no message box in the studio
   };
   $('.cm-dl').onclick = () => cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'christmas-card.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
   // sharing, as in The Santa Tree: the share sheet on phones (with the picture), otherwise the picture is saved
-  const LINK = 'https://thesantatree.com', text = () => `${c.greet}${c.to ? ', ' + c.to : ''}! ${c.msg ? c.msg + ' ' : ''}${c.from ? '– ' + c.from + ' ' : ''}${LINK}`.trim();
+  const LINK = 'https://thesantatree.com', text = () => `${c.greet}! ${c.msg ? c.msg.replace(/\s+/g, ' ') + ' ' : ''}${LINK}`.trim(), plain = () => `${c.greet}! ${c.msg ? c.msg.replace(/\s+/g, ' ') : ''}`.trim();
   const save = () => $('.cm-dl').onclick();
   $('.cm-sh').onclick = () => cv.toBlob(async b => {
     const f = new File([b], 'christmas-card.png', { type: 'image/png' });
@@ -386,8 +387,19 @@ export function openMaker() {
   }, 'image/png');
   $('.cm-wa').onclick = () => { save(); window.open('https://wa.me/?text=' + encodeURIComponent(text()), '_blank', 'noopener'); };
   $('.cm-sms').onclick = () => { location.href = 'sms:?&body=' + encodeURIComponent(text()); };
+  // 6 Dec: X, Facebook, LinkedIn and TikTok. The sites take a link and words, not a picture, so the picture is saved too
+  const open = u => window.open(u, '_blank', 'noopener');
+  $('.cm-x2').onclick = () => { save(); open('https://x.com/intent/post?text=' + encodeURIComponent(plain()) + '&url=' + encodeURIComponent(LINK)); };
+  $('.cm-fb').onclick = () => { save(); open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(LINK)); };
+  $('.cm-li').onclick = () => { save(); open('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(LINK)); };
+  $('.cm-tt').onclick = () => cv.toBlob(async b => {   // TikTok has no web share link: the share sheet on phones, otherwise save the picture and open TikTok's upload page
+    const f = new File([b], 'christmas-card.png', { type: 'image/png' });
+    try { if (navigator.canShare && navigator.canShare({ files: [f] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) { await navigator.share({ files: [f], text: text() }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    save(); try { await navigator.clipboard.writeText(text()); } catch (e) {} open('https://www.tiktok.com/upload');
+    app.setHint && app.setHint('The card was saved and the words copied – add them in TikTok');
+  }, 'image/png');
   $('.cm-cp').onclick = async () => { try { await navigator.clipboard.writeText(LINK); $('.cm-cp').textContent = 'Link copied'; } catch (e) { $('.cm-cp').textContent = LINK; } };
-  draw(); $('#cmTo').focus();
+  draw(); $('#cmMsg').focus();
 }
 
 // where the visitor may stand
