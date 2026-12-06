@@ -17,14 +17,34 @@ const PARK = { x: -66, z: -6, h: Math.PI };                        // inside the
 const HW = 12 * HANGAR.S, HD = 25 * HANGAR.S;                     // half width, depth
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const ease = k => k * k * (3 - 2 * k);
+const SAND = {   // 6 Dec: UNEP (Sand and Sustainability): about 50 billion tonnes a year, far faster than nature replaces it
+  en: ['50 billion tonnes of sand', 'are taken from rivers, beaches and seas every year – far faster than nature can replace it.'],
+  sv: ['50 miljarder ton sand', 'tas från floder, stränder och hav varje år – långt snabbare än naturen hinner ersätta den.'],
+  de: ['50 Milliarden Tonnen Sand', 'werden jedes Jahr aus Flüssen, Stränden und Meeren entnommen – weit schneller, als die Natur ihn ersetzen kann.'],
+  fi: ['50 miljardia tonnia hiekkaa', 'otetaan joka vuosi joista, rannoilta ja meristä – paljon nopeammin kuin luonto ehtii sitä korvata.'],
+  nb: ['50 milliarder tonn sand', 'tas fra elver, strender og hav hvert år – langt raskere enn naturen kan erstatte den.'],
+  da: ['50 milliarder ton sand', 'tages fra floder, strande og have hvert år – langt hurtigere, end naturen kan erstatte det.'],
+  es: ['50 mil millones de toneladas de arena', 'se extraen cada año de ríos, playas y mares, mucho más rápido de lo que la naturaleza puede reponerla.'],
+  pt: ['50 mil milhões de toneladas de areia', 'são retiradas todos os anos de rios, praias e mares – muito mais depressa do que a natureza a consegue repor.']
+};
+const CORAL = {   // 6 Dec: NOAA Coral Reef Watch (2023–2025) and the IUCN Red List of Ecosystems (2026); no cause given, at Mathilda's wish
+  en: ['84% of the world’s coral reefs', 'faced bleaching-level heat stress between 2023 and 2025 – the most ever recorded.', 'Almost all coral reef ecosystems now face a high risk of collapse within 50 years.'],
+  sv: ['84 % av världens korallrev', 'utsattes för värmestress på blekningsnivå 2023–2025 – det mesta som någonsin uppmätts.', 'Nästan alla korallrevsekosystem löper nu hög risk att kollapsa inom 50 år.'],
+  de: ['84 % der Korallenriffe der Welt', 'erlebten 2023–2025 Hitzestress auf Bleiche-Niveau – so viel wie nie zuvor gemessen.', 'Fast alle Korallenriff-Ökosysteme sind heute stark vom Zusammenbruch innerhalb von 50 Jahren bedroht.'],
+  fi: ['84 % maailman koralliriutoista', 'koki vaalenemistason lämpöstressiä vuosina 2023–2025 – eniten koskaan mitattu.', 'Lähes kaikkia koralliriuttaekosysteemejä uhkaa nyt suuri romahtamisen riski 50 vuoden sisällä.'],
+  nb: ['84 % av verdens korallrev', 'ble utsatt for varmestress på blekingsnivå i 2023–2025 – det meste som noen gang er målt.', 'Nesten alle korallrevøkosystemer står nå i høy fare for å kollapse innen 50 år.'],
+  da: ['84 % af verdens koralrev', 'blev udsat for varmestress på blegningsniveau i 2023–2025 – det mest nogensinde målt.', 'Næsten alle koralrevsøkosystemer har nu høj risiko for at kollapse inden for 50 år.'],
+  es: ['El 84 % de los arrecifes de coral del mundo', 'sufrió estrés térmico de nivel de blanqueamiento entre 2023 y 2025, el mayor jamás registrado.', 'Casi todos los ecosistemas de arrecifes de coral corren hoy un alto riesgo de colapso en 50 años.'],
+  pt: ['84% dos recifes de coral do mundo', 'sofreram stress térmico de nível de branqueamento entre 2023 e 2025 – o maior alguma vez registado.', 'Quase todos os ecossistemas de recifes de coral enfrentam agora um risco elevado de colapso em 50 anos.']
+};
 export const DEST = {
   la: { key: 'la', name: 'Santa Monica', place: 'Los Angeles, USA', km: 8880, sky: ['#27306b', '#c2577e', '#ffaf66'], cloud: '#f1c3b4',
-    arrive: 'st/jet/santa-monica-above.webp', film: 'st/jet/santa-monica.mp4', once: true, land: [0.6, 0.74], welcome: 'st/jet/santa-monica-pier.webp', thumb: 'st/jet/t-santa-monica-pier.webp',
+    arrive: 'st/jet/santa-monica-above.webp', film: 'st/jet/santa-monica.mp4', once: true, fact: [SAND, 'UNEP · Sand and Sustainability', 'sand'], land: [0.6, 0.74], welcome: 'st/jet/santa-monica-pier.webp', thumb: 'st/jet/t-santa-monica-pier.webp',
     line: 'The pier, the big wheel and the Pacific at sunset.' },
   bondi: { key: 'bondi', name: 'Bondi Beach', place: 'Sydney, Australia', km: 15600, sky: ['#2f62a8', '#94c1e8', '#ffe2b0'], cloud: '#ffffff',
-    arrive: 'st/jet/bondi.webp', film: 'st/jet/bondi.mp4', land: [0.33, 0.36], welcome: 'st/jet/bondi.webp', thumb: 'st/jet/t-bondi.webp',
+    arrive: 'st/jet/bondi.webp', film: 'st/jet/bondi.mp4', fact: [CORAL, 'NOAA Coral Reef Watch 2025 · IUCN Red List of Ecosystems 2026', 'wave'], land: [0.33, 0.36], welcome: 'st/jet/bondi.webp', thumb: 'st/jet/t-bondi.webp',
     line: 'Sunrise over the sand, the surf and the Icebergs pool.' },
-  ng: { key: 'ng', name: 'Nigeria', place: 'West Africa', km: 5300, sky: ['#04050d', '#10142e', '#3a2635'], cloud: null, video: 'st/jet/candlelight2.mp4', lights: [[0.3662, 0.6876, 0.99], [0.5535, 0.459, 0.93], [0.2, 0.185, 0.93], [0.3914, 0.5813, 0.96], [0.5477, 0.4157, 0.9], [0.5569, 0.4248, 0.95], [0.6042, 0.4743, 0.99], [0.4151, 0.6335, 1.0], [0.7289, 0.7225, 0.93], [0.1934, 0.2434, 0.95], [0.5129, 0.4123, 0.97], [0.5296, 0.4878, 0.86], [0.127, 0.6417, 0.97], [0.7897, 0.1709, 0.88], [0.7335, 0.733, 0.85], [0.3273, 0.6712, 0.8], [0.0541, 0.4355, 0.79], [0.3802, 0.7258, 0.95], [0.344, 0.6514, 0.9], [0.4079, 0.6257, 0.87], [0.5475, 0.4756, 0.79], [0.7958, 0.2088, 0.76], [0.5589, 0.466, 0.74], [0.5757, 0.5202, 0.72], [0.5368, 0.4416, 0.66], [0.7922, 0.1599, 0.65], [0.2186, 0.2067, 0.65], [0.7539, 0.2152, 0.63], [0.7731, 0.2334, 0.83], [0.1199, 0.6403, 0.62], [0.1785, 0.1812, 0.61], [0.7897, 0.791, 0.81], [0.745, 0.7166, 0.75], [0.8639, 0.3236, 0.51], [0.504, 0.8317, 0.67], [0.5739, 0.4245, 0.5], [0.3515, 0.1856, 0.65], [0.5379, 0.3716, 0.59], [0.2031, 0.1913, 0.4], [0.3792, 0.6838, 0.79], [0.3502, 0.6897, 0.79], [0.2282, 0.7285, 0.38], [0.5111, 0.4819, 0.32], [0.8042, 0.1622, 0.38], [0.7835, 0.2141, 0.56], [0.683, 0.1196, 0.54], [0.3642, 0.7083, 0.54], [0.2626, 0.1227, 0.52], [0.5582, 0.4307, 0.3], [0.2844, 0.4559, 0.41], [0.3657, 0.1807, 0.4], [0.3732, 0.6015, 0.75], [0.9034, 0.6026, 0.35], [0.1986, 0.1886, 0.3], [0.6803, 0.3783, 0.29], [0.4252, 0.6196, 0.32], [0.68, 0.3751, 0.31], [0.7775, 0.1647, 0.3], [0.3929, 0.5834, 0.28], [0.7626, 0.6706, 0.28], [0.3684, 0.6844, 0.28], [0.3684, 0.6908, 0.27], [0.3642, 0.6908, 0.26], [0.6029, 0.4761, 0.25]],
+  ng: { key: 'ng', name: 'Nigeria', place: 'West Africa', km: 5300, sky: ['#04050d', '#10142e', '#3a2635'], cloud: null, video: 'st/jet/candlelight2.mp4', fact: [null, 'Tracking SDG7 · Energy Progress Report 2026', 'candle'], lights: [[0.3662, 0.6876, 0.99], [0.5535, 0.459, 0.93], [0.2, 0.185, 0.93], [0.3914, 0.5813, 0.96], [0.5477, 0.4157, 0.9], [0.5569, 0.4248, 0.95], [0.6042, 0.4743, 0.99], [0.4151, 0.6335, 1.0], [0.7289, 0.7225, 0.93], [0.1934, 0.2434, 0.95], [0.5129, 0.4123, 0.97], [0.5296, 0.4878, 0.86], [0.127, 0.6417, 0.97], [0.7897, 0.1709, 0.88], [0.7335, 0.733, 0.85], [0.3273, 0.6712, 0.8], [0.0541, 0.4355, 0.79], [0.3802, 0.7258, 0.95], [0.344, 0.6514, 0.9], [0.4079, 0.6257, 0.87], [0.5475, 0.4756, 0.79], [0.7958, 0.2088, 0.76], [0.5589, 0.466, 0.74], [0.5757, 0.5202, 0.72], [0.5368, 0.4416, 0.66], [0.7922, 0.1599, 0.65], [0.2186, 0.2067, 0.65], [0.7539, 0.2152, 0.63], [0.7731, 0.2334, 0.83], [0.1199, 0.6403, 0.62], [0.1785, 0.1812, 0.61], [0.7897, 0.791, 0.81], [0.745, 0.7166, 0.75], [0.8639, 0.3236, 0.51], [0.504, 0.8317, 0.67], [0.5739, 0.4245, 0.5], [0.3515, 0.1856, 0.65], [0.5379, 0.3716, 0.59], [0.2031, 0.1913, 0.4], [0.3792, 0.6838, 0.79], [0.3502, 0.6897, 0.79], [0.2282, 0.7285, 0.38], [0.5111, 0.4819, 0.32], [0.8042, 0.1622, 0.38], [0.7835, 0.2141, 0.56], [0.683, 0.1196, 0.54], [0.3642, 0.7083, 0.54], [0.2626, 0.1227, 0.52], [0.5582, 0.4307, 0.3], [0.2844, 0.4559, 0.41], [0.3657, 0.1807, 0.4], [0.3732, 0.6015, 0.75], [0.9034, 0.6026, 0.35], [0.1986, 0.1886, 0.3], [0.6803, 0.3783, 0.29], [0.4252, 0.6196, 0.32], [0.68, 0.3751, 0.31], [0.7775, 0.1647, 0.3], [0.3929, 0.5834, 0.28], [0.7626, 0.6706, 0.28], [0.3684, 0.6844, 0.28], [0.3684, 0.6908, 0.27], [0.3642, 0.6908, 0.26], [0.6029, 0.4761, 0.25]],
     arrive: 'st/jet/nigeria-night.webp', land: [0.55, 0.47], welcome: 'st/jet/nigeria-night.webp', thumb: 'st/jet/t-nigeria-night.webp',
     line: 'Candlelight scattered across the African night.' },
   home: { key: 'home', name: 'Home', place: 'Sweden', sky: ['#040a1c', '#163056', '#2f7f74'], cloud: '#c9d6ea' }
@@ -179,7 +199,7 @@ body.jet-on header.panel{display:none}
 .jet-dest{all:unset;cursor:pointer;border-radius:12px;overflow:hidden;border:1px solid rgba(216,178,94,.35);background:#0d1220;display:flex;flex-direction:column}
 .jet-dest:hover,.jet-dest:focus-visible{border-color:#f6dc9a;box-shadow:0 0 0 2px rgba(246,220,154,.35);background:#141b30!important;color:inherit!important}
 .jet-dest img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#05070d}.jet-dest span{padding:8px 10px 10px;font:600 15px Georgia,serif;color:#f6dc9a}.jet-dest small{display:block;font:12px system-ui,sans-serif;color:rgba(243,230,196,.7);margin-top:2px}
-.jet-dest.homecard img{background:linear-gradient(160deg,#0a1630,#1d5a5a 60%,#e9eef7)}
+.jet-dest.homecard img{background:linear-gradient(160deg,#0a1630,#1d5a5a 60%,#e9eef7)}.jet-dest.spacecard img{background:url(st/jet/t-space.webp) center/cover,#02030a}
 .jet-x{all:unset;cursor:pointer;float:right;font-size:20px;color:#f6dc9a;padding:0 4px}
 .jet-hello{align-items:flex-end;padding-bottom:110px;background:none;backdrop-filter:none;pointer-events:none}.jet-hello .jet-card{pointer-events:auto;max-width:min(560px,94vw)}
 .jet-hello .row{display:flex;flex-wrap:wrap;gap:8px}.jet-hello .row button{all:unset;cursor:pointer;padding:9px 14px;border-radius:999px;border:1px solid rgba(216,178,94,.55);color:#f3e6c4;font:600 13px system-ui,sans-serif}
@@ -201,6 +221,7 @@ function showPick(at) {
   pickEl.innerHTML = `<div class="jet-card" role="dialog" aria-label="Where to?"><button type="button" class="jet-x" aria-label="Close">×</button><h2>Where shall we fly?</h2><p>${J.mode === 'parked' ? 'You fly the Gulfstream yourself with the arrow keys: ↑ for power on the runway, then ↑ ↓ to climb and descend, ← → to turn.' : 'Choose where to go – the rest of the way flies itself.'}</p><div class="jet-dests">`
     + list.map(d => `<button type="button" class="jet-dest" data-k="${d.key}"><img src="${d.thumb}" alt=""><span>${d.name}<small>${d.place}${at === 'home' ? ' · ' + d.km.toLocaleString('en-GB') + ' km' : ''}</small></span></button>`).join('')
     + (at !== 'home' ? `<button type="button" class="jet-dest homecard" data-k="home"><img alt=""><span>Home<small>Sweden · back to the manor</small></span></button>` : '')
+    + (at === 'home' ? `<button type="button" class="jet-dest homecard spacecard" data-k="space"><img alt=""><span>Space<small>Straight up among the planets</small></span></button>` : '')
     + (at === 'home' && J.mode === 'parked' ? `<button type="button" class="jet-dest homecard" data-k="free"><img alt=""><span>Just fly<small>Around the manor – and up into space</small></span></button>` : '') + `</div></div>`;
   pickEl.hidden = false;
   pickEl.querySelector('.jet-x').onclick = () => { pickEl.hidden = true; };
@@ -209,6 +230,8 @@ function showPick(at) {
 }
 function go(k) {
   J.dest = k === 'free' ? null : DEST[k];
+  if (J.mode === 'parked' && J.dest) { hud.hidden = false; J.at = 'home'; J.mode = 'flight'; if (model) model.visible = false; flight(J.dest); return; }
+  if (k === 'space') { fly('space'); return; }
   if (J.mode === 'parked') { J.mode = 'taxi'; J.t = 0; J.from = { x: J.x, z: J.z, h: J.h }; J.camYaw = J.h + 2.5; J.camPitch = 0.16; J.thr = 0; hud.hidden = false; setHud(); say('The engines start… taxiing to the runway'); }
   else if (J.mode === 'air') { J.mode = 'flight'; if (model) model.visible = false; flight(J.dest); }
   else { hideHello(); flight(J.dest); }
@@ -217,11 +240,11 @@ function setHud() {   // the panel's buttons follow what you are doing
   const row = hud.querySelector('.hh-row'), help = hud.querySelector('small'), m = J.mode;
   const b = (cls, txt) => `<button type="button" class="${cls}">${txt}</button>`;
   if (m === 'ground') { row.innerHTML = b('jh-skip', '⏭ Take off for me') + b('jh-home', 'Take me home'); help.textContent = 'Hold ↑ for power · ← → keep it on the runway'; }
-  else if (m === 'air') { row.innerHTML = (J.dest ? b('jh-go', `✈ Fly to ${J.dest.name}`) : b('jh-pick', '✈ Fly somewhere')) + b('jh-land', 'Land at home') + b('jh-home', 'Take me home'); help.textContent = '↑ climb · ↓ descend · ← → turn · keep climbing for space · drag to look around'; }
+  else if (m === 'air') { row.innerHTML = b('jh-space', J.y > 9000 ? '⬇ Back down' : '🚀 To space') + b('jh-pick', '✈ Fly somewhere') + b('jh-land', 'Land at home') + b('jh-home', 'Take me home'); help.textContent = '↑ climb · ↓ descend (fast) · ← → turn · drag to look around'; }
   else { row.innerHTML = b('jh-skip', '⏭ Skip ahead') + b('jh-home', 'Take me home'); help.textContent = 'Drag the screen to look around'; }
   const on = (c, f) => { const e = row.querySelector(c); if (e) e.onclick = f; };
   on('.jh-skip', () => skip()); on('.jh-home', () => { closeOverlay(); hideHello(); hideFlyer(); stopJet(true); park(); hud.hidden = true; space(0); if (opts.onHome) opts.onHome(); });
-  on('.jh-go', () => go(J.dest.key)); on('.jh-pick', () => showPick('air')); on('.jh-land', () => comeHome(true));
+  on('.jh-go', () => go(J.dest.key)); on('.jh-space', () => { J.lift = J.y > 9000 ? 600 : 15000; setTimeout(setHud, 4200); }); on('.jh-pick', () => showPick('air')); on('.jh-land', () => quickHome());
 }
 
 // ---------------------------------------------------------------- take-off and landing at the manor
@@ -257,12 +280,14 @@ export function update(dt, want = new Set()) {
     if (dHome > 14000 && !L && !R) { const toHome = Math.atan2(PARK.x - J.x, -(PARK.z - J.z)); wantBank = Math.max(-0.45, Math.min(0.45, wrap(toHome - J.h) * 0.8)); }   // too far out: it turns back by itself
     J.bank += (wantBank - J.bank) * Math.min(1, dt * 1.6);
     J.h = wrap(J.h + J.bank * 0.55 * dt);
-    let wantPitch = up ? 0.24 : down ? -0.12 : 0.03;
-    if (J.y < 60 && wantPitch < 0.06) wantPitch = 0.06; if (J.y < 30) wantPitch = 0.2;   // a soft floor: no crashing
+    let wantPitch = up ? 0.3 : down ? -0.22 : 0.03;
+    if (J.y < 90 && wantPitch < 0.02) wantPitch = 0.04;   // a soft floor: no crashing
     J.pitch += (wantPitch - J.pitch) * Math.min(1, dt * 1.1);
-    const cruise = 95 + Math.min(1, J.y / 3000) * 70; J.v += (cruise - J.v) * Math.min(1, dt * 0.4);
-    const boost = J.pitch > 0.1 && J.y > 1500 ? 1 + (J.y - 1500) / 1200 : 1;   // up towards space the climb speeds up
-    J.y = Math.max(22, J.y + Math.sin(J.pitch) * J.v * boost * dt);
+    const cruise = 160 + Math.min(1, J.y / 3000) * 190; J.v += (cruise - J.v) * Math.min(1, dt * 0.8);
+    // 6 Dec: quick to climb and descend – about 160 m a second, faster the higher you are; the rocket button flies you straight up or down
+    let vy = up ? 160 + J.y * 0.12 : down ? -(160 + J.y * 0.12) : 0;
+    if (J.lift) { const d = J.lift - J.y; vy = Math.sign(d) * Math.min(Math.abs(d) * 1.2, 4500); if (Math.abs(d) < 30) J.lift = 0; J.pitch += ((d > 0 ? 0.3 : -0.2) - J.pitch) * Math.min(1, dt * 2); }
+    J.y = Math.max(60, J.y + vy * dt);
     const hv = Math.cos(J.pitch) * J.v; J.x += Math.sin(J.h) * hv * dt; J.z -= Math.cos(J.h) * hv * dt;
     jetSound(up ? 0.95 : down ? 0.45 : 0.7, J.v, false, dt);
     space(Math.max(0, Math.min(1, (J.y - 2500) / 9000)));
@@ -285,7 +310,7 @@ export function update(dt, want = new Set()) {
     if (J.t > T + 0.4) { jetSound(0, 0, true, dt); stopJet(); park(); hud.hidden = true; say('The Gulfstream is back in its hangar'); if (opts.onHome) opts.onHome(); return; }
   }
   setGear(model, J.gear); pose(model, J.x, J.y, J.z, J.h, J.pitch, J.bank);
-  hud.querySelector('.hh-read').textContent = J.mode === 'taxi' ? 'Taxiing to the runway' : J.mode === 'ground' ? `Take-off run · ${Math.round(J.v * 3.6)} km/h · power ${Math.round(J.thr * 100)} %` : J.mode === 'air' ? (J.y > 8000 ? `Space · ${Math.round(J.y / 1000)} km up` : `${Math.round(J.y).toLocaleString('en-GB')} m · ${Math.round(J.v * 3.6)} km/h`) : J.mode === 'roll' ? `Take-off roll · ${Math.round(J.v * 3.6)} km/h` : J.mode === 'climb' ? `Climbing · ${Math.round(J.y)} m` : J.mode === 'approach' ? `Landing at home · ${Math.round(J.y)} m` : J.mode === 'rollout' ? `Touchdown · ${Math.round(J.v * 3.6)} km/h` : 'Back to the stand';
+  hud.querySelector('.hh-read').textContent = J.mode === 'taxi' ? 'Taxiing to the runway' : J.mode === 'ground' ? `Take-off run · ${Math.round(J.v * 3.6)} km/h · power ${Math.round(J.thr * 100)} %` : J.mode === 'air' ? (J.y > 8000 ? `Space · ${Math.round(J.y / 1000)} km up` : `${(Math.round(J.y / 100) * 100).toLocaleString('en-GB')} m · ${Math.round(J.v * 3.6)} km/h`) : J.mode === 'roll' ? `Take-off roll · ${Math.round(J.v * 3.6)} km/h` : J.mode === 'climb' ? `Climbing · ${Math.round(J.y)} m` : J.mode === 'approach' ? `Landing at home · ${Math.round(J.y)} m` : J.mode === 'rollout' ? `Touchdown · ${Math.round(J.v * 3.6)} km/h` : 'Back to the stand';
 }
 export function camera(cam, look, dragging) {
   if (!model || J.mode === 'parked') return;
@@ -362,7 +387,7 @@ function flight(d) {
   O.cap.querySelector('b').textContent = d.key === 'home' ? 'Flying home to Sweden' : `Flying to ${d.name}`;
   O.cap.querySelector('span').textContent = d.key === 'home' ? 'Back to the manor in the snow' : d.place + (from === 'home' ? ` · ${d.km.toLocaleString('en-GB')} km` : '');
   O.cap.classList.add('on'); const bar = O.cap.querySelector('.bar i');
-  const T = 10; O.t = 0; O.skip = false;
+  const T = d.key === 'home' ? 2.5 : 3; O.t = 0; O.skip = false;
   O.phase = dt => {
     const k = Math.min(1, O.t / T);
     O.cloudTex.offset.x -= dt * 0.035; O.clouds2.material.map && (O.clouds2.material.map.offset.x -= dt * 0.02);
@@ -378,7 +403,7 @@ function flight(d) {
 function flyover(d) {
   O.clouds.visible = O.clouds2.visible = false; O.groundV.visible = false;
   const t = tex(d.arrive); O.back.material.map = t; O.back.material.needsUpdate = true; O.back.visible = true; O.sky.visible = false;
-  if (d.film) { O.video.src = d.film; O.video.loop = !d.once; O.video.onloadedmetadata = () => { O.video.playbackRate = d.once ? Math.max(0.5, O.video.duration / (d.key === 'ng' ? 16 : 12)) : 1; };   // 6 Dec: Santa Monica's drone flight plays once, slowed to the length of the pass
+  if (d.film) { O.video.src = d.film; O.video.loop = !d.once; O.video.onloadedmetadata = () => { O.video.playbackRate = d.once ? Math.max(0.5, O.video.duration / 9) : 1; };   // 6 Dec: Santa Monica's drone flight plays once, slowed to the length of the pass
     O.video.play().then(() => { O.back.material.map = O.vtex; O.back.material.needsUpdate = true; }).catch(() => {}); }   // 6 Dec: Bondi from the drone (the picture until the film runs)
   hud.querySelector('.hh-read').textContent = `Flying low over ${d.name}`;
   O.cam.position.set(0, 0, 0); O.cam.rotation.set(0, 0, 0); O.cam.fov = 48; O.cam.updateProjectionMatrix();
@@ -391,9 +416,9 @@ function flyover(d) {
   const at = (u, v, depth) => new THREE.Vector3((u - 0.5) * pw * depth / D, (0.5 - v) * ph * depth / D, -depth);
   const P = [new THREE.Vector3(16, -3, 12), at(d.land[0], d.land[1] - 0.06, 260), at(d.land[0] + 0.25, d.land[1] - 0.2, 700), new THREE.Vector3(-60, 34, 10)];
   const bez = k => { const u = 1 - k; return P[0].clone().multiplyScalar(u * u * u).add(P[1].clone().multiplyScalar(3 * u * u * k)).add(P[2].clone().multiplyScalar(3 * u * k * k)).add(P[3].clone().multiplyScalar(k * k * k)); };
-  const T = d.key === 'ng' ? 16 : 12; O.t = 0; O.skip = false; O.jetM.visible = true; setGear(O.jetM, 1);
+  const T = 9; O.t = 0; O.skip = false; O.jetM.visible = true; setGear(O.jetM, 1);   // 6 Dec: a visit is at most 15 s
   O.cap.querySelector('b').textContent = d.name; O.cap.querySelector('span').textContent = 'Flying low over ' + d.place; O.cap.querySelector('.bar i').style.width = '100%'; O.cap.classList.add('on');
-  if (d.key === 'ng') showFlyer();
+  if (d.fact) { const keep = FLYER_MS; FLYER_MS = 8500; showFlyer(d.fact[0] || FLYER, d.fact[1], d.fact[2]); FLYER_MS = keep; }
   let prevH = null;
   O.phase = dt => {
     const k = Math.min(1, O.t / T), p = bez(k), q = bez(Math.min(1, k + 0.01)), dir = q.sub(p);
@@ -428,9 +453,9 @@ function afterFlyover(d) {   // a short card: fly on, or the jet turns for home 
   helloEl.innerHTML = `<div class="jet-card" role="dialog" aria-label="${d.name}"><h2>${d.name}</h2><p>${d.place} · ${d.line}</p><div class="row">`
     + others.map(o => `<button type="button" data-k="${o.key}">✈ Fly on to ${o.name}</button>`).join('') + `<button type="button" class="home" data-k="home">Fly home to Sweden <span class="cd"></span></button></div></div>`;
   helloEl.hidden = false; hud.querySelector('.hh-read').textContent = `Over ${d.name} · heading home soon`;
-  helloEl.querySelectorAll('button').forEach(b => b.onclick = () => { clearInterval(homeTimer); go(b.dataset.k); });
-  let n = 10; const cd = helloEl.querySelector('.cd'); cd.textContent = `(${n})`;
-  clearInterval(homeTimer); homeTimer = setInterval(() => { n--; if (cd) cd.textContent = `(${n})`; if (n <= 0) { clearInterval(homeTimer); if (J.mode === 'away') go('home'); } }, 1000);
+  helloEl.querySelectorAll('button').forEach(b => b.onclick = () => { clearInterval(homeTimer); if (b.dataset.k === 'home') quickHome(); else go(b.dataset.k); });
+  let n = 3; const cd = helloEl.querySelector('.cd'); cd.textContent = `(${n})`;
+  clearInterval(homeTimer); homeTimer = setInterval(() => { n--; if (cd) cd.textContent = `(${n})`; if (n <= 0) { clearInterval(homeTimer); if (J.mode === 'away') quickHome(); } }, 1000);
 }
 // a flyer gliding over Africa (in the visitor's language)
 const FLYER = {
@@ -439,7 +464,8 @@ const FLYER = {
   nb: ['Rundt 655 millioner', 'mennesker i verden lever uten strøm.'], da: ['Omkring 655 millioner', 'mennesker i verden lever uden elektricitet.'],
   es: ['Alrededor de 655 millones', 'de personas en el mundo viven sin electricidad.'], pt: ['Cerca de 655 milhões', 'de pessoas no mundo vivem sem eletricidade.']
 };
-let flyerEl = null, flyerRaf = 0;
+let flyerEl = null, flyerRaf = 0, FLYER_MS = 12000;
+export function flyerTime(ms) { FLYER_MS = ms; }
 export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progress Report 2026', icon = 'candle') {   // 6 Dec: also used by the water pump
   if (!flyerEl) {
     flyerEl = document.createElement('div'); flyerEl.className = 'jet-flyer'; flyerEl.setAttribute('role', 'note'); document.body.appendChild(flyerEl);
@@ -450,17 +476,22 @@ export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progr
 .jet-flyer svg{display:block;margin:0 auto 8px;width:34px;height:44px}
 .jet-flyer .big{display:block;font:700 30px/1.08 Georgia,serif;letter-spacing:.01em;color:#7a4b12}
 .jet-flyer .rest{display:block;margin-top:6px;font:italic 17px/1.35 Georgia,serif;color:#3a2c1a}
+.jet-flyer .more{display:block;margin-top:8px;font:14px/1.35 Georgia,serif;color:#5a4426}
 .jet-flyer hr{border:0;height:1px;margin:12px auto 8px;width:60%;background:linear-gradient(90deg,transparent,#b8893c,transparent)}
 .jet-flyer small{display:block;font:11px/1.3 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a6440}`;
     document.head.appendChild(st);
   }
-  const [big, rest] = texts[lang] || texts.en;
-  const art = icon === 'drop'
+  const [big, rest, more] = texts[lang] || texts.en;
+  const art = icon === 'sand'
+    ? `<svg viewBox="0 0 34 44" aria-hidden="true"><path d="M9 4h16M9 40h16" stroke="#8a6a3a" stroke-width="2.4" stroke-linecap="round"/><path d="M10 6c0 9 7 11 7 16s-7 7-7 16h14c0-9-7-11-7-16s7-7 7-16z" fill="#f6ecd2" stroke="#8a6a3a"/><path d="M12.5 37c1.5-4 3-5 4.5-6 1.5 1 3 2 4.5 6z" fill="#d9a85a"/><path d="M14 11h6l-3 4z" fill="#d9a85a"/></svg>`
+    : icon === 'wave'
+    ? `<svg viewBox="0 0 34 44" aria-hidden="true"><path d="M4 30c4-4 7-4 10 0s7 4 10 0 6-4 7-2" stroke="#2f7fa8" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M17 26V12M17 18l-5-5M17 16l5-6M12 13l-3 1M22 10l3-1" stroke="#e07a6a" stroke-width="2.2" stroke-linecap="round"/><path d="M4 37c4-4 7-4 10 0s7 4 10 0 6-4 7-2" stroke="#7fc0dc" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`
+    : icon === 'drop'
     ? `<svg viewBox="0 0 34 44" aria-hidden="true"><defs><linearGradient id="fd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd6ea"/><stop offset="1" stop-color="#2f7fa8"/></linearGradient></defs><path d="M17 3C12 12 6 19 6 27a11 11 0 0 0 22 0C28 19 22 12 17 3z" fill="url(#fd)" stroke="#1f5d7c"/><path d="M11 27a6 6 0 0 0 5 6" stroke="#e8f7fc" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`
     : `<svg viewBox="0 0 34 44" aria-hidden="true"><defs><radialGradient id="fg" cx="50%" cy="40%" r="50%"><stop offset="0" stop-color="#fff2b0"/><stop offset="1" stop-color="#ffb02e" stop-opacity="0"/></radialGradient></defs><circle cx="17" cy="12" r="11" fill="url(#fg)"/><path d="M17 3c3 4 4 7 0 12c-4-5-3-8 0-12z" fill="#f2a12b"/><rect x="11" y="18" width="12" height="22" rx="2" fill="#efe3c6" stroke="#b8893c"/><line x1="17" y1="15" x2="17" y2="18" stroke="#5a4020"/></svg>`;
-  flyerEl.innerHTML = `${art}<span class="big">${big}</span><span class="rest">${rest}</span><hr><small>${source}</small>`;
+  flyerEl.innerHTML = `${art}<span class="big">${big}</span><span class="rest">${rest}</span>${more ? `<span class="more">${more}</span>` : ''}<hr><small>${source}</small>`;
   flyerEl.hidden = false;
-  const t0 = performance.now(), T = 15000;
+  const t0 = performance.now(), T = FLYER_MS;
   const step = now => {
     const u = Math.min(1, (now - t0) / T), s = 2 * u - 1, w = innerWidth, h = innerHeight, fw = flyerEl.offsetWidth;
     const x = w / 2 - fw / 2 - Math.sign(s) * Math.pow(Math.abs(s), 3) * (w * 0.75), y = h * 0.25 + Math.sin(u * Math.PI * 2) * h * 0.03;
@@ -471,6 +502,10 @@ export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progr
   cancelAnimationFrame(flyerRaf); flyerRaf = requestAnimationFrame(step);
 }
 export function hideFlyer() { cancelAnimationFrame(flyerRaf); if (flyerEl) flyerEl.hidden = true; }
+function quickHome() {   // 6 Dec: straight back to the hangar after a visit
+  hideHello(); hideFlyer(); const back = () => { closeOverlay(); stopJet(); space(0); park(); hud.hidden = true; document.body.classList.remove('jet-on'); say('Back home – the Gulfstream is in its hangar'); if (opts.onHome) opts.onHome(); };
+  if (opts.fade) opts.fade(back); else back();
+}
 function hideHello() { clearInterval(homeTimer); if (helloEl) helloEl.hidden = true; }
 function comeHome(fromAir) {   // back over the forest at the manor, gear down, onto the runway
   closeOverlay(); hideHello(); J.at = 'home'; J.dest = null;
