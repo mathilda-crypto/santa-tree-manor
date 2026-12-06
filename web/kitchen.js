@@ -10,6 +10,8 @@ import * as Lights from './lights.js';
 
 const S = -1, X = x => S * x;   // the west side: |x| from the hall wall (9.5) to the outer wall (18.5)
 let flames = [], fireLight = null, fireGlow = null, stoveOn = true;
+let drawer = null, drawerX0 = 0, drawerK = 0, drawerWant = 0;   // 6 Dec: Drawer 01, the drawer you can open (Blender: rooms/kitchen_dining.blend)
+export const DRAWER_STROKE = 0.40;
 
 function tex(w, h, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -47,7 +49,8 @@ export function build({ scene, env }) {
     brass: St({ color: 0xc9a25a, metalness: 1, roughness: 0.3, envMapIntensity: 1.2, emissive: 0x2a1a05 }),
     steel: St({ color: 0xb0b2b4, metalness: 1, roughness: 0.3, envMapIntensity: 1.1, emissive: 0x1a1a1a }),
     black: St({ color: 0x1c1c1e, metalness: 0.5, roughness: 0.5, envMapIntensity: 0.5 }),
-    slate: L(0x3c3d40, 0x141416), weave: L(0xd8a864, 0x6a4518, { map: weaveTex(), side: THREE.DoubleSide }),
+    slate: L(0xb4aea4, 0x4a4640),   // 6 Dec: the stove's hearth is pale stone now
+    paint: L(0x9c9483, 0x5a5446), paintD: L(0x8a8272, 0x4e483c), islandDark: L(0x2a2420, 0x100c0a), islandDarkD: L(0x1e1a17, 0x0a0806), oakLight: L(0xb88a55, 0x4e3418), weave: L(0xd8a864, 0x6a4518, { map: weaveTex(), side: THREE.DoubleSide }),
     jute: L(0xc9ab82, 0x5a4428, { map: juteTex() }), linen: L(0xe9e0cf, 0x8a8170), plate: L(0xf3efe6, 0x9a968c), stoneware: L(0xb8ab98, 0x5e5446),
     green: L(0x2c4a30, 0x0e1a10), red: L(0x8c1020, 0x30040a), white: L(0xf4f1ea, 0xa09c94),
     glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.05, 0.5) }),
@@ -59,6 +62,8 @@ export function build({ scene, env }) {
   const box = (m, w, h, d, x, y, z, ry = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; };   // y = centre
   const cyl = (m, r0, r1, h, x, y, z, seg = 24, open = false) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg, 1, open), m); o.position.set(x, y, z); g.add(o); return o; };
   const put = placer('Kitchen_Set', g, M);   // the furniture modelled in Blender
+  const fit = placer('Kitchen_Fit', g, M);   // 6 Dec: the fitted kitchen from Mathilda's blockout (Blender: rooms/kitchen_dining.blend): the cabinet run, glazed uppers, the dark island, Drawer 01, the oak threshold
+  fit('Kitchen_Fit', 0, 0, 0).then(o => { if (!o) return; drawer = o.getObjectByName('Drawer_01'); if (drawer) drawerX0 = drawer.position.x; });
   const ob = (x0, x1, z0, z1) => obstacles.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), level: 0 });
 
   const dBulbs = [], iBulbs = [];
@@ -104,30 +109,19 @@ export function build({ scene, env }) {
   }
 
   // ================================================================ the kitchen
-  const OW = X(18.5), RUN_D = 0.64, CT = 0.92;
+  const OW = X(18.5), RUN_D = 0.68, CT = 0.90;   // 6 Dec: the blockout's 0.68 m deep run, worktop at 0.90
   // the long run on the outer wall: base cabinets, marble worktop and splashback, glass-fronted uppers lit from inside, the range and hood
-  const runZ0 = -10.85, runZ1 = -2.75, rangeZ = -6.7;
+  const runZ0 = -10.88, runZ1 = -2.2, rangeZ = -6.7;
   const xb = OW - S * RUN_D / 2;   // centre line of the base cabinets
-  for (let z = runZ0; z < runZ1 - 0.01; z += 0.8) {
-    const zc = z + 0.4; if (Math.abs(zc - rangeZ) < 0.6) continue;
-    put('Kitchen_Base', OW, 0, zc, -S * Math.PI / 2);
-    // uppers: glass doors over lit shelves
-    put('Kitchen_Upper', OW, 0, zc, -S * Math.PI / 2);
-    const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.16), M.shelves); sh.position.set(OW - S * 0.385, 2.2, zc); sh.rotation.y = S < 0 ? Math.PI / 2 : -Math.PI / 2; g.add(sh);
-  }
-  box(M.greige, RUN_D, 0.1, runZ1 - runZ0, xb + S * 0.02, 0.05, (runZ0 + runZ1) / 2);   // plinth
-  box(M.marble, RUN_D + 0.04, 0.04, runZ1 - runZ0, xb - S * 0.02, CT + 0.02, (runZ0 + runZ1) / 2);
-  box(M.marble, 0.02, 0.62, runZ1 - runZ0, OW - S * 0.01, CT + 0.35, (runZ0 + runZ1) / 2);
-  box(M.greige, 0.42, 0.12, runZ1 - runZ0, OW - S * 0.21, 2.91, (runZ0 + runZ1) / 2);   // crown over the uppers
+  // 6 Dec: the base cabinets, worktops, splashback and glazed uppers are the fitted kitchen (Kitchen_Fit, loaded above)
   // the range and its brass hood
   put('Kitchen_Range', OW, 0, rangeZ, -S * Math.PI / 2);
-  ob(OW, OW - S * (RUN_D + 0.05), runZ0, runZ1);
+  ob(OW, OW - S * (RUN_D + 0.06), runZ0, runZ1);
   // 5 Dec: the run under the back windows (and its sink) is taken away, so the windows are free
   // the olive island with a marble top, three boucle stools on the dining-room side, three glass pendants
-  const IX = X(14.0), IZ = -6.4;
-  put('Kitchen_Island', IX, 0, IZ);
+  const IX = X(14.005), IZ = -6.3;   // 6 Dec: the dark paneled island is part of Kitchen_Fit
   for (const dx of [-0.9, 0, 0.9]) {
-    const sx = IX + dx, sz = IZ + 1.05;
+    const sx = IX + dx * 1.005, sz = IZ + 0.97;
     put('Counter_Stool', sx, 0, sz);
     // pendant
     put('Glass_Pendant', sx, 0, IZ + 0.1);
@@ -135,7 +129,7 @@ export function build({ scene, env }) {
   }
   vase(IX - 0.8, CT + 0.05, IZ + 0.1, 0.9);
   for (const dx of [0.6, 0.85]) { cyl(M.glass, 0.04, 0.04, 0.08, IX + dx, CT + 0.09, IZ + 0.15); cyl(M.candle, 0.016, 0.016, 0.025, IX + dx, CT + 0.08, IZ + 0.15); }
-  ob(IX - 1.65, IX + 1.65, IZ - 0.55, IZ + 1.35);
+  ob(IX - 1.65, IX + 1.65, IZ - 0.67, IZ + 1.3);
   const islandLight = new THREE.PointLight(0xffd59a, 3.5, 7, 1.6); islandLight.position.set(IX, 2.1, IZ + 0.3); g.add(islandLight);
   // a cutting board and a bowl of clementines on the worktop by the range
   box(M.wood, 0.36, 0.025, 0.5, xb - S * 0.02, CT + 0.055, rangeZ + 1.1);
@@ -149,7 +143,16 @@ export function build({ scene, env }) {
   Lights.register({ id: 'kCandles', name: 'the candles', scene: 'boutique', meshes: Lights.hits(g, [[TX, 0.86, TZ, 0.6], [X(14), 1.0, 5.68, 0.35], [IX + 0.72, CT + 0.1, IZ + 0.15, 0.2]]), set: on => M.candle.color.copy(on ? candleOn : candleOff) });
   return g;
 }
+// 6 Dec: Drawer 01 opens and closes when you click it (it slides 0.40 m into the room, as tested in Blender)
+export function handleClick(ray) {
+  if (!drawer) return null;
+  const h = ray.intersectObject(drawer, true)[0]; if (!h || h.distance > 4) return null;
+  drawerWant = drawerWant ? 0 : 1; return drawerWant ? 'The drawer slides open' : 'The drawer slides shut';
+}
+export function drawerState() { return drawer ? { open: drawerK, want: drawerWant } : null; }
 export function tick(t) {
+  { const dt = Math.min(0.05, t - (tick.t || t)); tick.t = t;
+    if (drawer && drawerK !== drawerWant) { drawerK = drawerWant ? Math.min(1, drawerK + dt * 2.2) : Math.max(0, drawerK - dt * 2.2); const e = drawerK * drawerK * (3 - 2 * drawerK); drawer.position.x = drawerX0 + e * DRAWER_STROKE; } }
   if (!stoveOn) return;
   for (let i = 0; i < flames.length; i++) { const f = flames[i]; const k = 0.75 + 0.35 * Math.sin(t * (6 + i) + i * 1.7) + 0.15 * Math.sin(t * 13 + i); f.scale.set(1, k, 1); f.position.y = 0.88 + 0.14 * k * 0.5; }
   if (fireLight) fireLight.intensity = 2.6 + 0.8 * Math.sin(t * 9) * Math.sin(t * 3.7);
