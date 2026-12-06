@@ -296,7 +296,7 @@ Jet.build(garden, { say: m => { hint.textContent = m; }, fade: fn => fadeTo(fn),
 Car.setup({ scene: garden, env: null, floor: (x, z) => gardenHeight(x, z), gardenOk: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 1.5 && !blocked(x, z, colliders, 0.95), gardenEnd: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 0.8 && !blocked(x, z, colliders, 0.45), say: m => { hint.textContent = m; },
   fade: (fn, msg) => fadeTo(fn, msg), onDone: () => { player.x = Car.PORT.x + 4.6; player.z = Car.PORT.z + 2.2; player.yaw = -2.0; player.pitch = -0.05; } });
 let sledCols_ = null; const sledCols = () => sledCols_ || (sledCols_ = colliders.filter(c => !(c.r !== undefined && Math.hypot(c.x - Sled.PARK.x, c.z - Sled.PARK.z) < 1.6)));   // (not the sled's own spot)
-Sled.setup({ scene: garden, groundMat, trees: allTrees, bend: [imG, imS], routeDist: (x, z) => Car.routeDist(x, z), blocked: (x, z) => blocked(x, z, sledCols(), 0.7), say: m => { hint.textContent = m; },   // 6 Dec: Valkyrie
+Sled.setup({ scene: garden, groundMat, trees: allTrees, bend: [imG, imS], routeDist: (x, z) => Car.routeDist(x, z), blocked: (x, z) => (x > Car.PORT.x - 3.7 && x < Car.PORT.x + 3.7 && z > Car.PORT.z - 2.5 && z < Car.PORT.z + 2.5) || blocked(x, z, sledCols(), 0.7),   /* 6 Dec (evening): and round the carport, not through the car */ say: m => { hint.textContent = m; },   // 6 Dec: Valkyrie
   fade: (fn, msg) => fadeTo(fn, msg), onDone: () => { player.x = Sled.PARK.x - 2.4; player.z = Sled.PARK.z + 3.2; player.yaw = 0.5; player.pitch = -0.08; } });
 Kitten.build(garden, (x, z) => z > 4.5 && Math.hypot(x, z + 6) < FOREST_R - 3 && !onRoad(x, z) && !blocked(x, z, colliders, 0.35));   // 5 Dec: the kitten in the garden
 Roof.build(garden);   // 5 Dec: the roof top with the lift house

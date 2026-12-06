@@ -202,7 +202,7 @@ function free(x, z) {
   if (opts.blocked && Math.hypot(x, z + 6) < 46 && opts.blocked(x, z)) return false;   // the house, the lanterns, the things in the garden
   return true;
 }
-const body = (x, z, h) => { const fx = Math.sin(h), fz = -Math.cos(h); return free(x + fx * 1.5, z + fz * 1.5) && free(x, z) && free(x - fx * 1.4, z - fz * 1.4); };
+const body = (x, z, h, dir = 0) => { const fx = Math.sin(h), fz = -Math.cos(h); return free(x, z) && (dir < 0 || free(x + fx * 1.5, z + fz * 1.5)) && (dir > 0 || free(x - fx * 1.4, z - fz * 1.4)); };   // 6 Dec (evening): only the end she is moving towards has to be clear
 export function update(dt, want, joy) {
   document.body.classList.toggle('sled-on', C.mode !== 'parked');
   if (!spray) return;
@@ -224,12 +224,15 @@ export function update(dt, want, joy) {
   if (!C.air) C.h += C.steer * dt * (Math.abs(C.v) < 0.3 ? 0.6 : (1.5 / (1 + Math.abs(C.v) * 0.05)) * Math.sign(C.v));
   // move, and stop at trees and walls
   const nx = C.x + Math.sin(C.h) * C.v * dt, nz = C.z - Math.cos(C.h) * C.v * dt;
-  if (body(nx, nz, C.h)) { C.x = nx; C.z = nz; }
-  else if (Math.hypot(nx, nz + 6) > R_MAX - 3) {   // 6 Dec (evening): the end of the hills: she swings round and heads back in, instead of stopping dead
-    const inH = Math.atan2(-C.x, C.z + 6), d = Math.atan2(Math.sin(inH - C.h), Math.cos(inH - C.h)); C.h += Math.sign(d) * Math.min(Math.abs(d), dt * 2.2); C.v = Math.max(C.v * (1 - dt * 0.8), Math.min(C.v, 6));
-    if (!C.edgeSaid || C.t - C.edgeSaid > 6) { C.edgeSaid = C.t; say('The hills end here – Valkyrie swings round'); }
+  if (body(nx, nz, C.h, Math.sign(C.v))) { C.x = nx; C.z = nz; }
+  else {   // 6 Dec (evening): blocked (the end of the hills, the apron and runway by the hangar, the house): she never stops dead,
+    // she swings towards the nearest open way and carries on
+    if (Math.abs(C.v) > 6 && (!C.bumpAt || C.t - C.bumpAt > 1.5)) { C.bumpAt = C.t; thump(Math.min(1, Math.abs(C.v) / 20)); }
+    let best = null; for (const d of [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75, 2.1, -2.1, 2.6, -2.6, 3.14]) { const h = C.h + d, ax = C.x + Math.sin(h) * 1.2, az = C.z - Math.cos(h) * 1.2; if (free(ax + Math.sin(h) * 1.5, az - Math.cos(h) * 1.5) && free(ax, az)) { best = d; break; } }
+    if (best !== null) { C.h += Math.sign(best) * Math.min(Math.abs(best), dt * 2.4); C.v = Math.sign(C.v || 1) * Math.min(Math.abs(C.v) * (1 - dt * 1.5), 8); }
+    else { C.v *= -0.25; const r = Math.hypot(C.x, C.z + 6) || 1, px = C.x - C.x / r * 0.08, pz = C.z - (C.z + 6) / r * 0.08; if (free(px, pz)) { C.x = px; C.z = pz; } }   // wedged: ease back towards the garden
+    if (!C.edgeSaid || C.t - C.edgeSaid > 6) { C.edgeSaid = C.t; say(Math.hypot(C.x, C.z + 6) > R_MAX - 4 ? 'The hills end here – Valkyrie swings round' : C.x < -26 ? 'The airfield is for the Falcon – Valkyrie swings round' : 'Bump! Valkyrie swings round'); }
   }
-  else { if (Math.abs(C.v) > 6) { thump(Math.min(1, Math.abs(C.v) / 20)); say('Bump! Steer round the trees'); } C.v *= -0.25; }
   // up and down: follow the snow, or fly when the snow falls away faster than you do (the lip of a drift, a crest)
   const g = height(C.x, C.z);
   if (C.air) {

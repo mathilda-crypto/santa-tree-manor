@@ -292,7 +292,7 @@ function buildHud() {
   const st = document.createElement('style'); st.textContent = `
 .jet-hud{left:50%!important;transform:translateX(-50%);top:14px;padding:10px 14px 9px;z-index:40!important;position:fixed;display:flex;flex-direction:column;align-items:center;gap:6px}.jet-hud[hidden]{display:none}.jet-hud button{min-height:40px}
 body.jet-on header.panel{display:none}
-.jet-ov{position:fixed;inset:0;width:100vw;height:100vh;z-index:30;display:none;background:#000}.jet-ov.on{display:block}
+.jet-ov{position:fixed;inset:0;width:100vw;height:100vh;z-index:30;display:none;background:#000;transition:opacity 1.1s}.jet-ov.on{display:block}.jet-ov.out{opacity:0;pointer-events:none}
 .jet-cap{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:35;text-align:center;color:#f6e7c1;font:600 15px/1.35 Georgia,serif;text-shadow:0 1px 8px #000;pointer-events:none;opacity:0;transition:opacity .6s}.jet-cap.on{opacity:1}
 .jet-cap b{display:block;font-size:26px;letter-spacing:.02em}.jet-cap .bar{width:240px;height:3px;margin:8px auto 0;background:rgba(255,255,255,.2);border-radius:2px;overflow:hidden}.jet-cap .bar i{display:block;height:100%;width:0;background:#d8b25e}
 .jet-pick,.jet-hello{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;background:rgba(5,8,18,.55);backdrop-filter:blur(3px)}
@@ -476,8 +476,9 @@ function overlay() {
 }
 function size() { if (!O) return; const w = innerWidth, h = innerHeight; O.r.setSize(w, h, false); O.cam.aspect = w / h; O.cam.updateProjectionMatrix(); }
 function tex(url) { if (!O.texs[url]) { const t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; O.texs[url] = t; } return O.texs[url]; }
-function openOverlay() { overlay(); if (!O.jetM.children.length && model) { O.scene.remove(O.jetM); O.jetM = model.clone(true); O.jetM.visible = true; setGear(O.jetM, 1); O.scene.add(O.jetM); } O.on = true; O.c.classList.add('on'); size(); hud.hidden = false; if (!O.raf) loop(); }
-function closeOverlay() { if (!O) return; O.on = false; O.c.classList.remove('on'); O.cap.classList.remove('on'); O.phase = null; try { O.video.pause(); } catch (e) {} if (O.bgEl) O.bgEl.classList.remove('on'); }
+function openOverlay() { overlay(); clearTimeout(O.outT); O.c.classList.remove('out'); if (!O.jetM.children.length && model) { O.scene.remove(O.jetM); O.jetM = model.clone(true); O.jetM.visible = true; setGear(O.jetM, 1); O.scene.add(O.jetM); } O.on = true; O.c.classList.add('on'); size(); hud.hidden = false; if (!O.raf) loop(); }
+function closeOverlay() { if (!O) return; O.on = false;   // 6 Dec (evening): the place fades away as you leave it, instead of vanishing
+  if (O.c.classList.contains('on')) { O.c.classList.add('out'); clearTimeout(O.outT); O.outT = setTimeout(() => { if (!O.on) O.c.classList.remove('on', 'out'); }, 1150); } O.cap.classList.remove('on'); O.phase = null; try { O.video.pause(); } catch (e) {} if (O.bgEl) O.bgEl.classList.remove('on'); }
 let last = 0;
 function loop() {
   O.raf = requestAnimationFrame(loop);
