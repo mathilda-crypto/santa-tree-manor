@@ -304,6 +304,7 @@ body.jet-on header.panel{display:none}
 .jet-cap{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:35;text-align:center;color:#f6e7c1;font:600 15px/1.35 Georgia,serif;text-shadow:0 1px 8px #000;pointer-events:none;opacity:0;transition:opacity .6s}.jet-cap.on{opacity:1}
 .jet-cap b{display:block;font-size:26px;letter-spacing:.02em}.jet-cap .bar{width:240px;height:3px;margin:8px auto 0;background:rgba(255,255,255,.2);border-radius:2px;overflow:hidden}.jet-cap .bar i{display:block;height:100%;width:0;background:#d8b25e}
 .jet-pick,.jet-hello{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;background:rgba(5,8,18,.55);backdrop-filter:blur(3px)}
+.jet-hello{align-items:flex-end;padding-bottom:22px;background:none;backdrop-filter:none;pointer-events:none}.jet-hello .jet-card{pointer-events:auto;background:linear-gradient(rgba(20,26,44,.9),rgba(11,15,28,.92))}
 .jet-pick[hidden],.jet-hello[hidden]{display:none}
 .jet-card{background:linear-gradient(#141a2c,#0b0f1c);border:1px solid rgba(216,178,94,.55);border-radius:18px;padding:18px 18px 14px;color:#f3e6c4;max-width:min(720px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.6);font-family:system-ui,sans-serif}
 .jet-card h2{margin:0 0 2px;font:600 22px Georgia,serif;color:#f6dc9a}.jet-card p{margin:0 0 12px;font-size:13px;color:rgba(243,230,196,.75)}
@@ -537,7 +538,8 @@ function flyover(d) {
   twinkles(d, pw, ph, D); if (O.tw) O.tw.visible = true;
   // the path: from behind you, low over the place, a wide turn above it, and back out over your head
   const at = (u, v, depth) => new THREE.Vector3((u - 0.5) * pw * depth / D, (0.5 - v) * ph * depth / D, -depth);
-  const P = [new THREE.Vector3(16, -3, 12), at(d.land[0], d.land[1] - 0.06, 260), at(d.land[0] + 0.25, d.land[1] - 0.2, 700), new THREE.Vector3(-60, 34, 10)];
+  const P = [new THREE.Vector3(16, -3, 12), at(d.land[0], d.land[1] - 0.06, 260), at(d.land[0] + 0.25, d.land[1] - 0.2, 700), at(d.land[0] - 0.22, d.land[1] - 0.28, 420)];   // 6 Dec (evening): the turn ends in front of you, and the jet flies on circling (cruise)
+  const C = at(d.land[0], 0.5, 300); C.x *= 0.3; C.y = 30;   // the circle: in front, above the middle of the picture
   const bez = k => { const u = 1 - k; return P[0].clone().multiplyScalar(u * u * u).add(P[1].clone().multiplyScalar(3 * u * u * k)).add(P[2].clone().multiplyScalar(3 * u * k * k)).add(P[3].clone().multiplyScalar(k * k * k)); };
   const T = 9; O.t = 0; O.skip = false; O.jetM.visible = true; setGear(O.jetM, 1);   // 6 Dec: a visit is at most 15 s
   O.cap.querySelector('b').textContent = d.name; O.cap.querySelector('span').textContent = 'Flying low over ' + d.place; O.cap.querySelector('.bar i').style.width = '100%'; O.cap.classList.add('on');
@@ -552,7 +554,7 @@ function flyover(d) {
     const near = Math.max(0, 1 - p.length() / 400);
     jetSound(0.55 + near * 0.3, 110, false, dt);
     if (O.t > 4) O.cap.classList.remove('on');
-    if (k >= 1 || O.skip) { O.jetM.visible = false; hideFlyer(); afterFlyover(d); }
+    if (k >= 1 || O.skip) { cruise(C, bez(1), bez(1).sub(bez(0.99))); afterFlyover(d); }
   };
 }
 function twinkles(d, pw, ph, D) {   // the candles in the picture flicker
@@ -568,16 +570,30 @@ function twinkles(d, pw, ph, D) {   // the candles in the picture flicker
   O.tw = new THREE.Points(g, m); O.tw.renderOrder = 2; O.scene.add(O.tw);
 }
 let helloEl = null, homeTimer = 0;
-function afterFlyover(d) {   // a short card: fly on, or the jet turns for home by itself
-  O.phase = null; J.at = d.key; J.mode = 'away';
+function cruise(c, p0, v0) {   // 6 Dec (evening): after the pass the jet keeps flying, in wide circles over the place
+  const S = 90, RX = 75, RZ = 120, R = (RX + RZ) / 2, p = p0.clone(), v = (v0.lengthSq() > 1e-6 ? v0 : new THREE.Vector3(-1, 0, 0)).setLength(S); let a = Math.atan2(p.z - c.z, p.x - c.x), prevH = null;
+  O.jetM.visible = true;
+  O.phase = dt => {
+    a += dt * S / R;
+    const tgt = new THREE.Vector3(c.x + Math.cos(a + 0.6) * RX, c.y + Math.sin(O.t * 0.4) * 8, c.z + Math.sin(a + 0.6) * RZ);
+    v.lerp(tgt.sub(p).setLength(S), Math.min(1, dt * 1.2)).setLength(S); p.addScaledVector(v, dt);
+    const h = Math.atan2(v.x, -v.z), pitch = Math.atan2(v.y, Math.hypot(v.x, v.z));
+    const turn = prevH === null ? 0 : wrap(h - prevH) / Math.max(dt, 1e-3); prevH = h;
+    pose(O.jetM, p.x, p.y, p.z, h, pitch * 0.6, Math.max(-0.7, Math.min(0.7, turn * 0.9)));
+    if (O.tw) O.tw.material.uniforms.t.value = O.t;
+    jetSound(0.55 + Math.max(0, 1 - p.length() / 400) * 0.3, 110, false, dt);
+  };
+}
+function afterFlyover(d) {   // a short card at the bottom while the jet flies on: fly on, over Stockholm, or home
+  J.at = d.key; J.mode = 'away';
   jetSound(0.5, 120, false, 0.016);
   if (!helloEl) { helloEl = document.createElement('div'); helloEl.className = 'jet-hello'; document.body.appendChild(helloEl); helloEl.addEventListener('pointerdown', e => e.stopPropagation()); }
   const others = ['la', 'bondi', 'ng', 'zermatt'].filter(k => k !== d.key).map(k => DEST[k]);
   helloEl.innerHTML = `<div class="jet-card" role="dialog" aria-label="${d.name}"><h2>${d.name}</h2><p>${d.place} · ${d.line}</p><div class="row">`
-    + others.map(o => `<button type="button" data-k="${o.key}">✈ Fly on to ${o.name}</button>`).join('') + `<button type="button" class="home" data-k="home">Fly home to Sweden <span class="cd"></span></button></div></div>`;
+    + others.map(o => `<button type="button" data-k="${o.key}">✈ Fly on to ${o.name}</button>`).join('') + `<button type="button" data-k="stockholm">✈ Fly home over Stockholm</button><button type="button" class="home" data-k="home">Fly home to Sweden <span class="cd"></span></button></div></div>`;
   helloEl.hidden = false; hud.querySelector('.hh-read').textContent = `Over ${d.name} · heading home soon`;
-  helloEl.querySelectorAll('button').forEach(b => b.onclick = () => { clearInterval(homeTimer); if (b.dataset.k === 'home') quickHome(); else go(b.dataset.k); });
-  let n = 3; const cd = helloEl.querySelector('.cd'); cd.textContent = `(${n})`;
+  helloEl.querySelectorAll('button').forEach(b => b.onclick = () => { clearInterval(homeTimer); if (b.dataset.k === 'home') quickHome(); else if (b.dataset.k === 'stockholm') homeViaStockholm(); else go(b.dataset.k); });
+  let n = 8; const cd = helloEl.querySelector('.cd'); cd.textContent = `(${n})`;   // 6 Dec (evening): time to choose before it turns for home
   clearInterval(homeTimer); homeTimer = setInterval(() => { n--; if (cd) cd.textContent = `(${n})`; if (n <= 0) { clearInterval(homeTimer); if (J.mode === 'away') quickHome(); } }, 1000);
 }
 // a flyer gliding over Africa (in the visitor's language)
@@ -651,6 +667,7 @@ function quickHome() {   // 6 Dec: straight back to the hangar after a visit
   hideHello(); hideFlyer(); const back = () => { closeOverlay(); stopJet(); space(0); park(); hud.hidden = true; document.body.classList.remove('jet-on'); say(`Back home – ${Names.name('jet')} is in its hangar`); if (opts.onHome) opts.onHome(); };
   if (opts.fade) opts.fade(back); else back();
 }
+function homeViaStockholm() { hideHello(); hideFlyer(); J.mode = 'flight'; J.dest = null; O.jetM.visible = false; if (O.tw) O.tw.visible = false; setHud(); overStockholm(); }
 function hideHello() { clearInterval(homeTimer); if (helloEl) helloEl.hidden = true; }
 // 6 Dec (evening): on the way home you fly over Stockholm in the snow at night (Mathilda's film), then come in to land
 let homeFilm = null;
