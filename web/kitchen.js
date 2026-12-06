@@ -5,7 +5,7 @@
 // under the window, and an olive island with a marble top, three boucle stools and three glass pendants.
 import * as THREE from 'three';
 import { obstacles } from './siderooms.js';
-import { placer } from './roomsets.js';
+import { placer, load as loadSet } from './roomsets.js';
 import * as Lights from './lights.js';
 
 const S = -1, X = x => S * x;   // the west side: |x| from the hall wall (9.5) to the outer wall (18.5)
@@ -41,11 +41,13 @@ export function build({ scene, env }) {
   const g = new THREE.Group(); g.name = 'Kitchen_Dining'; scene.add(g);
   const L = (color, emissive, extra = {}) => new THREE.MeshLambertMaterial({ color, emissive, ...extra });
   const St = (o) => new THREE.MeshStandardMaterial({ envMap: env, ...o });
+  const tl = (f, r = 1) => { const t = new THREE.TextureLoader().load('st/rooms/kd/' + f); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(r, r); t.anisotropy = 8; return t; };   // 6 Dec: textures made in Blender
+  const oakT = tl('oak.webp'), boucleT = tl('boucle.webp'), marbleT = tl('marble.webp');
   const M = {
-    oak: L(0xa9763f, 0x4a2c10), oakDark: L(0x7a5230, 0x2e1a08),
-    boucle: L(0xe9e0d0, 0x8c8474, { map: boucleTex() }),
+    oak: L(0xe8dccb, 0x3e3024, { map: oakT, emissiveMap: oakT }), oakDark: L(0x7a5230, 0x2e1a08),
+    boucle: L(0xffffff, 0x8c8478, { map: boucleT, emissiveMap: boucleT }),
     greige: L(0x9c9483, 0x5a5446), greigeD: L(0x8a8272, 0x4e483c),
-    olive: L(0x585a45, 0x2a2b1f), oliveD: L(0x4c4e3b, 0x222318), marble: St({ map: marbleTex(), roughness: 0.25, envMapIntensity: 0.6, emissive: 0x4a4844 }),
+    olive: L(0x585a45, 0x2a2b1f), oliveD: L(0x4c4e3b, 0x222318), marble: St({ map: marbleT, roughness: 0.25, envMapIntensity: 0.6, emissive: 0x4a4844 }),
     brass: St({ color: 0xc9a25a, metalness: 1, roughness: 0.3, envMapIntensity: 1.2, emissive: 0x2a1a05 }),
     steel: St({ color: 0xb0b2b4, metalness: 1, roughness: 0.3, envMapIntensity: 1.1, emissive: 0x1a1a1a }),
     black: St({ color: 0x1c1c1e, metalness: 0.5, roughness: 0.5, envMapIntensity: 0.5 }),
@@ -62,7 +64,17 @@ export function build({ scene, env }) {
   const box = (m, w, h, d, x, y, z, ry = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; };   // y = centre
   const cyl = (m, r0, r1, h, x, y, z, seg = 24, open = false) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg, 1, open), m); o.position.set(x, y, z); g.add(o); return o; };
   const put = placer('Kitchen_Set', g, M);   // the furniture modelled in Blender
-  const fit = placer('Kitchen_Fit', g, M);   // 6 Dec: the fitted kitchen from Mathilda's blockout (Blender: rooms/kitchen_dining.blend): the cabinet run, glazed uppers, the dark island, Drawer 01, the oak threshold
+  const fit = placer('Kitchen_Fit', g, M);
+  const dfit = placer('Dining_Fit', g, M);
+  // 6 Dec: light and shadow baked in Blender (Cycles) for the walls, floors and ceilings of both rooms: soft shadows under
+  // the furniture, warm pools under the lamps, darker corners. Drawn over the rooms with a "2x multiply", so 0.5 leaves a
+  // surface as it is, darker shades it and lighter brightens it. (rooms/kitchen_dining_real.blend → st/rooms/kd/lightmap.webp)
+  loadSet('KD_LightShell').then(sc => {
+    const lm = new THREE.TextureLoader().load('st/rooms/kd/lightmap.webp'); lm.colorSpace = THREE.NoColorSpace; lm.flipY = false;
+    const mat = new THREE.MeshBasicMaterial({ map: lm, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+      blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor, toneMapped: false, fog: false });
+    sc.traverse(o => { if (o.isMesh) { const m = new THREE.Mesh(o.geometry, mat); o.updateWorldMatrix(true, false); m.applyMatrix4(o.matrixWorld); m.renderOrder = 2; m.name = 'KD_Light'; g.add(m); } });
+  });   // 6 Dec: the softer bouclé chairs and the trestle oak table (Blender: rooms/kitchen_dining.blend)   // 6 Dec: the fitted kitchen from Mathilda's blockout (Blender: rooms/kitchen_dining.blend): the cabinet run, glazed uppers, the dark island, Drawer 01, the oak threshold
   fit('Kitchen_Fit', 0, 0, 0).then(o => { if (!o) return; drawer = o.getObjectByName('Drawer_01'); if (drawer) drawerX0 = drawer.position.x; });
   const ob = (x0, x1, z0, z1) => obstacles.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), level: 0 });
 
@@ -71,10 +83,10 @@ export function build({ scene, env }) {
   const TX = X(14.3), TZ = 2.0;
   const rug = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 3.5), M.jute); rug.rotation.x = -Math.PI / 2; rug.position.set(TX, 0.006, TZ); g.add(rug);
   // the oak table: a thick top on two trestle legs with a stretcher
-  put('Dining_Table', TX, 0, TZ);
+  dfit('Dining_Table', TX, 0, TZ);
   ob(TX - 1.6, TX + 1.6, TZ - 1.0, TZ + 1.0);
   // the boucle chairs: a soft seat, a rounded shell back, slim oak legs
-  const chair = (x, z, face) => put('Boucle_Chair', x, 0, z, face);
+  const chair = (x, z, face) => dfit('Boucle_Chair', x, 0, z, face);
   for (const dx of [-1.08, -0.36, 0.36, 1.08]) { chair(TX + dx, TZ - 0.88, 0); chair(TX + dx, TZ + 0.88, Math.PI); }   // 6 Dec: turned round, so every chair faces the table
   // on the table: a linen runner, plates and bowls, glass candle holders, a stoneware vase with greenery and red berries
   box(M.linen, 2.9, 0.006, 0.36, TX, 0.803, TZ);

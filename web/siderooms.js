@@ -252,10 +252,14 @@ function buildRoom(B, M, room) {
 // cream panelled walls and warm oak boards for the kitchen and the dining room (as in Mathilda's picture)
 function kitchenMats(M) {
   const K = { ...M };
-  K.wall = M.wall.clone(); K.wall.color.set(0xcfc5b0); K.wall.emissive.set(0xa09783);
-  K.trim = M.trim.clone(); K.trim.color.set(0xd8d1c1); K.trim.emissive.set(0xb2ab9b);
+  K.wall = M.wall.clone(); K.wall.color.set(0xcfc5b0); K.wall.emissive.set(0x86806e);   // 6 Dec: less flat self-light; the baked light map brings the light and shade
+  K.trim = M.trim.clone(); K.trim.color.set(0xd8d1c1); K.trim.emissive.set(0x9a9384);
   K.band = M.trim;
   K.floor = M.floor.clone(); K.floor.color.set(0xa67a52); K.floor.emissive.set(0x4a3018);
+  // 6 Dec: light oak boards made in Blender (rooms/kd_textures, the realism pilot for the kitchen and dining room)
+  { const t = new THREE.TextureLoader().load('st/rooms/kd/oak_floor.webp'); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+    if (M.floor.map) { t.repeat.copy(M.floor.map.repeat); t.rotation = M.floor.map.rotation; t.center.copy(M.floor.map.center); }
+    K.floor.map = t; K.floor.emissiveMap = t; K.floor.color.set(0xd6c8b6); K.floor.emissive.set(0x40342a); }
   return K;
 }
 // cream marble walls, cream mouldings and pale polished stone tiles for the X-In room (its lighting presets tint them)
