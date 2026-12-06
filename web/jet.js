@@ -13,7 +13,7 @@ import * as Music from './music.js';
 import * as Names from './nameplates.js';
 
 export const RW = { z: 17, x0: -98, x1: -660, w: 30 };          // the runway runs west from the apron
-export const APRON = { x0: -98, x1: -33, z0: -31, z1: 33 };   // 6 Dec: room to walk round the back of the hangar   // 6 Dec: reaches back to the hangar, so walking there never leads into the forest
+export const APRON = { x0: -98, x1: -30.5, z0: -31, z1: 33 };   // 6 Dec: room to walk round the back of the hangar   // 6 Dec: reaches back to the hangar, so walking there never leads into the forest
 export const HANGAR = { cx: -66, front: 10, S: 1.4 };              // 6 Dec: Mathilda's ivory hangar, its doors towards the runway
 const PARK = { x: -66, z: -6, h: Math.PI };                        // inside the hangar, nose out
 const HW = 12 * HANGAR.S, HD = 25 * HANGAR.S;                     // half width, depth

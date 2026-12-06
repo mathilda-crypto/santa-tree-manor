@@ -18,22 +18,25 @@ const trees = [];   // [x, z, r] what you can hit
 const bendG = [], bendM = new Set(), _M = new THREE.Matrix4(), _T = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _ax = new THREE.Vector3();
 function bendSet(G) {
   _ax.set(G.dz, 0, -G.dx).normalize(); _Q.setFromAxisAngle(_ax, G.a);
-  for (const [m, i, M0] of G.inst) { _M.makeTranslation(-G.x, -G.y, -G.z).premultiply(_T.makeRotationFromQuaternion(_Q)); _M.premultiply(_T.makeTranslation(G.x, G.y, G.z)).multiply(M0); m.setMatrixAt(i, _M); bendM.add(m); }
+  for (const [m, i, M0] of G.inst) { _M.makeTranslation(-G.x, -G.y, -G.z).premultiply(_T.makeRotationFromQuaternion(_Q)); _M.premultiply(_T.makeTranslation(G.x + G.dx * G.s, G.y, G.z + G.dz * G.s)).multiply(M0); m.setMatrixAt(i, _M); bendM.add(m); }
 }
 function bendTick(dt, cx, cz) {
   const fx = Math.sin(C.h), fz = -Math.cos(C.h), ax = C.x + fx * 7, az = C.z + fz * 7, sx = ax - cx, sz = az - cz, L = sx * sx + sz * sz || 1, k = Math.min(1, dt * 3);
   for (const G of bendG) {
-    let want = 0;
-    if (cx !== null && Math.abs(G.x - C.x) < 24 && Math.abs(G.z - C.z) < 24) {
+    let want = 0, wantS = 0; const R = G.r0 + 3;   // reach: the tree's own spread and 3 m more
+    if (cx !== null && Math.abs(G.x - C.x) < 30 && Math.abs(G.z - C.z) < 30) {
       const t = Math.max(0, Math.min(1, ((G.x - cx) * sx + (G.z - cz) * sz) / L)), nx = cx + sx * t, nz = cz + sz * t; let dx = G.x - nx, dz = G.z - nz; const d = Math.hypot(dx, dz);
-      if (d < 4.2) { want = 0.62 * (1 - d / 4.2) ** 0.7; if (d < 0.05) { dx = fz; dz = -fx; } const l = Math.hypot(dx, dz); G.dx = dx / l; G.dz = dz / l; }
+      if (d < R) { want = 0.55 * (1 - d / R) ** 0.7; wantS = Math.max(0, G.r0 * 0.9 + 1.3 - d);   // bow, and step aside far enough to clear the way
+        if (d < 0.05) { dx = fz; dz = -fx; } const l = Math.hypot(dx, dz); G.dx = dx / l; G.dz = dz / l; }
     }
-    if (Math.abs(want - G.a) < 0.002 && !(want === 0 && G.a > 0)) continue;
-    G.a += (want - G.a) * (want > G.a ? k * 1.6 : k * 0.6); if (G.a < 0.004 && want === 0) G.a = 0; bendSet(G);
+    if (Math.abs(want - G.a) < 0.002 && Math.abs(wantS - G.s) < 0.01 && !(want === 0 && (G.a > 0 || G.s > 0))) continue;
+    const up = want > G.a || wantS > G.s;
+    G.a += (want - G.a) * (up ? k * 2.2 : k * 0.6); G.s += (wantS - G.s) * (up ? k * 2.2 : k * 0.6);
+    if (G.a < 0.004 && want === 0) G.a = 0; if (G.s < 0.01 && wantS === 0) G.s = 0; bendSet(G);
   }
   for (const m of bendM) m.instanceMatrix.needsUpdate = true; bendM.clear();
 }
-function straighten() { for (const G of bendG) if (G.a) { G.a = 0; bendSet(G); } for (const m of bendM) m.instanceMatrix.needsUpdate = true; bendM.clear(); }
+function straighten() { for (const G of bendG) if (G.a || G.s) { G.a = 0; G.s = 0; bendSet(G); } for (const m of bendM) m.instanceMatrix.needsUpdate = true; bendM.clear(); }
 
 // ---------------------------------------------------------------- the ground
 const sm = (a, b, t) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -88,7 +91,7 @@ function buildTerrain(scene) {
     if (DRIFTS.some(D => { const fx = Math.sin(D.dir), fz = -Math.cos(D.dir), u = (x - D.x) * fx + (z - D.z) * fz, v = (x - D.x) * fz - (z - D.z) * fx; return u > -18 && u < 34 && Math.abs(v) < 9; })) continue;
     if (trees.some(t => Math.hypot(t[0] - x, t[1] - z) < 5)) continue;
     const h = 6 + rnd() * 7, y = height(x, z) - 0.3; Q.setFromAxisAngle(up, rnd() * 6);
-    const G = { x, y, z, a: 0, dx: 1, dz: 0, inst: [] }; bendG.push(G);
+    const G = { x, y, z, a: 0, s: 0, r0: h * 0.36, dx: 1, dz: 0, inst: [] }; bendG.push(G);
     M.compose(new THREE.Vector3(x, y, z), Q, new THREE.Vector3(h * 0.36, h * 0.62, h * 0.36)); tr.setMatrixAt(n * 2, M); G.inst.push([tr, n * 2, M.clone()]);
     M.compose(new THREE.Vector3(x, y + h * 0.4, z), Q, new THREE.Vector3(h * 0.27, h * 0.6, h * 0.27)); tr.setMatrixAt(n * 2 + 1, M); G.inst.push([tr, n * 2 + 1, M.clone()]);
     M.compose(new THREE.Vector3(x, y + h * 0.62, z), Q, new THREE.Vector3(h * 0.17, h * 0.4, h * 0.17)); cap.setMatrixAt(n, M); G.inst.push([cap, n, M.clone()]);
@@ -139,7 +142,7 @@ function loadJSON(url) { return fetch(url).then(r => r.json()).then(j => new Pro
 export function setup(o) {
   opts = o; say = o.say || say; const scene = o.scene;
   for (const [x, z, h] of (o.trees || [])) trees.push([x, z, 0.55 + h * 0.07]);
-  (o.trees || []).forEach(([x, z], i) => { const G = { x, y: 0, z, a: 0, dx: 1, dz: 0, inst: [] }; for (const m of (o.bend || [])) { const M0 = new THREE.Matrix4(); m.getMatrixAt(i, M0); G.inst.push([m, i, M0]); } if (G.inst.length) bendG.push(G); });   // 6 Dec: the forest bows too
+  (o.trees || []).forEach(([x, z, h], i) => { const G = { x, y: 0, z, a: 0, s: 0, r0: h * 0.47, dx: 1, dz: 0, inst: [] }; for (const m of (o.bend || [])) { const M0 = new THREE.Matrix4(); m.getMatrixAt(i, M0); G.inst.push([m, i, M0]); } if (G.inst.length) bendG.push(G); });   // 6 Dec: the forest bows too
   for (let a = 0, k = 0; a < Math.PI * 2 && DRIFTS.length < 12; a += 0.13) {
     const r = k % 2 ? 100 : 110, x = Math.sin(a) * r, z = -6 + Math.cos(a) * r, dir = -a + (k % 2 ? 0 : Math.PI) + Math.PI / 2, fx = Math.sin(dir), fz = -Math.cos(dir);
     if ([-14, -6, 0, 8, 18, 28].some(u => mask(x + fx * u, z + fz * u) < 0.95 || Math.hypot(x + fx * u, z + fz * u + 6) > R_MAX - 3)) continue;
@@ -195,7 +198,7 @@ export function testAt(x, z, h, v = 0) { if (C.mode === 'parked') start(); C.x =
 function free(x, z) {
   if (Math.hypot(x, z + 6) > R_MAX) return false;
   if (x < -30 && z > -36 && z < 44) return false;               // not onto the apron, the runway or into the hangar
-  for (const t of trees) { const dx = x - t[0], dz = z - t[1]; if (dx * dx + dz * dz < t[2] * t[2]) return false; }
+  // 6 Dec (evening): no more stops at trees: they step aside and bow for her (bendTick), so she never gets stuck among them
   if (opts.blocked && Math.hypot(x, z + 6) < 46 && opts.blocked(x, z)) return false;   // the house, the lanterns, the things in the garden
   return true;
 }
@@ -218,10 +221,14 @@ export function update(dt, want, joy) {
   }
   // steering: sharper when slow, gentler when fast; in the air you only lean
   C.steer += (Math.max(-1, Math.min(1, s)) - C.steer) * Math.min(1, dt * 6);
-  if (!C.air) C.h += C.steer * dt * (Math.abs(C.v) < 0.3 ? 0 : (1.5 / (1 + Math.abs(C.v) * 0.05))) * Math.sign(C.v);
+  if (!C.air) C.h += C.steer * dt * (Math.abs(C.v) < 0.3 ? 0.6 : (1.5 / (1 + Math.abs(C.v) * 0.05)) * Math.sign(C.v));
   // move, and stop at trees and walls
   const nx = C.x + Math.sin(C.h) * C.v * dt, nz = C.z - Math.cos(C.h) * C.v * dt;
   if (body(nx, nz, C.h)) { C.x = nx; C.z = nz; }
+  else if (Math.hypot(nx, nz + 6) > R_MAX - 3) {   // 6 Dec (evening): the end of the hills: she swings round and heads back in, instead of stopping dead
+    const inH = Math.atan2(-C.x, C.z + 6), d = Math.atan2(Math.sin(inH - C.h), Math.cos(inH - C.h)); C.h += Math.sign(d) * Math.min(Math.abs(d), dt * 2.2); C.v = Math.max(C.v * (1 - dt * 0.8), Math.min(C.v, 6));
+    if (!C.edgeSaid || C.t - C.edgeSaid > 6) { C.edgeSaid = C.t; say('The hills end here – Valkyrie swings round'); }
+  }
   else { if (Math.abs(C.v) > 6) { thump(Math.min(1, Math.abs(C.v) / 20)); say('Bump! Steer round the trees'); } C.v *= -0.25; }
   // up and down: follow the snow, or fly when the snow falls away faster than you do (the lip of a drift, a crest)
   const g = height(C.x, C.z);
@@ -254,6 +261,6 @@ export function camera(cam, look) {
   const dist = 6 + Math.abs(C.v) * 0.05, back = new THREE.Vector3(-Math.sin(C.camYaw), 0, Math.cos(C.camYaw));
   const pos = new THREE.Vector3(C.x, C.y + 1.1, C.z).addScaledVector(back, dist * Math.cos(C.camPitch)); pos.y += dist * Math.sin(C.camPitch) + 0.7;
   pos.y = Math.max(pos.y, height(pos.x, pos.z) + 0.8);
-  bendTick(1 / 60, pos.x, pos.z);   // 6 Dec
+  { const now = performance.now(); bendTick(Math.min(0.1, (now - (bendTick.at || now - 16)) / 1000), pos.x, pos.z); bendTick.at = now; }   // 6 Dec
   cam.position.copy(pos); cam.lookAt(C.x + Math.sin(C.h) * 2, C.y + 1.0, C.z - Math.cos(C.h) * 2);
 }

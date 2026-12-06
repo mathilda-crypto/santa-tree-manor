@@ -1051,7 +1051,7 @@ function blocked(x, z, list, pad = 0.3) {
 }
 // 5 Dec (night): "Go here" finds a way through doors: a grid search over the same rules as walking
 function standOk(x0, z0, x, z) {
-  if (active === 'garden') return roof.y === null && (Math.hypot(x, z + 6) <= FOREST_R + 1 || onRoad(x, z) || Math.hypot(x - Heli.PAD.x, z - Heli.PAD.z) < Heli.PAD.r + 10) && !blocked(x, z, colliders);
+  if (active === 'garden') return roof.y === null && (Math.hypot(x, z + 6) <= FOREST_R - 0.2 || onRoad(x, z) || Math.hypot(x - Heli.PAD.x, z - Heli.PAD.z) < Heli.PAD.r + 10 || Jet.walkable(x, z)) && !blocked(x, z, colliders) && !Jet.doorShut(x, z);   // 6 Dec (evening): the apron and the hangar too, so a walk there keeps off the woods
   if (active !== 'boutique' || hall.onStair || hall.basement) return null;   // other places: walk straight
   if (!Bedroom.canStep(x0, z0, x, z, hall.level)) return false;
   const r = hallAllowed(x, z); return !!r.ok && !r.onStair && !r.basement && r.level === hall.level;

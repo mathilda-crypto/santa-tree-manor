@@ -18,7 +18,7 @@ const cuts = [];           // the picture horses
 const REAL_HORSES = true;  // 5 Dec (evening): the 3D horses from Mathilda's model (Blender: horses3d/horses.blend → st/horses3d/Horses_3D.glb)
 const real3d = [];
 const TOY_HORSES = false, STILL_CHESTNUT = false;   // 5 Dec (evening): Mathilda: remove all horses, only the moving chestnut
-let mixer = null;
+let mixer = null, spaGym = null;   // 6 Dec (evening): the hammock and the punch bag sway a little
 const HORSE_AT = { u: -1.4, z: 1.85, ry: 0 };   // in the middle stall, looking out over her half door
 function setPose(c, p) { const d = c.poses[p], tx = c.tex[p]; if (!d || !tx) return false;
   c.pose = p; c.mat.map = tx; c.mat.needsUpdate = true; c.card.visible = true; c.h = d[0]; c.w = d[0] * tx.image.width / tx.image.height;
@@ -85,8 +85,8 @@ export function build({ scene, wings, colliders, env }) {
   // ---- the gym and the spa (west): u runs along the house, negative towards its outer end
   const oak = L(0xffffff, 0.32, { map: oakBoards() }), trav = L(0xffffff, 0.5, { map: travertine() }), cream = L(0xf1e7d6, 0.55), warmCeil = L(0xf4ece0, 0.62);
   const gG = room(gym, oak, cream, trav, warmCeil);
-  { const spaFloor = new THREE.Mesh(new THREE.PlaneGeometry(HALF - 0.8, IN.z1 - IN.z0), L(0xffffff, 0.5, { map: travertine(222) })); spaFloor.rotation.x = -Math.PI / 2; spaFloor.position.set(gym.cx + (0.8 + HALF) / 2, Y + 0.016, (IN.z0 + IN.z1) / 2); gG.add(spaFloor);
-    const spaBack = new THREE.Mesh(new THREE.PlaneGeometry(HALF - 0.8, CEIL - Y), trav); spaBack.position.set(gym.cx + (0.8 + HALF) / 2, (Y + CEIL) / 2, IN.z0 + 0.05); gG.add(spaBack);
+  {   // 6 Dec (evening): the spa's stone floor now comes with the Spa Gym model; the travertine back wall starts at its glass divider
+    const spaBack = new THREE.Mesh(new THREE.PlaneGeometry(HALF - 2.29, CEIL - Y), trav); spaBack.position.set(gym.cx + (2.29 + HALF) / 2, (Y + CEIL) / 2, IN.z0 + 0.05); gG.add(spaBack);
     const cove = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.25, 0.85) });   // warm light along the ceiling edges
     for (const z of [IN.z0 + 0.04, IN.z1 - 0.04]) { const s = new THREE.Mesh(new THREE.BoxGeometry(2 * HALF, 0.03, 0.03), cove); s.position.set(gym.cx, CEIL - 0.06, z); gG.add(s); } }
   // ---- the stable (east)
@@ -96,6 +96,33 @@ export function build({ scene, wings, colliders, env }) {
   const st1 = new THREE.PointLight(0xffb060, 3.0, 13, 1.4); st1.position.set(stab.cx - 1.5, Y + 2.9, -2.6); sG.add(st1);
   // the light out of the doors: lilac from the gym, warm brown from the stable
   const glows = [{ G: doorGlow(scene, gym.cx, 0, 0, new THREE.Color(0.78, 0.55, 1.0)), W: gym }, { G: doorGlow(scene, stab.cx, 0, 0, new THREE.Color(0.95, 0.55, 0.22)), W: stab }];
+  // 6 Dec (evening): the Spa Gym, made in Blender after Mathilda's blockout. Its own frame: x 0–12 from the outer end wall,
+  // z 0–10 from the back wall to the entrance, y up; fitted to this house (11.8 × 9.4 m inside).
+  { const SX = 2 * HALF / 12, SZ = (IN.z1 - IN.z0) / 10, X0 = gym.cx - HALF;
+    const wx = x => X0 + x * SX, wz = z => IN.z0 + z * SZ;
+    const blockG = (x0, x1, z0, z1) => colliders.push({ x0: wx(x0), x1: wx(x1), z0: wz(z0), z1: wz(z1) });
+    blockG(0, 3.66, 0, 0.3); blockG(0, 0.7, 0.3, 3.4);                    // climbing wall, slatted wall and dumbbells
+    blockG(0.78, 1.82, 6.58, 8.62); blockG(1.58, 2.18, 3.88, 5.17); blockG(2.16, 2.68, 7.18, 9.42);   // treadmill, bike, rower
+    blockG(5.04, 6.8, 0.38, 0.9); colliders.push({ x: wx(7.08), z: wz(3.78), r: 0.32 });            // bench, punch bag
+    blockG(8.27, 8.39, 0, 4.98); blockG(8.27, 8.39, 6.64, 10); blockG(6.68, 8.35, 4.93, 5.03);     // glass divider, its door (open)
+    blockG(9.5, 11.8, 5.05, 8.8); blockG(9.15, 9.95, 2.1, 4.07); blockG(10.6, 11.4, 2.1, 4.07); blockG(11.56, 12, 2.0, 3.86); blockG(8.62, 11.62, 0, 1.96);   // pool, loungers, towels, sauna
+    fetch('st/final/Spa_Gym.json').then(r => r.json()).then(j => new Promise((ok, no) => {
+      const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();
+      new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => ok(g.scene), no);
+    })).then(set => {
+      const cache = {};
+      set.traverse(m => { if (!m.isMesh) return; const n = (m.material.name || '').replace(/\.\d+$/, '');
+        m.material = cache[n] || (cache[n] = n === 'Glass' ? new THREE.MeshStandardMaterial({ color: 0xeef6f4, roughness: 0.04, transparent: true, opacity: 0.14, envMap: env || null, envMapIntensity: 0.4, depthWrite: false })
+          : n === 'Water' ? new THREE.MeshStandardMaterial({ color: 0x5fc6cc, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.8, emissive: 0x1d6a70, envMap: env || null })
+          : n === 'Brass' ? new THREE.MeshStandardMaterial({ color: 0xd9b067, metalness: 0.85, roughness: 0.28, envMap: env || null, emissive: 0x4a3410 })
+          : n === 'Glow' ? new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.6, 0.9) })
+          : (() => { const s = m.material, c = s.color.clone(), mp = s.map;   // textured woods, stone, linen and leather: lit a little by their own picture, so they read in the warm dusk
+              if (mp) { mp.anisotropy = 8; return new THREE.MeshLambertMaterial({ map: mp, color: c, emissive: 0xffffff, emissiveMap: mp, emissiveIntensity: /Stone|Linen|Towel|Ply/.test(n) ? 0.42 : 0.3 }); }
+              return new THREE.MeshLambertMaterial({ color: c, emissive: c.clone().multiplyScalar(0.3) }); })()); });
+      const dh = set.getObjectByName('Divider_Door_Hinge'); if (dh) dh.rotation.y = -Math.PI / 2;   // the glass door stands open into the gym
+      set.position.set(X0, Y + 0.014, IN.z0); set.scale.set(SX, 1, SZ); gG.add(set);
+      spaGym = { hammock: set.getObjectByName('Hammock'), bag: set.getObjectByName('PunchBag') };
+    }).catch(e => console.warn('spa gym', e)); }
   const horses = [];
   fetch('st/final/Houses_Set.json').then(r => r.json()).then(j => new Promise((ok, no) => {
     const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();   /* j.u8: a packed model, already unpacked (index.html) */
@@ -116,27 +143,9 @@ export function build({ scene, wings, colliders, env }) {
       o.position.set(W.cx + u, y, z); o.rotation.y = ry; if (sc !== 1) o.scale.multiplyScalar(sc); o.traverse(m => { if (m.isMesh) m.material = own(m.material); }); (W === gym ? gG : sG).add(o); return o; };
     const block = (W, u0, u1, z0, z1) => colliders.push({ x0: W.cx + Math.min(u0, u1), x1: W.cx + Math.max(u0, u1), z0, z1 });
     // the gym (west: u < 0 is the outer end)
-    put('GY_Rack', gym, -HALF + 0.08, -2.4, Math.PI / 2); block(gym, -5.9, -5.35, -3.15, -1.65);   // on the outer end wall, by the front
-    put('GY_Climb', gym, -HALF + 0.05, IN.z0 + 1.75, Math.PI / 2); block(gym, -5.9, -4.6, IN.z0 + 0.1, IN.z0 + 3.4);   // on the outer end wall, at the back
-    put('GY_Treadmill', gym, -3.6, -1.6, Math.PI); block(gym, -4.6, -2.6, -2.05, -1.15);
-    put('GY_Bike', gym, -4.1, -5.9, Math.PI / 2 + 0.3); block(gym, -4.45, -3.75, -6.5, -5.3);
-    put('GY_Rower', gym, -2.0, -3.2, Math.PI); block(gym, -3.2, -0.8, -3.45, -2.95);
-    put('GY_Hammock', gym, -2.4, -6.4, 0, CEIL, 1); { const h = gG.children[gG.children.length - 1]; h.scale.y = 1.2; }
-    put('GY_Bag', gym, -0.3, -5.2, 0, CEIL); { const b = gG.children[gG.children.length - 1]; b.scale.y = 1.12; } colliders.push({ x: gym.cx - 0.3, z: -5.2, r: 0.25 });
-    put('GY_Mat', gym, -1.2, -7.9, Math.PI / 2); put('GY_Mat', gym, -3.6, -4.2, Math.PI / 2);
-    put('GY_Bench', gym, -0.1, IN.z0 + 0.35); block(gym, -0.9, 0.7, IN.z0, IN.z0 + 0.6);
-    put('GY_Plant', gym, -5.5, -0.75); put('GY_Plant', gym, 0.45, -1.2, 0.5); put('GY_Plant', gym, -3.5, IN.z0 + 0.35, 1.2);
-    // the glass wall and the spa (u > 0.8)
-    { const gl = put('SP_Glass', gym, 0.82, (IN.z0 - 1.9) / 2); if (gl) gl.scale.z = (-1.9 - IN.z0) / 4.8; } block(gym, 0.75, 0.9, IN.z0, -1.95);   // as long as the deeper room
-    put('SP_Pool', gym, 2.45, -5.9); block(gym, 1.15, 3.75, -7.65, -4.15);
-    put('SP_Sauna', gym, HALF - 1.1, -7.2, -Math.PI / 2); block(gym, 3.7, 5.9, -8.1, -6.3);   // against the inner end wall, its glass door to the pool
-    put('SP_Lounger', gym, 4.85, -3.55); put('SP_Lounger', gym, 4.85, -2.55); block(gym, 3.9, 5.9, -3.95, -2.15);
-    { const sh = put('SP_Towels', gym, HALF - 0.22, -1.15, -Math.PI / 2); if (sh) sh.traverse(m => {   // 6 Dec: the shelf was two closed boxes (walnut, and a black one inside it) that hid the towels: take their fronts off
-        if (!m.isMesh || !/^(Case|Inner)/.test(m.name) || !m.geometry.index) return;
-        const g = m.geometry.clone(), nz = g.attributes.normal, ix = g.index.array, keep = [];
-        for (let i = 0; i < ix.length; i += 3) if (!(nz.getZ(ix[i]) > 0.9 && nz.getZ(ix[i + 1]) > 0.9 && nz.getZ(ix[i + 2]) > 0.9)) keep.push(ix[i], ix[i + 1], ix[i + 2]);
-        g.setIndex(keep); m.geometry = g; m.material = m.material.clone(); m.material.side = THREE.DoubleSide; }); }; block(gym, 5.4, 5.9, -1.7, -0.6);
-    for (const [u, z] of [[1.3, -4.3], [3.6, -4.3], [1.3, -7.5]]) put('SP_Candle', gym, u, z, 0, Y + 0.55);
+    // 6 Dec (evening): the gym and the spa are Mathilda's new layout (Spa Gym blockout), built and textured in Blender
+    // (rooms/spa_gym/build_spa_gym.py → st/final/Spa_Gym.json); loaded below by loadSpaGym. Only the plants stay from before.
+    put('GY_Plant', gym, -5.5, -0.75); put('GY_Plant', gym, 0.45, -1.2, 0.5);
     // the stable (east: u > 0 is the outer end)
     put('ST_Stall', stab, -4.4, INs.z0 + 1.5); put('ST_StallOpen', stab, -1.4, INs.z0 + 1.5); put('ST_Stall', stab, 1.6, INs.z0 + 1.5);
     block(stab, -5.9, 3.15, INs.z0, INs.z0 + 3.05);
@@ -227,6 +236,7 @@ export function horseState() { if (REAL_HORSES) return real3d.map(h => ({ who: h
 export function horsePose(who, p) { const c = cuts.find(k => k.who === who); if (c && setPose(c, p)) { c.timer = 30; c.fade = 1; c.next = ''; return true; } return false; }
 export function tick(dt, px, pz, active) {
   if (!H) return; t += dt;
+  if (spaGym) { if (spaGym.hammock) spaGym.hammock.rotation.x = 0.035 * Math.sin(t * 0.8); if (spaGym.bag) { spaGym.bag.rotation.z = 0.02 * Math.sin(t * 1.3); spaGym.bag.rotation.x = 0.012 * Math.sin(t * 0.9 + 1); } }
   const near = active && pz < 9 && (Math.abs(px - H.gym.cx) < 13 || Math.abs(px - H.stab.cx) < 13);
   for (const g of H.groups) g.visible = !!active;
   for (const { G, W } of H.glows) tickGlow(G, dt, W.door.open);
