@@ -16,6 +16,7 @@ const W = [
   ['Click anywhere to begin', 'Klicka var som helst för att börja', 'Klicken Sie irgendwo, um zu beginnen', 'Aloita napsauttamalla mitä tahansa', 'Klikk hvor som helst for å begynne', 'Klik hvor som helst for at begynde', 'Haz clic en cualquier lugar para empezar', 'Clique em qualquer lugar para começar'],
   ['Reset', 'Börja om', 'Neu starten', 'Aloita alusta', 'Start på nytt', 'Start forfra', 'Reiniciar', 'Recomeçar'],
   ['Fast walk', 'Gå snabbt', 'Schnell gehen', 'Kävele nopeasti', 'Gå fort', 'Gå hurtigt', 'Caminar rápido', 'Andar depressa'],
+  ['Slow walk', 'Gå långsamt', 'Langsam gehen', 'Kävele hitaasti', 'Gå sakte', 'Gå langsomt', 'Caminar despacio', 'Andar devagar'],
   ['Full screen', 'Helskärm', 'Vollbild', 'Koko näyttö', 'Fullskjerm', 'Fuld skærm', 'Pantalla completa', 'Ecrã inteiro'],
   ['❦ Quote book', '❦ Citatboken', '❦ Zitatbuch', '❦ Sitaattikirja', '❦ Sitatboken', '❦ Citatbogen', '❦ Libro de citas', '❦ Livro de citações'],
   ['Jump to…', 'Gå till…', 'Springe zu…', 'Siirry…', 'Gå til…', 'Gå til…', 'Ir a…', 'Ir para…'],

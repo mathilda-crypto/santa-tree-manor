@@ -16,28 +16,42 @@ const pear = [[0, -0.075], [0.012, -0.074], [0.016, -0.06], [0.026, -0.035], [0.
 export function add(scene, { x, z, y0 = 0, where, level = null, open, obstacles = null, pooled = false }) {
   mats();
   const g = new THREE.Group(); g.position.set(x, y0, z); scene.add(g);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.025, 20), brass); base.position.y = 0.0125;
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 1.32, 8), brass); post.position.y = 0.67;
+  // 6 Dec (evening): the bulb floats on its own now, no stand (Mathilda); only its little brass cap
   const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.02, 0.06, 12), brass); sock.position.y = 1.36;
   const bulb = new THREE.Mesh(new THREE.LatheGeometry(pear, 16), glass); bulb.position.y = 1.465;
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); glow.position.y = 1.465; glow.scale.setScalar(0.55);
   const light = pooled ? null : new THREE.PointLight(0xffc63a, 0, 4.2, 2); if (light) light.position.y = 1.47;   // 6 Dec (evening): the many garden bulbs share two lights (pool), so the garden stays fast
-  const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.7, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 0.85;
-  g.add(base, post, sock, bulb, glow, hit); if (light) g.add(light);
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 1.46;
+  const fl = new THREE.Group(); fl.add(sock, bulb, glow, hit); if (light) fl.add(light); g.add(fl);
   if (obstacles) obstacles.push({ x0: x - 0.16, x1: x + 0.16, z0: z - 0.16, z1: z + 0.16, level: level ?? 0 });
-  const b = { g, light, where, level, x, z, open, scene }; hit.userData.flyerBulb = b; bulbs.push(b); hits.push(hit);
+  const id = `${where}:${x.toFixed(1)},${z.toFixed(1)}`;
+  const b = { g, fl, light, where, level, x, z, open, scene, id, ph: (x * 7.3 + z * 3.1) % 6.28, gone: isRead(id) }; g.visible = !b.gone; hit.userData.flyerBulb = b; bulbs.push(b); hits.push(hit);
   return g;
 }
 // lights on within 9 m, so only the near bulbs cost anything
+// read bulbs go away until tomorrow (or a Reset); remembered on this device
+const KEY = 'stm-bulbs-read', today = () => new Date().toISOString().slice(0, 10);
+function readMap() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }
+function isRead(id) { return readMap()[id] === today(); }
+function markRead(id) { const m = readMap(); m[id] = today(); try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {} }
+export function resetRead() { try { localStorage.removeItem(KEY); } catch (e) {} for (const b of bulbs) { b.gone = false; b.fade = 0; b.g.visible = true; b.fl.scale.setScalar(1); } }
 const pool = [];
+let bt = 0;
 export function tick(active, p, level) {
-  for (const b of bulbs) { if (!b.light) continue; const on = active === b.where && p && (b.level == null || b.level === level) && Math.hypot(p.x - b.x, p.z - b.z) < 9; b.light.intensity = on ? 2.4 : 0; }
-  const pb = p ? bulbs.filter(b => !b.light && b.where === active).map(b => [Math.hypot(p.x - b.x, p.z - b.z), b]).filter(a => a[0] < 12).sort((a, c) => a[0] - c[0]) : [];
+  bt += 1 / 60;
+  for (const b of bulbs) {
+    if (!b.g.visible) continue;
+    b.fl.position.y = Math.sin(bt * 1.3 + b.ph) * 0.05;   // a gentle float
+    if (b.fade) { b.fade = Math.max(0, b.fade - 0.03); b.fl.scale.setScalar(b.fade); if (!b.fade) b.g.visible = false; }
+  }
+  for (const b of bulbs) { if (!b.light) continue; const on = b.g.visible && active === b.where && p && (b.level == null || b.level === level) && Math.hypot(p.x - b.x, p.z - b.z) < 9; b.light.intensity = on ? 2.4 : 0; }
+  const pb = p ? bulbs.filter(b => !b.light && b.g.visible && b.where === active).map(b => [Math.hypot(p.x - b.x, p.z - b.z), b]).filter(a => a[0] < 12).sort((a, c) => a[0] - c[0]) : [];
   if (!pool.length && bulbs.some(b => !b.light)) { const sc = bulbs.find(b => !b.light).scene; for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffc63a, 0, 4.2, 2); sc.add(l); pool.push(l); } }
   pool.forEach((l, i) => { const e = pb[i]; if (e) { l.position.set(e[1].x, e[1].g.position.y + 1.47, e[1].z); l.intensity = 2.4; } else l.intensity = 0; });
 }
 export function handleClick(ray, active) {
-  const h = ray.intersectObjects(hits.filter(m => m.userData.flyerBulb.where === active), false)[0];
-  if (!h || h.distance > 9) return null;
-  h.object.userData.flyerBulb.open(); return 'A fact for you';
+  const h = ray.intersectObjects(hits.filter(m => { const b = m.userData.flyerBulb; return b.where === active && b.g.visible && !b.gone; }), false)[0];
+  if (!h || h.distance > 12) return null;
+  const b = h.object.userData.flyerBulb; b.open(); b.gone = true; b.fade = 1; markRead(b.id);   // read: it fades away until tomorrow
+  return 'A fact for you';
 }

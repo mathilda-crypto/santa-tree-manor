@@ -682,6 +682,7 @@ export function fly(k) {
   if (k === 'space') {
     J.dest = null; J.mode = 'air'; J.x = -300; J.z = RW.z; J.h = -Math.PI / 2; J.y = 14000; J.v = 160; J.pitch = 0.04; J.bank = 0; J.gear = 1; J.camYaw = J.h + 0.6; J.camPitch = 0.12;
     model.visible = true; setGear(model, 1); setHud(); say('Space · ↑ ↓ ← → to fly · Land at home brings you back');
+  } else if (k === 'stockholm') { J.dest = null; J.mode = 'flight'; model.visible = false; openOverlay(); setHud(); overStockholm();   // 6 Dec (evening): over Stockholm, then in to land at home
   } else if (DEST[k]) { J.dest = DEST[k]; J.mode = 'flight'; model.visible = false; openOverlay(); setHud(); flyover(DEST[k]); }
 }
 // for testing

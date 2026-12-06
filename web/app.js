@@ -628,7 +628,7 @@ const JUMP_MENU = {
     ['boutique', 'The studio', 'Christmas cards'], ['boutique', 'The lift'], ['boutique', 'The stone room']],
   Upstairs: [['boutique', 'Balcony'], ['boutique', 'The X-In room'], ['boutique', 'The Think, Feel & Dream room'], ['boutique', 'The white bedroom'], ['boutique', 'The travel room']],
   Below: [['giftroom', 'Santa’s gift room'], ['aquarium', 'The aquarium ball pit']],
-  'Fly away': [['fly', 'space', 'Space'], ['fly', 'la', 'Santa Monica, Los Angeles'], ['fly', 'bondi', 'Bondi Beach, Sydney'], ['fly', 'ng', 'Nigeria'], ['fly', 'zermatt', 'Zermatt, Switzerland']]   // 6 Dec: Zermatt too
+  'Fly away': [['fly', 'space', 'Space'], ['fly', 'la', 'Santa Monica, Los Angeles'], ['fly', 'bondi', 'Bondi Beach, Sydney'], ['fly', 'ng', 'Nigeria'], ['fly', 'zermatt', 'Zermatt, Switzerland'], ['fly', 'stockholm', 'Stockholm, Sweden']]   // 6 Dec: Zermatt too
 };
 function fillJumps() {
   const opt = ([sc, k, label]) => (sc === 'fly' || (SCENES[sc] && SCENES[sc].jumps[k])) ? `<option value="${sc}|${k}">${label || k}</option>` : '';
@@ -864,16 +864,16 @@ document.querySelectorAll('[data-step]').forEach(b => {
   const off = () => held.delete(step);
   b.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, off));
 });
-let fast = false;
-fastBtn.addEventListener('click', () => { fast = !fast; fastBtn.setAttribute('aria-pressed', fast); });
+let fast = true;   // 6 Dec (evening): fast walking is the default now; the button gives a slow walk
+fastBtn.setAttribute('aria-pressed', 'false'); fastBtn.addEventListener('click', () => { fast = !fast; fastBtn.setAttribute('aria-pressed', !fast); });
 // 5 Dec: Reset takes you back to where the visit starts, at the garden gate; the language button sits top right
 { const rb = document.createElement('button'); rb.id = 'reset'; rb.textContent = '⟲ ' + I18n.t('Reset'); rb.title = 'Back to the start, at the garden gate';
   fastBtn.before(rb);
-  rb.addEventListener('click', () => { canvas.focus(); if (busy) { location.reload(); return; } Heli.abort(); Car.abort(); Jet.abort(); Sled.abort(); document.querySelectorAll('.cm-wrap,.xin-ui.xin-lp').forEach(e => e.remove());
+  rb.addEventListener('click', () => { canvas.focus(); Bulbs.resetRead(); if (busy) { location.reload(); return; } Heli.abort(); Car.abort(); Jet.abort(); Sled.abort(); document.querySelectorAll('.cm-wrap,.xin-ui.xin-lp').forEach(e => e.remove());
     { const S = facadeSpots.sled, H = facadeSpots.sledHome, o = facadeSpots.sledObj; if (S && H) { Object.assign(S, H); if (o) { o.position.x = H.x; o.position.z = H.z; o.rotation.y = H.ry; } } try { localStorage.removeItem('stm-manor-sled'); } catch (e) {} }   // the sled home again
     Cafe.reset();   // and the café table and chairs
     jumpTo('garden', 'Garden gate'); }); }
-fastBtn.textContent = I18n.t('Fast walk'); fullBtn.textContent = I18n.t('Full screen'); { const bb = $('#book'); if (bb) bb.textContent = I18n.t('❦ Quote book'); }
+fastBtn.textContent = I18n.t('Slow walk'); fullBtn.textContent = I18n.t('Full screen'); { const bb = $('#book'); if (bb) bb.textContent = I18n.t('❦ Quote book'); }
 I18n.button(); I18n.watch(hint, actionBtn, document.getElementById('caption'));
 // 5 Dec: the welcome: "The Santa Tree – Santa's house up north, preparing for Christmas", then "Welcome in"; a click closes it
 function showIntro() {
