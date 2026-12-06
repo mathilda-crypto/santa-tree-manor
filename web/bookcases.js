@@ -99,13 +99,13 @@ export function handleClick(ray, closer = []) {
   if (!h || h.distance > 7 || !h.object.userData.bc) return false;
   const { part, what, k } = h.object.userData.bc;
   if (what === 'door') part.door.target = part.door.target ? 0 : 1;
-  else part.drawers[k].target = part.drawers[k].target ? 0 : 1;
+  else { const d = part.drawers[k]; d.target = d.target ? 0 : 1; if (d.target && !TAKEN.includes(part.i + ':' + k)) putQuestion({ d, key: part.i + ':' + k }); }   // 6 Dec (night): every drawer you open (but the ones with quote cards) has a question in it
   return true;
 }
 // 6 Dec (evening): now and then a gold card with a question lies in one of the drawers. Once you have opened that drawer and
 // closed it again, the card is gone, and a while later it turns up in another drawer with another question (Mathilda's words).
 const QUESTIONS = ['Haven’t found what you are looking for?', 'What should be in this box?', 'Sorry, this box is empty', 'Curious?', 'Have you been here before?',
-  'Are you a person that has questions or answers?', 'What do you most think about, the past or the future?', 'What do you most think about, the problems or the opportunities?'];
+  'Are you a person that has questions or answers?', 'What do you most think about, the past or the future?', 'What do you most think about, the problems or the opportunities?', 'Are you tilting toward self-importance or toward contribution?'];
 const TAKEN = ['1:0', '3:1', '4:1', '7:0'];   // drawers that can hold one of the hidden quote cards (decorate.js)
 const Q = { mesh: null, at: null, seen: false, next: 35, t: 0, order: [], last: '' };
 function qTexture(text) {
@@ -116,6 +116,15 @@ function qTexture(text) {
   let fs = 84, lines; for (;;) { g.font = `italic 700 ${fs}px Georgia, serif`; lines = []; let ln = ''; for (const w of text.split(' ')) { const tr = ln ? ln + ' ' + w : w; if (g.measureText(tr).width > 620 && ln) { lines.push(ln); ln = w; } else ln = tr; } lines.push(ln); if (lines.length * fs * 1.25 < 340 || fs < 34) break; fs -= 4; }
   lines.forEach((l, i) => g.fillText(l, 384, 240 + (i - (lines.length - 1) / 2) * fs * 1.25));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function putQuestion(f) {
+  if (Q.at && Q.at.d !== f.d && Q.mesh) Q.mesh.removeFromParent();
+  if (!Q.order.length) Q.order = QUESTIONS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  const text = QUESTIONS[Q.order.pop()];
+  if (!Q.mesh) Q.mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3125), new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.35, emissive: 0x3a2a08 }));
+  if (Q.mesh.material.map) Q.mesh.material.map.dispose(); Q.mesh.material.map = qTexture(text); Q.mesh.material.emissiveMap = Q.mesh.material.map; Q.mesh.material.emissive.setHex(0x6a5020); Q.mesh.material.needsUpdate = true;
+  Q.mesh.position.set(0, 0.1, 4 * SZ); Q.mesh.rotation.set(-Math.PI / 2 + 0.3, 0, 0); f.d.g.add(Q.mesh); Q.mesh.visible = true;   // 6 Dec (night): further forward and more upright, so all of it shows
+  Q.at = f; Q.seen = false; Q.last = f.key; Q.text = text;
 }
 function placeQuestion() {
   const free = []; parts.forEach(p => p.drawers.forEach((d, k) => { const key = p.i + ':' + k; if (!TAKEN.includes(key) && key !== Q.last && d.target === 0 && d.open < 0.05) free.push({ d, key }); }));
@@ -130,10 +139,10 @@ function placeQuestion() {
 }
 function tickQuestion(dt) {
   Q.t += dt;
-  if (!Q.at) { if (Q.t > Q.next) placeQuestion(); return; }
+  if (!Q.at) return;   // 6 Dec (night): no timer any more: the question comes when you open a drawer
   const d = Q.at.d;
   if (d.open > 0.6) Q.seen = true;
-  else if (Q.seen && d.target === 0 && d.open < 0.08) { Q.mesh.visible = false; Q.mesh.removeFromParent(); Q.at = null; Q.next = Q.t + 90 + Math.random() * 150; }
+  else if (Q.seen && d.target === 0 && d.open < 0.08) { Q.mesh.visible = false; Q.mesh.removeFromParent(); Q.at = null; }
 }
 export function tick(dt) {
   const k = Math.min(1, dt * 4);
@@ -144,3 +153,5 @@ export function tick(dt) {
   }
 }
 export const _question = Q;   // for tests
+export const _parts = parts;   // for tests
+export function _open(i, k) { const p = parts[i], d = p.drawers[k]; d.target = 1; if (!TAKEN.includes(i + ':' + k)) putQuestion({ d, key: i + ':' + k }); const v = new THREE.Vector3(), f = new THREE.Vector3(0, 0, 1); d.g.getWorldPosition(v); f.transformDirection(d.g.matrixWorld); return [v.x, v.y, v.z, f.x, f.z]; }   // for tests
