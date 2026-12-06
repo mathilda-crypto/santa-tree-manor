@@ -75,7 +75,7 @@ export function build({ scene, env }) {
   ob(TX - 1.6, TX + 1.6, TZ - 1.0, TZ + 1.0);
   // the boucle chairs: a soft seat, a rounded shell back, slim oak legs
   const chair = (x, z, face) => put('Boucle_Chair', x, 0, z, face);
-  for (const dx of [-1.08, -0.36, 0.36, 1.08]) { chair(TX + dx, TZ - 0.88, Math.PI); chair(TX + dx, TZ + 0.88, 0); }
+  for (const dx of [-1.08, -0.36, 0.36, 1.08]) { chair(TX + dx, TZ - 0.88, 0); chair(TX + dx, TZ + 0.88, Math.PI); }   // 6 Dec: turned round, so every chair faces the table
   // on the table: a linen runner, plates and bowls, glass candle holders, a stoneware vase with greenery and red berries
   box(M.linen, 2.9, 0.006, 0.36, TX, 0.803, TZ);
   for (const dx of [-1.08, -0.36, 0.36, 1.08]) for (const sz of [-1, 1]) { cyl(M.plate, 0.13, 0.11, 0.015, TX + dx, 0.808, TZ + sz * 0.34, 28); cyl(M.stoneware, 0.08, 0.05, 0.05, TX + dx, 0.84, TZ + sz * 0.34, 20); }
