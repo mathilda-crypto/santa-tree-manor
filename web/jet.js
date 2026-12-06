@@ -433,7 +433,7 @@ export function camera(cam, look, dragging) {
   if (fl) cam.rotateZ(fl * 0.045 * Math.sin(ft * 0.23));   // a slow sway, as if floating
   if (spaceM) spaceM.position.copy(cam.position);
 }
-export function abort() { hideFlyer(); space(0); closeOverlay(); hideHello(); if (pickEl) pickEl.hidden = true; stopJet(true); if (hud) hud.hidden = true; document.body.classList.remove('jet-on'); park(); }
+export function abort() { if (homeFilm) { homeFilm.onended = null; clearTimeout(homeFilm._t); homeFilm.classList.remove('on'); homeFilm.pause(); } hideFlyer(); space(0); closeOverlay(); hideHello(); if (pickEl) pickEl.hidden = true; stopJet(true); if (hud) hud.hidden = true; document.body.classList.remove('jet-on'); park(); }
 function skip() {
   if (J.mode === 'taxi' || J.mode === 'ground') { J.mode = 'air'; J.x = RW.x0 - 260; J.z = RW.z; J.h = -Math.PI / 2; J.y = 120; J.v = 95; J.pitch = 0.1; J.gear = 1; J.bank = 0; setHud(); say('Airborne! ↑ climb · ↓ descend · ← → turn'); }
   else if (J.mode === 'approach' || J.mode === 'rollout' || J.mode === 'taxihome') { J.mode = 'taxihome'; J.t = 9; J.from = { x: PARK.x, z: PARK.z, h: PARK.h }; }
@@ -509,7 +509,7 @@ function flight(d) {
     O.cam.position.set(Math.cos(a) * rr, 9 + Math.sin(O.t * 0.3) * 4, Math.sin(a) * rr); O.cam.lookAt(0, 0, 0);
     pose(O.jetM, 0, Math.sin(O.t * 0.9) * 0.6, 0, -Math.PI / 2, 0.02, Math.sin(O.t * 0.5) * 0.06);
     jetSound(0.72, 230, false, dt); bar.style.width = (k * 100) + '%';
-    if (k >= 1 || O.skip) { O.cap.classList.remove('on'); if (d.key === 'home') comeHome(); else flyover(d); }
+    if (k >= 1 || O.skip) { O.cap.classList.remove('on'); if (d.key === 'home') overStockholm(); else flyover(d); }
   };
 }
 // low over the place in its picture, a turn, and away again
@@ -642,6 +642,20 @@ function quickHome() {   // 6 Dec: straight back to the hangar after a visit
   if (opts.fade) opts.fade(back); else back();
 }
 function hideHello() { clearInterval(homeTimer); if (helloEl) helloEl.hidden = true; }
+// 6 Dec (evening): on the way home you fly over Stockholm in the snow at night (Mathilda's film), then come in to land
+let homeFilm = null;
+function overStockholm() {
+  O.phase = null;
+  if (!homeFilm) { homeFilm = document.createElement('video'); homeFilm.className = 'jet-bg'; homeFilm.muted = true; homeFilm.playsInline = true; homeFilm.preload = 'auto'; homeFilm.src = 'st/jet/stockholm.mp4'; document.body.appendChild(homeFilm); }
+  const v = homeFilm; let done = false;
+  const end = () => { if (done) return; done = true; clearTimeout(v._t); v.onended = null; comeHome(true); setTimeout(() => { v.classList.remove('on'); setTimeout(() => v.pause(), 1300); }, 350); };
+  O.cap.querySelector('b').textContent = 'Over Stockholm'; O.cap.querySelector('span').textContent = 'Nearly home'; O.cap.classList.add('on');
+  hud.querySelector('.hh-read').textContent = 'Over Stockholm · nearly home';
+  try { v.currentTime = 0; } catch (e) {}
+  v.onended = end; v._t = setTimeout(end, 9500);   // in case the film cannot play
+  v.play().then(() => v.classList.add('on')).catch(() => end());
+  O.skip = false; O.phase = dt => { jetSound(0.6, 210, false, dt); if (O.skip) { O.skip = false; end(); } };
+}
 function comeHome(fromAir) {   // back over the forest at the manor, gear down, onto the runway
   closeOverlay(); hideHello(); J.at = 'home'; J.dest = null;
   const go2 = () => {
