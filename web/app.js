@@ -19,7 +19,8 @@ import * as I18n from './i18n.js';
 import * as Labels from './labels.js';
 import * as Kitten from './kitten.js';
 import * as Mailbox from './mailbox.js';
-import * as ChildFacts from './childfacts.js';   // 6 Dec: the flyer by the Santa Tree
+import * as ChildFacts from './childfacts.js';
+import * as RoomFacts from './roomfacts.js';   // 6 Dec: fact flyers in the rooms   // 6 Dec: the flyer by the Santa Tree
 import * as SpaceLift from './spacelift.js';
 import * as Names from './nameplates.js';
 import * as Houses from './houses.js';
@@ -1179,6 +1180,7 @@ function frame() {
     player.pitch += (Math.max(-1.1, Math.min(1.1, Math.atan2(dy, Math.hypot(dx, dz)))) - player.pitch) * k;
   }
   camera.rotation.set(player.pitch, -player.yaw, 0);
+  RoomFacts.tick(dt, player.x, player.z, hall.onStair ? -1 : hall.level, active === 'boutique' && boutiqueReady);
   ChildFacts.update(dt, active === 'boutique' && boutiqueReady && !hall.onStair ? player : null, hall.level);   // 6 Dec
   if (active === 'garden') {   // 5 Dec: the helicopter, and the sky that travels with you
     Heli.update(dt, new Set([...keys, ...held]), Comfort.joy, !!drag);
