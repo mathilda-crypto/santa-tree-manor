@@ -7,7 +7,7 @@ import * as Music from './music.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 
-export const PARK = { x: 14.6, z: 23.2, h: -0.4 };   // nose towards the house, on the right of the path (6 Dec: out in the open, past the spruce)
+export const PARK = { x: 9.2, z: 24.6, h: -0.4 + Math.PI };   // 6 Dec (evening): turned round, nose to the gate, and half way nearer the path   // nose towards the house, on the right of the path (6 Dec: out in the open, past the spruce)
 const C = { mode: 'parked', x: PARK.x, z: PARK.z, y: 0, vy: 0, h: PARK.h, v: 0, steer: 0, pitch: 0, roll: 0, air: false, camYaw: 0, camPitch: 0.2, t: 0, airT: 0 };
 export const state = C;
 const R_MAX = 128, G = 9.8;
