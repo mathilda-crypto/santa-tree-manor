@@ -11,6 +11,7 @@ import { jet as jetSound, stopJet } from './jetsound.js';
 import { lang } from './i18n.js';
 import * as Music from './music.js';
 import * as Names from './nameplates.js';
+import { earthTex } from './spacelift.js';
 
 export const RW = { z: 17, x0: -98, x1: -660, w: 30 };          // the runway runs west from the apron
 export const APRON = { x0: -98, x1: -30.5, z0: -31, z1: 33 };   // 6 Dec: room to walk round the back of the hangar   // 6 Dec: reaches back to the hangar, so walking there never leads into the forest
@@ -273,12 +274,18 @@ function space(k) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     const st = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false })); st.renderOrder = -4; spaceM.add(st);
     group.parent.add(spaceM); spaceM.userData = { sky, st, planets: null };
+    { // 6 Dec (evening): the Earth below you, its curve on the horizon, turning slowly; a thin blue haze round it
+      const et = earthTex(); et.anisotropy = 8;
+      const earth = new THREE.Mesh(new THREE.SphereGeometry(3000, 96, 48), new THREE.MeshBasicMaterial({ map: et, transparent: true, opacity: 0, fog: false, depthWrite: false, color: new THREE.Color(0.95, 0.97, 1.05) }));
+      const haze = new THREE.Mesh(new THREE.SphereGeometry(3070, 64, 32), new THREE.MeshBasicMaterial({ color: 0x5fa8ff, transparent: true, opacity: 0, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      earth.position.y = haze.position.y = -3650; earth.renderOrder = haze.renderOrder = -3; spaceM.add(earth, haze); spaceM.userData.earth = earth; spaceM.userData.haze = haze; }
     // 6 Dec: the eight planets as real spheres, made in Blender from Mathilda's planet picture (3D Manor House/space3d/planets.blend)
     loadJSON('st/jet/Planets.json').then(gl => { const p = gl.scene; p.scale.setScalar(55); p.traverse(o => { if (o.isMesh) { o.material.fog = false; o.frustumCulled = false; if (/ring/i.test(o.name)) { o.material.transparent = true; o.material.side = THREE.DoubleSide; o.material.depthWrite = false; } } });
       p.children.forEach(o => { const r = Math.hypot(o.position.x, o.position.z), an = Math.atan2(o.position.x, -o.position.z) * 2.9; o.position.x = Math.sin(an) * r; o.position.z = -Math.cos(an) * r; });   // spread round the whole sky
       spaceM.add(p); spaceM.userData.planets = p; }).catch(e => console.warn('planets', e));
   }
   spaceM.visible = k > 0.001; spaceM.userData.sky.material.opacity = Math.min(1, k * 1.15); spaceM.userData.st.material.opacity = Math.max(0, Math.min(0.5, k * 0.8 - 0.2)); spaceM.userData.sky.rotation.y = -Math.PI / 2 + performance.now() / 1000 * 0.004;   // the stars drift slowly round
+  { const e = spaceM.userData.earth, h = spaceM.userData.haze, a = Math.max(0, Math.min(1, (k - 0.35) / 0.4)); e.material.opacity = a; h.material.opacity = a * 0.35; e.visible = h.visible = a > 0.01; e.rotation.y = performance.now() / 1000 * 0.01; }
   const pl = spaceM.userData.planets; if (pl) { pl.visible = k > 0.15; pl.children.forEach((o, i) => { o.rotation.y = performance.now() / 1000 * (0.05 + i * 0.013); }); }   // each planet turns
   if (opts.onSpace) opts.onSpace(k);
 }
@@ -345,16 +352,18 @@ function setHud() {   // the panel's buttons follow what you are doing
   const row = hud.querySelector('.hh-row'), help = hud.querySelector('small'), m = J.mode;
   const b = (cls, txt) => `<button type="button" class="${cls}">${txt}</button>`;
   if (m === 'ground') { row.innerHTML = b('jh-skip', '⏭ Take off for me') + b('jh-home', 'Take me home'); help.textContent = 'Hold ↑ for power · ← → keep it on the runway'; }
-  else if (m === 'air') { row.innerHTML = b('jh-space', J.y > 9000 ? '⬇ Back down' : '🚀 To space') + b('jh-pick', '✈ Fly somewhere') + b('jh-land', 'Land at home') + b('jh-home', 'Take me home'); help.textContent = '↑ climb · ↓ descend (fast) · ← → turn · drag to look around'; }
+  else if (m === 'air') { row.innerHTML = b('jh-space', J.y > 9000 ? '⬇ Back down' : '🚀 To space') + b('jh-pick', '✈ Fly somewhere') + b('jh-land', 'Land at home'); help.textContent = '↑ climb · ↓ descend (fast) · ← → turn · drag to look around'; }   // 6 Dec (evening): one way home up here (it lands on the runway)
   else { row.innerHTML = b('jh-skip', '⏭ Skip ahead') + b('jh-home', 'Take me home'); help.textContent = 'Drag the screen to look around'; }
   const on = (c, f) => { const e = row.querySelector(c); if (e) e.onclick = f; };
   on('.jh-skip', () => skip()); on('.jh-home', () => { closeOverlay(); hideHello(); hideFlyer(); stopJet(true); park(); hud.hidden = true; space(0); if (opts.onHome) opts.onHome(); });
-  on('.jh-go', () => go(J.dest.key)); on('.jh-space', () => { J.lift = J.y > 9000 ? 600 : 15000; setTimeout(setHud, 4200); }); on('.jh-pick', () => showPick('air')); on('.jh-land', () => quickHome());
+  on('.jh-go', () => go(J.dest.key)); on('.jh-space', () => { J.lift = J.y > 9000 ? 600 : 15000; setTimeout(setHud, 4200); }); on('.jh-pick', () => showPick('air')); on('.jh-land', () => { hideFlyer(); J.lift = 0; comeHome(true); });
 }
 
 // ---------------------------------------------------------------- take-off and landing at the manor
+let musicOut = false;
 export function update(dt, want = new Set()) {
   document.body.classList.toggle('jet-on', J.mode !== 'parked');
+  if ((J.mode !== 'parked') !== musicOut) { musicOut = J.mode !== 'parked'; Music.scene(musicOut ? 'jet' : 'garden'); }   // 6 Dec (evening): the garden's music stops while you fly
   doorTick(dt);
   if (!model || J.mode === 'parked' || J.mode === 'away' || J.mode === 'flight') return;
   J.t += dt;

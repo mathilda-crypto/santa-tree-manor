@@ -10,7 +10,7 @@ const TRACKS = {
   disco: { f: 'st/music/music-disco.mp4', len: 64.0, n: 'Disco Sleigh' },   // 6 Dec: an 80s disco Jingle Bells for the aquarium
   ride: { f: 'st/music/music-ride.mp4', len: 60.0, n: 'Valkyrie Ride' }   // 6 Dec: a happy disco tune (original) for the snowmobile
 };
-const FOR = { garden: 'nocturne', boutique: 'waltz', giftroom: 'quiet', aquarium: 'disco', sled: 'ride' };
+const FOR = { garden: 'nocturne', boutique: 'waltz', giftroom: 'quiet', aquarium: 'disco', sled: 'ride', jet: null };   // 6 Dec (evening): no garden music in the jet, only its engines
 const KEY = 'stm-manor-music';
 let ctx = null, master = null, filter = null, cur = null, want = 'garden', buffers = {}, prefs = { on: true, vol: 0.55 };
 try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
@@ -31,7 +31,8 @@ function start() {
 }
 async function play(scene, now) {
   want = scene; if (!ctx) return;
-  const k = FOR[scene] || 'waltz';
+  const k = scene in FOR && FOR[scene] === null ? 'none' : FOR[scene] || 'waltz';
+  if (k === 'none') { if (cur && cur.g) { const o = cur; o.g.gain.setTargetAtTime(0, ctx.currentTime, 0.6); setTimeout(() => { try { o.src.stop(); } catch (e) {} }, 4000); } cur = { k }; return; }
   filter.frequency.setTargetAtTime(20000, ctx.currentTime, 0.4);   // 6 Dec: the aquarium has its own disco loop now, played clear (it was the waltz, muffled as under water)
   if (cur && cur.k === k) return;
   const old = cur; cur = { k };
@@ -43,7 +44,7 @@ async function play(scene, now) {
   if (old && old.g) { old.g.gain.setTargetAtTime(0, ctx.currentTime, 0.6); const s = old.src; setTimeout(() => { try { s.stop(); } catch (e) {} }, 4000); }
 }
 export function scene(name) { play(name); }
-export function nowPlaying() { return TRACKS[FOR[want] || 'waltz'].n; }
+export function nowPlaying() { return FOR[want] === null ? '–' : TRACKS[FOR[want] || 'waltz'].n; }
 export function isOn() { return prefs.on; }
 export function volume() { return prefs.vol; }
 export function setOn(on) { prefs.on = on; save(); start(); if (master) master.gain.setTargetAtTime(on ? prefs.vol : 0, ctx.currentTime, 0.2); }

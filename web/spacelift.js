@@ -8,7 +8,7 @@ import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 
 let V = null;
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
-function earthTex() {   // oceans, land and clouds, made in the browser (fine enough for the part you look down on)
+export function earthTex() {   // oceans, land and clouds, made in the browser (fine enough for the part you look down on)
   return canvasTex(1024, 512, (g, W0, H0) => {   // 6 Dec: half size (drawn at half scale): much quicker to make, the same look from the cage
     g.scale(0.5, 0.5); const W = W0 * 2, H = H0 * 2;
     const sea = g.createLinearGradient(0, 0, 0, H); sea.addColorStop(0, '#0f3570'); sea.addColorStop(0.5, '#1b66b3'); sea.addColorStop(1, '#0f3570'); g.fillStyle = sea; g.fillRect(0, 0, W, H);
