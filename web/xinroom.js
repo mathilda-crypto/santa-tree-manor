@@ -135,15 +135,15 @@ export function build({ scene, env }) {
 // 6 Dec: GLOBOCAN 2024 (IARC with the American Cancer Society, July 2026): 20.6 million new cancer cases in 2024.
 // WHO fact sheet "Childhood cancer" (2026): about 400,000 children and adolescents (0–19) develop cancer each year; in
 // high-income countries more than 80% of children with cancer are cured.
-const CANCER = {
-  en: ['20.6 million', 'people were diagnosed with cancer in 2024.', 'About 400,000 of them each year are children and teenagers. In high-income countries, more than 80% of children with cancer are cured.', 'Behind every number is a person, and a family.'],
-  sv: ['20,6 miljoner', 'människor fick ett cancerbesked under 2024.', 'Omkring 400 000 av dem varje år är barn och tonåringar. I höginkomstländer botas mer än 80 % av barnen med cancer.', 'Bakom varje siffra finns en människa, och en familj.'],
-  de: ['20,6 Millionen', 'Menschen erhielten 2024 eine Krebsdiagnose.', 'Rund 400.000 davon sind jedes Jahr Kinder und Jugendliche. In Ländern mit hohem Einkommen werden mehr als 80 % der krebskranken Kinder geheilt.', 'Hinter jeder Zahl steht ein Mensch, und eine Familie.'],
-  fi: ['20,6 miljoonaa', 'ihmistä sai syöpädiagnoosin vuonna 2024.', 'Heistä noin 400 000 on joka vuosi lapsia ja nuoria. Korkean tulotason maissa yli 80 % syöpää sairastavista lapsista paranee.', 'Jokaisen luvun takana on ihminen, ja perhe.'],
-  nb: ['20,6 millioner', 'mennesker fikk en kreftdiagnose i 2024.', 'Rundt 400 000 av dem hvert år er barn og tenåringer. I høyinntektsland blir mer enn 80 % av barn med kreft friske.', 'Bak hvert tall står et menneske, og en familie.'],
-  da: ['20,6 millioner', 'mennesker fik en kræftdiagnose i 2024.', 'Omkring 400.000 af dem hvert år er børn og teenagere. I højindkomstlande bliver mere end 80 % af børn med kræft helbredt.', 'Bag hvert tal er et menneske, og en familie.'],
-  es: ['20,6 millones', 'de personas fueron diagnosticadas con cáncer en 2024.', 'Cada año, unos 400.000 son niños y adolescentes. En los países de ingresos altos, más del 80 % de los niños con cáncer se curan.', 'Detrás de cada número hay una persona, y una familia.'],
-  pt: ['20,6 milhões', 'de pessoas foram diagnosticadas com cancro em 2024.', 'Cerca de 400 mil por ano são crianças e adolescentes. Nos países de rendimento elevado, mais de 80% das crianças com cancro são curadas.', 'Por trás de cada número há uma pessoa, e uma família.']
+const CANCER = {   // (6 Dec, Mathilda's wording) rising: 19.3 million new cases in 2020 (GLOBOCAN 2020), 20.6 million in 2024, 34 million a year expected by 2050
+  en: ['More than 20 million', 'people are diagnosed with cancer every year, and the number is rising.', 'About 400,000 of them are children and teenagers. In high-income countries, over 80% of children with cancer are now cured.'],
+  sv: ['Över 20 miljoner', 'människor får ett cancerbesked varje år, och antalet ökar.', 'Omkring 400 000 av dem är barn och tonåringar. I höginkomstländer botas i dag över 80 % av barnen med cancer.'],
+  de: ['Mehr als 20 Millionen', 'Menschen erhalten jedes Jahr eine Krebsdiagnose, und die Zahl steigt.', 'Rund 400.000 davon sind Kinder und Jugendliche. In Ländern mit hohem Einkommen werden heute über 80 % der krebskranken Kinder geheilt.'],
+  fi: ['Yli 20 miljoonaa', 'ihmistä saa syöpädiagnoosin joka vuosi, ja määrä kasvaa.', 'Heistä noin 400 000 on lapsia ja nuoria. Korkean tulotason maissa yli 80 % syöpää sairastavista lapsista paranee nykyään.'],
+  nb: ['Over 20 millioner', 'mennesker får en kreftdiagnose hvert år, og tallet øker.', 'Rundt 400 000 av dem er barn og tenåringer. I høyinntektsland blir over 80 % av barn med kreft friske i dag.'],
+  da: ['Over 20 millioner', 'mennesker får en kræftdiagnose hvert år, og tallet stiger.', 'Omkring 400.000 af dem er børn og teenagere. I højindkomstlande bliver over 80 % af børn med kræft i dag helbredt.'],
+  es: ['Más de 20 millones', 'de personas reciben un diagnóstico de cáncer cada año, y la cifra aumenta.', 'Unos 400.000 son niños y adolescentes. En los países de ingresos altos, hoy se cura a más del 80 % de los niños con cáncer.'],
+  pt: ['Mais de 20 milhões', 'de pessoas recebem um diagnóstico de cancro todos os anos, e o número está a aumentar.', 'Cerca de 400 mil são crianças e adolescentes. Nos países de rendimento elevado, hoje mais de 80% das crianças com cancro são curadas.']
 };
 let wasIn = false, factAt = -1e9, factDue = 0;
 export function tick(dt, x, z, level, active) {
