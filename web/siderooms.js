@@ -146,6 +146,7 @@ function buildRoom(B, M, room) {
   const sideMid = (zl + zr) / 2, sideCuts = room.noSideWindows ? [] : [-1.95, 1.95].map(k => ({ c: sideMid + k, w: ww, b: y0 + 0.78, t: head, win: true }));
   const conCuts = CN.w > 0.05 ? [{ c: s * MIDC, w: CN.w, b: y0, t: y0 + CN.h, con: true }] : [];   // 5 Dec: a closed partition has no opening
   const inCuts = hallDoor ? [{ c: hallDoor.z, w: hallDoor.w, b: y0, t: y0 + hallDoor.h, hall: true }] : [];
+  room.plan = { x0: xl, x1: xr, z0: zl, z1: zr, y0, h, cuts: { window: winCuts.map(c => ({ ...c, wall: 'outer z', at: zWin })), side: sideCuts.map(c => ({ ...c, wall: 'outer x', at: xo })), con: conCuts.map(c => ({ ...c, wall: 'partition', at: zCon })), hall: inCuts.map(c => ({ ...c, wall: 'hall side', at: xi })) } };   // 6 Dec: for the floor plans
   const walls = [
     { axis: 'z', at: zWin, inward: zin, lo: xl, hi: xr, cuts: winCuts },
     { axis: 'z', at: zCon, inward: -zin, lo: xl, hi: xr, cuts: conCuts, thick: 0.1 },
@@ -411,6 +412,7 @@ export function allows(x, z, level) {
   const lo = Math.min(r.zWin, r.zCon) + 0.3, hi = Math.max(r.zWin, r.zCon) - 0.3;
   return z > lo && z < hi;
 }
+export function planData() { return rooms.map(r => ({ name: r.name, level: r.level, label: roomLabel(r), ...r.plan })); }   // 6 Dec: room outlines and openings for the floor plans
 export function matsOf(name) { const r = rooms.find(q => q.name === name); return r ? r.M : null; }   // 5 Dec: a room's own wall and floor (the salon's lights dim them)
 export function inside(x, z, level = 0) { return rooms.length > 0 && Math.abs(x) > inOf(level, isFront(z)); }
 // doors from the hall open by themselves as you come up to them
