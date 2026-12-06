@@ -578,7 +578,7 @@ const FLYER = {
 };
 // 6 Dec: the sources are on their own page (thesantatree.com/sources); each fact box links to its part of it
 const SRC_WORD = { en: 'Sources', sv: 'Källor', de: 'Quellen', fi: 'Lähteet', nb: 'Kilder', da: 'Kilder', es: 'Fuentes', pt: 'Fontes' };
-const SRC_KEY = s => /SDG7|electric/i.test(s) ? 'electricity' : /UNICEF|water/i.test(s) ? 'water' : /UNEP|sand/i.test(s) ? 'sand' : /NOAA|coral/i.test(s) ? 'coral' : /WGMS|glacier/i.test(s) ? 'glaciers' : /Ipsos|santa/i.test(s) ? 'santa' : /air|WHO 2022/i.test(s) ? 'air' : '';
+const SRC_KEY = s => /children/i.test(s) ? 'children' : /SDG7|electric/i.test(s) ? 'electricity' : /UNICEF|water/i.test(s) ? 'water' : /UNEP|sand/i.test(s) ? 'sand' : /NOAA|coral/i.test(s) ? 'coral' : /WGMS|glacier/i.test(s) ? 'glaciers' : /Ipsos|santa/i.test(s) ? 'santa' : /air|WHO 2022/i.test(s) ? 'air' : '';
 export function sourcesLink(s) { const k = SRC_KEY(s || ''), base = /thesantatree\.com$/.test(location.hostname) ? '/sources' : 'sources.html'; return `<a class="src" href="${base}${k ? '#' + k : ''}" target="_blank" rel="noopener">${SRC_WORD[lang] || SRC_WORD.en} ↗</a>`; }
 let flyerEl = null, flyerRaf = 0, FLYER_MS = 12000, flyerHold = false;
 export function flyerTime(ms) { FLYER_MS = ms; }
@@ -591,6 +591,7 @@ export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progr
   background:radial-gradient(120% 90% at 30% 20%,#fffaf0,#f3e6c8 70%,#e9d6ad);box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 0 0 1px rgba(160,120,50,.35),inset 0 0 0 7px #fbf3e0,inset 0 0 0 8px rgba(184,140,60,.55);
   transform-origin:50% 0;will-change:transform;font-family:Georgia,'Times New Roman',serif;text-align:center}
 .jet-flyer svg{display:block;margin:0 auto 8px;width:34px;height:44px}
+.jet-flyer .lead{display:block;margin:0 0 10px;font:italic 17px/1.3 Georgia,serif;color:#8a2a1e}
 .jet-flyer .big{display:block;font:700 30px/1.08 Georgia,serif;letter-spacing:.01em;color:#7a4b12}
 .jet-flyer .rest{display:block;margin-top:6px;font:italic 17px/1.35 Georgia,serif;color:#3a2c1a}
 .jet-flyer .more{display:block;margin-top:8px;font:14px/1.35 Georgia,serif;color:#5a4426}
@@ -600,8 +601,10 @@ export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progr
 .jet-flyer small{display:block;font:11px/1.3 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a6440}`;
     document.head.appendChild(st);
   }
-  const [big, rest, more] = texts[lang] || texts.en;
-  const art = icon === 'glacier'
+  const [big, rest, more, lead] = texts[lang] || texts.en;
+  const art = icon === 'gift'   // 6 Dec: a wrapped present
+    ? `<svg viewBox="0 0 34 44" aria-hidden="true"><rect x="5" y="18" width="24" height="20" rx="1.5" fill="#c0392b" stroke="#7a1f17"/><rect x="3" y="13" width="28" height="7" rx="1.5" fill="#d9493a" stroke="#7a1f17"/><path d="M17 13v25" stroke="#e8c15a" stroke-width="3.4"/><path d="M17 13c-3-6-10-6-8-1 1 2 5 2 8 1zM17 13c3-6 10-6 8-1-1 2-5 2-8 1z" fill="#f0cf6a" stroke="#a07a20"/></svg>`
+    : icon === 'glacier'
     ? `<svg viewBox="0 0 34 44" aria-hidden="true"><path d="M2 34L13 12l5 8 4-5 10 19z" fill="#e9f3fb" stroke="#4d7fa3" stroke-linejoin="round"/><path d="M13 12l-3 8 4-2 2 3 2-1" fill="none" stroke="#4d7fa3"/><path d="M8 38c2 1.6 3 1.6 5 0s3-1.6 5 0 3 1.6 5 0" stroke="#5fa7d4" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M24 22v5M24 30v1" stroke="#5fa7d4" stroke-width="2" stroke-linecap="round"/></svg>`
     : icon === 'letter'
     ? `<svg viewBox="0 0 34 44" aria-hidden="true"><rect x="3" y="12" width="28" height="19" rx="2" fill="#f6ecd2" stroke="#8a6a3a"/><path d="M3 13l14 10 14-10" fill="none" stroke="#8a6a3a"/><rect x="23" y="15" width="5" height="6" fill="#c0392b"/><path d="M17 5c-2-3-6-1-4 2l4 4 4-4c2-3-2-5-4-2z" fill="#c0392b"/></svg>`
@@ -612,7 +615,7 @@ export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progr
     : icon === 'drop'
     ? `<svg viewBox="0 0 34 44" aria-hidden="true"><defs><linearGradient id="fd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd6ea"/><stop offset="1" stop-color="#2f7fa8"/></linearGradient></defs><path d="M17 3C12 12 6 19 6 27a11 11 0 0 0 22 0C28 19 22 12 17 3z" fill="url(#fd)" stroke="#1f5d7c"/><path d="M11 27a6 6 0 0 0 5 6" stroke="#e8f7fc" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`
     : `<svg viewBox="0 0 34 44" aria-hidden="true"><defs><radialGradient id="fg" cx="50%" cy="40%" r="50%"><stop offset="0" stop-color="#fff2b0"/><stop offset="1" stop-color="#ffb02e" stop-opacity="0"/></radialGradient></defs><circle cx="17" cy="12" r="11" fill="url(#fg)"/><path d="M17 3c3 4 4 7 0 12c-4-5-3-8 0-12z" fill="#f2a12b"/><rect x="11" y="18" width="12" height="22" rx="2" fill="#efe3c6" stroke="#b8893c"/><line x1="17" y1="15" x2="17" y2="18" stroke="#5a4020"/></svg>`;
-  flyerEl.innerHTML = `${art}<span class="big">${big}</span><span class="rest">${rest}</span>${more ? `<span class="more">${more}</span>` : ''}<hr>${sourcesLink(source)}<button type="button" class="x" aria-label="Close">×</button>`;
+  flyerEl.innerHTML = `${art}${lead ? `<span class="lead">${lead}</span>` : ''}<span class="big">${big}</span><span class="rest">${rest}</span>${more ? `<span class="more">${more}</span>` : ''}<hr>${sourcesLink(source)}<button type="button" class="x" aria-label="Close">×</button>`;
   flyerEl.querySelector('.x').onclick = e => { e.stopPropagation(); hideFlyer(); };   // 6 Dec: easy to close
   flyerEl.hidden = false;
   const T = FLYER_MS; let el = 0, prev = performance.now();   // 6 Dec: it holds still while the pointer is on it, so the × is easy to hit

@@ -7,9 +7,10 @@ const TRACKS = {
   nocturne: { f: 'st/music/music-nocturne.mp4', len: 45.714, n: 'Kitchen Nocturne' },
   waltz: { f: 'st/music/music-waltz.mp4', len: 55.385, n: 'Snowlight Waltz' },
   quiet: { f: 'st/music/music-giftroom.mp4', len: 60.952, n: 'The Quiet Room' },
-  disco: { f: 'st/music/music-disco.mp4', len: 64.0, n: 'Disco Sleigh' }   // 6 Dec: an 80s disco Jingle Bells for the aquarium
+  disco: { f: 'st/music/music-disco.mp4', len: 64.0, n: 'Disco Sleigh' },   // 6 Dec: an 80s disco Jingle Bells for the aquarium
+  ride: { f: 'st/music/music-ride.mp4', len: 60.0, n: 'Valkyrie Ride' }   // 6 Dec: a happy disco tune (original) for the snowmobile
 };
-const FOR = { garden: 'nocturne', boutique: 'waltz', giftroom: 'quiet', aquarium: 'disco' };
+const FOR = { garden: 'nocturne', boutique: 'waltz', giftroom: 'quiet', aquarium: 'disco', sled: 'ride' };
 const KEY = 'stm-manor-music';
 let ctx = null, master = null, filter = null, cur = null, want = 'garden', buffers = {}, prefs = { on: true, vol: 0.55 };
 try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}

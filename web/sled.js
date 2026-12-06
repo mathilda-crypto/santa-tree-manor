@@ -7,7 +7,7 @@ import * as Music from './music.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 
-export const PARK = { x: 11.6, z: 21.8, h: -0.4 };   // nose towards the house, on the right of the path (6 Dec: out in the open, past the spruce)
+export const PARK = { x: 14.6, z: 23.2, h: -0.4 };   // nose towards the house, on the right of the path (6 Dec: out in the open, past the spruce)
 const C = { mode: 'parked', x: PARK.x, z: PARK.z, y: 0, vy: 0, h: PARK.h, v: 0, steer: 0, pitch: 0, roll: 0, air: false, camYaw: 0, camPitch: 0.2, t: 0, airT: 0 };
 export const state = C;
 const R_MAX = 128, G = 9.8;
@@ -155,15 +155,17 @@ export function near(x, z) { return C.mode === 'parked' && Math.hypot(x - C.x, z
 export function busy() { return C.mode !== 'parked'; }
 export function start() {
   if (C.mode !== 'parked') return; C.mode = 'riding'; C.t = 0; C.v = 0; C.vy = 0; C.air = false; C.camYaw = C.h + 2.2; C.camPitch = 0.2;
-  hud.hidden = false; mini.hidden = true; lamp.intensity = 40; spray.visible = true; soundOn();
+  hud.hidden = false; mini.hidden = true; lamp.intensity = 40; spray.visible = true; soundOn(); Music.scene('sled');   // the ride has its own happy disco tune
   say('Valkyrie is running · ride out through the forest to the hills');
 }
 function home() { const done = () => { abort(); if (opts.onDone) opts.onDone(); }; if (opts.fade) opts.fade(done, 'Valkyrie is back by the path'); else done(); }
 export function abort() {
+  if (C.mode !== 'parked') Music.scene('garden');
   soundOff(); document.body.classList.remove('sled-on'); if (hud) hud.hidden = true; if (mini) mini.hidden = true;
   Object.assign(C, { mode: 'parked', x: PARK.x, z: PARK.z, h: PARK.h, v: 0, vy: 0, steer: 0, pitch: 0, roll: 0, air: false }); C.y = height(C.x, C.z);
   if (lamp) lamp.intensity = 0; if (spray) spray.visible = false; place();
 }
+export function testFree(x, z, h) { return body(x, z, h); }
 export function testAt(x, z, h, v = 0) { if (C.mode === 'parked') start(); C.x = x; C.z = z; C.h = h; C.v = v; C.y = height(x, z); C.air = false; place(); }   // for testing
 // ---------------------------------------------------------------- riding
 function free(x, z) {

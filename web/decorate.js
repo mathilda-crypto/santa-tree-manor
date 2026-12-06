@@ -11,7 +11,7 @@ const W = window;
 const LANGS = ['en', 'sv', 'de', 'fi', 'nb', 'da', 'es', 'pt'];
 const LANG = (() => { let l = (navigator.language || 'en').slice(0, 2).toLowerCase(); try { l = localStorage.getItem('stm-manor-lang') || l; } catch (e) {}   /* 5 Dec: the language button */ return LANGS.includes(l) ? (l === 'no' ? 'nb' : l) : 'en'; })();
 const KEY = 'stm-manor-2026';
-const TREE = { x: 6.12, z: 2.68, r: 1.95, y0: 0.35, y1: 5.05 };      // the hall tree, three.js coords
+export const TREE = { x: 6.12, z: 2.68, r: 1.95, y0: 0.35, y1: 5.05 };      // the hall tree, three.js coords
 export const PEDESTAL = { x: 0, z: -2.125 };
 const PICKS = 5, CHOICES = 7;
 
