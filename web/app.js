@@ -123,7 +123,12 @@ const P = { cream: 0xe8c5a1, white: 0xf1ece4, trim: 0xf6e3c8, roof: 0x9aa6c6, sn
 const groundMat = std(0xffffff, { map: snowTex, roughness: 0.95 });
 const ground = add(garden, new THREE.PlaneGeometry(260, 260), groundMat); ground.rotation.x = -Math.PI / 2;
 const pathMat = std(0xffffff, { map: stoneTex, roughness: 0.9 });
-function path(x, z, w, d) { const t = stoneTex.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, w / 3.4), d / 3); const m = add(garden, new THREE.PlaneGeometry(w, d), std(0xffffff, { map: t, roughness: 0.9 }), x, 0.012, z); m.rotation.x = -Math.PI / 2; }
+// 6 Dec (evening): the paths are laid with real-looking flagstones now: grey, slate and brown stones of different sizes, damp
+// patches, snow packed into the joints and lying here and there (st/garden/path_stone*.webp, 3 m a tile, with a relief map)
+const pathTex = (() => { const L = new THREE.TextureLoader(), a = L.load('st/garden/path_stone.webp'), n = L.load('st/garden/path_stone_n.webp');
+  a.colorSpace = THREE.SRGBColorSpace; for (const t of [a, n]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; } return { a, n }; })();
+function path(x, z, w, d) { const a = pathTex.a.clone(), n = pathTex.n.clone(); for (const t of [a, n]) { t.repeat.set(w / 3, d / 3); t.needsUpdate = true; }
+  const m = add(garden, new THREE.PlaneGeometry(w, d), std(0xffffff, { map: a, normalMap: n, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.82, emissive: 0xffffff, emissiveMap: a, emissiveIntensity: 0.12 }), x, 0.012 + (path.n = (path.n || 0) + 1) * 0.002, z); m.rotation.x = -Math.PI / 2; }   // each a hair higher, so crossings do not flicker
 path(0, 21.2, 3.4, 37.6);          // main path z 2.4..40
 path(0, 11, 46, 2.2);              // cross path
 path(-23.1, 5.5, 2.2, 9); path(23.1, 5.5, 2.2, 9);
@@ -228,6 +233,7 @@ allTrees.forEach(([x, z, h], i) => {
 });
 garden.add(imG, imS);
 deco.forEach(([x, z, h]) => circ(x, z, h * 0.36));
+Bulbs.add(garden, { x: RoomFacts.FOREST_AT.x, z: RoomFacts.FOREST_AT.z, where: 'garden', open: () => RoomFacts.showForest() }); circ(RoomFacts.FOREST_AT.x, RoomFacts.FOREST_AT.z, 0.25);   // 6 Dec (evening): the forest flyer's bulb
 Glitter.build(garden, [...deco.map(([x, z, h]) => [x, z, h, 70]), ...forest.filter(([x, z]) => Math.hypot(x, z + 6) < 62).map(([x, z, h]) => [x, z, h, 30])]);
 Pump.build(garden, { collide: (x, z, r) => circ(x, z, r), say: m => { hint.textContent = m; } });
 Mailbox.build(garden, { collide: (x, z, r) => circ(x, z, r) });   // 6 Dec: Santa's mailbox by the gate
@@ -1210,7 +1216,7 @@ function frame() {
     player.pitch += (Math.max(-1.1, Math.min(1.1, Math.atan2(dy, Math.hypot(dx, dz)))) - player.pitch) * k;
   }
   camera.rotation.set(player.pitch, -player.yaw, 0);
-  Bulbs.tick(active, player, hall.onStair ? -1 : hall.level); RoomFacts.tickScene(dt, active, player);   // 6 Dec: the plastic flyer in the aquarium
+  Bulbs.tick(active, player, hall.onStair ? -1 : hall.level); RoomFacts.tickScene(dt, active, player); RoomFacts.tickGarden(active, player);   // 6 Dec: the plastic flyer in the aquarium
   RoomFacts.tick(dt, player.x, player.z, hall.onStair ? -1 : hall.level, active === 'boutique' && boutiqueReady);
   ChildFacts.update(dt, active === 'boutique' && boutiqueReady && !hall.onStair ? player : null, hall.level);   // 6 Dec
   if (active === 'garden') {   // 5 Dec: the helicopter, and the sky that travels with you

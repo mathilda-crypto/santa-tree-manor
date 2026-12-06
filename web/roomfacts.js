@@ -128,3 +128,26 @@ export function tickScene(dt, active, p) {
   const moved = p && start ? Math.hypot(p.x - start.x, p.z - start.z) : 0;
   if (seaShown && !playShown && seaT > 20 && (moved > 3 || seaT > 45)) { playShown = true; showFlyer(PLAY, 'playfulness', 'gift'); }
 }
+
+// 6 Dec (evening): out in the garden, by the spruces before the hangar: forests. FAO, State of the World's Forests 2020
+// (80% of amphibian, 75% of bird and 68% of mammal species); Yasuní, Ecuador: 655 tree species in an average upland hectare
+// (Bass et al., PLoS ONE 2010; Mathilda's "166 species in a baseball-sized patch" could not be verified, so this one stands in);
+// FAO: more than 2 billion people depend on woodfuel for cooking or heating; close to 1.6 billion rely on forests for a living.
+export const FOREST_AT = { x: -34.4, z: 12.4 };
+const FOREST = {
+  en: ['80% of amphibians', 'live in forests – and 75% of bird species and 68% of mammal species.', 'One hectare of Amazon rainforest can hold 655 kinds of trees, more than the US and Canada have together. More than 2 billion people cook or keep warm with wood, and about 1.6 billion live from the forest: food, honey, nuts, medicine and income.', 'Every forest is somebody’s home.'],
+  sv: ['80 % av alla groddjur', 'lever i skogen – och 75 % av fågelarterna och 68 % av däggdjursarterna.', 'En hektar Amazonasregnskog kan rymma 655 trädarter, fler än USA och Kanada har tillsammans. Mer än 2 miljarder människor lagar mat eller håller värmen med ved, och omkring 1,6 miljarder lever av skogen: mat, honung, nötter, medicin och inkomst.', 'Varje skog är någons hem.'],
+  de: ['80 % der Amphibien', 'leben im Wald – und 75 % der Vogelarten und 68 % der Säugetierarten.', 'Ein Hektar Amazonas-Regenwald kann 655 Baumarten beherbergen, mehr als die USA und Kanada zusammen. Mehr als 2 Milliarden Menschen kochen oder heizen mit Holz, und rund 1,6 Milliarden leben vom Wald: Nahrung, Honig, Nüsse, Medizin und Einkommen.', 'Jeder Wald ist irgendjemandes Zuhause.'],
+  fi: ['80 % sammakkoeläimistä', 'elää metsissä – samoin 75 % lintulajeista ja 68 % nisäkäslajeista.', 'Hehtaarilla Amazonin sademetsää voi kasvaa 655 puulajia, enemmän kuin Yhdysvalloissa ja Kanadassa yhteensä. Yli 2 miljardia ihmistä valmistaa ruokansa tai lämmittää puulla, ja noin 1,6 miljardia saa elantonsa metsästä: ruokaa, hunajaa, pähkinöitä, lääkkeitä ja tuloja.', 'Jokainen metsä on jonkun koti.'],
+  nb: ['80 % av amfibiene', 'lever i skogen – og 75 % av fugleartene og 68 % av pattedyrartene.', 'Én hektar regnskog i Amazonas kan ha 655 treslag, flere enn USA og Canada har til sammen. Mer enn 2 milliarder mennesker lager mat eller holder varmen med ved, og rundt 1,6 milliarder lever av skogen: mat, honning, nøtter, medisin og inntekt.', 'Hver skog er noens hjem.'],
+  da: ['80 % af padderne', 'lever i skove – og 75 % af fuglearterne og 68 % af pattedyrarterne.', 'Én hektar regnskov i Amazonas kan rumme 655 træarter, flere end USA og Canada har tilsammen. Mere end 2 milliarder mennesker laver mad eller holder varmen med brænde, og omkring 1,6 milliarder lever af skoven: mad, honning, nødder, medicin og indkomst.', 'Hver skov er nogens hjem.'],
+  es: ['El 80 % de los anfibios', 'vive en los bosques, igual que el 75 % de las especies de aves y el 68 % de las de mamíferos.', 'Una hectárea de selva amazónica puede albergar 655 especies de árboles, más que Estados Unidos y Canadá juntos. Más de 2.000 millones de personas cocinan o se calientan con leña, y unos 1.600 millones viven del bosque: alimentos, miel, frutos secos, medicinas e ingresos.', 'Cada bosque es el hogar de alguien.'],
+  pt: ['80% dos anfíbios', 'vivem nas florestas – tal como 75% das espécies de aves e 68% das de mamíferos.', 'Um hectare de floresta amazónica pode ter 655 espécies de árvores, mais do que os EUA e o Canadá juntos. Mais de 2 mil milhões de pessoas cozinham ou aquecem-se com lenha, e cerca de 1,6 mil milhões vivem da floresta: alimentos, mel, frutos secos, medicamentos e rendimento.', 'Cada floresta é a casa de alguém.']
+};
+let forestWas = false, forestLast = -1e9;
+export function showForest() { showFlyer(FOREST, 'forests', 'gift'); }
+export function tickGarden(active, p) {
+  const near = active === 'garden' && p && Math.hypot(p.x - FOREST_AT.x, p.z - FOREST_AT.z) < 4.2;
+  if (near && !forestWas && t - forestLast > 90) { forestLast = t; showForest(); }
+  forestWas = near;
+}
