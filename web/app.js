@@ -235,7 +235,8 @@ allTrees.forEach(([x, z, h], i) => {
 garden.add(imG, imS);
 deco.forEach(([x, z, h]) => circ(x, z, h * 0.36));
 Bulbs.add(garden, { x: RoomFacts.FOREST_AT.x, z: RoomFacts.FOREST_AT.z, where: 'garden', open: () => RoomFacts.showForest(), pooled: true });
-for (const f of GardenFacts.LIST) { Bulbs.add(garden, { x: f.x, z: f.z, where: 'garden', open: f.show, pooled: true }); circ(f.x, f.z, 0.25); }   // click the bulb for the fact circ(RoomFacts.FOREST_AT.x, RoomFacts.FOREST_AT.z, 0.25);   // 6 Dec (evening): the forest flyer's bulb
+for (const f of GardenFacts.LIST) { Bulbs.add(garden, { x: f.x, z: f.z, where: 'garden', open: f.show, pooled: true }); circ(f.x, f.z, 0.25); }   // click the bulb for the fact
+circ(RoomFacts.FOREST_AT.x, RoomFacts.FOREST_AT.z, 0.25);   // 6 Dec (evening): the forest flyer's bulb
 Glitter.build(garden, [...deco.map(([x, z, h]) => [x, z, h, 70]), ...forest.filter(([x, z]) => Math.hypot(x, z + 6) < 62).map(([x, z, h]) => [x, z, h, 30])]);
 Pump.build(garden, { collide: (x, z, r) => circ(x, z, r), say: m => { hint.textContent = m; } });
 Mailbox.build(garden, { collide: (x, z, r) => circ(x, z, r) });   // 6 Dec: Santa's mailbox by the gate
@@ -488,7 +489,8 @@ function toGLB(json) {
   { const B = (x, z, open, level = 0, y0 = 0) => Bulbs.add(boutique, { x, z, y0, where: 'boutique', level, open, obstacles: Wings.obstacles });   // 6 Dec: the flyers' bulbs
     B(-4.7, -3.05, () => RoomFacts.show('streets')); B(5.75, -3.85, () => RoomFacts.show('dogs')); B(4.75, 0.55, () => ChildFacts.show());
     B(-10.25, -6.55, () => RoomFacts.show('kitchen')); B(11.55, -6.75, () => Xin.showFact(), 1, 3.6);
-    FactCabinets.build({ scene: boutique, env }); B(17.95, -10.5, () => RoomFacts.show('insulin'), 1, 3.6); B(18.15, 0.95, () => RoomFacts.show('antivenom'), 1, 3.6); }
+    FactCabinets.build({ scene: boutique, env }); B(17.95, -10.5, () => RoomFacts.show('insulin'), 1, 3.6); B(18.15, 0.95, () => RoomFacts.show('antivenom'), 1, 3.6);
+    B(10.6, -4.7, () => RoomFacts.showRead()); }   // 6 Dec (evening): the reading flyer's bulb by the library bookcase
   Curtains.hallReady(hallMeshes.filter(m => m.userData.matName === 'Curtain_Gold').map(m => m.material), Lights.refreshHall);
   Looks.register('salon', 'The Christmas salon', { floors: [{ mat: Salon.floorMats.salon, sx: 2.2, sy: 2.2 }] });
   Looks.register('library', 'The library', { floors: [{ mat: Salon.floorMats.library, sx: 2.2, sy: 2.2 }] });

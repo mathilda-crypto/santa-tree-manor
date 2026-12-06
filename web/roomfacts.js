@@ -118,6 +118,21 @@ const PLAY = {
   es: ['Más de la mitad', 'de los adultos dice que ha perdido las ganas de divertirse con los años.', 'El 56 % lo dice: de media, la diversión se apagó a los 27 años. Las bolas te esperan.', '¿Recuerdas lo que se sentía al saltar a una piscina de bolas?'],
   pt: ['Mais de metade', 'dos adultos diz que perdeu o sentido de diversão com a idade.', '56% dizem-no – em média, a diversão desapareceu aos 27 anos. As bolas estão à espera.', 'Lembras-te de como era saltar para uma piscina de bolas?']
 };
+// 6 Dec (evening): in the library, by the bookcase: reading. UNESCO Institute for Statistics (2017): 387 million children of
+// primary-school age not reaching minimum proficiency in reading, two-thirds of children not learning are in school. World Bank,
+// UNICEF and others, State of Global Learning Poverty 2022: an estimated 70% of 10-year-olds in low- and middle-income countries
+// cannot read and understand a simple text. UNESCO (Dec 2025): 762 million adults cannot read, two-thirds of them women.
+const READ = {
+  en: ['Nearly 400 million', 'children of primary-school age cannot read properly.', 'Most of them go to school. In poorer countries, 7 in 10 ten-year-olds cannot read and understand a simple story. And 762 million adults cannot read – two in three of them women.', 'Every book on these shelves is a door. Not every child gets to open one.'],
+  sv: ['Nästan 400 miljoner', 'barn i lågstadie- och mellanstadieåldern kan inte läsa ordentligt.', 'De flesta av dem går i skolan. I fattigare länder kan 7 av 10 tioåringar inte läsa och förstå en enkel berättelse. Och 762 miljoner vuxna kan inte läsa – två av tre är kvinnor.', 'Varje bok i de här hyllorna är en dörr. Alla barn får inte öppna den.'],
+  de: ['Fast 400 Millionen', 'Kinder im Grundschulalter können nicht richtig lesen.', 'Die meisten von ihnen gehen zur Schule. In ärmeren Ländern können 7 von 10 Zehnjährigen eine einfache Geschichte nicht lesen und verstehen. Und 762 Millionen Erwachsene können nicht lesen – zwei Drittel davon Frauen.', 'Jedes Buch in diesen Regalen ist eine Tür. Nicht jedes Kind darf sie öffnen.'],
+  fi: ['Lähes 400 miljoonaa', 'alakouluikäistä lasta ei osaa lukea kunnolla.', 'Useimmat heistä käyvät koulua. Köyhemmissä maissa 7 kymmenestä 10-vuotiaasta ei osaa lukea ja ymmärtää yksinkertaista tarinaa. Ja 762 miljoonaa aikuista ei osaa lukea – kaksi kolmesta heistä on naisia.', 'Jokainen kirja näillä hyllyillä on ovi. Kaikki lapset eivät pääse avaamaan sitä.'],
+  nb: ['Nesten 400 millioner', 'barn i barneskolealder kan ikke lese ordentlig.', 'De fleste av dem går på skolen. I fattigere land kan 7 av 10 tiåringer ikke lese og forstå en enkel fortelling. Og 762 millioner voksne kan ikke lese – to av tre er kvinner.', 'Hver bok i disse hyllene er en dør. Ikke alle barn får åpne den.'],
+  da: ['Næsten 400 millioner', 'børn i grundskolealderen kan ikke læse ordentligt.', 'De fleste af dem går i skole. I fattigere lande kan 7 ud af 10 tiårige ikke læse og forstå en enkel historie. Og 762 millioner voksne kan ikke læse – to ud af tre er kvinder.', 'Hver bog på disse hylder er en dør. Ikke alle børn får lov at åbne den.'],
+  es: ['Casi 400 millones', 'de niños en edad de primaria no saben leer bien.', 'La mayoría va a la escuela. En los países más pobres, 7 de cada 10 niños de 10 años no pueden leer y entender un cuento sencillo. Y 762 millones de adultos no saben leer: dos de cada tres son mujeres.', 'Cada libro de estas estanterías es una puerta. No todos los niños pueden abrirla.'],
+  pt: ['Quase 400 milhões', 'de crianças em idade do ensino primário não sabem ler bem.', 'A maioria anda na escola. Nos países mais pobres, 7 em cada 10 crianças de 10 anos não conseguem ler e compreender uma história simples. E 762 milhões de adultos não sabem ler – dois em cada três são mulheres.', 'Cada livro destas estantes é uma porta. Nem todas as crianças a podem abrir.']
+};
+export function showRead() { showFlyer(READ, '#reading', 'letter'); }
 export function showSea() { showFlyer(SEA, 'ocean plastic', 'wave'); }
 export function showPlay() { showFlyer(PLAY, 'playfulness', 'gift'); }
 let seaT = 0, seaLast = -1e9, seaShown = false, playShown = false, start = null;
