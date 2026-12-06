@@ -440,7 +440,7 @@ const FLYER = {
   es: ['Alrededor de 655 millones', 'de personas en el mundo viven sin electricidad.'], pt: ['Cerca de 655 milhões', 'de pessoas no mundo vivem sem eletricidade.']
 };
 let flyerEl = null, flyerRaf = 0;
-function showFlyer() {
+export function showFlyer(texts = FLYER, source = 'Tracking SDG7 · Energy Progress Report 2026', icon = 'candle') {   // 6 Dec: also used by the water pump
   if (!flyerEl) {
     flyerEl = document.createElement('div'); flyerEl.className = 'jet-flyer'; flyerEl.setAttribute('role', 'note'); document.body.appendChild(flyerEl);
     const st = document.createElement('style'); st.textContent = `
@@ -454,8 +454,11 @@ function showFlyer() {
 .jet-flyer small{display:block;font:11px/1.3 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a6440}`;
     document.head.appendChild(st);
   }
-  const [big, rest] = FLYER[lang] || FLYER.en;
-  flyerEl.innerHTML = `<svg viewBox="0 0 34 44" aria-hidden="true"><defs><radialGradient id="fg" cx="50%" cy="40%" r="50%"><stop offset="0" stop-color="#fff2b0"/><stop offset="1" stop-color="#ffb02e" stop-opacity="0"/></radialGradient></defs><circle cx="17" cy="12" r="11" fill="url(#fg)"/><path d="M17 3c3 4 4 7 0 12c-4-5-3-8 0-12z" fill="#f2a12b"/><rect x="11" y="18" width="12" height="22" rx="2" fill="#efe3c6" stroke="#b8893c"/><line x1="17" y1="15" x2="17" y2="18" stroke="#5a4020"/></svg><span class="big">${big}</span><span class="rest">${rest}</span><hr><small>Tracking SDG7 · Energy Progress Report 2026</small>`;
+  const [big, rest] = texts[lang] || texts.en;
+  const art = icon === 'drop'
+    ? `<svg viewBox="0 0 34 44" aria-hidden="true"><defs><linearGradient id="fd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd6ea"/><stop offset="1" stop-color="#2f7fa8"/></linearGradient></defs><path d="M17 3C12 12 6 19 6 27a11 11 0 0 0 22 0C28 19 22 12 17 3z" fill="url(#fd)" stroke="#1f5d7c"/><path d="M11 27a6 6 0 0 0 5 6" stroke="#e8f7fc" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`
+    : `<svg viewBox="0 0 34 44" aria-hidden="true"><defs><radialGradient id="fg" cx="50%" cy="40%" r="50%"><stop offset="0" stop-color="#fff2b0"/><stop offset="1" stop-color="#ffb02e" stop-opacity="0"/></radialGradient></defs><circle cx="17" cy="12" r="11" fill="url(#fg)"/><path d="M17 3c3 4 4 7 0 12c-4-5-3-8 0-12z" fill="#f2a12b"/><rect x="11" y="18" width="12" height="22" rx="2" fill="#efe3c6" stroke="#b8893c"/><line x1="17" y1="15" x2="17" y2="18" stroke="#5a4020"/></svg>`;
+  flyerEl.innerHTML = `${art}<span class="big">${big}</span><span class="rest">${rest}</span><hr><small>${source}</small>`;
   flyerEl.hidden = false;
   const t0 = performance.now(), T = 15000;
   const step = now => {
@@ -467,7 +470,7 @@ function showFlyer() {
   };
   cancelAnimationFrame(flyerRaf); flyerRaf = requestAnimationFrame(step);
 }
-function hideFlyer() { cancelAnimationFrame(flyerRaf); if (flyerEl) flyerEl.hidden = true; }
+export function hideFlyer() { cancelAnimationFrame(flyerRaf); if (flyerEl) flyerEl.hidden = true; }
 function hideHello() { clearInterval(homeTimer); if (helloEl) helloEl.hidden = true; }
 function comeHome(fromAir) {   // back over the forest at the manor, gear down, onto the runway
   closeOverlay(); hideHello(); J.at = 'home'; J.dest = null;
