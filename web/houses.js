@@ -19,7 +19,7 @@ const REAL_HORSES = true;  // 5 Dec (evening): the 3D horses from Mathilda's mod
 const real3d = [];
 const TOY_HORSES = false, STILL_CHESTNUT = false;   // 5 Dec (evening): Mathilda: remove all horses, only the moving chestnut
 let mixer = null, spaGym = null;   // 6 Dec (evening): the hammock and the punch bag sway a little
-const HORSE_AT = { u: -1.4, z: 1.85, ry: 0 };   // in the middle stall, looking out over her half door
+const HORSE_AT = { u: -1.4, z: 2.15, ry: 0 };   // in the middle stall, looking out over her half door (7 Dec: 0.3 forward, so her neck clears the door)
 function setPose(c, p) { const d = c.poses[p], tx = c.tex[p]; if (!d || !tx) return false;
   c.pose = p; c.mat.map = tx; c.mat.needsUpdate = true; c.card.visible = true; c.h = d[0]; c.w = d[0] * tx.image.width / tx.image.height;
   c.pivot.position.x = c.x0 + d[1]; c.pz = c.z0 + d[2]; c.pivot.position.z = c.pz; c.card.rotation.x = d[3]; c.maxYaw = d[4] || 0; return true; }
@@ -106,7 +106,7 @@ export function build({ scene, wings, colliders, env }) {
     blockG(0.78, 1.82, 6.58, 8.62); blockG(1.58, 2.18, 3.88, 5.17); blockG(2.16, 2.68, 7.18, 9.42);   // treadmill, bike, rower
     blockG(5.04, 6.8, 0.38, 0.9); colliders.push({ x: wx(7.08), z: wz(3.78), r: 0.32 });            // bench, punch bag
     blockG(8.27, 8.39, 0, 4.98); blockG(8.27, 8.39, 6.64, 10); blockG(6.68, 8.35, 4.93, 5.03);     // glass divider, its door (open)
-    POOL.x0 = Math.min(wx(9.5), wx(11.8)); POOL.x1 = Math.max(wx(9.5), wx(11.8)); POOL.z0 = Math.min(wz(5.05), wz(8.8)); POOL.z1 = Math.max(wz(5.05), wz(8.8)); POOL.y = Y + 0.5; POOL.scene = scene; POOL.ready = true;   /* 7 Dec: you can walk into the pool */ blockG(9.15, 9.95, 2.1, 4.07); blockG(10.6, 11.4, 2.1, 4.07); blockG(11.56, 12, 2.0, 3.86); blockG(8.62, 11.62, 0, 1.96);   // pool, loungers, towels, sauna
+    POOL.x0 = Math.min(wx(9.5), wx(11.8)); POOL.x1 = Math.max(wx(9.5), wx(11.8)); POOL.z0 = Math.min(wz(5.05), wz(8.8)); POOL.z1 = Math.max(wz(5.05), wz(8.8)); POOL.y = Y + 0.5; POOL.room = { x0: Math.min(wx(8.5), wx(11.9)), x1: Math.max(wx(8.5), wx(11.9)), z0: Math.min(wz(0.15), wz(9.85)), z1: Math.max(wz(0.15), wz(9.85)), y0: Y, y1: CEIL - 0.1 }; POOL.scene = scene; POOL.ready = true;   /* 7 Dec: you can walk into the pool */ blockG(9.15, 9.95, 2.1, 4.07); blockG(10.6, 11.4, 2.1, 4.07); blockG(11.56, 12, 2.0, 3.86); blockG(8.62, 11.62, 0, 1.96);   // pool, loungers, towels, sauna
     fetch('st/final/Spa_Gym.json').then(r => r.json()).then(j => new Promise((ok, no) => {
       const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();
       new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => ok(g.scene), no);

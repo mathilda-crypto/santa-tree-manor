@@ -1033,12 +1033,12 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'boutique' && hall.level === 0) { const msg = Kitchen.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 6 Dec: Drawer 01 in the kitchen   // 5 Dec: the box under the seat in the lift
   if (active === 'boutique') { const msg = Xin.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.startsWith('The lounger') ? 'xin-lounger' : 'xin-screen'); return; } }   // 5 Dec: the X-In screen and loungers
   if (active === 'boutique') { const msg = Travel.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.includes('globe') ? 'tr-globe' : 'tr-pic'); return; } }   // 5 Dec: the globe and the travel pictures
+  if (active === 'garden') { const msg = Snowballs.handleClick(ray); if (msg) { hint.textContent = msg; if (Math.hypot(player.x + 9.5, player.z - 25.5) > 0.5) glide = { x: -9.5, z: 25.5, yaw: -2.05, pitch: -0.1 }; return; } }   // 7 Dec: the snowballs before the spruce's lights behind them
   { const msg = Lights.handleClick(ray, active); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, 'lamp'); return; } }
   if (active === 'boutique') { const msg = Wings.gardenDoorClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the kitchen's garden doors
   if (active === 'boutique') { const msg = Wings.curtainClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, ''); return; } }   // 5 Dec: draw the bedroom curtains
   if (active === 'garden') {
     { const msg = SpaPool.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the pool's bubble buttons
-    { const msg = Snowballs.handleClick(ray); if (msg) { hint.textContent = msg; if (Math.hypot(player.x + 9.5, player.z - 25.5) > 0.5) glide = { x: -9.5, z: 25.5, yaw: -2.05, pitch: -0.1 }; return; } }   // 7 Dec: and you step to where you see the pile and the well
     { const hh = Heli.hits(ray); if (hh && hh.distance < 18 && !Heli.busy()) { Heli.start(); return; } }
     { const ch = Car.hits(ray); if (ch && ch.distance < 14 && !Car.busy() && !Heli.busy()) { Car.start(); return; } }
     { const ph = Pump.hits(ray); if (ph && ph.distance < 6) { Pump.pump(); return; } }
@@ -1081,7 +1081,7 @@ function offerGo(ray, cx, cy) {
     goChip.style.left = cx + 'px'; goChip.style.top = cy + 'px'; goChip.hidden = false; clearTimeout(goChip._t); goChip._t = setTimeout(() => { goChip.hidden = true; }, 6000); };
   for (const h of hits) {
     if (h.distance > 200) break;   // the sky dome and the moon
-    if (!h.face || !h.object.visible || h.object.isSprite || (h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5)) continue;
+    if (!h.face || !h.object.visible || h.object.isSprite || (h.object.material && h.object.material.visible === false) || (h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5)) continue;
     _gn.copy(h.face.normal).applyMatrix3(_gm.getNormalMatrix(h.object.matrixWorld)).normalize();
     const p = h.point, fy = active === 'boutique' ? hallFloor() : gardenHeight(p.x, p.z);
     if (h.distance > 30) return;
@@ -1103,9 +1103,10 @@ function goMarker(x, y, z) {
 }
 function stopGo(msg) { goTo = null; if (goMark) goMark.visible = false; if (msg) hint.textContent = msg; }
 goChip.addEventListener('pointerdown', e => e.stopPropagation());
-goChip.addEventListener('click', e => { e.stopPropagation(); goChip.hidden = true; if (goChip.dataset.mode === 'space') { goSpace(); return; } const x = +goChip.dataset.x, z = +goChip.dataset.z;
+goChip.addEventListener('click', e => { e.stopPropagation(); goChip.hidden = true; if (goChip.dataset.mode === 'space') { goSpace(); return; } let x = +goChip.dataset.x, z = +goChip.dataset.z, view = null;
+  if (active === 'garden' && Math.hypot(x + 12.4, z - 26.2) < 3.2) { x = -9.5; z = 25.5; view = { yaw: -2.05, pitch: -0.1 }; }   // 7 Dec: by the snowballs: to where you see the pile and the well
   const path = findPath(x, z);   // through the doors
-  goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; goMarker(x, +goChip.dataset.y, z); canvas.focus(); });
+  goTo = { x, z, view, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; goMarker(x, +goChip.dataset.y, z); canvas.focus(); });
 addEventListener('keydown', e => { if (!goChip.hidden && e.key === 'Escape') goChip.hidden = true; });
 // one step of the walk there; returns true while walking
 function goStep(dt, sp) {
@@ -1113,7 +1114,7 @@ function goStep(dt, sp) {
   if (goTo.scene !== active || Heli.busy() || busy || inVoid || modal) { stopGo(); return false; }
   while (goTo.path.length > 1 && Math.hypot(goTo.path[0].x - player.x, goTo.path[0].z - player.z) < 0.35) goTo.path.shift();
   const wp = goTo.path[0], dx = wp.x - player.x, dz = wp.z - player.z, d = Math.hypot(dx, dz);
-  if (d < (goTo.path.length > 1 ? 0.35 : 0.45)) { stopGo(); return false; }
+  if (d < (goTo.path.length > 1 ? 0.35 : 0.45)) { const v = goTo.view; stopGo(); if (v) glide = { x: player.x, z: player.z, ...v }; return false; }
   const want = Math.atan2(dx, -dz); let dy = want - player.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
   player.yaw += dy * Math.min(1, dt * 8);
   const k = Math.max(0, Math.cos(dy)), st = Math.min(d, sp * (0.35 + 0.65 * k)), x0 = player.x, z0 = player.z;
