@@ -31,6 +31,7 @@ import * as Fear from './fearwood.js';
 import * as LibCab from './libcab.js';
 import * as WishWell from './wishwell.js';
 import * as Snowballs from './snowballs.js';
+import * as SpaPool from './spapool.js';
 import * as Lights from './lights.js';
 import * as Remote from './remote.js';
 import * as Runner from './stairrunner.js';
@@ -368,6 +369,7 @@ const moonBase = new THREE.Vector3();
 Weather.setup({ garden, sky: skyDome, stars: starPts, hemi: gardenHemi, moon, moonDisc, snow, snowGeo, SNOW, windowMats: facadeSpots.windowMats });
 
 function gardenHeight(x, z) {
+  if (SpaPool.inPool(x, z)) return SpaPool.floor();   // 7 Dec: waist deep in the spa pool
   for (const W of facadeSpots.wings) {   // 5 Dec: inside the side houses (and on their balconies) the floor is 0.5 up; the door step 0.25
     const lo = Math.min(W.cx - W.w / 2, W.xo + W.s * 1.2), hi = Math.max(W.cx + W.w / 2, W.xo + W.s * 1.2);
     if (x > lo && x < hi && z > -W.d && z < 0.02) return W.PLW;
@@ -1035,6 +1037,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'boutique') { const msg = Wings.gardenDoorClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the kitchen's garden doors
   if (active === 'boutique') { const msg = Wings.curtainClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, ''); return; } }   // 5 Dec: draw the bedroom curtains
   if (active === 'garden') {
+    { const msg = SpaPool.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the pool's bubble buttons
     { const msg = Snowballs.handleClick(ray); if (msg) { hint.textContent = msg; if (Math.hypot(player.x + 9.5, player.z - 25.5) > 0.5) glide = { x: -9.5, z: 25.5, yaw: -2.05, pitch: -0.1 }; return; } }   // 7 Dec: and you step to where you see the pile and the well
     { const hh = Heli.hits(ray); if (hh && hh.distance < 18 && !Heli.busy()) { Heli.start(); return; } }
     { const ch = Car.hits(ray); if (ch && ch.distance < 14 && !Car.busy() && !Heli.busy()) { Car.start(); return; } }
@@ -1426,7 +1429,7 @@ function frame() {
       document.body.classList.toggle('in-studio', active === 'boutique' && boutiqueReady && hall.level === 0 && Cards.inside(player.x, player.z));   // 5 Dec (evening): no title box in the studio
       if (active === 'boutique' && boutiqueReady) { Xin.spots(hs, player.x, player.z); Travel.spots(hs, player.x, player.z); Cards.spots(hs, player.x, player.z); Flowers.hintSpots(hs, player.x, player.z); Furn.spots(hs, player.x, player.z, hall.level); }
       if (active !== 'giftroom' && active !== 'aquarium') Lights.spots(hs, active, camera.position);
-      if (active === 'garden') Snowballs.hintSpots(hs, player.x, player.z);
+      if (active === 'garden') { Snowballs.hintSpots(hs, player.x, player.z); SpaPool.hintSpots(hs, player.x, player.z); }
     }
     Labels.hints(camera, hs, false, dt); Labels.tick(dt); }
 
@@ -1475,6 +1478,7 @@ function frame() {
   Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); LibCab.tick(dt); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Tfd.tick(dt);
   if (active === 'aquarium') Aqua.tick(dt, player);
   if (active === 'garden') { WishWell.tick(dt); Snowballs.tick(dt); }
+  SpaPool.tick(dt, player, active === 'garden' && roof.y === null);
   if (active === 'fear') Fear.tick(dt, player, camera);
   if (active === 'boutique') tickCellarGlow(t);
   if (active !== 'boutique' && Deco.trayOpen()) Deco.closeTray();

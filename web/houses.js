@@ -68,6 +68,7 @@ function tickGlow(G, dt, open) {
   G.geo.attributes.position.needsUpdate = true;
 }
 
+export const POOL = { x0: 0, x1: 0, z0: 0, z1: 0, y: 0, ready: false, scene: null };   // 7 Dec: the spa pool, for spapool.js
 export function build({ scene, wings, colliders, env }) {
   const gym = wings.find(w => w.s < 0), stab = wings.find(w => w.s > 0);
   const Y = gym.PLW, IN = { z0: -gym.d + gym.T, z1: -gym.T }, INs = { z0: -stab.d + stab.T, z1: -stab.T }, HALF = gym.w / 2 - gym.T, CEIL = gym.h - 0.18;   // just under the side house's own ceiling (and its rose)
@@ -105,7 +106,7 @@ export function build({ scene, wings, colliders, env }) {
     blockG(0.78, 1.82, 6.58, 8.62); blockG(1.58, 2.18, 3.88, 5.17); blockG(2.16, 2.68, 7.18, 9.42);   // treadmill, bike, rower
     blockG(5.04, 6.8, 0.38, 0.9); colliders.push({ x: wx(7.08), z: wz(3.78), r: 0.32 });            // bench, punch bag
     blockG(8.27, 8.39, 0, 4.98); blockG(8.27, 8.39, 6.64, 10); blockG(6.68, 8.35, 4.93, 5.03);     // glass divider, its door (open)
-    blockG(9.5, 11.8, 5.05, 8.8); blockG(9.15, 9.95, 2.1, 4.07); blockG(10.6, 11.4, 2.1, 4.07); blockG(11.56, 12, 2.0, 3.86); blockG(8.62, 11.62, 0, 1.96);   // pool, loungers, towels, sauna
+    POOL.x0 = Math.min(wx(9.5), wx(11.8)); POOL.x1 = Math.max(wx(9.5), wx(11.8)); POOL.z0 = Math.min(wz(5.05), wz(8.8)); POOL.z1 = Math.max(wz(5.05), wz(8.8)); POOL.y = Y + 0.5; POOL.scene = scene; POOL.ready = true;   /* 7 Dec: you can walk into the pool */ blockG(9.15, 9.95, 2.1, 4.07); blockG(10.6, 11.4, 2.1, 4.07); blockG(11.56, 12, 2.0, 3.86); blockG(8.62, 11.62, 0, 1.96);   // pool, loungers, towels, sauna
     fetch('st/final/Spa_Gym.json').then(r => r.json()).then(j => new Promise((ok, no) => {
       const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();
       new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => ok(g.scene), no);
@@ -121,6 +122,7 @@ export function build({ scene, wings, colliders, env }) {
               return new THREE.MeshLambertMaterial({ color: c, emissive: c.clone().multiplyScalar(0.3) }); })()); });
       const dh = set.getObjectByName('Divider_Door_Hinge'); if (dh) dh.rotation.y = -Math.PI / 2;   // the glass door stands open into the gym
       set.position.set(X0, Y + 0.014, IN.z0); set.scale.set(SX, 1, SZ); gG.add(set);
+      { set.updateMatrixWorld(true); const bb = new THREE.Box3(); set.traverse(m => { if (!m.isMesh || m.material !== cache.Water) return; const b = new THREE.Box3().setFromObject(m); if (b.max.x > POOL.x0 && b.min.x < POOL.x1 && b.max.z > POOL.z0 && b.min.z < POOL.z1) bb.union(b); }); if (!bb.isEmpty()) POOL.y = bb.max.y; POOL.loaded = true; }   // the water's surface (it shares a mesh with the rower's tank)   // 7 Dec: where the water is
       spaGym = { hammock: set.getObjectByName('Hammock'), bag: set.getObjectByName('PunchBag') };
     }).catch(e => console.warn('spa gym', e)); }
   const horses = [];
