@@ -10,7 +10,7 @@ const TRACKS = {
   disco: { f: 'st/music/music-disco.mp4', len: 64.0, n: 'Disco Sleigh' },   // 6 Dec: an 80s disco Jingle Bells for the aquarium
   ride: { f: 'st/music/music-ride.mp4', len: 60.0, n: 'Valkyrie Ride' }   // 6 Dec: a happy disco tune (original) for the snowmobile
 };
-const FOR = { garden: 'nocturne', boutique: 'waltz', giftroom: 'quiet', aquarium: 'disco', sled: 'ride', jet: null };   // 6 Dec (evening): no garden music in the jet, only its engines
+const FOR = { garden: 'nocturne', boutique: 'waltz', giftroom: 'quiet', aquarium: 'disco', sled: 'ride', jet: null, fear: null };   // 7 Dec: the Wood of Fear has its own sound (fearwood.js)   // 6 Dec (evening): no garden music in the jet, only its engines
 const KEY = 'stm-manor-music';
 let ctx = null, master = null, filter = null, cur = null, want = 'garden', buffers = {}, prefs = { on: true, vol: 0.55 };
 try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}

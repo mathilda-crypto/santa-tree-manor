@@ -27,6 +27,7 @@ import * as Names from './nameplates.js';
 import * as Houses from './houses.js';
 import * as Travel from './travel.js';
 import * as Aqua from './aquarium.js';
+import * as Fear from './fearwood.js';
 import * as Lights from './lights.js';
 import * as Remote from './remote.js';
 import * as Runner from './stairrunner.js';
@@ -173,7 +174,8 @@ const circ = (x, z, r) => colliders.push({ x, z, r });
 // --- manor (built in facade.js, after Mathilda's picture of the snowy Swedish manor)
 const manorStart = garden.children.length;
 const { doors, spots: facadeSpots } = buildFacade(garden, { std, glow, rect, circ, P, colliderGate: c => colliders.push(c) });
-Cafe.gates(facadeSpots.parasol).forEach(c => colliders.push(c));   // 5 Dec: the café chairs and table move about
+Cafe.gates(facadeSpots.parasol).forEach(c => colliders.push(c));
+Fear.sign(garden); for (const sx of [-0.95, 0.95]) circ(Fear.SIGN.x + sx, Fear.SIGN.z, 0.12);   // 7 Dec: the sign to the Wood of Fear, behind the house   // 5 Dec: the café chairs and table move about
 Cottages.build(garden, facadeSpots.wings);
 Houses.build({ scene: garden, wings: facadeSpots.wings, colliders });   // 5 Dec: the gym & spa (west) and the stable (east)
 // everything of the manor except the front steps; hidden when the garden is drawn behind the hall's open front doors
@@ -625,6 +627,7 @@ const SCENES = {
   garden: { scene: garden, exposure: 0.95, bloom: 0.38, eye: 1.7, speed: 4.2,
     jumps: { 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'The carport': [-19.2, 19.5, -1.25], 'Valkyrie': [11.2, 28.6, 0.5], 'The Gulfstream': [-60, 16, -0.28], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0], 'The helipad': [17.5, 17.6, Math.PI / 2] } },
   aquarium: { scene: Aqua.build(), exposure: 1.0, bloom: 0.55, eye: 1.6, speed: 2.6, jumps: { 'The aquarium ball pit': [0, -3.6, Math.PI] } },
+  fear: { scene: Fear.build(), exposure: 1.0, bloom: 0.3, eye: 1.65, speed: 2.2, jumps: {} },   // 7 Dec: the Wood of Fear
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
     jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.3, 3.2, 1.43, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
 };
@@ -660,6 +663,7 @@ function fillJumps() {
 function setScene(name, x, z, yaw, keepPitch) {
   roof.y = null; roof.air = false;
   if (name !== 'garden') { Heli.abort(); Car.abort(); Jet.abort(); Sled.abort(); }   // 5 Dec: the helicopter (and its panel) wait on the pad
+  if (name !== 'fear') Fear.leave();
   active = name; const S = SCENES[name];
   renderPass.scene = S.scene; renderer.toneMappingExposure = S.exposure; bloom.strength = S.bloom;
   bloom.threshold = name === 'garden' ? 0.92 : name === 'aquarium' ? 0.55 : 0.985;
@@ -718,7 +722,7 @@ function fadeTo(fn, caption = '', hold = 0, color = '#000') {
   }, 750);
 }
 let doorOpen = 0, doorTarget = 0;
-let kitchenArmed = true;   // 7 Dec: you have to step away from the kitchen's garden doors before walking in again
+let kitchenArmed = true, fearArmed = true;   // 7 Dec: you have to step away from the kitchen's garden doors before walking in again
 // ---------------------------------------------------------------- garden front doors
 function enterBoutique() {
   if (!boutiqueReady) { actionBtn.textContent = `The hall is being decorated… ${Math.round(boutiqueProgress * 100)}%`; return; }
@@ -1155,6 +1159,7 @@ function findPath0(tx, tz) {
 }
 function tryMove(dx, dz) {
   if (active === 'aquarium') { [player.x, player.z] = Aqua.clamp(player.x + dx, player.z + dz); return; }
+  if (active === 'fear') { for (const [nx, nz] of [[player.x + dx, player.z + dz], [player.x + dx, player.z], [player.x, player.z + dz]]) if (!Fear.blocked(nx, nz)) { player.x = nx; player.z = nz; return; } return; }
   if (active === 'giftroom') { for (const [nx, nz] of [[player.x + dx, player.z + dz], [player.x + dx, player.z], [player.x, player.z + dz]]) if (Lift.giftAllows(nx, nz)) { player.x = nx; player.z = nz; return; } return; }
   if (active === 'garden' && roof.y !== null) {   // 5 Dec: on the roof top, and gliding down from it
     const nx = player.x + dx, nz = player.z + dz;
@@ -1245,7 +1250,7 @@ function frame() {
       if (roof.y <= under + 0.001 && under < 1.0) { roof.y = null; roof.air = false; hint.textContent = 'You glided down into the garden'; }
     }
   }
-  const eyeY = bedroomFlow.dy + S.eye + (active === 'garden' ? (roof.y !== null ? roof.y + (roof.air ? 0.06 * Math.sin(roof.t * 2.2) : 0) : gardenHeight(player.x, player.z)) : active === 'giftroom' ? Lift.giftEye(dt) : active === 'aquarium' ? Aqua.floorY(player.z) : hallFloor() + Lift.dY());
+  const eyeY = bedroomFlow.dy + S.eye + (active === 'garden' ? (roof.y !== null ? roof.y + (roof.air ? 0.06 * Math.sin(roof.t * 2.2) : 0) : gardenHeight(player.x, player.z)) : active === 'giftroom' ? Lift.giftEye(dt) : active === 'aquarium' ? Aqua.floorY(player.z) : active === 'fear' ? 0 : hallFloor() + Lift.dY());
   camera.position.set(player.x, eyeY, player.z);
   // while the dove flies, the view follows it gently
   const w = active === 'boutique' && Deco.watchPoint();
@@ -1276,6 +1281,14 @@ function frame() {
     skyDome.position.copy(camera.position); if (starPts) starPts.position.copy(camera.position); moonDisc.position.copy(moonBase).add(camera.position);
   }
 
+  // 7 Dec: past the sign behind the house, into the Wood of Fear; "Get out" brings you back to the sign
+  if (!busy && active === 'garden' && roof.y === null) {
+    const dx = player.x - Fear.SIGN.x, dz = player.z - Fear.SIGN.z;
+    if (dz > 1.0 || Math.abs(dx) > 3.5) fearArmed = true;
+    else if (fearArmed && dz < -0.5 && Math.abs(dx) < 3) { fearArmed = false;
+      fadeTo(() => { setScene('fear', 0, 2.5, 0); hint.textContent = 'The Wood of Fear · walk if you dare · Get out at the bottom of the screen';
+        Fear.enter(() => { if (busy) return; fadeTo(() => { setScene('garden', Fear.SIGN.x, Fear.SIGN.z + 1.6, Math.PI); }, '', 300); }); }, 'The Wood of Fear', 900); }
+  }
   // 7 Dec: the kitchen's garden doors: out onto the deck behind the house, and in again the same way
   if (!busy && boutiqueReady && roof.y === null && !inVoid) {
     const kd = facadeSpots.kitchenDoor;
@@ -1441,6 +1454,7 @@ function frame() {
   Houses.tick(dt, player.x, player.z, active === 'garden'); Travel.tick(dt, player.x, player.z, hall.level, active === 'boutique');
   Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Tfd.tick(dt);
   if (active === 'aquarium') Aqua.tick(dt, player);
+  if (active === 'fear') Fear.tick(dt, player, camera);
   if (active === 'boutique') tickCellarGlow(t);
   if (active !== 'boutique' && Deco.trayOpen()) Deco.closeTray();
   for (const d of hallDoors) {
