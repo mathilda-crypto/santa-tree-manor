@@ -115,11 +115,32 @@ body.in-studio header.panel{display:none}
 <div id="loader"><div class="box"><h2>The Santa Tree</h2><div id="bar"><i></i></div><p id="ltxt">Opening the gates…</p></div></div>
 <p id="err" class="panel" role="alert" hidden></p>
 <script>
+// 7 Dec (evening): the host answers "429 Too Many Requests" when the page asks for a hundred files in the first second
+// (thesantatree.com: "The boutique could not be loaded: HTTP 429 for model/hall.json"). So: at most six of our own requests
+// start at a time, and a 429 / 502 / 503 or a dropped connection is tried again after a short, growing wait.
+(function () {
+  var MAX = 6, active = 0, queue = [];
+  function next() { while (active < MAX && queue.length) { active++; queue.shift()(); } }
+  window.__netSlot = function (task) { return new Promise(function (res, rej) { queue.push(function () {
+    Promise.resolve().then(task).then(function (v) { active--; next(); res(v); }, function (e) { active--; next(); rej(e); }); }); next(); }); };
+  var F0 = window.fetch.bind(window);
+  function ours(u) { try { return new URL(typeof u === 'string' ? u : u.url, location.href).origin === location.origin; } catch (e) { return false; } }
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  window.__fetchRetry = function (u, o) {
+    if (!ours(u)) return F0(u, o);
+    var tries = 0;
+    function go() { return window.__netSlot(function () { return F0(u, o); }).then(function (r) {
+      if ((r.status === 429 || r.status === 502 || r.status === 503) && tries < 7) { tries++; var ra = +r.headers.get('Retry-After');
+        return wait((ra > 0 ? Math.min(ra, 20) * 1000 : Math.min(8000, 400 * Math.pow(2, tries))) * (0.75 + Math.random() * 0.5)).then(go); }
+      return r; }, function (e) { if (tries < 4) { tries++; return wait(500 * Math.pow(2, tries)).then(go); } throw e; }); }
+    return go();
+  };
+})();
 // 6 Dec: models are stored gzip-packed ({"gz": base64}) to make the download smaller; the browser unpacks them here.
 (function () {
   window.__gunzip = async function (b64) { const bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
     return new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); };
-  var F = window.fetch.bind(window);
+  var F = window.__fetchRetry;   // 7 Dec (evening): with the slot queue and retries above
   window.fetch = function (u, o) {
     if (typeof u !== 'string' || !/^(\.\/)?st\/.*\.json(\?|$)/.test(u)) return F(u, o);
     return F(u, o).then(function (r) { if (!r.ok) return r; return r.text().then(function (t) {
@@ -128,13 +149,22 @@ body.in-studio header.panel{display:none}
   };
 })();
 </script>
-<script src="st/config.js"></script>
-<script src="st/deco-img.js"></script>
-<script src="st/deco-premium.js"></script>
-<script src="st/deco-photo.js"></script>
-<script src="st/deco.js"></script>
-<script src="st/deco-names.js"></script>
-<script src="st/quotes.js"></script>
-<script type="module" src="app.js"></script>
+<script>
+// 7 Dec (evening): the scripts load one after another, in this order, and a script the host refuses (429) is asked for again
+// after a short, growing wait. manor.js is all the manor's code in one file (scripts/tools/build.mjs); app.js and the other
+// modules are its source.
+(function () {
+  var list = ['st/config.js', 'st/deco-img.js', 'st/deco-premium.js', 'st/deco-photo.js', 'st/deco.js', 'st/deco-names.js', 'st/quotes.js', 'manor.js'];
+  function load(i, n) {
+    if (i >= list.length) return;
+    var s = document.createElement('script'); if (list[i] === 'manor.js') s.type = 'module';
+    s.src = list[i] + (n ? (list[i].indexOf('?') < 0 ? '?' : '&') + 'retry=' + n : '');
+    s.onload = function () { load(i + 1, 0); };
+    s.onerror = function () { s.remove(); if (n < 7) setTimeout(function () { load(i, n + 1); }, Math.min(8000, 500 * Math.pow(2, n)) * (0.75 + Math.random() * 0.5)); else { var e = document.getElementById('err'); if (e) { e.textContent = 'The page could not be loaded – please try again in a minute.'; e.hidden = false; } } };
+    document.body.appendChild(s);
+  }
+  load(0, 0);
+})();
+</script>
 </body>
 </html>

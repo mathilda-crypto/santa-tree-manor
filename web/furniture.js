@@ -7,6 +7,7 @@ import { get as FlowerChoice } from './flowers.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as PowerBook from './powerbook.js';
+import * as HopeBook from './hopebook.js';   // 7 Dec: the green velvet Hope · Whispers
 
 const KEY = 'stm-manor-furniture';
 const toLin = c => Math.pow(c, 2.2);            // the original viewers used colours as screen values
@@ -221,19 +222,20 @@ function velvetTexture(base) {
 // ------------------------------------------------------------------ state
 let ctx = null;
 // 5 Dec: the book on the sofa table: the blue velvet prayer book, or Mathilda's pink velvet "Invisible Power · Whispers"
-export const BOOKS = [{ key: 'blue', name: 'The blue velvet prayer book' }, { key: 'pink', name: 'Invisible Power · Whispers (pink velvet)' }];
+export const BOOKS = [{ key: 'blue', name: 'The blue velvet prayer book' }, { key: 'green', name: 'Hope · Whispers (green velvet)' }, { key: 'pink', name: 'Invisible Power · Whispers (pink velvet)' }];
 const BOOK_KEY = 'stm-manor-book', bookMats = new Map(), bookOrig = new Map();
 let bookChoice = 'blue';   // 5 Dec (evening): both books lie on the table now; the blue one keeps its own cover
 export const getBook = () => bookChoice;
-export function setBook(k) { bookChoice = k; try { localStorage.setItem(BOOK_KEY, k); } catch (e) {} dressBook(); }
+export function setBook(k) { bookChoice = k; try { localStorage.setItem(BOOK_KEY, k); } catch (e) {} }   /* 7 Dec: all three books lie on the table, each in its own cover (dressBook no longer recolours the blue one) */
 // 5 Dec: a button over the open book swaps it for the other one (the blue prayer book ⇄ the pink Invisible Power · Whispers)
 const swapB = document.createElement('button'); swapB.type = 'button'; swapB.className = 'book-swap'; swapB.hidden = true; document.body.appendChild(swapB);
-{ const st = document.createElement('style'); st.textContent = '.book-swap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:12;min-height:42px;border-radius:21px;padding:0 18px;font:15px Georgia,serif;background:#fbf0d9;border:1px solid #ac8b59;color:#3a2a20;cursor:pointer;box-shadow:0 6px 18px #0006}.book-swap[hidden]{display:none}'; document.head.appendChild(st); }
-function showSwap() { swapB.textContent = bookChoice === 'pink' ? '📘 Show the blue prayer book instead' : '📕 Show the pink book instead'; swapB.hidden = false;
-  const w = [...document.querySelectorAll('.ip-wrap,.pb-wrap')]; const obs = new MutationObserver(() => { if (w.every(x => x.hidden)) { swapB.hidden = true; obs.disconnect(); } }); w.forEach(x => obs.observe(x, { attributes: true, attributeFilter: ['hidden'] })); }
-swapB.onclick = () => { document.querySelectorAll('.ip-wrap,.pb-wrap').forEach(x => x.hidden = true); ctx && ctx.onModal(false); setBook(bookChoice === 'pink' ? 'blue' : 'pink');
-  setTimeout(() => { if (bookChoice === 'pink') PowerBook.show(ctx); else openBook(); showSwap(); }, 60); };
-let pinkTex = null, bookSpots = [];
+{ const st = document.createElement('style'); st.textContent = '.book-swap{position:fixed;left:14px;top:14px;z-index:12;min-height:42px;border-radius:21px;padding:0 18px;font:15px Georgia,serif;background:#fbf0d9;border:1px solid #ac8b59;color:#3a2a20;cursor:pointer;box-shadow:0 6px 18px #0006}.book-swap[hidden]{display:none}'; document.head.appendChild(st); }
+const WRAPS = '.ip-wrap,.pb-wrap,.hb-wrap';
+function openChoice(k) { if (k === 'pink') PowerBook.show(ctx); else if (k === 'green') HopeBook.show(ctx); else openBook(); }
+function showSwap() { swapB.textContent = '📚 Choose another book'; swapB.hidden = false;   /* 7 Dec: three books now, so the button goes back to the choice */
+  const w = [...document.querySelectorAll(WRAPS)]; const obs = new MutationObserver(() => { if (w.every(x => x.hidden)) { swapB.hidden = true; obs.disconnect(); } }); w.forEach(x => obs.observe(x, { attributes: true, attributeFilter: ['hidden'] })); }
+swapB.onclick = () => { document.querySelectorAll(WRAPS).forEach(x => x.hidden = true); swapB.hidden = true; ctx && ctx.onModal(false); setTimeout(() => chooseBook(bookChoice), 60); };
+let pinkTex = null, greenTex = null, bookSpots = [];
 // 5 Dec (evening): the names float over the two books as you come near
 const _bs = new THREE.Vector3();
 export function spots(out, px, pz, level) { if (level !== 0) return; for (const b of bookSpots) { b.o.getWorldPosition(_bs); if (Math.hypot(_bs.x - px, _bs.z - pz) < 3.2) out.push({ key: b.key, text: b.text, x: _bs.x, y: _bs.y + 0.16, z: _bs.z, range: 3.2 }); } }
@@ -242,6 +244,15 @@ function pinkCover() {   // the pink velvet cover with the gold star and title, 
   const gr = g.createLinearGradient(0, 0, 512, 384); gr.addColorStop(0, '#b23c73'); gr.addColorStop(0.52, '#95285d'); gr.addColorStop(1, '#761444'); g.fillStyle = gr; g.fillRect(0, 0, 512, 384);
   const im = g.getImageData(0, 0, 512, 384); for (let i = 0; i < im.data.length; i += 4) { const n = (Math.random() - 0.5) * 22; im.data[i] += n; im.data[i + 1] += n; im.data[i + 2] += n; } g.putImageData(im, 0, 0);
   g.fillStyle = '#f3d396'; g.textAlign = 'center'; g.font = '54px Georgia, serif'; g.fillText('✦', 256, 170); g.font = '34px Georgia, serif'; g.fillText('INVISIBLE POWER', 256, 225);
+  g.font = 'italic 26px Georgia, serif'; g.fillText('Whispers', 256, 268);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function greenCover() {   // 7 Dec: the green velvet cover with the gold star, HOPE and Whispers, as in Mathilda's Green Velvet Whispers
+  const c = document.createElement('canvas'); c.width = 512; c.height = 384; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 512, 384); gr.addColorStop(0, '#48895b'); gr.addColorStop(0.52, '#2b6943'); gr.addColorStop(1, '#17462e'); g.fillStyle = gr; g.fillRect(0, 0, 512, 384);
+  const im = g.getImageData(0, 0, 512, 384); for (let i = 0; i < im.data.length; i += 4) { const n = (Math.random() - 0.5) * 22; im.data[i] += n; im.data[i + 1] += n; im.data[i + 2] += n; } g.putImageData(im, 0, 0);
+  g.fillStyle = '#f3d396'; g.textAlign = 'center'; g.font = '54px Georgia, serif'; g.fillText('✦', 256, 170); g.font = '40px Georgia, serif';
+  if ('letterSpacing' in g) g.letterSpacing = '7px'; g.fillText('HOPE', 256, 225); if ('letterSpacing' in g) g.letterSpacing = '0px';
   g.font = 'italic 26px Georgia, serif'; g.fillText('Whispers', 256, 268);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
@@ -267,6 +278,8 @@ const save = () => { try { const o = {}; movable.forEach(m => o[m.name] = { x: +
 export let billboards = []; let bookMesh = null;
 
 export const sofaTable = { g: null };
+/* 7 Dec: where the three books lie, in the book group's own space (blue at the far end, green in the middle, pink nearest) */
+const BLUE_AT = { x: 0.24, z: 0.04, r: 0 }, GREEN_AT = { x: -0.03, z: -0.05, r: -0.25 }, PINK_AT = { x: -0.3, z: -0.14, r: -0.55 };
 export function hallReady(c) {
   ctx = c;
   const env = c.env;
@@ -308,15 +321,22 @@ export function hallReady(c) {
   loadModel('Prayer_Book', g => { bookMesh.add(g); tune(g, tableM); g.traverse(o => { if (o.isMesh) { o.userData.book = 'blue'; bookMats.set(o.material.name, o.material); } });
     // 5 Dec (evening): the pink velvet "Invisible Power · Whispers" lies on top of the blue prayer book, each opens its own
     try {
-    const ud = new Map(); g.traverse(o => { ud.set(o.name + '|' + o.id, o.userData); o.userData = {}; }); const pg = g.clone(true); g.traverse(o => { o.userData = ud.get(o.name + '|' + o.id) || {}; });   // (userData links back to the table: not copyable)
+    const ud = new Map(); g.traverse(o => { ud.set(o.name + '|' + o.id, o.userData); o.userData = {}; }); const pg = g.clone(true), gg = g.clone(true); g.traverse(o => { o.userData = ud.get(o.name + '|' + o.id) || {}; });   // (userData links back to the table: not copyable)
     const fu = [...ud.values()].find(u => u.furniture); if (!pinkTex) pinkTex = { velvet: velvetTexture('#95285d'), cover: pinkCover() };
     pg.traverse(o => { if (!o.isMesh) return; o.userData.book = 'pink'; if (fu) o.userData.furniture = fu.furniture; const m = o.material.clone(), n = m.name; o.material = m;
       if (n === 'Book_Velvet') { m.map = pinkTex.velvet; m.color.set(0xffffff); if (m.sheenColor) m.sheenColor.setRGB(1, 0.55, 0.8); }
       else if (n === 'Book_Cover') { m.map = pinkTex.cover; m.color.set(0xffffff); }
       else if (n === 'Satin_Ribbon') { m.map = null; m.color.set(0x172745); } });
     bookMesh.updateWorldMatrix(true, true); const bb = new THREE.Box3().setFromObject(g), inv = bookMesh.matrixWorld.clone().invert(); bb.applyMatrix4(inv);
-    pg.position.set(-0.17, 0, -0.1); pg.rotation.y = -0.55; bookMesh.add(pg); g.position.x = 0.12;   // 5 Dec (evening): side by side, not stacked
-    bookSpots = [{ o: g, key: 'bookBlue', text: 'The blue prayer book · click to open' }, { o: pg, key: 'bookPink', text: 'Invisible Power · Whispers · click to open' }];
+    pg.position.set(PINK_AT.x, 0, PINK_AT.z); pg.rotation.y = PINK_AT.r; bookMesh.add(pg); g.position.set(BLUE_AT.x, 0, BLUE_AT.z); g.rotation.y = BLUE_AT.r;   // 5 Dec (evening): side by side, not stacked
+    // 7 Dec: the green velvet Hope · Whispers lies in the middle, between the blue and the pink
+    if (!greenTex) greenTex = { velvet: velvetTexture('#2b6943'), cover: greenCover() };
+    gg.traverse(o => { if (!o.isMesh) return; o.userData = { book: 'green' }; if (fu) o.userData.furniture = fu.furniture; const m = o.material.clone(), n = m.name; o.material = m;
+      if (n === 'Book_Velvet') { m.map = greenTex.velvet; m.color.set(0xffffff); if (m.sheenColor) m.sheenColor.setRGB(0.6, 1, 0.7); }
+      else if (n === 'Book_Cover') { m.map = greenTex.cover; m.color.set(0xffffff); }
+      else if (n === 'Satin_Ribbon') { m.map = null; m.color.set(0x1c4d2e); } });
+    gg.position.set(GREEN_AT.x, 0, GREEN_AT.z); gg.rotation.y = GREEN_AT.r; bookMesh.add(gg);
+    bookSpots = [{ o: g, key: 'bookBlue', text: 'The blue prayer book · click to open' }, { o: gg, key: 'bookGreen', text: 'Hope · Whispers · click to open' }, { o: pg, key: 'bookPink', text: 'Invisible Power · Whispers · click to open' }];
     } catch (e) { console.warn('pink book', e && e.stack); } });
   // ---- two bouquets at the front of the balcony and the walnut chest against the gallery wall
   new THREE.TextureLoader().load('st/hall/bouquet.webp', t => {
@@ -530,6 +550,7 @@ css.textContent = `
 .pb-paper{position:absolute;left:54%;right:9%;top:10%;bottom:20%;display:grid;place-items:center;color:#39271e;transform-origin:left center}
 .pb-prayer{margin:0;padding:0 4%;font-family:"Snell Roundhand","Apple Chancery","Segoe Script","Bradley Hand",cursive;font-size:clamp(1rem,3.8cqw,2.65rem);font-weight:500;line-height:1.2;color:#49332a;text-wrap:balance;transform:rotate(-1.25deg)}
 .pb-orn{display:block;color:#9e7242;font-size:clamp(.8rem,2cqw,1.35rem);margin-bottom:.55em}
+.pb-ai{position:absolute;left:12%;right:50%;bottom:22%;margin:0;text-align:center;font-style:italic;font-size:clamp(.7rem,1.7cqw,1.05rem);color:#6b5038;letter-spacing:.02em}   /* 7 Dec: Written with AI, on the left page */
 .pb-folio{position:absolute;bottom:2%;font-size:clamp(.66rem,1.5cqw,.95rem);color:#674d37}
 .pb-turning{z-index:2;backface-visibility:hidden;border-radius:0 3% 3% 0;background:radial-gradient(ellipse at 32% 35%,#fff4dd 10%,transparent 69%),linear-gradient(95deg,#aa8356,#ecdbb8 12%,#f2dfbe 88%,#c19761);box-shadow:3px 4px 12px #3a291d55;animation:pbturn .46s ease-in-out both;pointer-events:none}
 .pb-turning.reverse{animation-name:pbrev}
@@ -546,7 +567,7 @@ const wrap = document.createElement('div'); wrap.className = 'pb-wrap'; wrap.hid
 wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'Blue velvet prayer book');
 wrap.innerHTML = `<div class="pb-main"><button class="pb-x" aria-label="Put the book down">×</button>
   <div class="pb-book closed"><img class="pb-cover" alt="Closed midnight blue velvet prayer book with gold-edged pages">
-  <img class="pb-spread" alt="" hidden><div class="pb-paper" hidden><div><span class="pb-orn" aria-hidden="true">✦</span><p class="pb-prayer" aria-live="polite" aria-atomic="true"></p></div><span class="pb-folio" aria-hidden="true"></span></div>
+  <img class="pb-spread" alt="" hidden><div class="pb-paper" hidden><div><span class="pb-orn" aria-hidden="true">✦</span><p class="pb-prayer" aria-live="polite" aria-atomic="true"></p></div><span class="pb-folio" aria-hidden="true"></span></div><p class="pb-ai" hidden>Written with AI</p>
   <button class="pb-hot" type="button" aria-label="Open book"></button></div>
   <nav class="pb-nav" aria-label="Book controls"><button class="pb-prev" disabled>Previous</button><button class="pb-next">Open book</button><button class="pb-close" disabled>Close book</button></nav></div>`;
 document.body.appendChild(wrap);
@@ -557,7 +578,7 @@ const rm = matchMedia('(prefers-reduced-motion: reduce)');
 let page = 0, moving = false;
 function render() {
   const closed = page === 0;
-  bk.classList.toggle('closed', closed); cover.hidden = !closed; spread.hidden = closed; paper.hidden = closed;
+  bk.classList.toggle('closed', closed); cover.hidden = !closed; spread.hidden = closed; paper.hidden = closed; q('.pb-ai').hidden = closed;
   prayer.textContent = closed ? '' : PRAYERS[page - 1]; folio.textContent = closed ? '' : page + ' / ' + PRAYERS.length;
   prevB.disabled = page <= 1; nextB.disabled = page === PRAYERS.length; closeB.disabled = closed;
   nextB.textContent = closed ? 'Open book' : 'Next page'; hot.disabled = page === PRAYERS.length; hot.setAttribute('aria-label', nextB.textContent);
@@ -590,36 +611,37 @@ let lastFocus = null;
 // the cover, the title, what is inside, and a button to read it. ← → move between them, Enter reads, Esc puts them down.
 let chooser = null;
 const CCSS = `.book-choose{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;background:rgba(12,10,8,.72);backdrop-filter:blur(3px);padding:16px}
-.book-choose[hidden]{display:none}.bc-box{position:relative;width:min(900px,96vw);max-height:94vh;overflow:auto;background:#fbf3e3;border:1px solid #b8924c;border-radius:16px;padding:20px 22px 18px;box-shadow:0 20px 60px #000b;font-family:Georgia,serif;color:#3a2a20;text-align:center}
+.book-choose[hidden]{display:none}.bc-box{position:relative;width:min(1080px,96vw);max-height:94vh;overflow:auto;background:#fbf3e3;border:1px solid #b8924c;border-radius:16px;padding:20px 22px 18px;box-shadow:0 20px 60px #000b;font-family:Georgia,serif;color:#3a2a20;text-align:center}
 .bc-box h2{margin:0 0 4px;font:italic 600 26px Georgia,serif;color:#5a3d1c}.bc-box>p{margin:0 0 14px;color:#7a6440;font-size:15px}
-.bc-row{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:620px){.bc-row{grid-template-columns:1fr}}
+.bc-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}@media(max-width:760px){.bc-row{grid-template-columns:1fr}}
 .bc-card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 14px 16px;border-radius:14px;border:2px solid transparent;background:#f4e8d0;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
 .bc-card:hover,.bc-card:focus-within{transform:translateY(-4px);border-color:#b8924c;box-shadow:0 10px 26px rgba(90,61,28,.25)}
 .bc-art{width:100%;aspect-ratio:1160/905;display:flex;align-items:center;justify-content:center;border-radius:8px;overflow:hidden;background:#2b2018}.bc-art img,.bc-art svg{width:100%;height:100%;object-fit:cover;display:block}
 .bc-card h3{margin:4px 0 0;font:600 19px Georgia,serif}.bc-card .bc-what{margin:0;font-size:14.5px;line-height:1.4;color:#5a4a36}.bc-card .bc-eg{margin:2px 0 4px;font:italic 14px Georgia,serif;color:#7a5b33}
 .bc-card button{min-height:44px;padding:0 22px;border-radius:999px;border:1px solid #9c7a3c;background:#5a3d1c;color:#fbf0d9;font:16px Georgia,serif;cursor:pointer}.bc-card button:hover,.bc-card button:focus-visible{background:#7a5428;outline:2px solid #e3b75b;outline-offset:2px}
-.bc-blue button{background:#1f2f5a;border-color:#3d5288}.bc-blue button:hover,.bc-blue button:focus-visible{background:#2d4380}.bc-pink button{background:#8a2456;border-color:#b23c73}.bc-pink button:hover,.bc-pink button:focus-visible{background:#a52f69}
+.bc-blue button{background:#1f2f5a;border-color:#3d5288}.bc-blue button:hover,.bc-blue button:focus-visible{background:#2d4380}.bc-green button{background:#1f5a3a;border-color:#3f8a5c}.bc-green button:hover,.bc-green button:focus-visible{background:#2b6e49}.bc-pink button{background:#8a2456;border-color:#b23c73}.bc-pink button:hover,.bc-pink button:focus-visible{background:#a52f69}
 .bc-x{position:absolute;top:10px;right:12px;width:36px;height:36px;border-radius:50%;border:1.5px solid #b8924c;background:#fbf3df;color:#7a4b12;font:700 22px/1 system-ui,sans-serif;cursor:pointer}`;
 export function chooseBook(focus) {
   if (!ctx) return;
   if (!chooser) {
     const st = document.createElement('style'); st.textContent = CCSS; document.head.appendChild(st);
     chooser = document.createElement('div'); chooser.className = 'book-choose'; chooser.hidden = true; chooser.setAttribute('role', 'dialog'); chooser.setAttribute('aria-modal', 'true'); chooser.setAttribute('aria-label', 'Choose a book to read');
-    const eg = PowerBook.ENTRIES[0];
-    chooser.innerHTML = `<div class="bc-box"><button type="button" class="bc-x" aria-label="Put the books down">×</button><h2>Which book would you like to read?</h2><p>Two velvet books lie on the table.</p><div class="bc-row">
+    const eg = PowerBook.ENTRIES[0], hg = HopeBook.ENTRIES[1];
+    chooser.innerHTML = `<div class="bc-box"><button type="button" class="bc-x" aria-label="Put the books down">×</button><h2>Which book would you like to read?</h2><p>Three velvet books lie on the table.</p><div class="bc-row">
       <div class="bc-card bc-blue" data-k="blue"><div class="bc-art"><img src="st/hall/book_cover.webp" alt="The midnight-blue velvet prayer book with gold-edged pages"></div><h3>The blue velvet prayer book</h3><p class="bc-what">${PRAYERS.length} short prayers, one on each page – quiet, gentle words for the day.</p><p class="bc-eg">“${PRAYERS[0]}”</p><button type="button">📘 Read the prayer book</button></div>
+      <div class="bc-card bc-green" data-k="green"><div class="bc-art">${HopeBook.COVER}</div><h3>Hope · Whispers</h3><p class="bc-what">${HopeBook.ENTRIES.length} lines of hope from the poets, one on each page.</p><p class="bc-eg">${hg[1]}: “${hg[0].replace(/\n/g, ' / ')}”</p><button type="button">📗 Read Hope</button></div>
       <div class="bc-card bc-pink" data-k="pink"><div class="bc-art">${PowerBook.COVER}</div><h3>Invisible Power · Whispers</h3><p class="bc-what">${PowerBook.ENTRIES.length} whispers of courage and kindness, one on each page.</p><p class="bc-eg">${eg[0]}: “${eg[1]}”</p><button type="button">📕 Read Invisible Power</button></div></div></div>`;
     document.body.appendChild(chooser);
     const close = () => { chooser.hidden = true; ctx.onModal(false); };
     chooser.querySelector('.bc-x').onclick = close;
     chooser.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === chooser) close(); });
-    chooser.querySelectorAll('.bc-card').forEach(c => c.onclick = () => { const k = c.dataset.k; chooser.hidden = true; setBook(k); setTimeout(() => { if (k === 'pink') PowerBook.show(ctx); else openBook(); showSwap(); }, 40); });
+    chooser.querySelectorAll('.bc-card').forEach(c => c.onclick = () => { const k = c.dataset.k; chooser.hidden = true; setBook(k); setTimeout(() => { openChoice(k); showSwap(); }, 40); });
     chooser.addEventListener('keydown', e => { e.stopPropagation();
       if (e.key === 'Escape') close();
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const bs = [...chooser.querySelectorAll('.bc-card button')]; bs[e.key === 'ArrowLeft' ? 0 : 1].focus(); e.preventDefault(); } });
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const bs = [...chooser.querySelectorAll('.bc-card button')], i = bs.indexOf(document.activeElement); bs[Math.max(0, Math.min(bs.length - 1, (i < 0 ? 0 : i) + (e.key === 'ArrowLeft' ? -1 : 1)))].focus(); e.preventDefault(); } });
   }
   chooser.hidden = false; ctx.onModal(true);
-  chooser.querySelector(`.bc-card[data-k="${focus === 'pink' ? 'pink' : 'blue'}"] button`).focus();
+  chooser.querySelector(`.bc-card[data-k="${focus === 'pink' || focus === 'green' ? focus : 'blue'}"] button`).focus();
 }
 // the prompt by the table
 const _bt = new THREE.Vector3();

@@ -37,8 +37,7 @@ function removeMirrors(meshes) {
     if (!/^(Mirror_Glass|Brushed_Brass)$/.test(name)) continue;
     m.updateWorldMatrix(true, false);
     const g = m.geometry, pos = g.attributes.position, idx = g.index;
-    if (!idx) continue;
-    const src = idx.array, keep = [];
+    const src = idx ? idx.array : Array.from({ length: pos.count }, (_, i) => i), keep = [];   /* 7 Dec (evening): the repacked hall model has no index, and the mirrors were skipped and stood in front of the paintings */
     for (let i = 0; i < src.length; i += 3) {
       a.fromBufferAttribute(pos, src[i]).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(pos, src[i + 1]).applyMatrix4(m.matrixWorld); c.fromBufferAttribute(pos, src[i + 2]).applyMatrix4(m.matrixWorld);
       const ctr = a.add(b).add(c).multiplyScalar(1 / 3);

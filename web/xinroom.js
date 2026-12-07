@@ -10,6 +10,7 @@ import * as Lights from './lights.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Screens from './screens.js';
+import * as Tap from './xintap.js';   // 7 Dec (evening): clouds of life from the vanity's taps
 import { load as loadSet } from './roomsets.js';
 import { tuneOlive, OLIVE_K } from './flowers.js';
 
@@ -18,8 +19,8 @@ const SCREEN = { z: -6.8, w: 6.0, h: 2.4, y: 3.6 + 1.62 };
 export const PRESETS = [
   { key: 'white', name: 'Clean white', sub: 'Wellness Care', k: 1.18, tint: [1.0, 1.0, 1.02], light: [0xf6f8ff, 3.8], cove: [2.6, 2.55, 2.45], chand: 1, screenLight: 0.4, down: [0xf4f6ff, 1.6] },
   { key: 'cosy', name: 'Cosy yellow', sub: 'SPA', k: 0.78, tint: [1.06, 0.92, 0.7], light: [0xffc27e, 2.6], cove: [2.4, 1.6, 0.75], chand: 1, screenLight: 0.4, down: [0xffc070, 1.2] },
-  { key: 'cosytv', name: 'Dark cosy', sub: 'Game Lounge', k: 0.3, tint: [1.05, 0.76, 0.5], light: [0xff9a4c, 1.1], cove: [1.5, 0.75, 0.3], chand: 0, screenLight: 1.3, down: [0xff8a1e, 2.6] },
-  { key: 'bluetv', name: 'Dark blue TV', sub: 'Sitcom Lounge', k: 0.26, tint: [0.55, 0.66, 1.2], light: [0x3f5fd0, 1.3], cove: [0.35, 0.55, 1.9], chand: 0, screenLight: 1.4, down: [0x2f5bff, 2.6] },
+  { key: 'cosytv', name: 'Dark cosy', sub: 'Sitcom Lounge', k: 0.3, tint: [1.05, 0.76, 0.5], light: [0xff9a4c, 1.1], cove: [1.5, 0.75, 0.3], chand: 0, screenLight: 1.3, down: [0xff8a1e, 2.6] },
+  { key: 'bluetv', name: 'Dark blue TV', sub: 'Game Lounge', k: 0.26, tint: [0.55, 0.66, 1.2], light: [0x3f5fd0, 1.3], cove: [0.35, 0.55, 1.9], chand: 0, screenLight: 1.4, down: [0x2f5bff, 2.6] },
   { key: 'cinema', name: 'Cinema', k: 0.07, tint: [0.7, 0.7, 0.85], light: [0x202030, 0.15], cove: [0, 0, 0], chand: 0, screenLight: 1.8, down: [0x000000, 0] }
 ];
 const KEY = 'stm-manor-xin';
@@ -118,7 +119,8 @@ export function build({ scene, env }) {
       const L = { o, x, z, ry: st.ry, pose: st.pose, cur: st.pose, pivot, ob }; loungers.push(L); placeLounger(L); dress(L);
     });
     put('Chandelier', 14.7, -6.8, 0, R.y0 + R.h).traverse(m => { if (m.isMesh) switchMeshes.push(m); });
-    put('Vanity', 13.8, R.z0 + 0.32); obstacles.push({ x0: 12.15, x1: 15.45, z0: R.z0, z1: R.z0 + 0.68, level: 1 });
+    { const v = put('Vanity', 13.8, R.z0 + 0.32); if (v) Tap.setup(v, g); }   // 7 Dec (evening): the taps
+    obstacles.push({ x0: 12.15, x1: 15.45, z0: R.z0, z1: R.z0 + 0.68, level: 1 });
     for (const z of [SCREEN.z - SCREEN.w / 2 - 0.45, SCREEN.z + SCREEN.w / 2 + 0.45]) put('Pilaster', R.x1, z, Math.PI / 2);
     for (const x of [11.75, 15.85]) put('Pilaster', x, R.z0, Math.PI);
     loadSet('Olive_Set', 'flowers').then(sc => { const o = sc.getObjectByName('Flowers_olive').clone(true); tuneOlive(o); o.position.set(17.75, R.y0, -2.8); o.scale.setScalar(1.25 * OLIVE_K); g.add(o); });   // the olive tree in its gold urn
@@ -153,6 +155,7 @@ export function tick(dt, x, z, level, active) {
   t += dt;
   if (screenMat) { const m = screenMat.map; m.offset.set(0.02 + 0.018 * Math.sin(t * 0.05), 0.02 + 0.01 * Math.sin(t * 0.037)); }
   const inside = active && level === 1 && roomIdAt(x, z, 1) === 'xin';
+  Tap.tick(dt, inside);
   if (inside && !wasIn && t - factAt > 90) { factAt = t; factDue = t + 1.6; }   // 6 Dec: a flyer drifts in soon after you walk in
   if (factDue && t > factDue) factDue = 0;   // 6 Dec (night): the flyer opens from the bulb by the door only
   wasIn = inside;
@@ -219,6 +222,7 @@ export function spots(out, px, pz) {
 }
 export function handleClick(ray) {
   if (!built || !ui) return null;   // only while you are in the room
+  { const m = Tap.handleClick(ray); if (m) return m; }   // 7 Dec (evening): the taps
   { const h = ray.intersectObjects(padButtons, false)[0]; if (h && h.distance < 6) return press(h.object.userData.L, h.object.userData.a); }   // 7 Dec: the control pad on the lounger's side
   if (screenMesh && ray.intersectObject(screenMesh, false)[0]) {
     view = (view + 1) % Screens.VIEWS.length; showView(view); try { localStorage.setItem(KEY + '-view', view); } catch (e) {}
@@ -303,4 +307,5 @@ function dress(L) {
   L.pop = popcornBox(); L.pop.position.set(0.25, 0.68, -0.14); L.o.add(L.pop);
   props();
 }
-function props() { for (const L of loungers) { if (L.ctl) L.ctl.visible = cur === 'cosytv'; if (L.pop) L.pop.visible = cur === 'cinema'; } }
+function props() { for (const L of loungers) { if (L.ctl) L.ctl.visible = cur === 'bluetv';   /* 7 Dec (evening): the Game Lounge is Dark blue TV now, Dark cosy the Sitcom Lounge */ if (L.pop) L.pop.visible = cur === 'cinema'; } }
+export const TapCtl = Tap;   // 7 Dec (evening): for tests (window.__manor.Xin.TapCtl)

@@ -23,7 +23,22 @@ const ROOMS = {
 // Street children: nobody knows the number. Often-quoted global figures of 100–150 million have no firm basis; a 2015
 // statistical estimate (Child Indicators Research) gives 10–15 million (UNICEF's definition: under 18, the street as home).
 // Dogs: the World Health Organization estimates around 200 million stray dogs in the world (as quoted by Four Paws).
+export const ALONE_AT = { x: -16.25, z: 2.0 };   // 7 Dec (evening): the head of the dining table (kitchen.js: the table at x -14.3, z 2.0)
 const SPOTS = [
+  // 7 Dec (evening): over the empty head of the dining table. King's College London, Policy Institute (24 Dec 2024): 11% of UK
+  // adults spent Christmas Day alone in 2024 (Focaldata, 996 adults 21+, 11-12 Dec 2024) against 5% in 1969 (NOP, 1,742
+  // people); aged 21-34: 9% against 1%; 65+: 15% in both years. BPS (16 Dec 2025): loneliness isn't the same as being alone;
+  // Christmas can make feelings of loneliness stand out.
+  { id: 'alone', at: () => ALONE_AT, r: 2.0, level: 0, src: '#alone', icon: 'heart', texts: {
+    en: ['Twice as many', 'people in the UK spend Christmas Day alone as in 1969: 11% of adults, up from 5%.', 'Among 21–34-year-olds it is now 1 in 11, up from 1 in 100. Being alone is not the same as feeling lonely – but Christmas can make loneliness stand out.'],
+    sv: ['Dubbelt så många', 'i Storbritannien firar juldagen ensamma som 1969: 11 % av de vuxna, mot 5 % då.', 'Bland 21–34-åringar är det nu 1 av 11, mot 1 av 100. Att vara ensam är inte samma sak som att känna sig ensam – men julen kan få ensamheten att märkas mer.'],
+    de: ['Doppelt so viele', 'Menschen in Großbritannien verbringen den Weihnachtstag allein wie 1969: 11 % der Erwachsenen, damals 5 %.', 'Bei den 21- bis 34-Jährigen ist es heute jeder Elfte, damals einer von 100. Allein sein ist nicht dasselbe wie sich einsam fühlen – doch Weihnachten kann Einsamkeit deutlicher spürbar machen.'],
+    fi: ['Kaksi kertaa niin moni', 'Britanniassa viettää joulupäivän yksin kuin vuonna 1969: 11 % aikuisista, kun silloin 5 %.', '21–34-vuotiaista jo joka yhdestoista, kun ennen yksi sadasta. Yksin oleminen ei ole sama asia kuin yksinäisyys – mutta joulu voi tehdä yksinäisyydestä tuntuvampaa.'],
+    nb: ['Dobbelt så mange', 'i Storbritannia tilbringer første juledag alene som i 1969: 11 % av de voksne, mot 5 % da.', 'Blant 21–34-åringer er det nå 1 av 11, mot 1 av 100. Å være alene er ikke det samme som å føle seg ensom – men julen kan få ensomheten til å merkes mer.'],
+    da: ['Dobbelt så mange', 'i Storbritannien tilbringer juledag alene som i 1969: 11 % af de voksne, mod 5 % dengang.', 'Blandt 21–34-årige er det nu 1 ud af 11, mod 1 ud af 100. At være alene er ikke det samme som at føle sig ensom – men julen kan få ensomheden til at træde tydeligere frem.'],
+    es: ['El doble', 'de personas en el Reino Unido pasan el día de Navidad solas que en 1969: el 11 % de los adultos, frente al 5 %.', 'Entre los 21 y los 34 años ya es 1 de cada 11, frente a 1 de cada 100. Estar solo no es lo mismo que sentirse solo, pero la Navidad puede hacer que la soledad se note más.'],
+    pt: ['O dobro', 'de pessoas no Reino Unido passa o dia de Natal sozinha em relação a 1969: 11% dos adultos, contra 5%.', 'Entre os 21 e os 34 anos já é 1 em cada 11, contra 1 em cada 100. Estar sozinho não é o mesmo que sentir solidão, mas o Natal pode fazer a solidão sobressair.']
+  } },
   { id: 'streets', at: () => SANTA, r: 2.3, level: 0, src: '#streets', icon: 'gift', texts: {
     en: ['Millions of children', 'live on the streets around the world, many of them alone.', 'Nobody knows the exact number. Estimates range from 10–15 million to as many as 100–150 million, because most of these children have never been counted.', 'Not every child has a home to come back to at Christmas.'],
     sv: ['Miljontals barn', 'lever på gatan runt om i världen, många av dem ensamma.', 'Ingen vet det exakta antalet. Uppskattningarna går från 10–15 miljoner till så många som 100–150 miljoner, eftersom de flesta av barnen aldrig har räknats.', 'Alla barn har inte ett hem att komma hem till i jul.'],
@@ -133,6 +148,21 @@ const READ = {
   pt: ['Quase 400 milhões', 'de crianças em idade do ensino primário não sabem ler bem.', 'A maioria anda na escola. Nos países mais pobres, 7 em cada 10 crianças de 10 anos não conseguem ler e compreender uma história simples. E 762 milhões de adultos não sabem ler – dois em cada três são mulheres.', 'Cada livro destas estantes é uma porta. Nem todas as crianças a podem abrir.']
 };
 export function showRead() { showFlyer(READ, '#reading', 'letter'); }
+// 7 Dec (evening): by the golden toothbrush and toothpaste in Santa's gift room. WHO oral health fact sheet (17 Mar 2025):
+// oral diseases affect an estimated 3.7 billion people; untreated caries in permanent teeth is the most common health
+// condition (Global Burden of Disease 2021); severe periodontal disease is estimated at more than 1 billion cases.
+// The "2.5 billion with untreated caries" in Mathilda's text could not be confirmed (FDI gives 2.3 billion, without a year), so it is left out.
+const TEETH = {
+  en: ['3.7 billion people', 'in the world have diseases of the mouth.', 'Untreated tooth decay is the most common health condition on Earth, and severe gum disease counts more than a billion cases. A toothbrush and toothpaste can be a real gift.'],
+  sv: ['3,7 miljarder människor', 'i världen har sjukdomar i munnen.', 'Obehandlad karies är det vanligaste hälsotillståndet i världen, och svår tandköttssjukdom räknas i mer än en miljard fall. En tandborste och tandkräm kan vara en riktig julklapp.'],
+  de: ['3,7 Milliarden Menschen', 'weltweit haben Erkrankungen des Mundes.', 'Unbehandelte Karies ist die häufigste Gesundheitsstörung der Welt, und schwere Zahnfleischerkrankungen zählen über eine Milliarde Fälle. Zahnbürste und Zahnpasta können ein echtes Geschenk sein.'],
+  fi: ['3,7 miljardia ihmistä', 'maailmassa sairastaa suun sairauksia.', 'Hoitamaton hammaskaries on maailman yleisin terveysongelma, ja vakavaa iensairautta on yli miljardi tapausta. Hammasharja ja hammastahna voivat olla oikea lahja.'],
+  nb: ['3,7 milliarder mennesker', 'i verden har sykdommer i munnen.', 'Ubehandlet karies er den vanligste helsetilstanden i verden, og alvorlig tannkjøttsykdom teller over en milliard tilfeller. En tannbørste og tannkrem kan være en ekte gave.'],
+  da: ['3,7 milliarder mennesker', 'i verden har sygdomme i munden.', 'Ubehandlet karies er den mest udbredte sundhedstilstand i verden, og alvorlig tandkødssygdom tæller over en milliard tilfælde. En tandbørste og tandpasta kan være en rigtig gave.'],
+  es: ['3700 millones de personas', 'en el mundo tienen enfermedades bucodentales.', 'La caries sin tratar es la afección de salud más común del planeta, y la enfermedad grave de las encías suma más de mil millones de casos. Un cepillo y pasta de dientes pueden ser un verdadero regalo.'],
+  pt: ['3,7 mil milhões de pessoas', 'no mundo têm doenças da boca.', 'A cárie não tratada é a condição de saúde mais comum do planeta, e a doença grave das gengivas soma mais de mil milhões de casos. Uma escova e pasta de dentes podem ser um verdadeiro presente.']
+};
+export function showTeeth() { showFlyer(TEETH, '#teeth', 'gift'); }
 export function showSea() { showFlyer(SEA, 'ocean plastic', 'wave'); }
 export function showPlay() { showFlyer(PLAY, 'playfulness', 'gift'); }
 let seaT = 0, seaLast = -1e9, seaShown = false, playShown = false, start = null;

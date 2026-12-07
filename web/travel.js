@@ -1,5 +1,5 @@
 // The travel room (5 Dec), after Mathilda's picture: upstairs on the left, through the door off the balcony. A great black
-// and gold globe turns slowly on a white marble pedestal under a coffered ceiling; eight travel pictures in gold frames hang
+// and gold globe turns slowly on a white marble pedestal under a coffered ceiling; twelve travel pictures in gold frames hang
 // on one wall, and a long lit glass case holds white and gold models of a private jet, a sports car, a helicopter, a
 // motorbike and a racing bike; a white and gold rocket stands beside it. It is a travel planner: click a picture to put
 // the place on your trip list (kept on this device), click the globe to spin it for an idea where to go next.
@@ -11,7 +11,7 @@ import * as Screens from './screens.js';
 import { obstacles } from './siderooms.js';
 
 const ROOM = { x0: -18.5, x1: -10.9, z0: -2.0, z1: 5.8, y0: 3.6, h: 3.7 }, C = { x: -14.0, z: 1.9 };
-const PICS = [0, 1, 2, 4, 5, 6, 8, 9];   // which of the painted views hang here
+const PICS = [0, 1, 2, 4, 5, 6, 8, 9, 10, 11, 12, 13];   // which of the painted views hang here (7 Dec: + Stockholm, Santa Monica, Zermatt, Bondi Beach)
 const KEY = 'stm-manor-trips';
 let wasIn = false, globe = null, spin = 0.12, pics = [], hitGlobe = [], panel = null, trips = [], t = 0, built = false;
 try { trips = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
@@ -47,10 +47,10 @@ export function build({ scene, env }) {
     const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), glow); s.position.set(x, top - 0.3, z); g.add(s); }
   const main = new THREE.PointLight(0xffe0b0, 3.0, 13, 1.3); main.position.set(C.x, y0 + 3.0, C.z); g.add(main);
   const wallL = new THREE.PointLight(0xffd9a8, 1.4, 6, 1.5); wallL.position.set(C.x, y0 + 2.4, ROOM.z1 - 1.4); g.add(wallL);
-  // eight travel pictures in gold frames on the front wall
-  const FW = 1.12, FH = 1.25;
+  // twelve travel pictures in gold frames on the front wall, six by two (7 Dec: were eight, four by two)
+  const FW = 0.95, FH = 1.25, COLS = 6, STEP = 1.18, CX = (ROOM.x0 + ROOM.x1) / 2;
   PICS.forEach((vi, k) => {
-    const col = k % 4, row = Math.floor(k / 4), x = C.x - 2.25 + col * 1.5, y = y0 + (row ? 1.15 : 2.55), z = ROOM.z1 - 0.04;
+    const col = k % COLS, row = Math.floor(k / COLS), x = CX + (col - (COLS - 1) / 2) * STEP, y = y0 + (row ? 1.15 : 2.55), z = ROOM.z1 - 0.04;
     const p = Screens.picture(vi); let tex; tex = typeof p === 'string' ? new THREE.TextureLoader().load(p, () => fit()) : new THREE.CanvasTexture(p);
     tex.colorSpace = THREE.SRGBColorSpace;
     const fit = () => { const im = tex.image; if (!im || !im.width) return; const a = im.width / im.height, want = FW / FH; tex.repeat.set(want / a, 1); tex.offset.set((1 - want / a) / 2, 0); tex.needsUpdate = true; };

@@ -62,11 +62,16 @@ export function build(g, x, z, ry, env, walls) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const score = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.18), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.25 })); score.position.set(0, RIM1 + 0.145, -0.105); score.rotation.x = -0.28; root.add(score); }
   // 7 Dec: a little gold-framed card on the case, right of the music desk: Silent Night on / off (click it)
-  { const c = S.swCan = document.createElement('canvas'); c.width = 512; c.height = 200; S.swTex = new THREE.CanvasTexture(c); S.swTex.colorSpace = THREE.SRGBColorSpace; S.swTex.anisotropy = 8; drawSwitch();
-    const card = S.sw = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.14), new THREE.MeshBasicMaterial({ map: S.swTex, toneMapped: false }));
-    card.position.set(0.47, RIM1 + 0.085, -0.06); card.rotation.x = -0.3; root.add(card);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.15, 0.006), gold); back.position.set(0, 0, -0.004); card.add(back);
-    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.12, 0.006), gold); strut.position.set(0.47, RIM1 + 0.055, -0.1); strut.rotation.x = 0.45; root.add(strut); }
+  // 7 Dec (evening): bigger and clearer, the title on its own line, the switch under it with OFF and ON beside it, and a soft gold glow behind
+  { const c = S.swCan = document.createElement('canvas'); c.width = 512; c.height = 300; S.swTex = new THREE.CanvasTexture(c); S.swTex.colorSpace = THREE.SRGBColorSpace; S.swTex.anisotropy = 8; drawSwitch();
+    const card = S.sw = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.258), new THREE.MeshBasicMaterial({ map: S.swTex, toneMapped: false }));
+    card.position.set(0.45, RIM1 + 0.14, -0.05); card.rotation.x = -0.26; root.add(card);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.455, 0.272, 0.008), gold); back.position.set(0, 0, -0.005); card.add(back);
+    const gc = document.createElement('canvas'); gc.width = gc.height = 128; const gx = gc.getContext('2d'), gr = gx.createRadialGradient(64, 64, 20, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,214,140,1)'); gr.addColorStop(1, 'rgba(255,214,140,0)'); gx.fillStyle = gr; gx.fillRect(0, 0, 128, 128);
+    S.swGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.44), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    S.swGlow.position.set(0, 0, -0.012); S.swGlow.raycast = () => {}; card.add(S.swGlow);
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.2, 0.008), gold); strut.position.set(0.45, RIM1 + 0.1, -0.1); strut.rotation.x = 0.4; root.add(strut); }
   // three legs with brass castors, the pedal lyre and its three pedals
   for (const [lx, lz] of [[-0.62, 0.08], [0.62, 0.08], [-0.42, -1.6]]) {
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, RIM0 - 0.05, 16), black); leg.position.set(lx, (RIM0 - 0.05) / 2 + 0.05, lz); root.add(leg);
@@ -92,6 +97,7 @@ export function build(g, x, z, ry, env, walls) {
 }
 export function tick(dt) {
   keyTick(dt);
+  if (S.swGlow) { S.gt = (S.gt || 0) + dt; S.swGlow.material.opacity = 0.32 + 0.28 * (0.5 + 0.5 * Math.sin(S.gt * 2.2)); }   /* 7 Dec: the Silent Night card glows softly so it is easy to spot */
   if (!S.light) return; S.t += dt; const f = 1 + 0.07 * Math.sin(S.t * 1.7) + 0.04 * Math.sin(S.t * 4.6);
   S.light.intensity = 5 * f; for (const h of S.halos) h.material.opacity = (h.geometry.parameters.width > 3 ? 0.5 : 0.8) * f;
   const P = S.motes.geometry.attributes.position;
@@ -112,13 +118,20 @@ function pianoNote(k) {
   const hs = ctx.createBufferSource(); hs.buffer = b; const hb = ctx.createBiquadFilter(); hb.type = 'bandpass'; hb.frequency.value = Math.min(4000, f * 4); const hg = ctx.createGain(); hg.gain.value = 0.12; hs.connect(hb).connect(hg).connect(out); hs.start(t0);
 }
 function drawSwitch() {   // the card: "♪ Silent Night" and a switch, green and to the right when it plays
-  const c = S.swCan, x = c.getContext('2d'), on = Music.silentOn(); x.clearRect(0, 0, 512, 200);
-  const bg = x.createLinearGradient(0, 0, 0, 200); bg.addColorStop(0, '#fbf3df'); bg.addColorStop(1, '#ecdcb6'); x.fillStyle = bg; x.fillRect(0, 0, 512, 200);
-  x.strokeStyle = '#b8893c'; x.lineWidth = 8; x.strokeRect(8, 8, 496, 184); x.lineWidth = 2; x.strokeRect(20, 20, 472, 160);
-  x.fillStyle = '#3a1806'; x.font = 'italic 700 56px Georgia, serif'; x.textBaseline = 'middle'; x.fillText('♪ Silent Night', 40, 100);
-  const sx = 384, sy = 100; x.fillStyle = on ? '#3e8a4a' : '#9a9184'; x.beginPath(); x.roundRect(sx, sy - 30, 100, 60, 30); x.fill();
-  x.fillStyle = '#fffaf0'; x.beginPath(); x.arc(on ? sx + 70 : sx + 30, sy, 24, 0, 7); x.fill();
-  x.fillStyle = on ? '#2d6a38' : '#6f675c'; x.font = '800 26px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText(on ? 'ON' : 'OFF', sx + 50, sy + 52); x.textAlign = 'left';
+  const c = S.swCan, x = c.getContext('2d'), on = Music.silentOn(), W = 512, H = 300; x.clearRect(0, 0, W, H);
+  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fffaf0'); bg.addColorStop(1, '#f1e3c2'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  x.strokeStyle = '#b8893c'; x.lineWidth = 10; x.strokeRect(5, 5, W - 10, H - 10); x.lineWidth = 2.5; x.strokeRect(22, 22, W - 44, H - 44);
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = '#2a1004'; x.font = 'italic 700 64px Georgia, serif'; x.fillText('♪ Silent Night', W / 2, 92);
+  const sw = 150, sh = 76, sx = W / 2 - sw / 2, sy = 190;   /* the switch, in the middle under the title */
+  x.fillStyle = on ? '#2f8a43' : '#8d8478'; x.beginPath(); x.roundRect(sx, sy - sh / 2, sw, sh, sh / 2); x.fill();
+  x.strokeStyle = on ? '#1e5e2c' : '#5f574d'; x.lineWidth = 3; x.stroke();
+  x.fillStyle = '#ffffff'; x.beginPath(); x.arc(on ? sx + sw - sh / 2 : sx + sh / 2, sy, sh / 2 - 7, 0, 7); x.fill();
+  x.font = '800 36px system-ui, sans-serif';
+  x.fillStyle = on ? '#b3a99a' : '#3a2f25'; x.fillText('OFF', sx - 62, sy);
+  x.fillStyle = on ? '#1f7a35' : '#b3a99a'; x.fillText('ON', sx + sw + 52, sy);
+  x.fillStyle = '#4a2e0c'; x.font = 'italic 700 27px Georgia, serif'; x.fillText('click to switch', W / 2, 260);
+  x.textAlign = 'left';
   S.swTex.needsUpdate = true;
 }
 export function silentToggle() { Music.setSilent(!Music.silentOn()); drawSwitch(); return Music.silentOn() ? '♪ Silent Night is on' : 'Silent Night is off · click the card to turn it on again'; }

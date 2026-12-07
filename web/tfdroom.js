@@ -97,7 +97,7 @@ export function build({ scene, env, door }) {
       else if (n === 'Glow') { out = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.75, 1.15) }); glows.push(out); }
       else if (n === 'Flame') out = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.7, 0.8) });
       else if (n === 'Shade') { out = new THREE.MeshLambertMaterial({ color: 0xfff3dc, emissive: 0xf2c88a, side: THREE.DoubleSide }); glows.push(out); }
-      else if (n === 'Velvet') out = new THREE.MeshStandardMaterial({ color: 0x1f3d18, roughness: 0.95, sheen: 1, emissive: 0x0b1608 });
+      else if (n === 'Velvet') out = new THREE.MeshStandardMaterial({ color: 0x1f3d18, roughness: 0.95, emissive: 0x0b1608 });   /* 7 Dec: no sheen on a standard material (it only warned) */
       else if (n === 'Marble') out = L(new THREE.Color(0xf4f2ee), 0.62);
       else if (n === 'Rose' || n === 'Berry') out = L(new THREE.Color(0x9a0a10), 0.45);
       else if (n === 'Lime') out = L(new THREE.Color(0x8fb52a), 0.5);

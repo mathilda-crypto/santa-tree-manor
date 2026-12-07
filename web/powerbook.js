@@ -186,6 +186,7 @@ css.textContent = `
 @keyframes ipopen{from{transform:rotateY(-38deg) scale(.91);opacity:.35}to{transform:none;opacity:1}}
 .ip-spread>div{display:grid;place-content:center;justify-items:center;gap:13px;padding:clamp(14px,4vw,42px)}
 .ip-spread h1,.ip-spread h2,.ip-spread p{margin:0}.ip-spread h1{font-size:clamp(17px,3vw,30px);font-variant:small-caps}.ip-spread h2{font-size:clamp(17px,3vw,26px);color:#781b48}
+.ip-spread .ip-ai{margin-top:18px;font-size:clamp(12px,1.8vw,15px);font-style:italic;color:#7b4a57}   /* 7 Dec */
 .ip-reading{font-size:clamp(16px,2.7vw,23px);line-height:1.55}.ip-count,.ip-spread .ip-star{color:#7b4a57}
 .ip-nav{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin-top:27px}
 .ip-nav button{background:#fbefd6;color:#352637;border:1px solid #c8a576;border-radius:999px;padding:10px 17px;min-height:44px}
@@ -196,7 +197,7 @@ const wrap = document.createElement('div'); wrap.className = 'ip-wrap'; wrap.hid
 wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'Invisible Power, Whispers');
 wrap.innerHTML = `<div class="ip-main"><button class="ip-x" aria-label="Put the book down">×</button><div class="ip-stage">
   <button class="ip-cover" aria-label="Open Invisible Power">${COVER}</button>
-  <article class="ip-spread" hidden aria-label="Open book"><div><span class="ip-star" aria-hidden="true">✦</span><h1>Invisible Power</h1><p><i>Whispers</i></p></div>
+  <article class="ip-spread" hidden aria-label="Open book"><div><span class="ip-star" aria-hidden="true">✦</span><h1>Invisible Power</h1><p><i>Whispers</i></p><p class="ip-ai">Written with AI</p></div>
   <div aria-live="polite" aria-atomic="true"><p class="ip-count"></p><h2 class="ip-power"></h2><p class="ip-reading"></p></div></article></div>
   <nav class="ip-nav" aria-label="Book controls"><button class="ip-prev" disabled>Previous</button><button class="ip-next">Open book</button><button class="ip-close" disabled>Close book</button></nav></div>`;
 document.body.appendChild(wrap);

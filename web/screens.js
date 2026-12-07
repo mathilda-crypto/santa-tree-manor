@@ -1,4 +1,4 @@
-// The X-In room's screen (5 Dec): ten views to click through. The winter fjord from Mathilda's picture, then nine painted
+// The X-In room's screen (5 Dec): views to click through (fourteen since 7 Dec, with Stockholm, Santa Monica, Zermatt and Bondi Beach). The winter fjord from Mathilda's picture, then nine painted
 // here in the browser: most of them warm, exotic holidays and summer, and one ski slope.
 const W = 1600, H = 640;
 let s = 3; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -116,6 +116,71 @@ export const VIEWS = [
     g.fillStyle = '#141826'; g.fillRect(760, H * 0.59, 600, 8);
     for (const [x, h, l] of [[880, 160, 0.2], [940, 120, -0.3], [1220, 150, -0.2]]) palm(g, x, H * 0.6, h, l, '#141826');
     g.fillStyle = '#ffe08a'; for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(860 + i * 52, H * 0.585, 3, 0, 7); g.fill(); }
+  }) },
+  // 7 Dec (evening): four real places for the travel room, painted here as well: Stockholm, Santa Monica, Zermatt and Bondi Beach
+  { name: 'Stockholm', draw: () => mk(g => {   // Gamla stan's tall coloured houses along the water at dusk, a church spire, boats
+    g.fillStyle = lin(g, 0, H * 0.62, [[0, '#1d2f5e'], [0.55, '#5c6fa8'], [0.85, '#f0a670'], [1, '#ffd29a']]); g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.3 + r() * 0.5) + ')'; g.fillRect(r() * W, r() * H * 0.25, 2, 2); }
+    const cols = ['#d9a441', '#b8462e', '#e2c27a', '#c96a32', '#8f3b2b', '#e8d3a0', '#a95a3a', '#d98c4a'];
+    g.fillStyle = '#2b2d3c'; g.fillRect(790, H * 0.08, 18, H * 0.3);   /* the open iron spire */
+    g.beginPath(); g.moveTo(770, H * 0.2); g.lineTo(799, -10); g.lineTo(828, H * 0.2); g.fill();
+    g.strokeStyle = '#2b2d3c'; g.lineWidth = 3; for (let k = 1; k < 6; k++) { g.beginPath(); g.moveTo(799 - k * 5, k * 26); g.lineTo(799 + k * 5, k * 26 + 14); g.stroke(); }
+    let x = 140;
+    while (x < 1460) { const w = 70 + r() * 50, h = 150 + r() * 120, y = H * 0.62 - h, c = cols[Math.floor(r() * cols.length)];
+      g.fillStyle = c; g.fillRect(x, y, w, h);
+      g.beginPath(); if (r() > 0.4) { g.moveTo(x, y); g.lineTo(x + w * 0.2, y - 26); g.lineTo(x + w * 0.35, y - 26); g.lineTo(x + w * 0.5, y - 50); g.lineTo(x + w * 0.65, y - 26); g.lineTo(x + w * 0.8, y - 26); g.lineTo(x + w, y); } else { g.moveTo(x - 4, y); g.lineTo(x + w / 2, y - 34); g.lineTo(x + w + 4, y); }
+      g.fill(); g.fillStyle = '#5a2a1e'; g.fillRect(x - 3, y - 2, w + 6, 5);
+      for (let fy = y + 18; fy < H * 0.6 - 20; fy += 34) for (let fx = x + 10; fx < x + w - 16; fx += 22) { g.fillStyle = r() > 0.45 ? '#ffd66b' : '#33384a'; g.fillRect(fx, fy, 10, 16); }
+      x += w + 2; }
+    g.fillStyle = '#3a3a48'; g.fillRect(0, H * 0.62, W, 10);
+    g.fillStyle = lin(g, H * 0.635, H, [[0, '#3d4f84'], [1, '#141c38']]); g.fillRect(0, H * 0.635, W, H);
+    waves(g, H * 0.64, H, '#ffcf80', 300);
+    for (const [bx, bw] of [[300, 220], [1050, 260]]) { g.fillStyle = '#f2efe6'; g.beginPath(); g.moveTo(bx, H * 0.7); g.lineTo(bx + bw, H * 0.7); g.lineTo(bx + bw - 26, H * 0.76); g.lineTo(bx + 20, H * 0.76); g.fill();
+      g.fillStyle = '#1f3d6b'; g.fillRect(bx + 40, H * 0.66, bw * 0.45, 22); g.fillStyle = '#e8c45a'; g.fillRect(bx + bw * 0.6, H * 0.62, 8, 30); }
+  }) },
+  { name: 'Santa Monica', draw: () => mk(g => {   // the pier and its Ferris wheel at sunset, palms along the beach
+    g.fillStyle = lin(g, 0, H * 0.6, [[0, '#30285e'], [0.45, '#b9507a'], [0.8, '#ff9a52'], [1, '#ffd07a']]); g.fillRect(0, 0, W, H);
+    sun(g, 1180, H * 0.55, 40, '#fff0c0', 'rgba(255,180,110,.5)');
+    g.fillStyle = lin(g, H * 0.6, H, [[0, '#f29b5e'], [0.35, '#6b4a78'], [1, '#272a52']]); g.fillRect(0, H * 0.6, W, H); waves(g, H * 0.61, H * 0.85, '#ffd2a0', 240);
+    g.fillStyle = '#1b1530'; g.fillRect(380, H * 0.55, 1220, 14);   /* the pier on its piles */
+    for (let px = 390; px < W; px += 42) g.fillRect(px, H * 0.55, 5, H * 0.14);
+    const cx = 800, cy = H * 0.3, R2 = 150;   /* the Ferris wheel */
+    g.strokeStyle = '#1b1530'; g.lineWidth = 5; g.beginPath(); g.moveTo(cx - 90, H * 0.55); g.lineTo(cx, cy); g.lineTo(cx + 90, H * 0.55); g.stroke();
+    g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, R2, 0, 7); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R2 * 0.8, 0, 7); g.stroke();
+    for (let k = 0; k < 20; k++) { const a = k * Math.PI / 10; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R2, cy + Math.sin(a) * R2); g.stroke();
+      g.fillStyle = ['#ff5a7a', '#ffd34d', '#5ad1ff', '#9b7bff'][k % 4]; g.beginPath(); g.arc(cx + Math.cos(a) * R2, cy + Math.sin(a) * R2, 9, 0, 7); g.fill(); }
+    g.strokeStyle = '#1b1530'; g.lineWidth = 6; g.beginPath(); g.moveTo(1000, H * 0.55); for (let k = 0; k <= 12; k++) g.lineTo(1000 + k * 30, H * 0.55 - 60 - 40 * Math.sin(k * 0.9)); g.stroke();   /* a roller coaster */
+    g.fillStyle = '#e9c28c'; g.beginPath(); g.moveTo(0, H); g.lineTo(0, H * 0.78); g.quadraticCurveTo(400, H * 0.76, 640, H); g.fill();
+    for (const [x, h, l] of [[90, 420, 0.06], [210, 380, -0.05], [330, 330, 0.08]]) palm(g, x, H * 0.95, h, l, '#1b1530');
+  }) },
+  { name: 'Zermatt', draw: () => mk(g => {   // the Matterhorn above the village, snowy chalets and larches
+    g.fillStyle = lin(g, 0, H * 0.7, [[0, '#2a6fd0'], [1, '#cfe6ff']]); g.fillRect(0, 0, W, H);
+    mountains(g, H * 0.66, H * 0.3, '#93a9c6', 6, '#ffffff');
+    g.fillStyle = '#5b5f6e'; g.beginPath(); g.moveTo(560, H * 0.68); g.lineTo(760, H * 0.25); g.lineTo(820, H * 0.06); g.lineTo(860, H * 0.1); g.lineTo(880, H * 0.2); g.lineTo(1080, H * 0.68); g.fill();   /* the Matterhorn */
+    g.fillStyle = '#3f4250'; g.beginPath(); g.moveTo(820, H * 0.06); g.lineTo(880, H * 0.2); g.lineTo(1080, H * 0.68); g.lineTo(900, H * 0.68); g.fill();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(760, H * 0.25); g.lineTo(820, H * 0.06); g.lineTo(860, H * 0.1); g.lineTo(880, H * 0.2); g.lineTo(840, H * 0.24); g.lineTo(810, H * 0.2); g.lineTo(785, H * 0.3); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(640 + i * 60, H * 0.55 - i * 18); g.lineTo(680 + i * 60, H * 0.5 - i * 18); g.lineTo(700 + i * 60, H * 0.58 - i * 18); g.fill(); }
+    g.fillStyle = lin(g, H * 0.6, H, [[0, '#f5f9ff'], [1, '#dbe7f5']]); g.beginPath(); g.moveTo(0, H * 0.7); g.quadraticCurveTo(800, H * 0.58, W, H * 0.72); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+    for (let i = 0; i < 40; i++) { const x = r() * W, h = 50 + r() * 70, y = H * (0.72 + r() * 0.25); if (x > 520 && x < 1100 && y < H * 0.85) continue; g.fillStyle = '#2c4a33'; g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + h * 0.28, y); g.lineTo(x - h * 0.28, y); g.fill(); }
+    for (let i = 0; i < 9; i++) { const x = 360 + i * 110 + (r() - 0.5) * 30, y = H * (0.8 + (i % 3) * 0.05), w = 80, h = 56;   /* chalets */
+      g.fillStyle = '#6b3f24'; g.fillRect(x, y - h, w, h); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(x - 14, y - h); g.lineTo(x + w / 2, y - h - 34); g.lineTo(x + w + 14, y - h); g.fill();
+      g.fillStyle = '#ffd36b'; g.fillRect(x + 14, y - h + 14, 14, 14); g.fillRect(x + w - 28, y - h + 14, 14, 14); g.fillStyle = '#c0392b'; g.fillRect(x + 10, y - h + 32, w - 20, 5); }
+  }) },
+  { name: 'Bondi Beach', draw: () => mk(g => {   // the golden crescent, turquoise surf, the ocean pool on the rocks, surfers
+    g.fillStyle = lin(g, 0, H * 0.42, [[0, '#2f8fe0'], [1, '#bfe7ff']]); g.fillRect(0, 0, W, H);
+    sun(g, 1350, 90, 36, '#fffbe0', 'rgba(255,255,220,.5)');
+    for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(255,255,255,.9)'; const x = r() * W, y = 40 + r() * 80; for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(x + k * 38, y - (k % 2) * 12, 46, 22, 0, 0, 7); g.fill(); } }
+    g.fillStyle = lin(g, H * 0.42, H * 0.75, [[0, '#0f6fae'], [0.6, '#22b7c9'], [1, '#6fe3d8']]); g.fillRect(0, H * 0.42, W, H * 0.4);
+    for (let k = 0; k < 4; k++) { const y = H * (0.55 + k * 0.06); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= W; x += 40) g.lineTo(x, y + 6 * Math.sin(x / 70 + k) - (x > 300 && x < 1300 ? 4 : 0)); g.lineTo(W, y + 10); g.lineTo(0, y + 10); g.fill(); }
+    waves(g, H * 0.44, H * 0.78, '#ffffff', 220);
+    g.fillStyle = '#ecd29a'; g.beginPath(); g.moveTo(0, H); g.lineTo(0, H * 0.82); g.quadraticCurveTo(W / 2, H * 0.74, W, H * 0.84); g.lineTo(W, H); g.fill();
+    g.fillStyle = '#b98a5a'; g.beginPath(); g.moveTo(1250, H * 0.42); g.lineTo(1400, H * 0.36); g.lineTo(W, H * 0.38); g.lineTo(W, H * 0.86); g.lineTo(1300, H * 0.8); g.fill();   /* the rocks at the south end */
+    g.fillStyle = '#f7f7f2'; g.fillRect(1290, H * 0.58, 280, 70); g.fillStyle = '#3fc6e0'; g.fillRect(1302, H * 0.6, 256, 48);   /* the ocean pool */
+    g.strokeStyle = '#ffffff'; g.lineWidth = 2; for (let k = 1; k < 6; k++) { g.beginPath(); g.moveTo(1302 + k * 43, H * 0.6); g.lineTo(1302 + k * 43, H * 0.6 + 48); g.stroke(); }
+    g.fillStyle = '#f2efe6'; g.fillRect(1340, H * 0.47, 220, 46); g.fillStyle = '#7fb0c8'; for (let k = 0; k < 7; k++) g.fillRect(1350 + k * 30, H * 0.49, 18, 14);
+    for (const [sx, sy, c] of [[620, 0.6, '#ff5a3c'], [820, 0.66, '#ffd43b'], [980, 0.57, '#ffffff']]) { g.fillStyle = c; g.beginPath(); g.ellipse(sx, H * sy, 30, 6, -0.1, 0, 7); g.fill(); g.fillStyle = '#1d2230'; g.fillRect(sx - 4, H * sy - 26, 8, 22); g.beginPath(); g.arc(sx, H * sy - 30, 6, 0, 7); g.fill(); }
+    for (let i = 0; i < 16; i++) { const x = 380 + i * 60 + (r() - 0.5) * 30, y = H * (0.86 + r() * 0.1); g.fillStyle = ['#ff6b6b', '#4dabf7', '#ffd43b', '#ffffff', '#51cf66'][i % 5]; g.fillRect(x, y, 34, 12); }
+    g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(560, H * 0.88); g.lineTo(600, H * 0.84); g.lineTo(640, H * 0.88); g.fill(); g.fillStyle = '#e03131'; g.beginPath(); g.moveTo(600, H * 0.84); g.lineTo(600, H * 0.88); g.lineTo(640, H * 0.88); g.fill();   /* a red and white umbrella */
   }) }
 ];
 const cache = new Map();

@@ -10,12 +10,14 @@ const TRACKS = {
   quiet: { f: 'st/music/music-giftroom.mp4', len: 60.952, n: 'The Quiet Room' },
   disco: { f: 'st/music/music-disco.mp4', len: 64.0, n: 'Disco Sleigh' },   // 6 Dec: an 80s disco Jingle Bells for the aquarium
   ride: { f: 'st/music/music-ride.mp4', len: 60.0, n: 'Santa’s Valkyrie 1984 · the ride' },
-  zen: { f: 'st/music/music-zenspa.mp4', len: 68.571, n: 'Bamboo Water (a soft spa melody)' },   // 7 Dec: the X-In room, Clean White
+  zen: { f: 'st/music/music-zenspa.mp4', len: 68.571, n: 'Bamboo Water (a soft spa melody)' },   // 7 Dec: the X-In room, Clean White and Cosy Yellow
   action: { f: 'st/music/music-action.mp4', len: 60.0, n: 'Rooftop Chase (action)' },   // 7 Dec: the X-In room's other lights
+  closet: { f: 'st/music/music-closet.mp4', len: 56.471, n: 'Sleep Closet Party (90s eurodance)' },   // 7 Dec: while the Sleep Closet's glass door is open (scripts/music/eurodance.py)
   silent: { f: 'st/music/music-silentnight.mp4', len: 75.6, n: 'Silent Night (a calm new version)' }   // 7 Dec: Gruber's 1818 carol (public domain), newly arranged: e-piano, pad, music box, flute, a soft brushed beat   // 6 Dec: a happy disco tune (original) for the snowmobile
 };
 const FOR = { garden: 'nocturne', boutique: 'waltz', salon: 'silent', xinzen: 'zen', xinaction: 'action', giftroom: 'quiet', aquarium: 'disco', sled: 'ride', jet: null, fear: null };   // 7 Dec: the Wood of Fear has its own sound (fearwood.js)   // 6 Dec (evening): no garden music in the jet, only its engines
 const KEY = 'stm-manor-music';
+let over = null;   /* 7 Dec: a song that takes over wherever you are (the Sleep Closet's party), null = the place's own */
 let ctx = null, master = null, filter = null, cur = null, want = 'garden', buffers = {}, prefs = { on: true, vol: 0.55, silent: true };
 try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 if (prefs.silent === false) FOR.salon = null;   // 7 Dec: Silent Night can be turned off at the piano (the salon and library are then quiet)
@@ -36,7 +38,7 @@ function start() {
 }
 async function play(scene, now) {
   want = scene; if (!ctx) return;
-  const k = scene in FOR && FOR[scene] === null ? 'none' : FOR[scene] || 'waltz';
+  const k = over || (scene in FOR && FOR[scene] === null ? 'none' : FOR[scene] || 'waltz');
   if (k === 'none') { if (cur && cur.g) { const o = cur; o.g.gain.setTargetAtTime(0, ctx.currentTime, 0.6); setTimeout(() => { try { o.src.stop(); } catch (e) {} }, 4000); } cur = { k }; return; }
   filter.frequency.setTargetAtTime(20000, ctx.currentTime, 0.4);   // 6 Dec: the aquarium has its own disco loop now, played clear (it was the waltz, muffled as under water)
   if (cur && cur.k === k) return;
@@ -49,7 +51,8 @@ async function play(scene, now) {
   if (old && old.g) { old.g.gain.setTargetAtTime(0, ctx.currentTime, 0.6); const s = old.src; setTimeout(() => { try { s.stop(); } catch (e) {} }, 4000); }
 }
 export function scene(name) { play(name); }
-export function nowPlaying() { return FOR[want] === null ? '–' : TRACKS[FOR[want] || 'waltz'].n; }
+export function nowPlaying() { if (over) return TRACKS[over].n; return FOR[want] === null ? '–' : TRACKS[FOR[want] || 'waltz'].n; }
+export function override(k) { over = k && TRACKS[k] ? k : null; if (ctx) play(want, true); else start(); }   // 7 Dec
 export function isOn() { return prefs.on; }
 export function silentOn() { return prefs.silent !== false; }
 export function setSilent(on) { prefs.silent = !!on; save(); FOR.salon = on ? 'silent' : null; if (ctx) play(want, true); else start(); }   // 7 Dec: the switch on the piano
