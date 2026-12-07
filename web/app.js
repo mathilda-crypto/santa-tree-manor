@@ -588,7 +588,7 @@ function hallAllowed(x, z) {
   }
   // 5 Dec: the eight side rooms, through the wing, under-stairs and balcony doors
   const wa = Wings.allows(x, z, hall.level);
-  if (wa !== null) return wa ? { ok: true, onStair: false, level: hall.level } : { ok: false };
+  if (wa !== null) return wa && !(hall.level === 0 && Furn.blocks(x, z, 0)) ? { ok: true, onStair: false, level: hall.level } : { ok: false };   // 7 Dec: the moved chairs are in the way too
   if (hall.level === 1) {
     { const lu = Lift.allowsUp(x, z, liftDoor2 ? liftDoor2.open : 0); if (lu !== null) return lu ? { ok: true, onStair: false, level: 1 } : { ok: false }; }   // the lift upstairs
     if (Gallery.on(x, z)) return { ok: true, onStair: false, level: 1 };   // 5 Dec: the side galleries
@@ -695,7 +695,7 @@ function jumpTo(sc, name) {
   }, sc === 'boutique' ? 'The Santa Tree Hall' : sc === 'giftroom' ? 'Santa’s private gift room' : sc === 'aquarium' ? 'The aquarium ball pit' : '');
 }
 
-let santaBulb = null, santaAdded = false;   // 7 Dec: the Santa and his teddy can be moved like the furniture
+let santaBulb = null, santaAdded = false, chairsAdded = false;   // 7 Dec: the Santa and his teddy can be moved like the furniture
 let busy = false, glide = null; const joyS = { x: 0, y: 0 };
 const soonEl = document.createElement('div'); soonEl.setAttribute('aria-live', 'polite'); soonEl.innerHTML = '<span>Coming soon</span><small>This little house is being made ready</small>';
 Object.assign(soonEl.style, { position: 'fixed', left: '50%', top: '38%', transform: 'translate(-50%,-50%)', zIndex: '3', pointerEvents: 'none', opacity: '0', transition: 'opacity .6s', textAlign: 'center', color: '#fff8e8', textShadow: '0 2px 18px #000a', font: 'italic 600 clamp(34px,6vw,64px) Georgia,serif', display: 'flex', flexDirection: 'column', gap: '6px' });
@@ -1433,6 +1433,7 @@ function frame() {
     if (s.life <= 0) { boutique.remove(s.pts); s.pts.geometry.dispose(); sparks.splice(i, 1); }
   }
   Deco.tick(t);
+  if (!chairsAdded && Kitchen.chairs.length === Kitchen.CHAIRS && Kitchen.chairs.every(c => c.o)) { chairsAdded = Kitchen.chairs.every(c => Furn.addMovable(c.o, c.name, c.def, c.hx, c.hz, 0, Wings.chairFloor)); }   // 7 Dec: the kitchen stools and dining chairs can be moved
   if (!santaAdded && HallFire.santaRef.g && Furn.addMovable(HallFire.santaRef.g, 'Santa and his teddy', { x: HallFire.SANTA.x, z: HallFire.SANTA.z, r: HallFire.SANTA.ry }, 0.42, 0.3)) santaAdded = true;
   if (santaBulb && HallFire.santaRef.g) { santaBulb.position.x = HallFire.santaRef.g.position.x; santaBulb.position.z = HallFire.santaRef.g.position.z; }
   if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); Flowers.tick(camera); }

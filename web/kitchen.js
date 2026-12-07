@@ -10,6 +10,8 @@ import * as Lights from './lights.js';
 
 const S = -1, X = x => S * x;   // the west side: |x| from the hall wall (9.5) to the outer wall (18.5)
 let flames = [], fireLight = null, fireGlow = null, stoveOn = true;
+export const chairs = [], CHAIRS = 11;   // 7 Dec: the eight dining chairs and three island stools you can move
+const tap = { hit: null, water: null, on: false, n: 0, spray: null, ps: [], ooops: null, oT: -1, spout: null, g: null };   // 7 Dec: the eight dining chairs and three island stools you can move
 let drawer = null, drawerX0 = 0, drawerK = 0, drawerWant = 0;   // 6 Dec: Drawer 01, the drawer you can open (Blender: rooms/kitchen_dining.blend)
 export const DRAWER_STROKE = 0.40;
 
@@ -84,9 +86,9 @@ export function build({ scene, env }) {
   const rug = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 3.5), M.jute); rug.rotation.x = -Math.PI / 2; rug.position.set(TX, 0.006, TZ); g.add(rug);
   // the oak table: a thick top on two trestle legs with a stretcher
   dfit('Dining_Table', TX, 0, TZ);
-  ob(TX - 1.6, TX + 1.6, TZ - 1.0, TZ + 1.0);
+  ob(TX - 1.42, TX + 1.42, TZ - 0.52, TZ + 0.52);   // 7 Dec: just the table, the chairs are movable now
   // the boucle chairs: a soft seat, a rounded shell back, slim oak legs
-  const chair = (x, z, face) => dfit('Boucle_Chair', x, 0, z, face);
+  const chair = (x, z, face) => { const c = { name: 'dining chair ' + (chairs.length + 1), def: { x, z, r: face }, hx: 0.27, hz: 0.27, o: null }; chairs.push(c); dfit('Boucle_Chair', x, 0, z, face).then(o => c.o = o); };   // 7 Dec: each chair can be moved
   for (const dx of [-1.08, -0.36, 0.36, 1.08]) { chair(TX + dx, TZ - 0.88, 0); chair(TX + dx, TZ + 0.88, Math.PI); }   // 6 Dec: turned round, so every chair faces the table
   // on the table: a linen runner, plates and bowls, glass candle holders, a stoneware vase with greenery and red berries
   box(M.linen, 2.9, 0.006, 0.36, TX, 0.803, TZ);
@@ -145,20 +147,25 @@ export function build({ scene, env }) {
     neck.rotation.set(0, 0, S < 0 ? 0 : Math.PI); neck.position.set(tx - S * 0.11, y + 0.35, sz);
     cyl(M.brass, 0.012, 0.01, 0.07, tx - S * 0.22, y + 0.315, sz);
     for (const dz of [-0.09, 0.09]) { cyl(M.brass, 0.02, 0.02, 0.04, tx, y + 0.12, sz + dz); box(M.brass, 0.02, 0.012, 0.06, tx, y + 0.145, sz + dz * 1.4); }
+    // 7 Dec: click the tap: the water runs, click again and it stops. Every second time it sprays up at you instead: Ooops!
+    const spx = tx - S * 0.22, spy = y + 0.28;
+    tap.hit = box(new THREE.MeshBasicMaterial({ visible: false }), 0.4, 0.45, 0.35, tx - S * 0.1, y + 0.22, sz);
+    tap.water = cyl(new THREE.MeshStandardMaterial({ color: 0xd8ecff, transparent: true, opacity: 0.75, roughness: 0.05, envMap: env, emissive: 0x4a6a8a, depthWrite: false }), 0.011, 0.016, spy - y - 0.02, spx, (spy + y) / 2, sz, 10, true);
+    tap.water.visible = false; tap.spout = new THREE.Vector3(spx, spy, sz); tap.base = y + 0.03; tap.g = g;
   }
   // 5 Dec: the run under the back windows (and its sink) is taken away, so the windows are free
   // the olive island with a marble top, three boucle stools on the dining-room side, three glass pendants
   const IX = X(14.005), IZ = -6.3;   // 6 Dec: the dark paneled island is part of Kitchen_Fit
   for (const dx of [-0.9, 0, 0.9]) {
     const sx = IX + dx * 1.005, sz = IZ + 0.97;
-    put('Counter_Stool', sx, 0, sz);
+    { const c = { name: 'kitchen stool ' + (chairs.length - 7), def: { x: sx, z: sz, r: 0 }, hx: 0.24, hz: 0.24, o: null }; chairs.push(c); put('Counter_Stool', sx, 0, sz).then(o => c.o = o); }
     // pendant
     put('Glass_Pendant', sx, 0, IZ + 0.1);
     const fil = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), M.glow); iBulbs.push(fil); fil.position.set(sx, 2.24, IZ + 0.1); g.add(fil);
   }
   vase(IX - 0.8, CT + 0.05, IZ + 0.1, 0.9);
   for (const dx of [0.6, 0.85]) { cyl(M.glass, 0.04, 0.04, 0.08, IX + dx, CT + 0.09, IZ + 0.15); cyl(M.candle, 0.016, 0.016, 0.025, IX + dx, CT + 0.08, IZ + 0.15); }
-  ob(IX - 1.65, IX + 1.65, IZ - 0.67, IZ + 1.3);
+  ob(IX - 1.65, IX + 1.65, IZ - 0.67, IZ + 0.62);   // 7 Dec: the island; the stools are movable
   const islandLight = new THREE.PointLight(0xffd59a, 3.5, 7, 1.6); islandLight.position.set(IX, 2.1, IZ + 0.3); g.add(islandLight);
   // a cutting board and a bowl of clementines on the worktop by the range
   box(M.wood, 0.36, 0.025, 0.5, xb - S * 0.02, CT + 0.055, rangeZ + 1.1);
@@ -173,13 +180,49 @@ export function build({ scene, env }) {
   return g;
 }
 // 6 Dec: Drawer 01 opens and closes when you click it (it slides 0.40 m into the room, as tested in Blender)
+function dropTex() { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  r.addColorStop(0, 'rgba(235,248,255,1)'); r.addColorStop(0.5, 'rgba(170,210,255,.6)'); r.addColorStop(1, 'rgba(150,200,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function ooopsTex() {   // a round bubbly word
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(210,235,255,.35)'; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 6; g.beginPath(); g.ellipse(256, 128, 236, 108, 0, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(150, 70, 50, 18, -0.4, 0, 7); g.fill();
+  g.font = 'italic 900 118px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 14; g.strokeStyle = '#1d5fa8'; g.strokeText('Ooops!', 256, 134); g.fillStyle = '#ffffff'; g.fillText('Ooops!', 256, 134);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function tapClick(ray) {
+  if (!tap.hit) return null; const h = ray.intersectObject(tap.hit, false)[0]; if (!h || h.distance > 3.5) return null;
+  if (tap.on) { tap.on = false; tap.water.visible = false; return 'The tap is off'; }
+  tap.n++;
+  if (tap.n % 2 === 0) {   // a spray up towards you, and down again
+    if (!tap.spray) { const N = 260, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+      tap.spray = new THREE.Points(geo, new THREE.PointsMaterial({ map: dropTex(), size: 0.07, transparent: true, depthWrite: false, toneMapped: false })); tap.spray.frustumCulled = false; tap.g.add(tap.spray);
+      tap.ps = Array.from({ length: N }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, d: 0, live: false })); }
+    const o = ray.ray.origin, dx = o.x - tap.spout.x, dz = o.z - tap.spout.z, L = Math.hypot(dx, dz) || 1, D = Math.min(L, 2.2);
+    tap.ps.forEach((q, i) => { const k = 0.75 + Math.random() * 0.4, sp = (Math.random() - 0.5) * 0.5, T = 0.75 + Math.random() * 0.2;
+      Object.assign(q, { x: tap.spout.x, y: tap.spout.y, z: tap.spout.z, vx: (dx / L * D * k - dz / L * sp) / T, vz: (dz / L * D * k + dx / L * sp) / T, vy: 3.6 + Math.random() * 0.9, d: i / tap.ps.length * 0.45, live: true }); });
+    tap.spray.visible = true; tap.oT = 0;
+    return 'Ooops!';
+  }
+  tap.on = true; tap.water.visible = true; return 'The water is running · click the tap to turn it off';
+}
 export function handleClick(ray) {
+  { const m = tapClick(ray); if (m) return m; }
   if (!drawer) return null;
   const h = ray.intersectObject(drawer, true)[0]; if (!h || h.distance > 4) return null;
   drawerWant = drawerWant ? 0 : 1; return drawerWant ? 'The drawer slides open' : 'The drawer slides shut';
 }
 export function drawerState() { return drawer ? { open: drawerK, want: drawerWant } : null; }
 export function tick(t) {
+  { const dt = Math.min(0.05, t - (tick.t || t));
+    if (tap.on) tap.water.scale.x = tap.water.scale.z = 1 + 0.12 * Math.sin(t * 40);
+    if (tap.spray && tap.spray.visible) { const pos = tap.spray.geometry.attributes.position; let live = 0;
+      tap.ps.forEach((q, i) => { if (q.live) { if (q.d > 0) { q.d -= dt; pos.setXYZ(i, q.x, -99, q.z); live++; return; } q.vy -= 9.8 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.y < 0.02) q.live = false; else live++; } pos.setXYZ(i, q.x, q.live ? q.y : -99, q.z); });
+      pos.needsUpdate = true; if (!live) tap.spray.visible = false; }
+    if (tap.oT >= 0) { tap.oT += dt;   // the word bubbles up right after the spray
+      if (!tap.ooops) { tap.ooops = new THREE.Sprite(new THREE.SpriteMaterial({ map: ooopsTex(), transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); tap.ooops.renderOrder = 40; tap.g.add(tap.ooops); }
+      const k = Math.max(0, tap.oT - 0.5), sc = Math.min(1, k * 3) * (1 + 0.05 * Math.sin(tap.oT * 9));
+      tap.ooops.visible = k > 0; tap.ooops.position.set(tap.spout.x - S * 0.5, tap.spout.y + 0.25 + k * 0.35, tap.spout.z); tap.ooops.scale.set(0.9 * sc, 0.45 * sc, 1);
+      tap.ooops.material.opacity = Math.min(1, 3.5 - k); if (k > 3.5) { tap.oT = -1; tap.ooops.visible = false; } }
+  }
   { const dt = Math.min(0.05, t - (tick.t || t)); tick.t = t;
     if (drawer && drawerK !== drawerWant) { drawerK = drawerWant ? Math.min(1, drawerK + dt * 2.2) : Math.max(0, drawerK - dt * 2.2); const e = drawerK * drawerK * (3 - 2 * drawerK); drawer.position.x = drawerX0 + e * DRAWER_STROKE; } }
   if (!stoveOn) return;

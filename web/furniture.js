@@ -411,7 +411,7 @@ function floorFree(x, z) {
 }
 function fits(m, x, z, r) {
   for (const [cx, cz] of corners(m, x, z, r)) {
-    if (!floorFree(cx, cz)) return false;
+    if (!(m.area ? m.area(cx, cz) : floorFree(cx, cz))) return false;   // 7 Dec: the kitchen and dining chairs keep to their own rooms
     for (const o of movable) if (o !== m && inRect(o, cx, cz, 0.05)) return false;
   }
   for (const o of movable) if (o !== m) for (const [cx, cz] of corners(o, o.group.position.x, o.group.position.z, o.group.rotation.y)) {
@@ -454,10 +454,10 @@ export function turn(ray, level) {
   return true;
 }
 // 7 Dec: other pieces can join the furniture you can move (the Santa and his teddy)
-export function addMovable(g, name, def, hx, hz, oz = 0) {
+export function addMovable(g, name, def, hx, hz, oz = 0, area = null) {
   if (!ctx) return false;
   const p = S[name] || def; g.position.x = p.x; g.position.z = p.z; g.rotation.y = p.r;
-  const m = { name, group: g, hx, hz, oz, level: 0 }; g.traverse(o => { if (o.isMesh) o.userData.furniture = m; }); movable.push(m); return true;
+  const m = { name, group: g, hx, hz, oz, level: 0, area }; g.traverse(o => { if (o.isMesh) o.userData.furniture = m; }); movable.push(m); return true;
 }
 // 7 Dec: the walnut chest on the balcony: click to lift the lid; inside lies a gold note
 const lid = { hinge: null, box: null, note: null, k: 0, target: 0, last: 0 };

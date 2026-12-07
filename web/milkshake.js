@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 
-const AT = { x: -14.35, z: -6.3, ry: 0.35 };   // on the island, a little to the west of its middle, turned towards the stools
+const AT = { x: -13.98, z: -6.28, ry: 0.35 };   // 7 Dec: in the middle of the island, turned towards the stools
 const K = { scene: null, env: null, root: null, pour: null, over: null, state: 'load', t: 0, tag: null, mess: [], messGroup: null, y: 0.92 };
 const NEAR = 4.2, CAM = new THREE.PerspectiveCamera();
 function load(url) {
@@ -82,11 +82,13 @@ function makeMess() {
 function mistTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, 'rgba(120,235,120,0.9)'); gr.addColorStop(0.5, 'rgba(60,200,80,0.35)'); gr.addColorStop(1, 'rgba(40,180,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 function mist(dt, x, y, z, a) {
-  if (!K.mist) { const N = 600, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
-    K.mist = new THREE.Points(geo, new THREE.PointsMaterial({ map: mistTex(), size: 0.28, transparent: true, depthWrite: false, opacity: 0.85, toneMapped: false })); K.mist.frustumCulled = false; K.scene.add(K.mist);
+  if (!K.mist) { const N = 2400, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    K.mist = new THREE.Points(geo, new THREE.PointsMaterial({ map: mistTex(), size: 0.42, transparent: true, depthWrite: false, opacity: 0.95, toneMapped: false })); K.mist.frustumCulled = false; K.scene.add(K.mist);
     K.mp = Array.from({ length: N }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, life: 0 })); K.mi = 0; }
-  const n = Math.ceil(dt * 260);
-  for (let i = 0; i < n; i++) { const q = K.mp[K.mi = (K.mi + 1) % K.mp.length], s = 1.2 + Math.random() * 1.6, d = a + Math.PI / 2 + (Math.random() - 0.5) * 0.9;
+  for (let i = 0, m = Math.ceil(dt * 420); i < m; i++) { const q = K.mp[K.mi = (K.mi + 1) % K.mp.length];   // 7 Dec: and a green haze that fills the whole kitchen
+    Object.assign(q, { x: -18.2 + Math.random() * 8.4, y: 0.2 + Math.random() * 2.6, z: -10.9 + Math.random() * 8.6, vx: (Math.random() - 0.5) * 0.8, vy: (Math.random() - 0.5) * 0.4, vz: (Math.random() - 0.5) * 0.8, life: 0.5 + Math.random() * 0.7 }); }
+  const n = Math.ceil(dt * 700);
+  for (let i = 0; i < n; i++) { const q = K.mp[K.mi = (K.mi + 1) % K.mp.length], s = 1.6 + Math.random() * 2.6, d = a + Math.PI / 2 + (Math.random() - 0.5) * 1.4;
     Object.assign(q, { x, y, z, vx: Math.cos(d) * s, vy: (Math.random() - 0.3) * 0.8, vz: Math.sin(d) * s, life: 0.9 + Math.random() * 0.5 }); }
 }
 function tickMist(dt) {
@@ -122,6 +124,7 @@ export function tick(dt, active, p, level) {
     if (h) { K.y = h.point.y; K.root.position.y = K.y + 0.002; K.yFound = true; }
   }
   const near = active === 'boutique' && level === 0 && p && Math.hypot(p.x - AT.x, p.z - AT.z) < NEAR;
+  if (K.state === 'away') { if (K.mist) tickMist(dt); if (K.t > 120) { K.root.visible = true; K.state = 'idle'; K.t = 0; } return; }   // 7 Dec: after the clean-up the blender is gone for two minutes
   if (K.state === 'idle') { if (near) showTag('Click', at(new THREE.Vector3(0.16, 0.42, 0))); else hideTag(); }
   else if (K.state === 'pour') { K.pour.mixer.update(dt); if (K.t >= K.pour.dur) { K.state = 'full'; K.t = 0; K.pour.o.visible = false; K.over.o.visible = true; } }
   else if (K.state === 'full') { if (near) showTag('Start', at(new THREE.Vector3(0, 0.45, 0.06))); else hideTag(); }
@@ -140,20 +143,20 @@ export function tick(dt, active, p, level) {
     if (p) K.can.rotation.set(0, Math.atan2(p.x - cx, p.z - cz) + Math.sin(K.t * 1.3) * 0.08, 0); K.can.scale.setScalar(0.4 + 0.6 * e);
     if (k >= 1) showTag('Press', K.can.position.clone().add(new THREE.Vector3(0, 0.9, 0)));
   } else if (K.state === 'clean') {   // one quick swish round the kitchen in a green mist, and the pink is gone
-    const T = 1.8, e = Math.min(1, K.t / T), a = -Math.PI / 2 + e * Math.PI * 2.3, R = 2.4 * Math.sin(Math.min(1, e * 1.4) * Math.PI / 2);
+    const T = 2.0, e = Math.min(1, K.t / T), a = -Math.PI / 2 + e * Math.PI * 2.3, R = 3.3 * Math.sin(Math.min(1, e * 1.4) * Math.PI / 2);
     const x = -14.0 + Math.cos(a) * R, z = -6.4 + Math.sin(a) * R * 0.8, y = K.y + 0.5 + Math.sin(e * Math.PI) * 0.9;
     if (!K.from) K.from = K.can.position.clone(); const w = Math.min(1, K.t / 0.25);   // from where it floated, straight into the swish
     K.can.position.set(K.from.x + (x - K.from.x) * w, K.from.y + (y - K.from.y) * w, K.from.z + (z - K.from.z) * w); K.can.rotation.set(0.25, -a, Math.sin(e * 12) * 0.15);
     mist(dt, x, y + 0.45, z, a);
     for (const m of K.mess) if (!m.userData.gone && Math.random() < dt * 3.2 * (0.3 + e * 2)) m.userData.gone = true;
     for (const m of K.mess) if (m.userData.gone) m.material.opacity = Math.max(0, m.material.opacity - dt * 4);
-    if (K.t > T) { K.can.scale.multiplyScalar(Math.max(0, 1 - dt * 6)); if (K.t > T + 0.6) { K.can.visible = false; for (const m of K.mess) m.material.opacity = 0; reset(); } }
+    if (K.t > T) { K.can.scale.multiplyScalar(Math.max(0, 1 - dt * 6)); if (K.t > T + 0.6) { K.can.visible = false; for (const m of K.mess) m.material.opacity = 0; reset(); K.state = 'away'; K.root.visible = false; hideTag(); } }
   }
   if (K.mist) tickMist(dt);
   if (K.tag) { K.tag.position.copy(K.tag.userData.at); K.tag.position.y += Math.sin(K.t * 2.4) * 0.025; }
 }
 export function handleClick(ray, active, level) {
-  if (!K.root || active !== 'boutique' || level !== 0) return null;
+  if (!K.root || active !== 'boutique' || level !== 0 || K.state === 'away') return null;
   const parts = [K.root]; if (K.tag) parts.push(K.tag); if (K.can && K.can.visible) parts.push(K.can);
   const h = ray.intersectObjects(parts, true)[0]; if (!h || h.distance > 6) return null;
   if (K.state === 'idle') { K.state = 'pour'; K.t = 0; K.pour.a.paused = false; hideTag(); return 'The Santa Strawberry Milkshake pours into the blender'; }

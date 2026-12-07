@@ -430,7 +430,7 @@ function roomAt(x, z, level) {
 // null: not ours (the hall decides) · true/false: may stand here
 let planning = false;   // 5 Dec (night): "Go here" plans through closed doors (they open as you come up to them)
 export function planWith(fn) { planning = true; try { return fn(); } finally { planning = false; } }
-export function allows(x, z, level) {
+export function allows(x, z, level, skipObs = false) {
   if (!rooms.length) return null;
   const ax = Math.abs(x), s = Math.sign(x), IN_ = inOf(level, isFront(z)), MID = conMid(level);
   if (ax <= IN_ - 0.7) return null;
@@ -440,12 +440,14 @@ export function allows(x, z, level) {
   }
   if (ax > OUT - 0.3) return false;
   if (throughGarden(x, z, level)) return z > gdoors[0].z - 0.9;
-  for (const o of obstacles) if (o.level === level && x > o.x0 - 0.25 && x < o.x1 + 0.25 && z > o.z0 - 0.25 && z < o.z1 + 0.25) return false;
+  if (!skipObs) for (const o of obstacles) if (o.level === level && x > o.x0 - 0.25 && x < o.x1 + 0.25 && z > o.z0 - 0.25 && z < o.z1 + 0.25) return false;
   if (z < PART_F + 0.3 && z > PART_B - 0.3) { const r = rooms.find(q => q.level === level && q.s === s && q.front); return Math.abs(ax - MID) < ((r && r.con) || CON).w / 2 - 0.3; }   // through the doorway
   const r = roomAt(x, z, level); if (!r) return false;
   const lo = Math.min(r.zWin, r.zCon) + 0.3, hi = Math.max(r.zWin, r.zCon) - 0.3;
   return z > lo && z < hi;
 }
+// 7 Dec: where a moved chair may stand: on the room's floor, clear of the walls and the fixed furniture
+export function chairFloor(x, z) { return allows(x, z, 0, true) === true && !obstacles.some(o => o.level === 0 && x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1); }
 export function planData() { return rooms.map(r => ({ name: r.name, level: r.level, label: roomLabel(r), ...r.plan })); }   // 6 Dec: room outlines and openings for the floor plans
 export function matsOf(name) { const r = rooms.find(q => q.name === name); return r ? r.M : null; }   // 5 Dec: a room's own wall and floor (the salon's lights dim them)
 export function inside(x, z, level = 0) { return rooms.length > 0 && Math.abs(x) > inOf(level, isFront(z)); }
