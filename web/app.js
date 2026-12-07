@@ -25,6 +25,7 @@ import * as RoomFacts from './roomfacts.js';   // 6 Dec: fact flyers in the room
 import * as SpaceLift from './spacelift.js';
 import * as Names from './nameplates.js';
 import * as Houses from './houses.js';
+import * as Hay from './hay.js';   // 7 Dec: the snorting hay in the stable
 import * as Travel from './travel.js';
 import * as Aqua from './aquarium.js';
 import * as Fear from './fearwood.js';
@@ -182,6 +183,7 @@ Cafe.gates(facadeSpots.parasol).forEach(c => colliders.push(c));
 Fear.sign(garden); for (const sx of [-1.65, 1.65]) circ(Fear.SIGN.x + sx, Fear.SIGN.z, 0.14);   // 7 Dec: the sign to the Wood of Fear, behind the house   // 5 Dec: the café chairs and table move about
 Cottages.build(garden, facadeSpots.wings);
 Houses.build({ scene: garden, wings: facadeSpots.wings, colliders });   // 5 Dec: the gym & spa (west) and the stable (east)
+Hay.build(garden, colliders);   // 7 Dec: the snorting hay pile, front-left in the stable
 // everything of the manor except the front steps; hidden when the garden is drawn behind the hall's open front doors
 const manorParts = garden.children.slice(manorStart).filter(o => !o.userData.keep && new THREE.Box3().setFromObject(o).max.z < 1.35);
 // --- lanterns
@@ -1034,6 +1036,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'boutique' && hall.level === 0) { const msg = Kitchen.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 6 Dec: Drawer 01 in the kitchen   // 5 Dec: the box under the seat in the lift
   if (active === 'boutique') { const msg = Xin.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.startsWith('The lounger') ? 'xin-lounger' : 'xin-screen'); return; } }   // 5 Dec: the X-In screen and loungers
   if (active === 'boutique') { const msg = Travel.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.includes('globe') ? 'tr-globe' : 'tr-pic'); return; } }   // 5 Dec: the globe and the travel pictures
+  if (active === 'garden') { const msg = Hay.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the hay snorts, Peace snorts back
   if (active === 'garden') { const msg = Snowballs.handleClick(ray); if (msg) { hint.textContent = msg; if (Math.hypot(player.x + 9.5, player.z - 25.5) > 0.5) glide = { x: -9.5, z: 25.5, yaw: -2.05, pitch: -0.1 }; return; } }   // 7 Dec: the snowballs before the spruce's lights behind them
   { const msg = Lights.handleClick(ray, active); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, 'lamp'); return; } }
   if (active === 'boutique') { const msg = Wings.gardenDoorClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the kitchen's garden doors
@@ -1431,7 +1434,7 @@ function frame() {
       document.body.classList.toggle('in-studio', active === 'boutique' && boutiqueReady && hall.level === 0 && Cards.inside(player.x, player.z));   // 5 Dec (evening): no title box in the studio
       if (active === 'boutique' && boutiqueReady) { Xin.spots(hs, player.x, player.z); Travel.spots(hs, player.x, player.z); Cards.spots(hs, player.x, player.z); Flowers.hintSpots(hs, player.x, player.z); Furn.spots(hs, player.x, player.z, hall.level); }
       if (active !== 'giftroom' && active !== 'aquarium') Lights.spots(hs, active, camera.position);
-      if (active === 'garden') { Snowballs.hintSpots(hs, player.x, player.z); SpaPool.hintSpots(hs, player.x, player.z); }
+      if (active === 'garden') { Snowballs.hintSpots(hs, player.x, player.z); Hay.hintSpots(hs, player.x, player.z); SpaPool.hintSpots(hs, player.x, player.z); }
     }
     Labels.hints(camera, hs, false, dt); Labels.tick(dt); }
 
@@ -1476,7 +1479,7 @@ function frame() {
   if (santaBulb && HallFire.santaRef.g) { santaBulb.position.x = HallFire.santaRef.g.position.x; santaBulb.position.z = HallFire.santaRef.g.position.z; }
   if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); Flowers.tick(camera); }
   Kitten.tick(dt, player, camera, active === 'garden' && !Heli.busy() && roof.y === null);
-  Houses.tick(dt, player.x, player.z, active === 'garden'); Travel.tick(dt, player.x, player.z, hall.level, active === 'boutique');
+  Houses.tick(dt, player.x, player.z, active === 'garden'); Hay.tick(dt, player.x, player.z, active === 'garden'); Travel.tick(dt, player.x, player.z, hall.level, active === 'boutique');
   Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); LibCab.tick(dt); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Tfd.tick(dt);
   if (active === 'aquarium') Aqua.tick(dt, player);
   if (active === 'garden') { WishWell.tick(dt); Snowballs.tick(dt); }
@@ -1537,4 +1540,4 @@ Remote.setup({ quotes: () => { if (boutiqueReady) Deco.showQuoteBook(); }, book:
 Remote.quickLinks(document.querySelector('nav.panel'));   // 6 Dec: map, lights, rooms and sound at the bottom
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
-window.__manor = { garden, Sled, Cards, Kitchen, Deco, Jet, Mailbox, SpaceLift, findPath, standOk, lineOk, hallState: () => ({ ...hall }), goTest: (x, z) => { const path = findPath(x, z); goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; return path; }, Car, Deco, Houses, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
+window.__manor = { garden, Sled, Cards, Kitchen, Deco, Jet, Mailbox, SpaceLift, findPath, standOk, lineOk, hallState: () => ({ ...hall }), goTest: (x, z) => { const path = findPath(x, z); goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; return path; }, Car, Deco, Houses, Hay, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };

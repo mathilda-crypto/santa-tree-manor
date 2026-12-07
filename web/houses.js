@@ -18,7 +18,7 @@ const cuts = [];           // the picture horses
 const REAL_HORSES = true;  // 5 Dec (evening): the 3D horses from Mathilda's model (Blender: horses3d/horses.blend → st/horses3d/Horses_3D.glb)
 const real3d = [];
 const TOY_HORSES = false, STILL_CHESTNUT = false;   // 5 Dec (evening): Mathilda: remove all horses, only the moving chestnut
-let mixer = null, spaGym = null;   // 6 Dec (evening): the hammock and the punch bag sway a little
+let mixer = null, spaGym = null, STAB = null, react = 0;   // 7 Dec: STAB for hay.js; react = Peace losing patience with the snorting hay   // 6 Dec (evening): the hammock and the punch bag sway a little
 const HORSE_AT = { u: -1.4, z: 2.15, ry: 0 };   // in the middle stall, looking out over her half door (7 Dec: 0.3 forward, so her neck clears the door)
 function setPose(c, p) { const d = c.poses[p], tx = c.tex[p]; if (!d || !tx) return false;
   c.pose = p; c.mat.map = tx; c.mat.needsUpdate = true; c.card.visible = true; c.h = d[0]; c.w = d[0] * tx.image.width / tx.image.height;
@@ -72,6 +72,7 @@ export const POOL = { x0: 0, x1: 0, z0: 0, z1: 0, y: 0, ready: false, scene: nul
 export function build({ scene, wings, colliders, env }) {
   const gym = wings.find(w => w.s < 0), stab = wings.find(w => w.s > 0);
   const Y = gym.PLW, IN = { z0: -gym.d + gym.T, z1: -gym.T }, INs = { z0: -stab.d + stab.T, z1: -stab.T }, HALF = gym.w / 2 - gym.T, CEIL = gym.h - 0.18;   // just under the side house's own ceiling (and its rose)
+  STAB = { cx: stab.cx, Y, z0: INs.z0, z1: INs.z1, half: stab.w / 2 - stab.T };
   const L = (c, k = 0.45, extra = {}) => extra.map ? new THREE.MeshLambertMaterial({ color: c, emissive: 0xffffff, emissiveMap: extra.map, emissiveIntensity: k, ...extra }) : new THREE.MeshLambertMaterial({ color: c, emissive: new THREE.Color(c).multiplyScalar(k), ...extra });   // textured: lit by its own picture, so it keeps its colours
   const groups = [];
   const room = (W, floorMat, backMat, endMat, ceilMat) => {   // the inside of one house: floor, back wall, inner end wall, ceiling
@@ -235,6 +236,10 @@ export function build({ scene, wings, colliders, env }) {
 }
 // for testing: what the picture horses are doing; pose(who, p) sets one
 export function horseState() { if (REAL_HORSES) return real3d.map(h => ({ who: h.who, pose: '3d', loaded: 1, x: +h.o.position.x.toFixed(2), z: +h.o.position.z.toFixed(2), yaw: +h.o.rotation.y.toFixed(2) })); return cuts.map(c => ({ who: c.who, pose: c.pose, loaded: Object.keys(c.tex).length, x: +c.pivot.position.x.toFixed(2), z: +c.pivot.position.z.toFixed(2), yaw: +c.pivot.rotation.y.toFixed(2), lean: c.card.rotation.x })); }
+export const stableInfo = () => STAB;
+// 7 Dec: the hay pile snorted at her: Peace throws her head, lifts her front and turns towards it for a moment
+export function horseReact(dur = 1.8) { react = dur; reactDur = dur; }
+let reactDur = 1.8;
 export function horsePose(who, p) { const c = cuts.find(k => k.who === who); if (c && setPose(c, p)) { c.timer = 30; c.fade = 1; c.next = ''; return true; } return false; }
 export function tick(dt, px, pz, active) {
   if (!H) return; t += dt;
@@ -250,6 +255,7 @@ export function tick(dt, px, pz, active) {
     if (h.tail) h.tail.rotation.y = 0.25 * Math.sin(t * 1.7 + h.ph) * (Math.sin(t * 0.4 + h.ph) > 0.3 ? 1 : 0.2);
   }
   if (mixer) mixer.update(dt);
+  react = Math.max(0, react - dt);
   for (const h of real3d) {   // the 3D horses breathe, swish their tails, flick an ear now and then
     const br = Math.sin(t * h.sp + h.ph);
     if (h.body && h.r0.body) h.body.scale.set(h.r0.body.s.x, h.r0.body.s.y * (1 + 0.004 * br), h.r0.body.s.z * (1 + 0.012 * br));
@@ -257,6 +263,8 @@ export function tick(dt, px, pz, active) {
     h.flick -= dt; if (h.flick <= 0) { h.flick = 2 + Math.random() * 7; h.fl = 1; h.side = Math.random() < 0.5 ? 1 : -1; }
     h.fl = Math.max(0, h.fl - dt * 2.2); const e = Math.sin(h.fl * Math.PI) * 0.45;
     if (h.earL) h.earL.rotation.z = h.r0.earL.r.z - (h.side > 0 ? e : 0); if (h.earR) h.earR.rotation.z = h.r0.earR.r.z - (h.side < 0 ? e : 0);
+    if (h.who === 'Chestnut' && !h.body) { const a = reactDur - react, env = react > 0 ? Math.sin(Math.min(1, a / reactDur) * Math.PI) : 0;
+      h.o.rotation.x = -0.075 * env * (0.65 + 0.35 * Math.sin(a * 9)); h.o.rotation.z = 0.03 * env * Math.sin(a * 23); h.o.rotation.y = h.ry0 - 0.38 * env; }
     if (h.who === 'Grey') { const want = Math.max(-0.22, Math.min(0.22, Math.atan2(px - h.o.position.x, pz - h.o.position.z) * 0.3)); h.o.rotation.y += (h.ry0 + want - h.o.rotation.y) * Math.min(1, dt * 1.5); }
   }
   for (const c of cuts) {   // the picture horses: turn to you, breathe, and now and then take another pose
