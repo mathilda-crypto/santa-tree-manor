@@ -75,6 +75,7 @@ import * as GardenFacts from './gardenfacts.js';   // 6 Dec (evening): ten more 
 import * as Curtains from './curtains.js';
 import * as Portal from './portal.js';
 import * as CeilHatch from './ceilhatch.js';
+import * as DoorGlow from './doorglow.js';
 import * as Later from './later.js';
 import * as Weather from './weather.js';
 import * as Comfort from './comfort.js';
@@ -538,7 +539,8 @@ function toGLB(json) {
   Wings.hallReady({ scene: boutique, hallDoors });
   Gallery.build({ scene: boutique, hallMeshes, mats: Wings.shared });   // 5 Dec: the side galleries upstairs
   Kitchen.build({ scene: boutique, env });
-  CeilHatch.build({ scene: boutique, env });   // 7 Dec (night): the hatch in the dining room ceiling – a note falls out
+  CeilHatch.build({ scene: boutique, env });
+  DoorGlow.build(boutique, Wings.gardenDoorSet());   // 7 Dec (night): a red glimmer under the kitchen's doors to the deck   // 7 Dec (night): the hatch in the dining room ceiling – a note falls out
   Hatch.build({ scene: boutique, env, fall: () => { busy = true; keys.clear(); held.clear(); player.x = Hatch.AT.x; player.z = Hatch.AT.z; hatchFall = { t: 0, down: true }; } });   // 7 Dec (evening): click it and fall to the aquarium
   Milkshake.build({ scene: boutique, env });   // 7 Dec: the blender and the milkshake on the island
   Salon.build({ scene: boutique, env });
@@ -1587,7 +1589,7 @@ function frame() {
   { const room = active === 'boutique' && !hall.onStair ? Wings.roomIdAt(player.x, player.z, hall.level) : null, m = hall.level === 0 && (room === 'salon' || room === 'library') ? 'salon' : hall.level === 1 && room === 'xin' ? (Xin.get() === 'white' || Xin.get() === 'cosy' ? 'xinzen' : 'xinaction') : active;   // 7 Dec: Silent Night in the salon and the library; in the X-In room a spa melody (Clean White and Cosy Yellow) or an action score
     if (active === 'boutique' && m !== musicRoom) { musicRoom = m; Music.scene(m); } else if (active !== 'boutique') musicRoom = null; }
   Houses.tick(dt, player.x, player.z, active === 'garden'); Hay.tick(dt, player.x, player.z, active === 'garden'); Travel.tick(dt, player.x, player.z, hall.level, active === 'boutique'); Portal.tick(dt, active === 'boutique');
-  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); Hatch.tick(dt); CeilHatch.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); LibCab.tick(dt); Advice.tick(dt, camera); Wonder.tick(dt); Piano.tick(dt); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Closet.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Tfd.tick(dt);
+  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); Hatch.tick(dt); CeilHatch.tick(dt); if (active === 'boutique') DoorGlow.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); LibCab.tick(dt); Advice.tick(dt, camera); Wonder.tick(dt); Piano.tick(dt); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Closet.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Tfd.tick(dt);
   if (active === 'aquarium') Aqua.tick(dt, player);
   if (active === 'garden') { WishWell.tick(dt); Snowballs.tick(dt); }
   SpaPool.tick(dt, player, active === 'garden' && roof.y === null);

@@ -326,7 +326,7 @@ export function curtainClick(ray) {
 const gdoors = [], gdoorMeshes = [];
 function gardenDoor(M, w, c, th, room) {
   const o0 = c.c - c.w / 2, o1 = c.c + c.w / 2, lw = c.w / 2, H = c.t - c.b, gz = -th * 0.55, out = -w.inward;
-  const set = { leaves: [], t: 0, target: 0, x: c.c, z: w.at, level: room.level };
+  const set = { leaves: [], t: 0, target: 0, x: c.c, z: w.at, level: room.level, w: c.w, h: H, y0: c.b, inward: w.inward };   // 7 Dec (night): w, h, y0, inward for the red glimmer (doorglow.js)
   for (const side of [1, -1]) {
     const piv = new THREE.Group(); piv.position.set(side > 0 ? o0 : o1, c.b, w.at + w.inward * gz); loose.push(piv);
     const L = new THREE.Group(); piv.add(L);
@@ -347,6 +347,7 @@ export function gardenDoorClick(ray) {
 }
 // 7 Dec: through the open garden doors you can step out onto the deck (app.js takes you into the garden)
 export const gardenDoorAt = () => gdoors[0] ? { x: gdoors[0].x, z: gdoors[0].z } : null;
+export const gardenDoorSet = () => gdoors[0] || null;   // 7 Dec (night): the whole set, for the red glimmer
 export function openGardenDoors() { for (const g of gdoors) { g.target = 1; g.t = 1; for (const l of g.leaves) l.piv.rotation.y = l.a; } }
 const throughGarden = (x, z, level) => { const g = gdoors[0]; return !!g && level === g.level && g.t > 0.6 && Math.abs(x - g.x) < 0.95 && z < g.z + 0.6; };
 export function pastGardenDoor(x, z, level) { const g = gdoors[0]; return throughGarden(x, z, level) && z < g.z - 0.45; }
