@@ -41,6 +41,7 @@ export function build(scene, opts = {}) {
     });
   }).catch(e => console.warn('mailbox', e));
 }
+export function showFact() { showFlyer(BELIEVE, 'santa', 'letter'); }
 export function near(x, z) { return M && M.model && Math.hypot(x - AT.x, z - AT.z) < 2.6; }
 export function hits(ray) { return M && M.model ? ray.intersectObject(M.model, true)[0] : null; }
 // post a letter: it floats down from above, then the clip from Blender tips it over and slides it in through the slot
@@ -49,7 +50,7 @@ export function post() {
   if (M.t - M.t0 < DROP + CLIP + FLAG + 1) return;
   M.t0 = M.t; M.letter.visible = true; M.act.reset(); M.act.play(); M.act.paused = true; M.mixer.update(0);
   M.home = M.letter.position.clone(); swish();
-  if (M.t - M.flyerAt > 90) { M.flyerAt = M.t; M.flyerDue = true; }
+  /* 7 Dec: the flyer opens from its bulb beside the mailbox now, not by itself */
 }
 export function update(dt, player) {
   if (!M || !M.model) return;

@@ -46,13 +46,14 @@ function pose(a) {   // the handle turns about its pivot; the rod goes from its 
   const d = TOP.clone().sub(PIVOT).rotateAround(new THREE.Vector2(), a).add(PIVOT), v = d.clone().sub(FOOT);
   P.rod.position.set(FOOT.x, FOOT.y, 0); P.rod.scale.set(1, v.length(), 1); P.rod.rotation.z = -Math.atan2(v.x, v.y);
 }
+export function showFact() { showFlyer(WATER, 'water', 'drop'); }
 export function near(x, z) { return P && P.model && Math.hypot(x - AT.x, z - AT.z) < 2.4; }
 export function hits(ray) { return P && P.model ? ray.intersectObject(P.model, true)[0] : null; }
 export function pump() {
   if (!P || !P.model) return;
   if (P.t - P.t0 < STROKE) { P.queued = true; return; }
   P.t0 = P.t; P.released = 0; sound();
-  if (P.t - P.flyerAt > 90) { P.flyerAt = P.t; setTimeout(() => showFlyer(WATER, 'water', 'drop'), 900); }
+  /* 7 Dec: the water flyer opens from its bulb beside the pump now */
 }
 export function update(dt) {
   if (!P || !P.model) return;

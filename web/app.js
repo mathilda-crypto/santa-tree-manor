@@ -26,6 +26,7 @@ import * as SpaceLift from './spacelift.js';
 import * as Names from './nameplates.js';
 import * as Houses from './houses.js';
 import * as Hay from './hay.js';
+import * as Music from './music.js';
 import * as Advice from './advice.js';   // 7 Dec: the Worst Advise AI laptop in the salon   // 7 Dec: the snorting hay in the stable
 import * as Travel from './travel.js';
 import * as Aqua from './aquarium.js';
@@ -258,6 +259,8 @@ deco.forEach(([x, z, h]) => circ(x, z, h * 0.36));
 Bulbs.add(garden, { x: RoomFacts.FOREST_AT.x, z: RoomFacts.FOREST_AT.z, where: 'garden', open: () => RoomFacts.showForest(), pooled: true });
 Bulbs.add(garden, { x: RoomFacts.CONFLICT_AT.x, z: RoomFacts.CONFLICT_AT.z, where: 'garden', open: () => RoomFacts.showConflict(), pooled: true }); circ(RoomFacts.CONFLICT_AT.x, RoomFacts.CONFLICT_AT.z, 0.25);   // 7 Dec: children in conflict, by the stable
 Bulbs.add(garden, { x: RoomFacts.HABITS_AT.x, z: RoomFacts.HABITS_AT.z, y0: 0.5, where: 'garden', open: () => RoomFacts.showHabits(), pooled: true }); circ(RoomFacts.HABITS_AT.x, RoomFacts.HABITS_AT.z, 0.25);   // 7 Dec: habits, in the gym
+Bulbs.add(garden, { x: Mailbox.AT.x + 0.9, z: Mailbox.AT.z + 0.75, where: 'garden', open: () => Mailbox.showFact(), pooled: true }); circ(Mailbox.AT.x + 0.9, Mailbox.AT.z + 0.75, 0.25);   // 7 Dec: the mailbox's flyer in a bulb
+Bulbs.add(garden, { x: Pump.AT.x + 1.1, z: Pump.AT.z + 0.5, where: 'garden', open: () => Pump.showFact(), pooled: true }); circ(Pump.AT.x + 1.1, Pump.AT.z + 0.5, 0.25);   // and the water pump's
 for (const f of GardenFacts.LIST) { Bulbs.add(garden, { x: f.x, z: f.z, where: 'garden', open: f.show, pooled: true }); circ(f.x, f.z, 0.25); }   // click the bulb for the fact
 circ(RoomFacts.FOREST_AT.x, RoomFacts.FOREST_AT.z, 0.25);   // 6 Dec (evening): the forest flyer's bulb
 Glitter.build(garden, [...deco.map(([x, z, h]) => [x, z, h, 70]), ...forest.filter(([x, z]) => Math.hypot(x, z + 6) < 62).map(([x, z, h]) => [x, z, h, 30])]);
@@ -706,7 +709,7 @@ function enterFear() {   // 7 Dec: under the sign, or from the Jump menu
     Fear.enter(() => { if (busy) return; fadeTo(() => { setScene('garden', Fear.SIGN.x, Fear.SIGN.z + 1.6, Math.PI); }, '', 300); }); }, 'The Wood of Fear', 900);
 }
 // go to a named place (from the Jump menu or the floor plan); j = [x, z, yaw, level, door to open]
-let pendingJump = null;
+let pendingJump = null, musicRoom = null;   // musicRoom: 7 Dec, which song the hall plays (the salon's or the hall's)
 function jumpTo(sc, name) {
   const j = sc && SCENES[sc] && SCENES[sc].jumps[name]; if (!j) return;
   if (busy) { pendingJump = [sc, name]; return; }   // in the middle of a fade or a door: go as soon as it is done
@@ -1485,6 +1488,8 @@ function frame() {
   if (santaBulb && HallFire.santaRef.g) { santaBulb.position.x = HallFire.santaRef.g.position.x; santaBulb.position.z = HallFire.santaRef.g.position.z; }
   if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); Flowers.tick(camera); }
   Kitten.tick(dt, player, camera, active === 'garden' && !Heli.busy() && roof.y === null);
+  { const room = active === 'boutique' && !hall.onStair && hall.level === 0 ? Wings.roomIdAt(player.x, player.z, 0) : null, m = room === 'salon' || room === 'library' ? 'salon' : active;   // 7 Dec: Silent Night in the salon and the library
+    if (active === 'boutique' && m !== musicRoom) { musicRoom = m; Music.scene(m); } else if (active !== 'boutique') musicRoom = null; }
   Houses.tick(dt, player.x, player.z, active === 'garden'); Hay.tick(dt, player.x, player.z, active === 'garden'); Travel.tick(dt, player.x, player.z, hall.level, active === 'boutique');
   Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); LibCab.tick(dt); Advice.tick(dt, camera); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Tfd.tick(dt);
   if (active === 'aquarium') Aqua.tick(dt, player);

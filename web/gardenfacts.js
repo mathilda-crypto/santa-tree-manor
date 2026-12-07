@@ -105,4 +105,4 @@ const F = {
     pt: ['273 milhões de crianças', 'em idade escolar não frequentam a escola.', 'Nas zonas rurais de África, muitas crianças vivem a mais de três horas a pé da escola mais próxima – e quanto mais longe fica, menos crianças vão.', 'Algumas pegadas na neve levam à escola.']
   } }
 };
-export const LIST = Object.entries(F).map(([k, f]) => ({ key: k, x: f.at[0], z: f.at[1], show: () => showFlyer(f.t, '#' + k, f.icon) }));
+export const LIST = Object.entries(F).map(([k, f]) => ({ key: k, x: f.at[0], z: f.at[1], show: () => showFlyer(f.t, '#' + (k === 'play' ? 'outdoorplay' : k), f.icon) }));

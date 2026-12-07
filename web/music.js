@@ -1,5 +1,6 @@
 // Music (5 Dec): songs 1–3 from The Santa Tree, each a seamless loop.
 // The garden plays "Kitchen Nocturne", the hall and its rooms "Snowlight Waltz", Santa's gift room "The Quiet Room".
+// The Christmas salon and the library (7 Dec): "Silent Night" in a calm, up-to-date arrangement made here.
 // Down in the aquarium: "Disco Sleigh", an 80s disco Jingle Bells (6 Dec; it was the waltz, as if under water). Songs cross-fade when you move between places.
 // Browsers only allow sound after the visitor has clicked or pressed a key, so it starts then. On / off and volume
 // are in the remote control and remembered on this device.
@@ -8,9 +9,10 @@ const TRACKS = {
   waltz: { f: 'st/music/music-waltz.mp4', len: 55.385, n: 'Snowlight Waltz' },
   quiet: { f: 'st/music/music-giftroom.mp4', len: 60.952, n: 'The Quiet Room' },
   disco: { f: 'st/music/music-disco.mp4', len: 64.0, n: 'Disco Sleigh' },   // 6 Dec: an 80s disco Jingle Bells for the aquarium
-  ride: { f: 'st/music/music-ride.mp4', len: 60.0, n: 'Valkyrie Ride' }   // 6 Dec: a happy disco tune (original) for the snowmobile
+  ride: { f: 'st/music/music-ride.mp4', len: 60.0, n: 'Valkyrie Ride' },
+  silent: { f: 'st/music/music-silentnight.mp4', len: 75.6, n: 'Silent Night (a calm new version)' }   // 7 Dec: Gruber's 1818 carol (public domain), newly arranged: e-piano, pad, music box, flute, a soft brushed beat   // 6 Dec: a happy disco tune (original) for the snowmobile
 };
-const FOR = { garden: 'nocturne', boutique: 'waltz', giftroom: 'quiet', aquarium: 'disco', sled: 'ride', jet: null, fear: null };   // 7 Dec: the Wood of Fear has its own sound (fearwood.js)   // 6 Dec (evening): no garden music in the jet, only its engines
+const FOR = { garden: 'nocturne', boutique: 'waltz', salon: 'silent', giftroom: 'quiet', aquarium: 'disco', sled: 'ride', jet: null, fear: null };   // 7 Dec: the Wood of Fear has its own sound (fearwood.js)   // 6 Dec (evening): no garden music in the jet, only its engines
 const KEY = 'stm-manor-music';
 let ctx = null, master = null, filter = null, cur = null, want = 'garden', buffers = {}, prefs = { on: true, vol: 0.55 };
 try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}

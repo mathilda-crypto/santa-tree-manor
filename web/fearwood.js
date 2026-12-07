@@ -275,6 +275,8 @@ export function enter(onOut) {
     S.ui.addEventListener('pointerdown', e => e.stopPropagation()); S.ui.addEventListener('click', e => { e.stopPropagation(); if (S.onOut) S.onOut(); });
     document.body.appendChild(S.ui); }
   S.ui.hidden = false;
+  { const bar = document.querySelector('select') && document.querySelector('select').closest('nav,section,.panel,div'), top = bar ? bar.getBoundingClientRect().top : innerHeight;   // 7 Dec: just above the toolbar, so it never hides behind it or the footer (phones)
+    S.ui.style.bottom = Math.max(10, innerHeight - top + 8) + 'px'; }
 }
 export function leave() { stopSound(); if (S.black) { clearTimeout(S.black._t); S.black.style.opacity = '0'; } if (S.ui) S.ui.hidden = true; if (FL.note) FL.note.classList.remove('on'); }
 export const inside = () => !!S.audio || (S.ui && !S.ui.hidden);

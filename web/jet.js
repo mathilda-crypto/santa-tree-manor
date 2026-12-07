@@ -488,7 +488,18 @@ function overlay() {
 function size() { if (!O) return; const w = innerWidth, h = innerHeight; O.r.setSize(w, h, false); O.cam.aspect = w / h; O.cam.updateProjectionMatrix(); }
 function tex(url) { if (!O.texs[url]) { const t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; O.texs[url] = t; } return O.texs[url]; }
 function openOverlay() { overlay(); clearTimeout(O.outT); O.c.classList.remove('out'); if (!O.jetM.children.length && model) { O.scene.remove(O.jetM); O.jetM = model.clone(true); O.jetM.visible = true; setGear(O.jetM, 1); O.scene.add(O.jetM); } O.on = true; O.c.classList.add('on'); size(); hud.hidden = false; if (!O.raf) loop(); }
-function closeOverlay() { if (!O) return; O.on = false;   // 6 Dec (evening): the place fades away as you leave it, instead of vanishing
+// 7 Dec: every flyer is a light bulb now: over the place you fly to, a glowing bulb in the corner holds its fact
+let bulbEl = null;
+function factBulb(d) {
+  if (!bulbEl) { bulbEl = document.createElement('button'); bulbEl.type = 'button'; bulbEl.className = 'jet-bulb'; bulbEl.setAttribute('aria-label', 'A fact about this place');
+    bulbEl.innerHTML = '<svg viewBox="0 0 64 88" width="44" height="60" aria-hidden="true"><defs><radialGradient id="jbg" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".55" stop-color="#ffe27a"/><stop offset="1" stop-color="#f0b43c"/></radialGradient></defs><path d="M32 4C17 4 7 15 7 29c0 10 6 16 10 21 3 4 4 7 4 11h22c0-4 1-7 4-11 4-5 10-11 10-21C57 15 47 4 32 4z" fill="url(#jbg)"/><rect x="21" y="64" width="22" height="6" rx="2" fill="#b9a27a"/><rect x="22" y="72" width="20" height="6" rx="2" fill="#a08a64"/><path d="M27 82h10" stroke="#8a7452" stroke-width="5" stroke-linecap="round"/></svg><span>Click the bulb</span>';
+    const st = document.createElement('style'); st.textContent = '.jet-bulb{position:fixed;right:22px;top:84px;z-index:26;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;cursor:pointer;color:#fff3c8;font:600 12px Georgia,serif;text-shadow:0 1px 3px #000;filter:drop-shadow(0 0 14px rgba(255,214,90,.85));animation:jbp 1.8s ease-in-out infinite}.jet-bulb[hidden]{display:none}@keyframes jbp{50%{filter:drop-shadow(0 0 26px rgba(255,224,110,1));transform:translateY(-3px)}}@media (max-width:600px){.jet-bulb{top:70px;right:12px}.jet-bulb svg{width:36px;height:50px}}';
+    document.head.appendChild(st); document.body.appendChild(bulbEl); bulbEl.addEventListener('pointerdown', e => e.stopPropagation()); }
+  bulbEl.onclick = e => { e.stopPropagation(); const keep = FLYER_MS; FLYER_MS = 12000; showFlyer(d.fact[0] || FLYER, d.fact[1], d.fact[2]); FLYER_MS = keep; };
+  bulbEl.hidden = false;
+}
+function hideFactBulb() { if (bulbEl) bulbEl.hidden = true; }
+function closeOverlay() { hideFactBulb(); if (!O) return; O.on = false;   // 6 Dec (evening): the place fades away as you leave it, instead of vanishing
   if (O.c.classList.contains('on')) { O.c.classList.add('out'); clearTimeout(O.outT); O.outT = setTimeout(() => { if (!O.on) O.c.classList.remove('on', 'out'); }, 1150); } O.cap.classList.remove('on'); O.phase = null; try { O.video.pause(); } catch (e) {} if (O.bgEl) O.bgEl.classList.remove('on'); }
 let last = 0;
 function loop() {
@@ -543,7 +554,7 @@ function flyover(d) {
   const bez = k => { const u = 1 - k; return P[0].clone().multiplyScalar(u * u * u).add(P[1].clone().multiplyScalar(3 * u * u * k)).add(P[2].clone().multiplyScalar(3 * u * k * k)).add(P[3].clone().multiplyScalar(k * k * k)); };
   const T = 9; O.t = 0; O.skip = false; O.jetM.visible = true; setGear(O.jetM, 1);   // 6 Dec: a visit is at most 15 s
   O.cap.querySelector('b').textContent = d.name; O.cap.querySelector('span').textContent = 'Flying low over ' + d.place; O.cap.querySelector('.bar i').style.width = '100%'; O.cap.classList.add('on');
-  if (d.fact) { const keep = FLYER_MS; FLYER_MS = 8500; showFlyer(d.fact[0] || FLYER, d.fact[1], d.fact[2]); FLYER_MS = keep; }
+  if (d.fact) factBulb(d); else hideFactBulb();   // 7 Dec: the fact waits in a glowing bulb; it opens when you click it
   let prevH = null;
   O.phase = dt => {
     const k = Math.min(1, O.t / T), p = bez(k), q = bez(Math.min(1, k + 0.01)), dir = q.sub(p);
