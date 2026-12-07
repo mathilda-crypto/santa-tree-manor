@@ -177,7 +177,7 @@ const CONFLICT = {
   es: ['589 millones de niños', 'vivían en zonas de conflicto en 2025: casi uno de cada cuatro, la cifra más alta desde que hay registros (1990).', 'La guerra también mata lejos del combate: por el hambre, los hospitales bombardeados y la ayuda bloqueada, se estima que los conflictos cuestan la vida de al menos 100.000 bebés al año.'],
   pt: ['589 milhões de crianças', 'viviam em zonas de conflito em 2025 – quase uma em cada quatro, o número mais alto desde que há registos (1990).', 'A guerra também mata longe dos combates: pela fome, pelos hospitais bombardeados e pela ajuda bloqueada, estima-se que os conflitos custem a vida de pelo menos 100 mil bebés por ano.']
 };
-export function showConflict() { showFlyer(CONFLICT, 'conflict', 'heart'); }
+export function showConflict() { showFlyer(CONFLICT, '#conflict', 'heart'); }
 // 7 Dec: in the Christmas salon. UN Women, Gender Snapshot 2026 (via UNRIC, "AI is advancing fast – women are being left behind"):
 // women are around 22% of AI professionals worldwide and hold fewer than 14% of senior leadership positions.
 const AIWOMEN = {
@@ -190,7 +190,7 @@ const AIWOMEN = {
   es: ['El 22 % de los profesionales de la IA', 'en el mundo son mujeres: los hombres ocupan casi el 80 % de los empleos que construyen la inteligencia artificial.', 'En la cima son aún menos: las mujeres ocupan menos del 14 % de los puestos de alta dirección en IA.'],
   pt: ['22% dos profissionais de IA', 'no mundo são mulheres – os homens ocupam quase 80% dos empregos que constroem a inteligência artificial.', 'No topo são ainda menos: as mulheres ocupam menos de 14% dos cargos de liderança sénior em IA.']
 };
-export function showAIWomen() { showFlyer(AIWOMEN, 'aiwomen', 'heart'); }
+export function showAIWomen() { showFlyer(AIWOMEN, '#aiwomen', 'heart'); }
 export const HABITS_AT = { x: -25.4, z: -6.4 };
 const HABITS = {
   en: ['About 6 months', 'is how long gym visits took, on average, to settle into a habit you could predict. Handwashing among hospital workers took only a few weeks.', 'New Year\'s resolutions fade much faster: in one study 77% kept theirs for a week, 55% for a month and just 19% for two years. Give a new habit time.'],
@@ -202,8 +202,20 @@ const HABITS = {
   es: ['Unos 6 meses', 'tardaron de media las visitas al gimnasio en convertirse en un hábito predecible. Lavarse las manos en el personal hospitalario, solo unas semanas.', 'Los propósitos de Año Nuevo se desvanecen mucho antes: en un estudio, el 77 % mantuvo el suyo una semana, el 55 % un mes y solo el 19 % dos años. Dale tiempo a un hábito nuevo.'],
   pt: ['Cerca de 6 meses', 'foi quanto demorou, em média, para as idas ao ginásio se tornarem um hábito previsível. Lavar as mãos entre profissionais hospitalares levou só algumas semanas.', 'As resoluções de Ano Novo desvanecem muito mais depressa: num estudo, 77% mantiveram a sua durante uma semana, 55% durante um mês e só 19% durante dois anos. Dê tempo a um hábito novo.']
 };
-export function showHabits() { showFlyer(HABITS, 'habits', 'heart'); }
+export function showHabits() { showFlyer(HABITS, '#habits', 'heart'); }
 let forestWas = false, forestLast = -1e9;
+// 7 Dec: the bulb over the fire extinguisher by the west stairs (NFPA and the U.S. Fire Administration; see sources.html#candles)
+const CANDLES = {
+  en: ['About 2.5 times', 'as many home candle fires start on Christmas Day as on an average day in the US, and Christmas Eve comes second. December is the peak month for candle fires.', 'In 3 of 5 candle fires, something that could burn was too close. Keep candles 30 cm from anything that burns, and blow them out when you leave the room.'],
+  sv: ['Ungefär 2,5 gånger', 'fler bränder från levande ljus startar i hemmen på juldagen än en vanlig dag i USA, och julafton kommer tvåa. December är toppmånaden för ljusbränder.', 'I 3 av 5 ljusbränder stod något brännbart för nära. Håll ljusen 30 cm från allt som kan brinna, och blås ut dem när du lämnar rummet.'],
+  de: ['Etwa 2,5-mal', 'so viele Kerzenbrände in Wohnungen beginnen in den USA am ersten Weihnachtstag wie an einem durchschnittlichen Tag; Heiligabend folgt auf Platz zwei. Der Dezember ist der Spitzenmonat für Kerzenbrände.', 'Bei 3 von 5 Kerzenbränden stand etwas Brennbares zu nah. Halte Kerzen 30 cm von allem fern, was brennen kann, und blase sie aus, wenn du den Raum verlässt.'],
+  fi: ['Noin 2,5 kertaa', 'enemmän kynttiläpaloja syttyy kodeissa joulupäivänä kuin tavallisena päivänä Yhdysvalloissa, ja jouluaatto on toisena. Joulukuu on kynttiläpalojen huippukuukausi.', 'Kolmessa viidestä kynttiläpalosta jokin syttyvä oli liian lähellä. Pidä kynttilät 30 cm:n päässä kaikesta, mikä voi palaa, ja sammuta ne, kun lähdet huoneesta.'],
+  nb: ['Omtrent 2,5 ganger', 'så mange stearinlysbranner starter i hjemmet første juledag som en vanlig dag i USA, og julaften kommer på andreplass. Desember er toppmåneden for lysbranner.', 'I 3 av 5 lysbranner sto noe brennbart for nær. Hold lysene 30 cm fra alt som kan brenne, og blås dem ut når du går ut av rommet.'],
+  da: ['Omkring 2,5 gange', 'så mange stearinlysbrande starter i hjemmet juledag som på en gennemsnitlig dag i USA, og juleaften kommer på andenpladsen. December er topmåneden for lysbrande.', 'I 3 ud af 5 lysbrande stod noget brændbart for tæt. Hold lys 30 cm fra alt, der kan brænde, og pust dem ud, når du forlader rummet.'],
+  es: ['Unas 2,5 veces', 'más incendios de velas en casa empiezan el día de Navidad que un día normal en EE. UU., y Nochebuena queda segunda. Diciembre es el mes con más incendios de velas.', 'En 3 de cada 5 incendios de velas había algo inflamable demasiado cerca. Mantén las velas a 30 cm de todo lo que pueda arder y apágalas al salir de la habitación.'],
+  pt: ['Cerca de 2,5 vezes', 'mais incêndios de velas começam em casa no dia de Natal do que num dia normal nos EUA, e a véspera de Natal fica em segundo. Dezembro é o mês com mais incêndios de velas.', 'Em 3 de cada 5 incêndios de velas havia algo inflamável perto demais. Mantenha as velas a 30 cm de tudo o que possa arder e apague-as ao sair da divisão.']
+};
+export function showCandles() { showFlyer(CANDLES, '#candles', 'candle'); }
 export function showForest() { showFlyer(FOREST, 'forests', 'gift'); }
 export function tickGarden(active, p) {
   const near = active === 'garden' && p && Math.hypot(p.x - FOREST_AT.x, p.z - FOREST_AT.z) < 4.2;

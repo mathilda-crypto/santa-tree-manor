@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 const S = 0.855;          // the model's table is 0.40 m high, the sofa table's top is at 0.342 m
 const EDGE = 0.65;        // the table's half length: the model's table edge goes here
-const NEAR = 1.15, BACK_AFTER = 60;
+const NEAR = 1.45,   /* 7 Dec: you only need to pass by the corner */ BACK_AFTER = 60;
 const L = { root: null, mixer: null, act: null, mats: [], state: 'wait', t: 0, msg: null, vase: null, scene: null, armed: true };
 const _v = new THREE.Vector3();
 function load(url) {
@@ -29,7 +29,7 @@ function message() {   // the gold handwriting
 export function build({ table, scene, env }) {
   if (!table) return; L.scene = scene;
   load('st/hall/Lotus_Fall.json').then(gl => {
-    const root = gl.scene; root.scale.setScalar(S); root.position.set(-EDGE, 0, 0); root.rotation.y = Math.PI; table.add(root);   // 7 Dec: at the end where the pink book lay; it falls off that end
+    const root = gl.scene; root.scale.setScalar(S); root.position.set(-EDGE - 0.02, 0, 0.3);   /* 7 Dec (evening): on the very edge of the front corner */ root.rotation.y = Math.PI; table.add(root);   // 7 Dec: at the end where the pink book lay; it falls off that end
     root.traverse(m => { if (!m.isMesh) return; const old = m.material;
       const glass = !!(old.transmission && old.transmission > 0.05);
       const mt = new THREE.MeshStandardMaterial({ color: old.color, vertexColors: !!m.geometry.attributes.color, roughness: glass ? 0.05 : old.roughness, metalness: old.metalness || 0, envMap: env || null, envMapIntensity: glass ? 1.3 : 0.5,

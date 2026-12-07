@@ -14,8 +14,9 @@ const TRACKS = {
 };
 const FOR = { garden: 'nocturne', boutique: 'waltz', salon: 'silent', giftroom: 'quiet', aquarium: 'disco', sled: 'ride', jet: null, fear: null };   // 7 Dec: the Wood of Fear has its own sound (fearwood.js)   // 6 Dec (evening): no garden music in the jet, only its engines
 const KEY = 'stm-manor-music';
-let ctx = null, master = null, filter = null, cur = null, want = 'garden', buffers = {}, prefs = { on: true, vol: 0.55 };
+let ctx = null, master = null, filter = null, cur = null, want = 'garden', buffers = {}, prefs = { on: true, vol: 0.55, silent: true };
 try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+if (prefs.silent === false) FOR.salon = null;   // 7 Dec: Silent Night can be turned off at the piano (the salon and library are then quiet)
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) {} };
 
 async function buffer(k) {
@@ -48,6 +49,8 @@ async function play(scene, now) {
 export function scene(name) { play(name); }
 export function nowPlaying() { return FOR[want] === null ? '–' : TRACKS[FOR[want] || 'waltz'].n; }
 export function isOn() { return prefs.on; }
+export function silentOn() { return prefs.silent !== false; }
+export function setSilent(on) { prefs.silent = !!on; save(); FOR.salon = on ? 'silent' : null; if (ctx) play(want, true); else start(); }   // 7 Dec: the switch on the piano
 export function volume() { return prefs.vol; }
 export function setOn(on) { prefs.on = on; save(); start(); if (master) master.gain.setTargetAtTime(on ? prefs.vol : 0, ctx.currentTime, 0.2); }
 export function setVolume(v) { prefs.vol = v; save(); if (master && prefs.on) master.gain.setTargetAtTime(v, ctx.currentTime, 0.1); }

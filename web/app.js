@@ -9,6 +9,7 @@ import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Deco from './decorate.js';
 import * as Furn from './furniture.js';
 import * as Lotus from './lotus.js';
+import * as Extinguisher from './extinguisher.js';
 import * as Books from './bookcases.js';
 import * as Lift from './lift.js';
 import { buildFacade } from './facade.js';
@@ -530,6 +531,8 @@ function toGLB(json) {
   Travel.build({ scene: boutique, env });   // 5 Dec: the travel room upstairs on the left
   HallFire.build({ scene: boutique, env });
   { const B = (x, z, open, level = 0, y0 = 0) => Bulbs.add(boutique, { x, z, y0, where: 'boutique', level, open, obstacles: Wings.obstacles });   // 6 Dec: the flyers' bulbs
+    { const EX = { x: -8.9, z: -1.55 }; Extinguisher.build(boutique, { ...EX, ry: Math.PI / 2, env }); hallObstacles.push({ x: EX.x, z: EX.z, r: 0.12 });   // 7 Dec: the fire extinguisher from the first calendar, in the corner by the foot of the west stairs
+      Bulbs.add(boutique, { x: EX.x + 0.05, z: EX.z, y0: 0.2, where: 'boutique', level: 0, open: () => RoomFacts.showCandles() }); }   // and its bulb: candle fires at Christmas
     santaBulb = Bulbs.add(boutique, { x: -5.35, z: -2.05, y0: 0.3, where: 'boutique', level: 0, open: () => RoomFacts.show('streets') });   // over the Santa and his teddy; it follows him when he is moved (7 Dec)
     B(5.75, -3.85, () => RoomFacts.show('dogs')); B(4.75, 0.55, () => ChildFacts.show());   // 7 Dec: these two had been lost behind a comment
     B(-10.25, -6.55, () => RoomFacts.show('kitchen')); B(11.55, -6.75, () => Xin.showFact(), 1, 3.6);
@@ -1562,4 +1565,4 @@ Remote.setup({ quotes: () => { if (boutiqueReady) Deco.showQuoteBook(); }, book:
 Remote.quickLinks(document.querySelector('nav.panel'));   // 6 Dec: map, lights, rooms and sound at the bottom
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
-window.__manor = { garden, Sled, Cards, Kitchen, Deco, Jet, Mailbox, SpaceLift, findPath, standOk, lineOk, hallState: () => ({ ...hall }), goTest: (x, z) => { const path = findPath(x, z); goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; return path; }, Car, Deco, Houses, Hay, Advice, Wonder, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
+window.__manor = { Lotus, garden, Sled, Cards, Kitchen, Deco, Jet, Mailbox, SpaceLift, findPath, standOk, lineOk, hallState: () => ({ ...hall }), goTest: (x, z) => { const path = findPath(x, z); goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; return path; }, Car, Deco, Houses, Hay, Advice, Wonder, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
