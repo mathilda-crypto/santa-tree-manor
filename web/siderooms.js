@@ -460,7 +460,7 @@ export const JUMPS = {
   'The kitchen': [-11.0, -4.0, -1.9, 0],
   'The Christmas salon': [11.2, 0.4, 1.5708, 0],
   'The library': [11.0, -4.0, 1.9, 0],
-  'The white bedroom': [-11.7, -9.0, -1.4, 1],
+  'The white bedroom': [-11.9, -8.8, -2.6, 1],   // 7 Dec (night): facing in towards the Sleep Closet on the left
   'The X-In room': [11.8, -9.0, 1.5708, 1],
   'The Think, Feel & Dream room': [11.7, 0.38, 1.5708, 1],
   'The travel room': [-11.7, 0.38, -1.5708, 1]
