@@ -8,16 +8,18 @@ const KEY = 'stm-manor-flowers2';
 export const SETS = [['blush', 'Blush roses and copper beech'], ['crimson', 'Crimson amaryllis in stone'], ['ice', 'Ice-blue delphiniums in glass'],
   ['spruce', 'Norway spruce in a mossy pot'], ['white', 'White amaryllis urn'], ['plum', 'Plum callas in amber glass'], ['olive', 'Olive tree in an antique gold urn']].map(([key, name]) => ({ key, name }));
 const CHOICES = [{ key: 'original', name: 'The original bouquet' }, ...SETS, { key: 'none', name: 'No flowers here' }];
-const DEF = [[-2.7, 3.6, -6.05, 0.25, 'original'], [2.7, 3.6, -6.05, -0.25, 'original'], [-2.55, 0, 5.1, Math.PI - 0.3, 'none'], [2.55, 0, 5.1, Math.PI + 0.3, 'none']];
+const DEF = [[-2.7, 3.6, -6.05, 0.25, 'original'], [2.7, 3.6, -6.05, -0.25, 'original'], [-2.55, 0, 5.1, Math.PI - 0.3, 'none'], [2.55, 0, 5.1, Math.PI + 0.3, 'none'],
+  [-14.8, 0.935, -6.2, 0.4, 'original', 1], [-14.3, 0.81, 2.0, 0, 'original', 1]];   // 7 Dec: and one on the kitchen island and one on the dining table (they stay put, smaller)
+const TABLE_K = 0.42;
 const BALCONY = { x0: -8.6, x1: 8.6, z0: -11.8, z1: -6.1 };   // where a balcony arrangement may stand
 
-let spots = DEF.map(([x, y, z, ry, k]) => ({ x, y, z, ry, k }));
-try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(s) && s.length === 4) spots = s; } catch (e) {}
+let spots = DEF.map(([x, y, z, ry, k, table]) => ({ x, y, z, ry, k, table: !!table }));
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(s) && s.length >= 4) s.forEach((q, i) => { if (i < 4) spots[i] = q; else if (spots[i]) spots[i].k = q.k; }); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(spots)); } catch (e) {} };
 let ctx = null, group = null, bouquetTex = null, set = null, olive = null, picker = null, carrying = null;
 const GROUND = { x0: -8.6, x1: 8.6, z0: -9.4, z1: 5.3 };   // where an arrangement may stand on the hall floor
-export function get() { const ks = new Set(spots.map(s => s.k)); return ks.size === 1 ? [...ks][0] : spots[0].k === 'original' && spots[2].k === 'none' && ks.size === 2 ? '' : 'mixed'; }
-export function setAll(k) { spots.forEach((s, i) => s.k = !k ? (i < 2 ? 'original' : 'none') : k); save(); rebuild(); }
+export function get() { const ks = new Set(spots.map(s => s.k)); return ks.size === 1 ? [...ks][0] : spots.every((s, i) => s.k === (i === 2 || i === 3 ? 'none' : 'original')) ? '' : 'mixed'; }
+export function setAll(k) { spots.forEach((s, i) => s.k = !k ? (i === 2 || i === 3 ? 'none' : 'original') : k); save(); rebuild(); }
 export { setAll as set };
 export function hallReady(c) {
   ctx = c; group = new THREE.Group(); group.name = 'Flower_Arrangements'; c.scene.add(group);
@@ -53,17 +55,17 @@ function rebuild() {
     if (s.k === 'none') return;
     if (s.k === 'original') {
       if (!bouquetTex) return;
-      const h = 1.5, w = h * bouquetTex.image.width / bouquetTex.image.height;
+      const h = 1.5 * (s.table ? TABLE_K * 1.15 : 1), w = h * bouquetTex.image.width / bouquetTex.image.height;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), new THREE.MeshBasicMaterial({ map: bouquetTex, alphaTest: 0.35, side: THREE.DoubleSide, color: new THREE.Color(0.92, 0.9, 0.88) }));
       m.userData.billboard = true; holder.add(m);
     } else if (s.k === 'olive') {   // 5 Dec: the olive tree in its antique gold urn (Blender, olive_a.py)
-      if (!olive) return; const o = olive.getObjectByName('Flowers_olive').clone(true); tuneOlive(o); o.scale.setScalar(OLIVE_K); holder.add(o);
+      if (!olive) return; const o = olive.getObjectByName('Flowers_olive').clone(true); tuneOlive(o); o.scale.setScalar(OLIVE_K * (s.table ? TABLE_K * 0.8 : 1)); holder.add(o);
     } else if (set) {
       const src = set.getObjectByName('Flowers_' + s.k); if (!src) return;
-      const o = src.clone(true); o.scale.setScalar(s.y > 1 ? 1.1 : 1.15); tune(o); holder.add(o);
+      const o = src.clone(true); o.scale.setScalar(s.table ? TABLE_K * 1.15 : s.y > 1 ? 1.1 : 1.15); tune(o); holder.add(o);
     }
     holder.traverse(m => { if (m.isMesh) m.userData.flowerSpot = i; });
-    if (carrying !== i) ctx.blockers.push({ x: s.x, z: s.z, r: 0.42, level: s.y > 1 ? 1 : 0, flowers: true });
+    if (carrying !== i && !s.table) ctx.blockers.push({ x: s.x, z: s.z, r: 0.42, level: s.y > 1 ? 1 : 0, flowers: true });
   });
 }
 // the original bouquet is a flat picture: keep it turned to the visitor
@@ -82,7 +84,7 @@ export function grab(ray, level) {
   if (!h || h.distance > 9) return false;
   const i = h.object.userData.flowerSpot, s = spots[i];
   if (carrying === i) return false;
-  grabbed = { i, moved: false, dx: 0, dz: 0, canMove: (s.y > 1 && level === 1) || (s.y < 1 && level === 0) };
+  grabbed = { i, moved: false, dx: 0, dz: 0, canMove: !s.table && ((s.y > 1 && level === 1) || (s.y < 1 && level === 0)) };
   plane.constant = -s.y;
   if (grabbed.canMove && ray.ray.intersectPlane(plane, hit)) { grabbed.dx = s.x - hit.x; grabbed.dz = s.z - hit.z; }
   return true;
@@ -102,7 +104,8 @@ export const dragging = () => !!grabbed;
 // 6 Dec: the hint that floats over the flowers nearest to you
 export function hintSpots(out, px, pz) {
   if (!group || carrying !== null || grabbed || (picker && !picker.hidden)) return;
-  for (const s of spots) if (s.k !== 'none') out.push({ key: 'flowers', text: 'Click the flowers to change them · drag to move them', x: s.x, y: s.y + (s.k === 'olive' ? 1.9 : 1.25), z: s.z, range: 4 });
+  for (const s of spots) if (s.k !== 'none' && !s.table) out.push({ key: 'flowers', text: 'Click the flowers to change them · drag to move them', x: s.x, y: s.y + (s.k === 'olive' ? 1.9 : 1.25), z: s.z, range: 4 });
+  for (const s of spots) if (s.table) out.push({ key: 'flowers-t', text: 'Click the flowers to change them', x: s.x, y: s.y + 0.85, z: s.z, range: 3 });
 }
 // ---- the choice for one place, like the paintings: a row of pictures
 function buildPicker() {
@@ -118,7 +121,7 @@ function buildPicker() {
 }
 function openPicker(i) {
   const s = spots[i];
-  picker.innerHTML = `<h2>Flowers for this place <button type="button" class="x" aria-label="Close">×</button></h2><small>Press and drag the flowers to move them on this floor, or carry them with you, up or down the stairs.</small>${s.k !== 'none' ? '<div style="margin-top:6px"><button type="button" class="carry">Carry them with you</button></div>' : ''}
+  picker.innerHTML = `<h2>Flowers for this place <button type="button" class="x" aria-label="Close">×</button></h2><small>${s.table ? 'Choose the flowers for this table.' : 'Press and drag the flowers to move them on this floor, or carry them with you, up or down the stairs.'}</small>${s.k !== 'none' && !s.table ? '<div style="margin-top:6px"><button type="button" class="carry">Carry them with you</button></div>' : ''}
     <div class="grid">${CHOICES.map(c => `<button type="button" data-k="${c.key}" aria-pressed="${c.key === s.k}">${c.key === 'none' ? '<span style="aspect-ratio:1;width:100%;display:grid;place-items:center;font-size:28px;background:#fbf5e8;border-radius:6px">∅</span>' : `<img alt="" src="st/flowers/thumb_${c.key}.webp">`}${c.name}</button>`).join('')}</div>`;
   picker.querySelector('.x').onclick = () => picker.hidden = true;
   const cb = picker.querySelector('.carry'); if (cb) cb.onclick = () => { carrying = i; picker.hidden = true; rebuild(); ctx.say && ctx.say('Carrying the flowers · put them down with E, on any floor'); };

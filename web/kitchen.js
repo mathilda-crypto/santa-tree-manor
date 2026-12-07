@@ -95,7 +95,7 @@ export function build({ scene, env }) {
   for (const dx of [-1.08, -0.36, 0.36, 1.08]) for (const sz of [-1, 1]) { cyl(M.plate, 0.13, 0.11, 0.015, TX + dx, 0.808, TZ + sz * 0.34, 28); cyl(M.stoneware, 0.08, 0.05, 0.05, TX + dx, 0.84, TZ + sz * 0.34, 20); }
   for (const dx of [-0.95, -0.45, 0.45, 0.95]) { cyl(M.glass, 0.045, 0.045, 0.09, TX + dx, 0.85, TZ); cyl(M.candle, 0.018, 0.018, 0.03, TX + dx, 0.84, TZ); }
   const vase = (x, y, z, sc = 1) => put('Greenery_Vase', x, y, z, 0, sc);
-  vase(TX, 0.8, TZ);
+  // 7 Dec: the flowers on the table are an arrangement you can change (flowers.js)
   // two woven pendants over the table
   for (const dx of [-0.8, 0.8]) {
     put('Woven_Pendant', TX + dx, 0, TZ);
@@ -163,7 +163,7 @@ export function build({ scene, env }) {
     put('Glass_Pendant', sx, 0, IZ + 0.1);
     const fil = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), M.glow); iBulbs.push(fil); fil.position.set(sx, 2.24, IZ + 0.1); g.add(fil);
   }
-  vase(IX - 0.8, CT + 0.05, IZ + 0.1, 0.9);
+  // 7 Dec: the island's flowers are an arrangement you can change (flowers.js)
   for (const dx of [0.6, 0.85]) { cyl(M.glass, 0.04, 0.04, 0.08, IX + dx, CT + 0.09, IZ + 0.15); cyl(M.candle, 0.016, 0.016, 0.025, IX + dx, CT + 0.08, IZ + 0.15); }
   ob(IX - 1.65, IX + 1.65, IZ - 0.67, IZ + 0.62);   // 7 Dec: the island; the stools are movable
   const islandLight = new THREE.PointLight(0xffd59a, 3.5, 7, 1.6); islandLight.position.set(IX, 2.1, IZ + 0.3); g.add(islandLight);
