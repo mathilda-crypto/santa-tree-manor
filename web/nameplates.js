@@ -81,5 +81,5 @@ export function hangarSign(len) {
     g.fillStyle = '#1b2a52'; g.fillText(text, W / 2 + 4, H / 2 + 6); g.lineWidth = 5; g.strokeStyle = '#1b2a52'; g.strokeText(text, W / 2, H / 2); g.fillStyle = ink; g.fillText(text, W / 2, H / 2);
     const w = g.measureText(text).width; star(g, W / 2 - w / 2 - 80, H / 2, 46, gold); star(g, W / 2 + w / 2 + 80, H / 2, 46, gold);
   });
-  return new THREE.Mesh(new THREE.PlaneGeometry(len, len / 8), new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.62, side: THREE.FrontSide }));   // 6 Dec (night): lit from within, so it reads at night and on a phone
+  return new THREE.Mesh(new THREE.PlaneGeometry(len, len / 8), new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.85, side: THREE.FrontSide }));   // 7 Dec: a bit brighter; 6 Dec (night): lit from within, so it reads at night and on a phone
 }
