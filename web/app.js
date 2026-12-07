@@ -686,6 +686,7 @@ const SCENES = {
 };
 Bulbs.add(SCENES.aquarium.scene, { x: 2.1, z: -5.1, y0: Aqua.floorY(-5.1), where: 'aquarium', open: () => RoomFacts.showSea() });   // 6 Dec: the sea flyer's bulb
 Bulbs.add(SCENES.aquarium.scene, { x: 0, z: 3.2, y0: Aqua.floorY(3.2) + 0.95, size: 2.8, cord: 7, where: 'aquarium', open: () => RoomFacts.showPlay() });   // and the one by the balls (7 Dec, night: bigger, hanging on a cord over the middle of the pit)
+Bulbs.add(garden, { x: RoomFacts.PILOT_AT.x, z: RoomFacts.PILOT_AT.z, y0: 1.35, size: 1.9, where: 'garden', open: () => RoomFacts.showPilot(), pooled: true });   // 7 Dec (night): pilot cooperation, beside the jet's cockpit in the hangar
 Bulbs.add(garden, { x: RoomFacts.FUN_AT.x, z: RoomFacts.FUN_AT.z, where: 'garden', open: () => RoomFacts.showFun(), pooled: true });   // 7 Dec (night): the fun deficit, by the front steps
 let active = 'garden';
 const player = { x: 0, z: 34, yaw: 0, pitch: -0.02 };

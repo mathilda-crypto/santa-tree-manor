@@ -256,6 +256,22 @@ const FUN = {
   es: ['El déficit de diversión', 'El 48 % de los adultos en EE. UU. dice que ahora mismo a su vida le falta diversión, y el 52 % cree que divertirse es más difícil que hace diez años.', 'El 12 % no recuerda cuándo tuvo por última vez un día libre entero para divertirse. Quienes se divierten poco calculan que necesitarían unas 17 horas más a la semana.'],
   pt: ['O défice de diversão', '48% dos adultos nos EUA dizem que agora falta diversão na sua vida – e 52% acham que divertir-se é mais difícil do que há dez anos.', '12% não se lembram da última vez que tiveram um dia livre inteiro para se divertirem. Quem se diverte pouco estima que precisaria de cerca de 17 horas a mais por semana.']
 };
+// 7 Dec (night): beside the Gulfstream's cockpit in the hangar. Carnegie Mellon HCII (Yuxuan Li, Hirokazu Shirado), news 30 Oct 2025;
+// paper "Spontaneous Giving and Calculated Greed in Language Models" (arXiv:2502.17720, EMNLP 2025): in a Public Goods game
+// non-reasoning models shared 96% of the time, the reasoning model 20%; in groups the reasoning models' selfishness dragged the
+// cooperative models' collective performance down by 81%. Left out: the Reddit opinions (a forum thread, not a checkable fact).
+export const PILOT_AT = { x: -63.6, z: 6.8 };
+const PILOT = {
+  en: ['Pilot cooperation', 'Smarter AI cooperates less: in a Carnegie Mellon study, AI models that reason step by step shared with the group only 20% of the time – models that didn\u2019t, 96%.', 'The selfishness was contagious too: in groups it dragged the cooperative models\u2019 joint result down by 81%.'],
+  sv: ['Samarbete i cockpit', 'Smartare AI samarbetar mindre: i en studie från Carnegie Mellon delade AI-modeller som resonerar steg för steg med gruppen bara 20 % av gångerna – modeller som inte gör det 96 %.', 'Själviskheten smittade dessutom: i grupper drog den ner de samarbetsvilliga modellernas gemensamma resultat med 81 %.'],
+  de: ['Zusammenarbeit im Cockpit', 'Klügere KI kooperiert weniger: In einer Studie der Carnegie Mellon University teilten KI-Modelle, die Schritt für Schritt nachdenken, nur in 20 % der Fälle mit der Gruppe – Modelle ohne diese Denkschritte in 96 %.', 'Der Egoismus war zudem ansteckend: In Gruppen zog er das gemeinsame Ergebnis der kooperativen Modelle um 81 % nach unten.'],
+  fi: ['Yhteistyö ohjaamossa', 'Älykkäämpi tekoäly tekee vähemmän yhteistyötä: Carnegie Mellonin tutkimuksessa askel askeleelta päättelevät tekoälymallit jakoivat ryhmän kanssa vain 20 % kerroista – muut mallit 96 %.', 'Itsekkyys myös tarttui: ryhmissä se pudotti yhteistyöhaluisten mallien yhteistä tulosta 81 %.'],
+  nb: ['Samarbeid i cockpit', 'Smartere KI samarbeider mindre: I en studie fra Carnegie Mellon delte KI-modeller som resonnerer steg for steg med gruppen bare 20 % av gangene – modeller som ikke gjør det, 96 %.', 'Egoismen smittet også: I grupper trakk den de samarbeidsvillige modellenes felles resultat ned med 81 %.'],
+  da: ['Samarbejde i cockpittet', 'Klogere AI samarbejder mindre: I et studie fra Carnegie Mellon delte AI-modeller, der ræsonnerer trin for trin, med gruppen kun 20 % af gangene – modeller, der ikke gør, 96 %.', 'Egoismen smittede også: I grupper trak den de samarbejdsvillige modellers fælles resultat ned med 81 %.'],
+  es: ['Cooperación en cabina', 'Una IA más lista coopera menos: en un estudio de Carnegie Mellon, los modelos de IA que razonan paso a paso compartieron con el grupo solo el 20 % de las veces; los que no razonan así, el 96 %.', 'Además, el egoísmo se contagiaba: en grupo hizo caer un 81 % el resultado conjunto de los modelos cooperativos.'],
+  pt: ['Cooperação no cockpit', 'Uma IA mais inteligente coopera menos: num estudo da Carnegie Mellon, os modelos de IA que raciocinam passo a passo partilharam com o grupo apenas 20% das vezes – os que não o fazem, 96%.', 'O egoísmo também era contagioso: em grupo, fez cair 81% o resultado conjunto dos modelos cooperativos.']
+};
+export function showPilot() { showFlyer(PILOT, '#pilotcoop', 'family'); }
 export function showFun() { showFlyer(FUN, '#fun', 'heart'); }
 export function showWish() { showFlyer(WISH, '#wishes', 'gift'); }
 export function showSea() { showFlyer(SEA, 'ocean plastic', 'wave'); }
