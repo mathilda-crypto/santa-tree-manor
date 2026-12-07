@@ -163,6 +163,34 @@ const FOREST = {
 // 7 Dec: in the gym. Buyalskaya, Ho, Milkman, Li, Duckworth & Camerer, PNAS 2023 (Caltech news, 17 Apr 2023): gym attendance
 // took about six months on average to become predictable, handwashing among hospital workers a few weeks. Norcross & Vangarelli,
 // J Subst Abuse 1988 (200 resolvers): 77% kept their resolution for a week, 55% for a month, 40% for six months, 19% for two years.
+// 7 Dec: by the stable. Save the Children, "Stop the War on Children" (19 Nov 2026, with PRIO): about 589 million children lived in
+// conflict zones in 2025 (within 50 km of fighting), nearly one in four and the most since 1990. Save the Children, Stop the War on
+// Children (2019): at least 550,000 babies died of the indirect effects of conflict 2013–2017 in the 10 worst-affected countries.
+export const CONFLICT_AT = { x: 26.3, z: 1.9 };
+const CONFLICT = {
+  en: ['589 million children', 'lived in conflict zones in 2025 – nearly one in four, the most since records began in 1990.', 'War also kills far from the fighting: through hunger, bombed hospitals and blocked aid, conflict has been estimated to cost the lives of at least 100,000 babies a year.'],
+  sv: ['589 miljoner barn', 'levde i konfliktområden 2025 – nästan vart fjärde barn, fler än någonsin sedan mätningarna började 1990.', 'Krig dödar också långt från striderna: genom svält, bombade sjukhus och stoppad hjälp har konflikter beräknats kosta minst 100 000 spädbarn livet varje år.'],
+  de: ['589 Millionen Kinder', 'lebten 2025 in Konfliktgebieten – fast jedes vierte Kind, so viele wie nie seit Beginn der Aufzeichnungen 1990.', 'Krieg tötet auch fern der Kämpfe: durch Hunger, zerbombte Krankenhäuser und blockierte Hilfe kosten Konflikte Schätzungen zufolge jedes Jahr mindestens 100.000 Babys das Leben.'],
+  fi: ['589 miljoonaa lasta', 'eli konfliktialueilla vuonna 2025 – lähes joka neljäs lapsi, eniten mittausten alettua vuonna 1990.', 'Sota tappaa myös kaukana taisteluista: nälän, pommitettujen sairaaloiden ja estetyn avun vuoksi konfliktien on arvioitu vievän vuosittain ainakin 100 000 vauvan hengen.'],
+  nb: ['589 millioner barn', 'levde i konfliktområder i 2025 – nesten hvert fjerde barn, flest siden målingene begynte i 1990.', 'Krig dreper også langt fra kampene: gjennom sult, bombede sykehus og stanset hjelp er konflikter anslått å koste minst 100 000 spedbarn livet hvert år.'],
+  da: ['589 millioner børn', 'levede i konfliktzoner i 2025 – næsten hvert fjerde barn, flest siden målingerne begyndte i 1990.', 'Krig dræber også langt fra kampene: gennem sult, bombede hospitaler og blokeret nødhjælp anslås konflikter at koste mindst 100.000 spædbørn livet hvert år.'],
+  es: ['589 millones de niños', 'vivían en zonas de conflicto en 2025: casi uno de cada cuatro, la cifra más alta desde que hay registros (1990).', 'La guerra también mata lejos del combate: por el hambre, los hospitales bombardeados y la ayuda bloqueada, se estima que los conflictos cuestan la vida de al menos 100.000 bebés al año.'],
+  pt: ['589 milhões de crianças', 'viviam em zonas de conflito em 2025 – quase uma em cada quatro, o número mais alto desde que há registos (1990).', 'A guerra também mata longe dos combates: pela fome, pelos hospitais bombardeados e pela ajuda bloqueada, estima-se que os conflitos custem a vida de pelo menos 100 mil bebés por ano.']
+};
+export function showConflict() { showFlyer(CONFLICT, 'conflict', 'heart'); }
+// 7 Dec: in the Christmas salon. UN Women, Gender Snapshot 2026 (via UNRIC, "AI is advancing fast – women are being left behind"):
+// women are around 22% of AI professionals worldwide and hold fewer than 14% of senior leadership positions.
+const AIWOMEN = {
+  en: ['22% of AI professionals', 'worldwide are women – so men hold nearly 80% of the jobs building artificial intelligence.', 'At the top it is even fewer: women hold less than 14% of senior leadership positions in AI.'],
+  sv: ['22 % av AI-yrkesverksamma', 'i världen är kvinnor – män har alltså nästan 80 % av jobben med att bygga artificiell intelligens.', 'Högst upp är de ännu färre: kvinnor har mindre än 14 % av de högsta ledande positionerna inom AI.'],
+  de: ['22 % der KI-Fachkräfte', 'weltweit sind Frauen – Männer haben also fast 80 % der Jobs, in denen künstliche Intelligenz gebaut wird.', 'An der Spitze sind es noch weniger: Frauen haben weniger als 14 % der Führungspositionen in der KI.'],
+  fi: ['22 % tekoälyammattilaisista', 'maailmassa on naisia – miehillä on siis lähes 80 % tekoälyä rakentavista työpaikoista.', 'Huipulla heitä on vielä vähemmän: naisilla on alle 14 % tekoälyalan ylimmän johdon tehtävistä.'],
+  nb: ['22 % av KI-fagfolkene', 'i verden er kvinner – menn har altså nesten 80 % av jobbene med å bygge kunstig intelligens.', 'På toppen er de enda færre: kvinner har under 14 % av de øverste lederstillingene innen KI.'],
+  da: ['22 % af AI-fagfolkene', 'i verden er kvinder – mænd har altså næsten 80 % af jobbene med at bygge kunstig intelligens.', 'I toppen er de endnu færre: kvinder har under 14 % af de øverste lederstillinger inden for AI.'],
+  es: ['El 22 % de los profesionales de la IA', 'en el mundo son mujeres: los hombres ocupan casi el 80 % de los empleos que construyen la inteligencia artificial.', 'En la cima son aún menos: las mujeres ocupan menos del 14 % de los puestos de alta dirección en IA.'],
+  pt: ['22% dos profissionais de IA', 'no mundo são mulheres – os homens ocupam quase 80% dos empregos que constroem a inteligência artificial.', 'No topo são ainda menos: as mulheres ocupam menos de 14% dos cargos de liderança sénior em IA.']
+};
+export function showAIWomen() { showFlyer(AIWOMEN, 'aiwomen', 'heart'); }
 export const HABITS_AT = { x: -25.4, z: -6.4 };
 const HABITS = {
   en: ['About 6 months', 'is how long gym visits took, on average, to settle into a habit you could predict. Handwashing among hospital workers took only a few weeks.', 'New Year\'s resolutions fade much faster: in one study 77% kept theirs for a week, 55% for a month and just 19% for two years. Give a new habit time.'],
