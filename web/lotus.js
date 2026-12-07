@@ -7,7 +7,7 @@ import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 const S = 0.855;          // the model's table is 0.40 m high, the sofa table's top is at 0.342 m
 const EDGE = 0.65;        // the table's half length: the model's table edge goes here
 const NEAR = 1.45,   /* 7 Dec: you only need to pass by the corner */ BACK_AFTER = 60;
-const L = { root: null, mixer: null, act: null, mats: [], state: 'wait', t: 0, msg: null, vase: null, scene: null, armed: true };
+const L = { vw: 0, vt: 0, vx: 0, vz: 0, root: null, mixer: null, act: null, mats: [], state: 'wait', t: 0, msg: null, vase: null, scene: null, armed: true };
 const _v = new THREE.Vector3();
 function load(url) {
   return fetch(url).then(r => r.json()).then(j => new Promise((ok, no) => {
@@ -51,11 +51,14 @@ function stand() {   // back on the table, whole
 export function tick(dt, active, p, level) {
   if (!L.root) return;
   L.t += dt;
+  /* 7 Dec (night): while it falls and the words rise, the view steps back and looks down at it (see view()) */
+  const watching = L.state === 'fall' || (L.state === 'fade' && L.t < 4.6);
+  if (watching) L.vt += dt; L.vw = watching ? Math.min(1, L.vt / 0.7) : Math.max(0, L.vw - dt / 1.1);
   if (L.state === 'stand') {
     if (active !== 'boutique' || level !== 0) return;
     L.vase.getWorldPosition(_v); const d = Math.hypot(p.x - _v.x, p.z - _v.z);
     if (!L.armed) { if (d > NEAR + 1.5) L.armed = true; return; }
-    if (d < NEAR) { L.state = 'fall'; L.t = 0; L.act.paused = false; }   // too close: it tips off the edge
+    if (d < NEAR) { L.state = 'fall'; L.t = 0; L.act.paused = false; L.vt = 0; const land = L.root.localToWorld(new THREE.Vector3(0.4, 0.05, 0)); L.vx = (_v.x + land.x) / 2; L.vz = (_v.z + land.z) / 2; }   /* look between the table edge and where it lands */   // too close: it tips off the edge
   } else if (L.state === 'fall') {
     L.mixer.update(dt);
     if (L.t > L.dur - 0.4) { L.state = 'fade'; L.t = 0; L.root.getWorldPosition(_v); _v.y = 0.55;
@@ -70,5 +73,7 @@ export function tick(dt, active, p, level) {
     if (L.t > BACK_AFTER) { stand(); L.armed = false; }   // a minute later: whole again (walk away a little before it can fall again)
   }
 }
+// where the camera should look while the vase falls: the spot on the floor and a blend 0–1 (null when not watching)
+export function view() { if (L.vw <= 0) return null; const k = L.vw; return { w: k * k * (3 - 2 * k), x: L.vx, z: L.vz, ly: L.state === 'fade' && L.msg ? Math.min(L.msg.position.y, 1.3) : 0.35 }; }
 export function _state() { return { s: L.state, t: +L.t.toFixed(2), dur: L.dur, msg: L.msg && [L.msg.visible, +L.msg.material.opacity.toFixed(2), L.msg.position.toArray().map(v => +v.toFixed(2))], vis: L.root && L.root.visible, time: L.act && +L.act.time.toFixed(2) }; }   // for tests
 export function _test(cmd) { if (cmd === 'fall' && L.state === 'stand') { L.state = 'fall'; L.t = 0; L.act.paused = false; } if (cmd === 'back') stand(); return L.state; }   // for tests

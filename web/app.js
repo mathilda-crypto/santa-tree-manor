@@ -759,6 +759,7 @@ document.body.appendChild(soonEl); let soonOn = false;
 const captionEl = document.getElementById('caption');
 const LIGHT = '#fffaf0';
 let hatchFall = null, fallDy = 0;
+const _lp = new THREE.Vector3(), _lt = new THREE.Vector3(), _lq = new THREE.Quaternion(), _lq2 = new THREE.Quaternion(), _lm = new THREE.Matrix4(); let lotusHold = false;   // 7 Dec (night): the view while the lotus falls
 // 7 Dec (late evening): the first time someone opens the site, the camera comes in from high above for 3 seconds – over the
 // hangar, the carport, the well, the house with the mountains behind it, the helipad and the snowmobile – and comes to rest at
 // the garden gate. Once per device (localStorage); a click or a key skips it; not with reduced motion.
@@ -1318,7 +1319,7 @@ function frame() {
   if (Lift.riding()) busy = true;
   // movement
   let walking = false;
-  if (!busy && !inVoid && !modal && !glide && !flying && !(active === 'giftroom' && Lift.headInHatch())) {
+  if (!busy && !lotusHold && !inVoid && !modal && !glide && !flying && !(active === 'giftroom' && Lift.headInHatch())) {
     const want = new Set([...keys, ...held]);
     const jk = Math.min(1, dt * 9); joyS.x += (Comfort.joy.x - joyS.x) * jk; joyS.y += (Comfort.joy.y - joyS.y) * jk;   // 6 Dec (night): the joystick, smoothed: sideways turns you, up and down walks
     const jt = Math.sign(joyS.x) * joyS.x * joyS.x, turn = (want.has('turnR') ? 1 : 0) - (want.has('turnL') ? 1 : 0) + jt;
@@ -1376,6 +1377,11 @@ function frame() {
   }
   camera.rotation.set(player.pitch, -player.yaw, 0);
   if (fly.t >= 0) flyFrame(dt);   // 7 Dec (late evening): the first-visit flight in to the garden gate
+  { const lv = active === 'boutique' && Lotus.view();   // 7 Dec (night): the lotus falls – step back and look down so you see it crack
+    if (lv) { let dx = player.x - lv.x, dz = player.z - lv.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+      _lp.set(lv.x + dx * 2.2, 2.25, lv.z + dz * 2.2); camera.position.lerp(_lp, lv.w);
+      _lq.copy(camera.quaternion); _lm.lookAt(camera.position, _lt.set(lv.x, lv.ly, lv.z), camera.up); _lq2.setFromRotationMatrix(_lm); camera.quaternion.copy(_lq).slerp(_lq2, lv.w);
+      if (!lotusHold) { lotusHold = true; keys.clear(); held.clear(); } } else lotusHold = false; }
   FactCabinets.tick(dt); Milkshake.tick(dt, active, player, hall.onStair ? -1 : hall.level); Lotus.tick(dt, active, player, hall.onStair ? -1 : hall.level); Bulbs.tick(active, player, hall.onStair ? -1 : hall.level);  RoomFacts.tickScene(dt, active, player); RoomFacts.tickGarden(active, player);   // 6 Dec: the plastic flyer in the aquarium
   RoomFacts.tick(dt, player.x, player.z, hall.onStair ? -1 : hall.level, active === 'boutique' && boutiqueReady);
   ChildFacts.update(dt, active === 'boutique' && boutiqueReady && !hall.onStair ? player : null, hall.level);   // 6 Dec
