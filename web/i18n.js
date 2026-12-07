@@ -4,7 +4,7 @@
 export const LANGS = [['en', 'English'], ['sv', 'Svenska'], ['de', 'Deutsch'], ['fi', 'Suomi'], ['nb', 'Norsk'], ['da', 'Dansk'], ['es', 'Español'], ['pt', 'Português']];
 const KEY = 'stm-manor-lang';
 export let lang = (() => { try { const l = localStorage.getItem(KEY); if (l && LANGS.some(x => x[0] === l)) return l; } catch (e) {}
-  const n = (navigator.language || 'en').slice(0, 2).toLowerCase(); return n === 'no' ? 'nb' : LANGS.some(x => x[0] === n) ? n : 'en'; })();
+  return 'en'; })();   // 7 Dec (night): always English to start; another language only when chosen with the language button
 // [en, sv, de, fi, nb, da, es, pt]
 const W = [
   ['The Santa Tree', 'The Santa Tree', 'The Santa Tree', 'The Santa Tree', 'The Santa Tree', 'The Santa Tree', 'The Santa Tree', 'The Santa Tree'],
