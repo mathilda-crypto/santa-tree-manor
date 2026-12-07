@@ -110,7 +110,7 @@ export function signTick(t) { if (S.arrow) { S.arrow.position.y = 2.35 + Math.si
 export function tick(dt, p, camera) {
   if (!S.scene) return; S.t += dt;
   S.lamp.position.set(p.x, 1.6, p.z); S.lamp.intensity = 2.0 + 0.35 * Math.sin(S.t * 9) * Math.sin(S.t * 2.3) + (Math.random() < 0.01 ? -1.2 : 0);   // it flickers
-  const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+  const fx = Math.sin(p.yaw), fz = -Math.cos(p.yaw);   // the way you are facing
   for (const h of S.shades) {   // a shadow appears between the trees, watches, drifts, and is gone when you come near
     h.wait -= dt;
     if (h.want === 0 && h.wait <= 0) { h.a = Math.atan2(fz, fx) + (Math.random() - 0.5) * 2.6; h.r = 7 + Math.random() * 8; h.want = 1; h.life = 3 + Math.random() * 6; }

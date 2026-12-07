@@ -29,6 +29,7 @@ import * as Travel from './travel.js';
 import * as Aqua from './aquarium.js';
 import * as Fear from './fearwood.js';
 import * as LibCab from './libcab.js';
+import * as WishWell from './wishwell.js';
 import * as Lights from './lights.js';
 import * as Remote from './remote.js';
 import * as Runner from './stairrunner.js';
@@ -188,6 +189,14 @@ function lantern(x, z) {   // 5 Dec: the iron lantern itself is the Blender mode
   circ(x, z, 0.25); lanterns.push(new THREE.Vector3(x, 1.48, z));
 }
 for (let z = 5; z <= 38; z += 5) { lantern(-2.3, z); lantern(2.3, z); }
+// 7 Dec: a glade opens off the garden behind the decorated spruce, past the bulbs, to the wishing well at its end
+const WELL = { x: -31, z: 40 }, GLADE_A = { x: -12, z: 30.5 };
+function inGlade(x, z, pad = 0) {
+  const ax = WELL.x - GLADE_A.x, az = WELL.z - GLADE_A.z, t = Math.max(0, Math.min(1, ((x - GLADE_A.x) * ax + (z - GLADE_A.z) * az) / (ax * ax + az * az)));
+  return Math.hypot(x - GLADE_A.x - ax * t, z - GLADE_A.z - az * t) < 6.5 + pad || Math.hypot(x - WELL.x, z - WELL.z) < 9 + pad;
+}
+WishWell.build(garden, WELL.x, WELL.z, Math.atan2(GLADE_A.x - WELL.x, GLADE_A.z - WELL.z)); circ(WELL.x, WELL.z, 1.55);   // 7 Dec: the wishing well, facing the way you come
+for (const t of [0.3, 0.55, 0.8]) for (const sd of [-1, 1]) { const ax = WELL.x - GLADE_A.x, az = WELL.z - GLADE_A.z, L = Math.hypot(ax, az); lantern(GLADE_A.x + ax * t - az / L * sd * 3.2, GLADE_A.z + az * t + ax / L * sd * 3.2); }
 for (const z of [44, 51]) for (const sd of [-1, 1]) lantern(roadX(z) + sd * 2.45, z);
 for (const x of [-3.2, 3.2]) lantern(x, 4.7);
 const lampLights = [];
@@ -226,6 +235,7 @@ for (let i = 0; i < 160; i++) { const z = 45 + rnd() * (ROAD_Z1 - 40), sd = rnd(
 for (let i = forest.length - 1; i >= 0; i--) if (Math.hypot(forest[i][0] - Heli.PAD.x, forest[i][1] - Heli.PAD.z) < 26) forest.splice(i, 1);   // 5 Dec: a clearing for the helipad
 Car.buildRoute(roadX);   // 5 Dec (evening): the road on to the city, and room for the carport
 for (let i = forest.length - 1; i >= 0; i--) { const [x, z, h] = forest[i]; if (Math.hypot(x - Car.PORT.x, z - Car.PORT.z) < 12 || Jet.clears(x, z, h * 0.5) || (z > 100 && Car.routeDist(x, z) < 5 + h * 0.42)) forest.splice(i, 1); }
+for (let i = forest.length - 1; i >= 0; i--) { const [x, z, h] = forest[i]; if (inGlade(x, z, 2 + h * 0.45)) forest.splice(i, 1); }   // 7 Dec: the glade to the wishing well
 // 6 Dec: a few snowy spruces between the carport and the hangar
 for (const [x, z, h] of [[-36.5, 9.5, 6.5], [-39.5, 15.5, 8], [-36.8, 21.5, 6], [-41.5, 23.5, 7.5], [-42.5, 7, 7], [-40, 28.5, 6.5]]) { forest.push([x, z, h]); circ(x, z, h * 0.12 + 0.3); }
 const deco = [[-15, 28.5, 4.7] /* 6 Dec: moved well to the left so the carport and the car are seen from the path */, [8, 22, 4.7], [-7.3, 7.2, 3.8], [7.3, 7.2, 3.8], [-26.5, 9.3, 3.2], [23.4, 22.2, 3.2],   /* 5 Dec (evening): the east one stands in the helipad view, to the right, clear of the pad */ [-15, 8.4, 2.9], [15, 8.4, 2.9]];
@@ -626,7 +636,7 @@ function hallFloor() {
 // ================================================================ STATE / NAV
 const SCENES = {
   garden: { scene: garden, exposure: 0.95, bloom: 0.38, eye: 1.7, speed: 4.2,
-    jumps: { 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'The carport': [-19.2, 19.5, -1.25], 'Valkyrie': [11.2, 28.6, 0.5], 'The Gulfstream': [-60, 16, -0.28], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0], 'The helipad': [17.5, 17.6, Math.PI / 2] } },
+    jumps: { 'The wishing well': [-24.5, 36.7, -2.04], 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'The carport': [-19.2, 19.5, -1.25], 'Valkyrie': [11.2, 28.6, 0.5], 'The Gulfstream': [-60, 16, -0.28], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0], 'The helipad': [17.5, 17.6, Math.PI / 2] } },
   aquarium: { scene: Aqua.build(), exposure: 1.0, bloom: 0.55, eye: 1.6, speed: 2.6, jumps: { 'The aquarium ball pit': [0, -3.6, Math.PI] } },
   fear: { scene: Fear.build(), exposure: 1.0, bloom: 0.3, eye: 1.65, speed: 2.2, jumps: {} },   // 7 Dec: the Wood of Fear
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
@@ -650,7 +660,7 @@ composer.addPass(gardenPass); composer.addPass(hallPass); composer.addPass(rende
 // one list for the whole place: the garden outside and the hall inside
 // 5 Dec (evening): a shorter Jump list, as Mathilda chose (every place still has its jump for the floor plan)
 const JUMP_MENU = {
-  Outside: [['garden', 'Garden gate'], ['garden', 'The helipad', `The helipad · ${Names.name('heli')}`], ['garden', 'The carport', `The carport · ${Names.name('car')}`], ['garden', 'Valkyrie', `The snowmobile · ${Names.name('sled')}`], ['garden', 'The Gulfstream', `The hangar · ${Names.name('jet')}`], ['garden', 'The west side house'], ['garden', 'The east side house']],
+  Outside: [['garden', 'Garden gate'], ['garden', 'The helipad', `The helipad · ${Names.name('heli')}`], ['garden', 'The carport', `The carport · ${Names.name('car')}`], ['garden', 'Valkyrie', `The snowmobile · ${Names.name('sled')}`], ['garden', 'The Gulfstream', `The hangar · ${Names.name('jet')}`], ['garden', 'The west side house'], ['garden', 'The east side house'], ['garden', 'The wishing well']],
   Downstairs: [['boutique', 'Entrance'], ['boutique', 'The Santa Tree'], ['boutique', 'The kitchen'], ['boutique', 'The dining room'], ['boutique', 'The Christmas salon'], ['boutique', 'The library'],
     ['boutique', 'The studio', 'Christmas cards'], ['boutique', 'The lift'], ['boutique', 'The stone room']],
   Upstairs: [['boutique', 'Balcony'], ['boutique', 'The X-In room'], ['boutique', 'The Think, Feel & Dream room'], ['boutique', 'The white bedroom'], ['boutique', 'The travel room']],
@@ -1114,7 +1124,7 @@ function blocked(x, z, list, pad = 0.3) {
 }
 // 5 Dec (night): "Go here" finds a way through doors: a grid search over the same rules as walking
 function standOk(x0, z0, x, z) {
-  if (active === 'garden') return roof.y === null && (Math.hypot(x, z + 6) <= FOREST_R - 0.2 || onRoad(x, z) || Math.hypot(x - Heli.PAD.x, z - Heli.PAD.z) < Heli.PAD.r + 10 || Jet.walkable(x, z)) && !blocked(x, z, colliders) && !Jet.doorShut(x, z);   // 6 Dec (evening): the apron and the hangar too, so a walk there keeps off the woods
+  if (active === 'garden') return roof.y === null && (Math.hypot(x, z + 6) <= FOREST_R - 0.2 || inGlade(x, z) || onRoad(x, z) || Math.hypot(x - Heli.PAD.x, z - Heli.PAD.z) < Heli.PAD.r + 10 || Jet.walkable(x, z)) && !blocked(x, z, colliders) && !Jet.doorShut(x, z);   // 6 Dec (evening): the apron and the hangar too, so a walk there keeps off the woods
   if (active !== 'boutique' || hall.onStair || hall.basement) return null;   // other places: walk straight
   if (!Bedroom.canStep(x0, z0, x, z, hall.level)) return false;
   const r = hallAllowed(x, z); return !!r.ok && !r.onStair && !r.basement && r.level === hall.level;
@@ -1171,7 +1181,7 @@ function tryMove(dx, dz) {
     player.x = nx; player.z = nz; roof.air = true; hint.textContent = 'Gliding… steer with the arrows or the joystick'; return;
   }
   if (active === 'garden') {
-    const ok = (x, z) => (Math.hypot(x, z + 6) <= FOREST_R + 5 || onRoad(x, z) || Math.hypot(x - Heli.PAD.x, z - Heli.PAD.z) < Heli.PAD.r + 10 || Jet.walkable(x, z) || Jet.fringe(x, z)) && !blocked(x, z, colliders) && !Jet.doorShut(x, z);   // 6 Dec: the fringe round the hangar leads off into the dark woods
+    const ok = (x, z) => (Math.hypot(x, z + 6) <= FOREST_R + 5 || inGlade(x, z) || onRoad(x, z) || Math.hypot(x - Heli.PAD.x, z - Heli.PAD.z) < Heli.PAD.r + 10 || Jet.walkable(x, z) || Jet.fringe(x, z)) && !blocked(x, z, colliders) && !Jet.doorShut(x, z);   // 6 Dec: the fringe round the hangar leads off into the dark woods
     if (ok(player.x + dx, player.z + dz)) { player.x += dx; player.z += dz; }
     else if (ok(player.x + dx, player.z)) player.x += dx;
     else if (ok(player.x, player.z + dz)) player.z += dz;
@@ -1298,7 +1308,7 @@ function frame() {
     if (active === 'boutique' && Wings.pastGardenDoor(player.x, player.z, hall.level)) fadeTo(() => { setScene('garden', kd.x, kd.z - 1.9, player.yaw, true); kitchenArmed = false; }, 'The deck behind the house');
     else if (active === 'garden' && kd) {
       if (player.z < kd.z - 1.4 || Math.abs(player.x - kd.x) > 1.2) kitchenArmed = true;   // stepped away from the doors
-      else if (kitchenArmed && Math.abs(player.x - kd.x) < 0.8 && player.z > kd.z - 1.05) { kitchenArmed = false; const g = Wings.gardenDoorAt();
+      else if (kitchenArmed && Math.abs(player.x - kd.x) < 0.8 && player.z > kd.z - 1.05 && player.z < kd.z + 0.5) {   // only right at the doors kitchenArmed = false; const g = Wings.gardenDoorAt();
         if (g) fadeTo(() => { hall.level = 0; hall.onStair = false; hall.basement = false; setScene('boutique', g.x, g.z + 0.9, Math.PI, true); hallDoors.forEach(d => { d.target = 0; d.open = 0; }); Wings.openGardenDoors(); }, 'The kitchen'); }
     }
   }
@@ -1308,7 +1318,7 @@ function frame() {
   if (inVoid) { kind = 'back'; label = 'Walk back into the hall (E)'; }
   else if (active === 'garden') {
     const road = onRoad(player.x, player.z);
-    if (roof.y === null && !busy && !flying && Math.hypot(player.x, player.z + 6) > FOREST_R + 4 && !road && Math.hypot(player.x - Heli.PAD.x, player.z - Heli.PAD.z) > Heli.PAD.r + 10.5 && !Jet.walkable(player.x, player.z)) intoForest();
+    if (roof.y === null && !busy && !flying && Math.hypot(player.x, player.z + 6) > FOREST_R + 4 && !road && !inGlade(player.x, player.z, 1) && Math.hypot(player.x - Heli.PAD.x, player.z - Heli.PAD.z) > Heli.PAD.r + 10.5 && !Jet.walkable(player.x, player.z)) intoForest();
     if (!busy && !flying && road && player.z > ROAD_Z1 - 8) intoForest(true);
     roadDark.style.opacity = road && !flying ? Math.min(1, Math.max(0, (player.z - 48) / (ROAD_Z1 - 8 - 48))) ** 1.4 : 0;
     const nearFront = Math.hypot(player.x, player.z - 2.2) < 5 && player.z > 0.6;
@@ -1457,6 +1467,7 @@ function frame() {
   Houses.tick(dt, player.x, player.z, active === 'garden'); Travel.tick(dt, player.x, player.z, hall.level, active === 'boutique');
   Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); LibCab.tick(dt); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Tfd.tick(dt);
   if (active === 'aquarium') Aqua.tick(dt, player);
+  if (active === 'garden') WishWell.tick(dt);
   if (active === 'fear') Fear.tick(dt, player, camera);
   if (active === 'boutique') tickCellarGlow(t);
   if (active !== 'boutique' && Deco.trayOpen()) Deco.closeTray();
