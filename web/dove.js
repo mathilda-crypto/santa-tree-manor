@@ -129,22 +129,20 @@ function geometryOf(V, first, count, shift = [0, 0, 0]) {
 }
 
 // the original glass look: a faint body, a strong rim, a soft window highlight and a small glint
-function glassMaterial() {
+function glassMaterial() {   // 7 Dec: a glass bubble lit in Blender (Cycles), used as a matcap: dark where clear, bright reflections and rims, so it looks round
+  const mc = new THREE.TextureLoader().load('st/hall/glass_matcap.webp'); mc.colorSpace = THREE.SRGBColorSpace;
   return new THREE.ShaderMaterial({
-    uniforms: { opacity: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.FrontSide,
+    uniforms: { opacity: { value: 1 }, mc: { value: mc } }, transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending,
     vertexShader: `varying vec3 vN; varying vec3 vV;
       void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = -mv.xyz; gl_Position = projectionMatrix*mv; }`,
-    fragmentShader: `uniform float opacity; varying vec3 vN; varying vec3 vV;
+    fragmentShader: `uniform float opacity; uniform sampler2D mc; varying vec3 vN; varying vec3 vV;
       void main(){
         vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
-        vec3 e = normalize(vV);
-        float facing = max(dot(n,e),0.0);
-        float rim = pow(1.0-facing,2.4);
-        float softbox = pow(max(dot(n,normalize(vec3(-0.45,0.82,0.36))),0.0),30.0);
-        float glint = pow(max(dot(n,normalize(vec3(0.86,0.25,0.52))),0.0),60.0);
-        float band = pow(max(dot(n,normalize(vec3(0.2,-0.6,0.77))),0.0),18.0);   // 7 Dec: a second, low reflection, as real glass shows
-        vec3 c = mix(vec3(0.86,0.93,1.0),vec3(1.0,0.97,0.9),softbox) + vec3(1.0)*rim*0.6;
-        gl_FragColor = vec4(c*1.25,(0.05 + rim*0.75 + softbox*0.7 + glint*0.6 + band*0.25)*opacity);
+        vec3 e = normalize(vV); vec3 x = normalize(vec3(e.z, 0.0, -e.x)); vec3 y = cross(e, x);   // the matcap seen from where you stand
+        vec2 uv = vec2(dot(x, n), dot(y, n)) * 0.495 + 0.5;
+        vec3 c = texture2D(mc, uv).rgb;
+        float rim = pow(1.0 - max(dot(n, e), 0.0), 3.0);
+        gl_FragColor = vec4((c * 1.9 + vec3(0.9, 0.95, 1.0) * rim * 0.22 + vec3(0.025)) * opacity, 1.0);
       }`
   });
 }
@@ -183,7 +181,7 @@ export function createDoveGlobe({ scene, position, facing = 0, env = null }) {
     gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.62, 'rgba(255,255,255,0.32)'); gr.addColorStop(0.72, 'rgba(240,246,255,0.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0.9 }));
-  halo.scale.setScalar(3.1); halo.renderOrder = 2; spin.add(halo);
+  halo.scale.setScalar(2.75); halo.material.opacity = 0.3; halo.renderOrder = 2; spin.add(halo);
   const crackGeo = geometryOf(V, M.cracks[0].first, M.cracks.at(-1).first + M.cracks.at(-1).count - M.cracks[0].first);
   const crackLines = new THREE.LineSegments(crackGeo, crackMat); crackLines.renderOrder = 4; spin.add(crackLines);
   const crackEnds = M.cracks.map(c => c.first + c.count - M.cracks[0].first);
@@ -210,7 +208,7 @@ export function createDoveGlobe({ scene, position, facing = 0, env = null }) {
     sparks.visible = burst < 1.6 || back > 0; sparks.position.y = back > 0 ? 0 : burst * .2;
     const shard = Math.max(0, 1 - burst * .67);
     glassMat.uniforms.opacity.value = burst > 0 ? (back > 0 ? back : shard) : 1;
-    halo.material.opacity = 0.9 * glassMat.uniforms.opacity.value;
+    halo.material.opacity = 0.3 * glassMat.uniforms.opacity.value;
     for (const p of pieces) {
       if (burst === 0 || back > 0) { p.pivot.position.copy(p.dir); p.pivot.rotation.x = 0; p.pivot.visible = true; continue; }
       p.pivot.visible = shard > 0;

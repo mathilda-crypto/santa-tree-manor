@@ -272,8 +272,8 @@ const FRONT_WORDS = { y: 4.36, z: 1.42 };
 function goldWords(scene, words, x, y, z, w, h) {   // 6 Dec (evening): gold words outside on the white, over a door
   const c = document.createElement('canvas'); c.width = 2048; c.height = 256; const g = c.getContext('2d'); let fs = 230;
   do { g.font = `italic ${fs}px "Snell Roundhand","Brush Script MT","Segoe Script",cursive`; fs -= 8; } while (g.measureText(words).width > 1980 && fs > 100); g.textAlign = 'center'; g.textBaseline = 'middle';
-  const gr = g.createLinearGradient(0, 30, 0, 230); gr.addColorStop(0, '#b8862a'); gr.addColorStop(0.5, '#7a520c'); gr.addColorStop(1, '#c0922f');
-  g.lineWidth = 7; g.strokeStyle = 'rgba(70,40,5,.7)'; g.strokeText(words, 1024, 132); g.fillStyle = gr; g.fillText(words, 1024, 132);
+  const gr = g.createLinearGradient(0, 30, 0, 230); gr.addColorStop(0, '#a87616'); gr.addColorStop(0.5, '#5a3804'); gr.addColorStop(1, '#b0801e');
+  g.fillStyle = 'rgba(255,250,232,.85)'; g.fillText(words, 1024, 137); g.lineWidth = 10; g.strokeStyle = 'rgba(40,22,0,.9)'; g.strokeText(words, 1024, 132); g.fillStyle = gr; g.fillText(words, 1024, 132);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
   m.position.set(x, y, z); scene.add(m); return m;
@@ -532,10 +532,10 @@ function toGLB(json) {
     const two = words.length > 32, lines = two ? (() => { const mid = words.length / 2; let k = words.indexOf(', '); if (k < 0 || Math.abs(k - mid) > 12) { k = words.lastIndexOf(' ', mid + 4); return [words.slice(0, k), words.slice(k + 1)]; } return [words.slice(0, k + 1), words.slice(k + 2)]; })() : [words];   // 6 Dec (night): long words on two lines
     if (two) c.height = 384;
     let fs = 190; do { g.font = `italic ${fs}px "Snell Roundhand","Brush Script MT","Segoe Script",cursive`; fs -= 8; } while (Math.max(...lines.map(l => g.measureText(l).width)) > 1960 && fs > 100); g.textAlign = 'center'; g.textBaseline = 'middle';
-    lines.forEach((l, i) => { const y = 100 + i * 184, gr = g.createLinearGradient(0, y - 70, 0, y + 70); gr.addColorStop(0, '#a8761c'); gr.addColorStop(0.5, '#6e4808'); gr.addColorStop(1, '#b0822a');
-      g.lineWidth = 6; g.strokeStyle = 'rgba(70,40,5,.7)'; g.strokeText(l, 1024, y); g.fillStyle = gr; g.fillText(l, 1024, y); });
+    lines.forEach((l, i) => { const y = 100 + i * 184, gr = g.createLinearGradient(0, y - 70, 0, y + 70); gr.addColorStop(0, '#9a6a14'); gr.addColorStop(0.5, '#523203'); gr.addColorStop(1, '#a27218');   // 7 Dec: deeper, with a light edge below, so it reads like engraved gold
+      g.fillStyle = 'rgba(255,250,232,.85)'; g.fillText(l, 1024, y + 5); g.lineWidth = 9; g.strokeStyle = 'rgba(40,22,0,.9)'; g.strokeText(l, 1024, y); g.fillStyle = gr; g.fillText(l, 1024, y); });
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, two ? 0.28 : 0.14), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.85, two ? 0.34 : 0.17), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }));   // 7 Dec: a little bigger
     if (d.axis === 'z') { m.position.set(d.x - d.out[0] * 0.181, d.y0 + d.h + (d.level ? 0.1 : 0.24) + (two ? 0.06 : 0), d.z); m.rotation.y = -d.out[0] * Math.PI / 2; } else m.position.set(d.x, 3.04, d.z + 0.181);   // 6 Dec (evening): and over the kitchen door
     boutique.add(m); }
   Cards.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.cards), setHint: t => hint.textContent = t, onModal: on => { modal = on; keys.clear(); held.clear(); } });

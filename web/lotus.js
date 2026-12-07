@@ -29,7 +29,7 @@ function message() {   // the gold handwriting
 export function build({ table, scene, env }) {
   if (!table) return; L.scene = scene;
   load('st/hall/Lotus_Fall.json').then(gl => {
-    const root = gl.scene; root.scale.setScalar(S); root.position.set(EDGE, 0, 0); table.add(root);
+    const root = gl.scene; root.scale.setScalar(S); root.position.set(-EDGE, 0, 0); root.rotation.y = Math.PI; table.add(root);   // 7 Dec: at the end where the pink book lay; it falls off that end
     root.traverse(m => { if (!m.isMesh) return; const old = m.material;
       const glass = !!(old.transmission && old.transmission > 0.05);
       const mt = new THREE.MeshStandardMaterial({ color: old.color, vertexColors: !!m.geometry.attributes.color, roughness: glass ? 0.05 : old.roughness, metalness: old.metalness || 0, envMap: env || null, envMapIntensity: glass ? 1.3 : 0.5,

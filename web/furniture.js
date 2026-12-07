@@ -315,7 +315,7 @@ export function hallReady(c) {
       else if (n === 'Book_Cover') { m.map = pinkTex.cover; m.color.set(0xffffff); }
       else if (n === 'Satin_Ribbon') { m.map = null; m.color.set(0x172745); } });
     bookMesh.updateWorldMatrix(true, true); const bb = new THREE.Box3().setFromObject(g), inv = bookMesh.matrixWorld.clone().invert(); bb.applyMatrix4(inv);
-    pg.position.set(-0.42, 0, 0.1); pg.rotation.y = -0.55; bookMesh.add(pg); g.position.x = 0.12;   // 5 Dec (evening): side by side, not stacked
+    pg.position.set(-0.17, 0, -0.1); pg.rotation.y = -0.55; bookMesh.add(pg); g.position.x = 0.12;   // 5 Dec (evening): side by side, not stacked
     bookSpots = [{ o: g, key: 'bookBlue', text: 'The blue prayer book · click to open' }, { o: pg, key: 'bookPink', text: 'Invisible Power · Whispers · click to open' }];
     } catch (e) { console.warn('pink book', e && e.stack); } });
   // ---- two bouquets at the front of the balcony and the walnut chest against the gallery wall
