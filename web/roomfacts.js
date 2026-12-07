@@ -180,6 +180,22 @@ const SLEEP = {
   pt: ['Quase mil milhões de adultos', 'têm apneia obstrutiva do sono: a respiração para vezes sem conta enquanto dormem. A maioria nunca foi diagnosticada.', 'Entre 10 e 15% das pessoas vivem com insónia crónica, e as mulheres têm 40% mais probabilidade do que os homens. Num estudo com mais de 40 000 pessoas idosas em África e na Ásia, 1 em cada 6 tinha problemas graves de sono à noite.']
 };
 export function showSleep() { showFlyer(SLEEP, '#sleep', 'heart'); }
+// 7 Dec (late evening): beside the globe in the travel room. Pew Research Center, International travel (6 Dec 2023; spring
+// 2023 survey in 24 countries): a median of 21% have never travelled to another country; only 3% of Indians have travelled
+// abroad; more than 99% in Sweden and the Netherlands have; in Kenya 81% have not but would like to. Left out (no exact
+// primary figure): Indonesia 92%, Nigeria 90%, Brazil 87%, Japan 34-35%, and "80% have never flown".
+export const TRAVEL_AT = { x: -12.6, z: 0.0 };   /* in the open, between the globe and the door side, clear of the case and the rocket */
+const TRAVEL = {
+  en: ['Around 1 in 5 adults', 'in 24 countries have never been outside their own country.', 'In India only 3% have ever travelled abroad, while in Sweden and the Netherlands more than 99% have. In Kenya, 81% have never left the country but would like to.'],
+  sv: ['Ungefär 1 av 5 vuxna', 'i 24 länder har aldrig varit utanför sitt eget land.', 'I Indien har bara 3 % någonsin rest utomlands, medan över 99 % har gjort det i Sverige och Nederländerna. I Kenya har 81 % aldrig lämnat landet men skulle vilja.'],
+  de: ['Etwa jeder fünfte Erwachsene', 'in 24 Ländern war noch nie außerhalb des eigenen Landes.', 'In Indien sind nur 3 % jemals ins Ausland gereist, in Schweden und den Niederlanden über 99 %. In Kenia haben 81 % das Land nie verlassen, würden es aber gern.'],
+  fi: ['Noin joka viides aikuinen', '24 maassa ei ole koskaan käynyt oman maansa ulkopuolella.', 'Intiassa vain 3 % on koskaan matkustanut ulkomaille, kun taas Ruotsissa ja Alankomaissa yli 99 %. Keniassa 81 % ei ole koskaan lähtenyt maasta, mutta haluaisi.'],
+  nb: ['Omtrent 1 av 5 voksne', 'i 24 land har aldri vært utenfor sitt eget land.', 'I India har bare 3 % noen gang reist utenlands, mens over 99 % har gjort det i Sverige og Nederland. I Kenya har 81 % aldri forlatt landet, men vil gjerne.'],
+  da: ['Omkring 1 ud af 5 voksne', 'i 24 lande har aldrig været uden for deres eget land.', 'I Indien har kun 3 % nogensinde rejst til udlandet, mens over 99 % har gjort det i Sverige og Holland. I Kenya har 81 % aldrig forladt landet, men vil gerne.'],
+  es: ['Alrededor de 1 de cada 5 adultos', 'en 24 países nunca ha salido de su propio país.', 'En la India solo el 3 % ha viajado alguna vez al extranjero, mientras que en Suecia y los Países Bajos lo ha hecho más del 99 %. En Kenia, el 81 % nunca ha salido del país, pero le gustaría.'],
+  pt: ['Cerca de 1 em cada 5 adultos', 'em 24 países nunca saiu do seu próprio país.', 'Na Índia, só 3% alguma vez viajaram para o estrangeiro, enquanto na Suécia e nos Países Baixos mais de 99% já o fizeram. No Quénia, 81% nunca saíram do país, mas gostariam.']
+};
+export function showTravel() { showFlyer(TRAVEL, '#travel', 'letter'); }
 export function showSea() { showFlyer(SEA, 'ocean plastic', 'wave'); }
 export function showPlay() { showFlyer(PLAY, 'playfulness', 'gift'); }
 let seaT = 0, seaLast = -1e9, seaShown = false, playShown = false, start = null;
