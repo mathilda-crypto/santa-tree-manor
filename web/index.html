@@ -94,7 +94,7 @@ body.in-studio header.panel{display:none}
 <body>
 <canvas id="c" tabindex="0" aria-label="Walkthrough of The Santa Tree manor and boutique"></canvas>
 <header class="panel" hidden style="display:none"><h1>The Santa Tree</h1><div id="hint">Drag to look · ↑ ↓ to walk · ← → to turn · Shift to go faster</div></header>
-<footer class="company">Content provider: Klingberg Stockholm AB (<a href="https://klingbergstockholm.com" target="_blank" rel="noopener">klingbergstockholm.com</a>), 115 46 Stockholm, org. no. 559125-3926 · Support: <a href="mailto:support@thesantatree.com">support@thesantatree.com</a> · Pictures, animations and music on The Santa Tree are created with the help of AI. · <a href="https://thesantatree.com/terms.html" target="_blank" rel="noopener">Terms of sale</a> · <a href="https://thesantatree.com/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="sources.html" id="srcLink" target="_blank" rel="noopener">Sources</a></footer><script>if(/thesantatree\.com$/.test(location.hostname))document.getElementById("srcLink").href="/sources";</script>
+<footer class="company" id="companyFoot">Content provider: Klingberg Stockholm AB (<a href="https://klingbergstockholm.com" target="_blank" rel="noopener">klingbergstockholm.com</a>), 115 46 Stockholm, org. no. 559125-3926 · Support: <a href="mailto:support@thesantatree.com">support@thesantatree.com</a> · Pictures, animations and music on The Santa Tree are created with the help of AI. · <a href="https://thesantatree.com/terms.html" target="_blank" rel="noopener">Terms of sale</a> · <a href="https://thesantatree.com/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="sources.html" id="srcLink" target="_blank" rel="noopener">Sources</a></footer><script>if(/thesantatree\.com$/.test(location.hostname))document.getElementById("srcLink").href="/sources";</script>
 <nav class="panel" aria-label="Controls">
   <div class="walk" role="group" aria-label="Walk">
     <button data-step="left" aria-label="Step left">⇠</button>
@@ -108,6 +108,7 @@ body.in-studio header.panel{display:none}
   <button id="book" hidden style="display:none">❦ Quote book</button>
   <button id="fast" aria-pressed="false">Slow walk</button>
   <button id="full" aria-pressed="false">Full screen</button>
+  <button id="info" type="button" aria-expanded="false" aria-controls="companyFoot" aria-label="About, terms and privacy" title="About, terms and privacy">i</button>
 </nav>
 <button id="action" hidden></button>
 <div id="fade" aria-hidden="true"></div>
@@ -154,7 +155,7 @@ body.in-studio header.panel{display:none}
 // after a short, growing wait. manor.js is all the manor's code in one file (scripts/tools/build.mjs); app.js and the other
 // modules are its source.
 (function () {
-  var V = '20261207-2024';   /* 7 Dec (night): the build stamp (scripts/tools/build.mjs writes it), so a new upload is never served from an old cache */
+  var V = '20261207-2032';   /* 7 Dec (night): the build stamp (scripts/tools/build.mjs writes it), so a new upload is never served from an old cache */
   /* 7 Dec (night): the manor starts first; the decoration pictures and the quotes (~0.7 MB) follow right after, and the tree's
      decorations go on when they arrive (decorate.js waits for 'stm-deco-ready') */
   var list = ['st/config.js', 'manor.js', 'st/deco-img.js', 'st/deco-premium.js', 'st/deco-photo.js', 'st/deco.js', 'st/deco-names.js', 'st/quotes.js'];
@@ -167,6 +168,39 @@ body.in-studio header.panel{display:none}
     document.body.appendChild(s);
   }
   load(0, 0);
+})();
+</script>
+<style id="mobileNav">
+/* 7 Dec (night): phones – the controls in two low rows (about 40 % lower than before), resting on the bottom edge where the
+   company line was. The company line, terms and privacy open from the small "i" button. */
+#info{display:none}
+@media(max-width:650px){
+  html body footer.company{display:none}
+  html body.show-foot footer.company{display:block;left:8px;right:8px;bottom:calc(var(--nav-h,96px) + 16px + env(safe-area-inset-bottom));border-radius:12px;padding:10px 12px;font-size:11px;box-shadow:0 8px 26px rgba(0,0,0,.5);z-index:6;background:rgba(14,30,22,.97)}
+  html body nav.panel{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));padding:6px 8px;gap:6px;border-radius:16px;justify-content:space-between}
+  html body nav.panel .ql{order:1;width:auto;gap:6px;padding:0;margin:0;border:0;justify-content:flex-start}
+  html body nav.panel .ql .ql-b{width:36px;height:36px}
+  html body nav.panel .ql .ql-b svg{width:18px;height:18px}
+  html body nav.panel #remoteBtn{order:2;width:36px;height:36px;min-height:0;padding:0}
+  html body nav.panel #full{order:3;width:36px;height:36px;min-height:0;padding:0;font-size:0;line-height:0}
+  html body nav.panel #full::before{content:'⛶';font-size:19px;line-height:1}
+  html body nav.panel #info{order:4;display:inline-grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;font:italic 700 17px Georgia,serif}
+  html body nav.panel::before{content:'';order:5;flex-basis:100%;height:0}
+  html body nav.panel #jump{order:6;flex:1 1 120px;width:auto;height:38px;min-height:0;font-size:15px;padding-top:0;padding-bottom:0}
+  html body nav.panel #reset{order:7;height:38px;min-height:0;padding:0 11px;font-size:14px}
+  html body nav.panel #fast{order:8;height:38px;min-height:0;padding:0 11px;font-size:14px}
+  html body #action{bottom:calc(var(--nav-h,96px) + 18px + env(safe-area-inset-bottom))}
+  html body #action.corner{bottom:calc(var(--nav-h,96px) + 18px + env(safe-area-inset-bottom))}
+  html body .deco-tray,html body .deco-hand,html body #remote{bottom:calc(var(--nav-h,96px) + 16px + env(safe-area-inset-bottom))}
+}
+</style>
+<script>
+(function () {   /* 7 Dec (night): the "i" button on phones, the panel's height for things placed above it, and no Full screen where it can't work (iPhone) */
+  var nav = document.querySelector('nav.panel'), info = document.getElementById('info'), full = document.getElementById('full');
+  if (full && !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) full.style.display = 'none';
+  if (info) info.addEventListener('click', function () { var on = document.body.classList.toggle('show-foot'); info.setAttribute('aria-expanded', on ? 'true' : 'false'); info.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  function h() { if (nav) document.documentElement.style.setProperty('--nav-h', nav.offsetHeight + 'px'); }
+  h(); addEventListener('resize', h); setInterval(h, 2000);
 })();
 </script>
 </body>
