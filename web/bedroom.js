@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { load } from './roomsets.js';
 import * as Lights from './lights.js';
 
-export const BED = { x: -14.7, z: -6.9, y: 3.6, mat: 2.2, rim: 2.68 };
+export const BED = { x: -14.7, z: -7.8, y: 3.6, mat: 2.2, rim: 2.68 };   // 7 Dec (late evening): 0.9 m further back (was z -6.9), so there is room to stand in front of the Sleep Closet
 const ROOM = { x0: -18.5, x1: -10.9, z0: -11.4, z1: -2.2, level: 1 };
 // the opening in the drapes: turned towards the door from the gallery (Blender +x -> three (cos, -sin))
 const GAP_RY = 0.56, GAP = { x: Math.cos(GAP_RY), z: -Math.sin(GAP_RY) }, DRAPE_R = 2.8, GAP_COS = Math.cos(0.5);

@@ -12,10 +12,11 @@ import * as Music from './music.js';
 const ROOM = { x0: -18.5, x1: -10.9, z0: -11.4, z1: -2.2, y: 3.6, level: 1 };   // the white bedroom (bedroom.js)
 const S = 0.8, AT = { x: -13.6, z: -2.22 - 0.62 * S };   // the back against the wall at z = -2.2, facing into the room
 const FOOT = { x0: AT.x - 1.66 * S, x1: AT.x + 1.66 * S, z0: AT.z - 0.62 * S, z1: AT.z + 0.62 * S };   // where you cannot walk
-const GAUGES = ['Worry', 'Stress', 'Anxiety', 'Decisions', 'Relationships', 'Money', 'Unfinished Tasks', 'Tomorrow', 'Sleep Pressure'];
+const GAUGES = ['Worry', 'Stress', 'Anxiety', 'Decisions', 'Relationships', 'Money', 'Unfinished Tasks', 'Tomorrow', 'Sleep Pressure', 'Aging'];
+const LABEL = { Aging: 'Aging (getting older)' };   /* 7 Dec (late evening): a tenth gauge, an alarm clock on top of the cabinet */
 const LEVELS = ['Low', 'Medium', 'High'];
 let root = null, mixer = null, actions = new Map(), values = new Map(), anims = new Map(), lightMats = [], ready = false;
-const st = { door: false, drawers: [false, false], thread: false, off: false, gauges: Array(9).fill(0) };
+const st = { door: false, drawers: [false, false], thread: false, off: false, gauges: Array(10).fill(0) };
 let inRoom = false, party = false, panel = null, ui = {}, ctx = null;
 
 export function build(c) {
@@ -31,6 +32,25 @@ export function build(c) {
         if (/light/i.test(m.name)) { m.userData.e0 = m.emissiveIntensity || 1; lightMats.push(m); }
       });
       root.add(g.scene);
+      { // 7 Dec (late evening): "Aging (getting older)": a copy of the Tomorrow alarm clock on top of the cabinet, with its own label and its own lever
+        const src = g.scene.getObjectByName('Instrument_TOMORROW'), clip = g.animations.find(a => a.name === 'Tomorrow');
+        if (src && clip) {
+          const ag = src.clone(true); ag.name = 'Instrument_AGING';
+          ag.traverse(o => { if (o.name === 'Slider_7') o.name = 'Slider_9'; else if (o.name === 'Control_7') o.name = 'Control_9'; });
+          const old = ag.getObjectByName('TOMORROW'); if (old) old.visible = false;
+          const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d');
+          x.fillStyle = '#5a3a20'; x.font = '600 62px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; if ('letterSpacing' in x) x.letterSpacing = '6px'; x.fillText('AGING', 256, 50);
+          const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+          const label = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.094), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false }));
+          label.position.set(0, 0.609, 0.29); ag.add(label);
+          const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 0.62), new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.5 }));   /* a white stand under the clock */
+          plinth.position.set(0, 0.025, 0.12); ag.add(plinth);
+          ag.position.set(0, 3.41, -0.05); g.scene.add(ag);
+          ag.traverse(o => { if (o.isMesh) o.userData.closet = true; });
+          const a2 = clip.clone(); a2.name = 'Aging'; a2.tracks.forEach(t => { t.name = t.name.replace(/^Slider_7\b/, 'Slider_9').replace(/^Control_7\b/, 'Control_9'); });
+          g.animations.push(a2);
+        }
+      }
       mixer = new THREE.AnimationMixer(g.scene);
       for (const clip of g.animations) { const a = mixer.clipAction(clip); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play(); a.paused = true; a.time = 0; actions.set(clip.name, a); values.set(clip.name, 0); }
       mixer.update(0); ready = true; paint();
@@ -67,19 +87,18 @@ function reset() { setDoor(false); setDrawer(0, false); setDrawer(1, false); GAU
 export const state = () => JSON.parse(JSON.stringify(st));
 export const isParty = () => party;
 
-const CSS = `.sc-panel{position:fixed;right:14px;top:70px;z-index:9;width:min(340px,calc(100vw - 28px));max-height:calc(100vh - 210px);overflow:auto;background:#24211cf2;color:#f8eddb;border:1px solid #5b4c39;border-radius:12px;padding:16px 16px 14px;box-shadow:0 14px 40px #000a;font:14px/1.45 system-ui,sans-serif}
+const CSS = `.sc-panel{position:fixed;right:14px;top:70px;z-index:9;width:min(340px,calc(100vw - 28px));max-height:calc(100vh - 210px);overflow:auto;background:#fffdf8f5;color:#3a2c1c;border:1.5px solid #c9a456;border-radius:12px;padding:16px 16px 14px;box-shadow:0 14px 40px #000a;font:14px/1.45 system-ui,sans-serif}
 .sc-panel[hidden]{display:none}
-.sc-panel h2{font:normal 23px/1.1 Georgia,serif;margin:0 30px 4px 0}.sc-panel h3{font:normal 17px/1.1 Georgia,serif;margin:14px 0 7px;color:#e4bf79}
-.sc-panel p{margin:0 0 10px;color:#d0bea5}
-.sc-panel button{font:inherit;color:inherit;background:#322d25;border:1px solid #5b4c39;border-radius:6px;padding:7px 8px;cursor:pointer;min-height:36px}
-.sc-panel button:hover{border-color:#e4bf79}.sc-panel button:focus-visible{outline:2px solid #f1ce7b;outline-offset:2px}
-.sc-panel button[aria-pressed=true]{background:#e2c48e;color:#292016;border-color:#e2c48e}
+.sc-panel h2{font:normal 23px/1.1 Georgia,serif;margin:0 30px 4px 0;color:#3a2c1c}.sc-panel h3{font:normal 17px/1.1 Georgia,serif;margin:14px 0 7px;color:#9a7428}
+.sc-panel p{margin:0 0 10px;color:#7a6446}
+.sc-panel button{font:inherit;color:#5a4220;background:#fffaf0;border:1px solid #d6b878;border-radius:6px;padding:7px 8px;cursor:pointer;min-height:36px}
+.sc-panel button:hover{border-color:#b88a2e;background:#fbf1dc}.sc-panel button:focus-visible{outline:2px solid #b88a2e;outline-offset:2px}
+.sc-panel button[aria-pressed=true]{background:linear-gradient(180deg,#e9c977,#c99a3c);color:#2e2010;border-color:#b88a2e;box-shadow:inset 0 1px 0 #fff3c9}   /* 7 Dec (late evening): white with gold controls */
 .sc-row{display:flex;flex-wrap:wrap;gap:6px}.sc-row button{font-size:13px}
-.sc-g{display:grid;grid-template-columns:minmax(98px,1fr) repeat(3,minmax(46px,1fr));align-items:center;gap:4px;padding:3px 0;border-bottom:1px solid #3e352a}
+.sc-g{display:grid;grid-template-columns:minmax(98px,1fr) repeat(3,minmax(46px,1fr));align-items:center;gap:4px;padding:3px 0;border-bottom:1px solid #efe3c8}
 .sc-g span{font-size:12.5px}.sc-g button{font-size:11.5px;padding:4px 2px;min-height:32px}
-.sc-g button[aria-pressed=true][data-l="0"]{background:#bdc999;border-color:#bdc999}.sc-g button[aria-pressed=true][data-l="2"]{background:#e7ad98;border-color:#e7ad98}
 .sc-x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%!important;padding:0!important;font-size:18px!important}
-.sc-music{margin-top:10px;font-size:12.5px;color:#e4bf79}
+.sc-music{margin-top:10px;font-size:12.5px;color:#9a7428}
 .sc-foot{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
 @media(max-width:600px){.sc-panel{left:8px;right:8px;top:62px;width:auto;max-height:38vh;padding:12px 12px 10px;border-radius:10px}.sc-panel h2{font-size:19px}.sc-panel>p:first-of-type{display:none}.sc-panel h3{margin:10px 0 5px;font-size:15px}.sc-g{grid-template-columns:minmax(84px,1fr) repeat(3,minmax(40px,1fr))}.sc-x{top:6px;right:6px}}   /* 7 Dec (evening): on a phone a compact panel at the top, so the cabinet can be seen moving */`;
 function makePanel() {
@@ -94,7 +113,7 @@ function makePanel() {
   document.body.appendChild(panel);
   const gw = panel.querySelector('.sc-gauges');
   ui.g = GAUGES.map((name, i) => { const row = document.createElement('div'); row.className = 'sc-g'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', name);
-    row.innerHTML = `<span>${name}</span>` + LEVELS.map((l, j) => `<button type="button" data-l="${j}">${l}</button>`).join(''); gw.appendChild(row);
+    row.innerHTML = `<span>${LABEL[name] || name}</span>` + LEVELS.map((l, j) => `<button type="button" data-l="${j}">${l}</button>`).join(''); gw.appendChild(row);
     const bs = [...row.querySelectorAll('button')]; bs.forEach((b, j) => b.onclick = () => setGauge(i, j)); return bs; });
   const on = (k, f) => panel.querySelector(`[data-k="${k}"]`).onclick = f;
   on('door', () => setDoor(!st.door)); on('d0', () => setDrawer(0, !st.drawers[0])); on('d1', () => setDrawer(1, !st.drawers[1]));
@@ -139,5 +158,5 @@ export function blocks(x, z, level) { return level === ROOM.level && x > FOOT.x0
 const _p = new THREE.Vector3();
 export function spots(out, px, pz, level) {
   if (!ready || level !== ROOM.level || Math.hypot(px - AT.x, pz - AT.z) > 4.5) return;
-  out.push({ key: 'sleepCloset', text: 'The Sleep Closet · click to open', x: AT.x, y: ROOM.y + 3.41 * S + 0.15, z: AT.z, range: 4.5 });
+  out.push({ key: 'sleepCloset', text: 'The Sleep Closet · click to open', x: AT.x, y: ROOM.y + (3.41 + 0.78) * S + 0.12, z: AT.z, range: 4.5 });   /* above the Aging clock */
 }
