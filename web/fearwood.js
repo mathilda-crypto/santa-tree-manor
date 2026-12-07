@@ -43,7 +43,7 @@ export function sign(garden) {
 }
 
 // ---------------------------------------------------------------- the wood
-const S = { scene: null, trees: [], shades: [], eyes: [], t: 0, lamp: null, mist: null, scare: 8, audio: null, ui: null, onOut: null };
+const S = { clouds: [], cloudT: 4, scene: null, trees: [], shades: [], eyes: [], t: 0, lamp: null, mist: null, scare: 8, audio: null, ui: null, onOut: null };
 function deadTree(h) {   // a black, bare, crooked tree: a leaning trunk and a few clawing branches
   const gs = [], lean = (rnd() - 0.5) * 0.25;
   const tr = new THREE.CylinderGeometry(0.06, 0.22, h, 6); tr.translate(0, h / 2, 0); tr.rotateZ(lean); gs.push(tr);
@@ -51,6 +51,21 @@ function deadTree(h) {   // a black, bare, crooked tree: a leaning trunk and a f
   for (let i = 0; i < n; i++) { const L = 0.8 + rnd() * 1.8, b = new THREE.CylinderGeometry(0.015, 0.06, L, 4); b.translate(0, L / 2, 0); b.rotateZ((rnd() < 0.5 ? -1 : 1) * (0.6 + rnd() * 0.8)); b.rotateY(rnd() * 6.28);
     const y = h * (0.45 + rnd() * 0.5); b.translate(-Math.sin(lean) * y, y * Math.cos(lean), 0); gs.push(b); }
   return mergeGeometries(gs.map(g => g.toNonIndexed()));
+}
+function cloudTex() {   // a black, billowing cloud with smoky fingers reaching down
+  return canvasTex(256, 384, (c, w, h) => {
+    c.filter = 'blur(6px)';
+    for (let i = 0; i < 40; i++) { const x = 128 + (rnd() - 0.5) * 150, y = 60 + rnd() * 110, r = 30 + rnd() * 45; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(0,0,0,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+    c.filter = 'blur(4px)'; c.lineCap = 'round';
+    for (let f = 0; f < 6; f++) { let x = 60 + f * 28 + (rnd() - 0.5) * 16, y = 150; c.lineWidth = 16 - f % 3 * 3; c.strokeStyle = 'rgba(0,0,0,.85)'; c.beginPath(); c.moveTo(x, y);
+      for (let k = 0; k < 6; k++) { x += (rnd() - 0.5) * 28 + (x < 128 ? -4 : 4); y += 30 + rnd() * 10; c.lineWidth *= 0.82; c.lineTo(x, y); } c.stroke(); }
+  });
+}
+function whoosh() {
+  const A = S.audio; if (!A) return; const { ctx, dry, wet } = A, t = ctx.currentTime;
+  const n = ctx.createBufferSource(); n.buffer = A.noise; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2; bp.frequency.setValueAtTime(2200, t); bp.frequency.exponentialRampToValueAtTime(180, t + 0.9);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 0.5); g.gain.exponentialRampToValueAtTime(0.001, t + 1.3);
+  n.connect(bp); bp.connect(g); g.connect(dry); g.connect(wet); n.start(t, Math.random() * 2); n.stop(t + 1.4);
 }
 function shadeTex() {   // a tall thin figure, blurred at the edges, long arms, two red eyes
   return canvasTex(128, 256, (c, w, h) => {
@@ -82,6 +97,9 @@ export function build() {
   const st = shadeTex(), et = eyesTex();
   for (let i = 0; i < 10; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, transparent: true, opacity: 0, depthWrite: false, fog: false, color: 0x000000 }));
     s.scale.set(1.15, 2.4, 1); s.center.set(0.5, 0); sc.add(s); S.shades.push({ s, a: rnd() * 6.28, r: 9 + rnd() * 6, k: 0, want: 0, wait: rnd() * 6, life: 0 }); }
+  const ct = cloudTex();   // 7 Dec: black clouds that come down fast from above, reach for you and vanish
+  for (let i = 0; i < 4; i++) { const parts = []; for (let k = 0; k < 3; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, transparent: true, opacity: 0, depthWrite: false, fog: false, color: 0x000000 })); sp.center.set(0.5, 0.15); sp.visible = false; sc.add(sp); parts.push(sp); }
+    S.clouds.push({ parts, t: -1, from: new THREE.Vector3(), to: new THREE.Vector3() }); }
   for (let i = 0; i < 16; i++) { const e = new THREE.Sprite(new THREE.SpriteMaterial({ map: et, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); e.scale.set(0.46, 0.23, 1); sc.add(e); S.eyes.push({ e, t: rnd() * 10, on: 0 }); }
   return sc;
 }
@@ -104,6 +122,16 @@ export function tick(dt, p, camera) {
     e.t -= dt; if (e.t <= 0) { if (e.on) { e.on = 0; e.t = 2 + Math.random() * 8; } else { e.on = 1; e.t = 1.5 + Math.random() * 4; const a = Math.random() * 6.28, r = 6 + Math.random() * 12; e.e.position.set(p.x + Math.cos(a) * r, 0.9 + Math.random() * 1.4, p.z + Math.sin(a) * r); } }
     const blink = Math.sin(S.t * 3 + e.t * 5) > 0.97 ? 0 : 1; e.e.material.opacity += ((e.on ? blink : 0) - e.e.material.opacity) * Math.min(1, dt * 6);
   }
+  S.cloudT -= dt;
+  if (S.cloudT <= 0) { S.cloudT = 4 + Math.random() * 6; const c = S.clouds.find(q => q.t < 0);
+    if (c) { const a = Math.atan2(fz, fx) + (Math.random() - 0.5) * 1.1, d0 = 4 + Math.random() * 3, d1 = 1.7 + Math.random() * 0.8;
+      c.from.set(p.x + Math.cos(a) * d0, 10 + Math.random() * 3, p.z + Math.sin(a) * d0); c.to.set(p.x + Math.cos(a) * d1, 1.0 + Math.random() * 0.4, p.z + Math.sin(a) * d1); c.t = 0; c.parts.forEach(sp => sp.visible = true); whoosh(); } }
+  for (const c of S.clouds) { if (c.t < 0) continue; c.t += dt;
+    const T = c.t, down = Math.min(1, T / 0.75), e = down * down * (3 - 2 * down), fade = T < 1.05 ? 1 : Math.max(0, 1 - (T - 1.05) / 0.35);
+    c.parts.forEach((sp, k) => { const lag = Math.max(0, e - k * 0.12); sp.position.lerpVectors(c.from, c.to, lag); sp.position.y += k * 0.9 * (1 - e) + k * 0.5;
+      const sc = (1.6 + e * 1.8) * (1 - k * 0.15) * (T > 1.05 ? 1 + (T - 1.05) * 1.5 : 1); sp.scale.set(sc * 0.75 + Math.sin(T * 9 + k) * 0.08, sc * (1.1 + 0.25 * Math.sin(T * 6 + k)), 1);
+      sp.material.opacity = 0.95 * Math.min(1, T * 5) * fade * (1 - k * 0.2); });
+    if (T > 1.45) { c.t = -1; c.parts.forEach(sp => { sp.visible = false; sp.material.opacity = 0; }); } }
   S.mist.position.set(p.x * 0.6, 0, p.z * 0.6); S.mist.rotation.y += dt * 0.02;
   S.scare -= dt;   // now and then: one rushes at you, with a scream
   if (S.scare <= 0) { S.scare = 18 + Math.random() * 20; const h = S.shades[0]; h.a = Math.atan2(fz, fx) + (Math.random() - 0.5) * 0.4; h.r = 3.2; h.want = 1; h.life = 0.7; h.k = 1; h.s.position.set(p.x + Math.cos(h.a) * 3.2, 0, p.z + Math.sin(h.a) * 3.2); scream(1.3); }
@@ -179,4 +207,4 @@ export function enter(onOut) {
 }
 export function leave() { stopSound(); if (S.ui) S.ui.hidden = true; }
 export const inside = () => !!S.audio || (S.ui && !S.ui.hidden);
-export function _state() { return { shades: S.shades.filter(h => h.k > 0.3).length, eyes: S.eyes.filter(e => e.on).length, sound: !!S.audio }; }
+export function _state() { return { clouds: S.clouds.filter(c => c.t >= 0).length, shades: S.shades.filter(h => h.k > 0.3).length, eyes: S.eyes.filter(e => e.on).length, sound: !!S.audio }; }
