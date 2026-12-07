@@ -9,6 +9,7 @@
 // Furniture made in Blender (scripts/final_a.py → st/final/Houses_Set.json). Inside, the floor is 0.5 m up.
 import * as THREE from 'three';
 import * as Names from './nameplates.js';
+import * as GymRuler from './gymruler.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 
@@ -115,6 +116,7 @@ export function build({ scene, wings, colliders, env }) {
         const gr = q.createLinearGradient(0, y - 120, 0, y + 120); gr.addColorStop(0, '#9a6a14'); gr.addColorStop(0.5, '#523203'); gr.addColorStop(1, '#a27218');
         q.fillStyle = 'rgba(255,250,232,.85)'; q.fillText(txt, 1024, y + 8); q.lineWidth = 12; q.strokeStyle = 'rgba(40,22,0,.9)'; q.strokeText(txt, 1024, y); q.fillStyle = gr; q.fillText(txt, 1024, y); });
       cheat.position.set((wx(0) + wx(3.66)) / 2, Y + 3.82, IN.z0 + 0.08); gG.add(cheat);
+      GymRuler.build({ group: gG, x: wx(3.42), z: wz(0.225), y0: Y + 0.012, top: Y + 0.014 + 3.30, colliders });   // 7 Dec (night): a height board on its right edge, from the floor, its headpiece on the top of the wall (3.3 m)
       const mat = words('', 1.36, 0.136, '', (q, c) => { q.fillStyle = 'rgba(232,240,226,.88)'; q.textBaseline = 'middle'; q.font = '600 120px "Avenir Next","Helvetica Neue",Arial,sans-serif';
         const a = 'SLOW INHALE EXHALE', b = 'NAMASTE', sp = 46, gap = 260; const wid = s => [...s].reduce((n, ch) => n + q.measureText(ch).width + sp, -sp);
         const tot = wid(a) + gap + wid(b), k = Math.min(1, 1900 / tot); q.setTransform(k, 0, 0, 1, 1024 * (1 - k), 0); let x = (2048 - tot) / 2; for (const ch of a) { q.fillText(ch, x, c.height / 2 + 6); x += q.measureText(ch).width + sp; } x += gap - sp; for (const ch of b) { q.fillText(ch, x, c.height / 2 + 6); x += q.measureText(ch).width + sp; } });
