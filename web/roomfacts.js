@@ -242,6 +242,21 @@ const WISH = {
   es: ['Las tarjetas regalo', 'encabezan las listas de deseos navideños: el 47 % de los compradores en EE. UU. quiere una este año.', 'Les siguen la ropa (44 %), los libros y otros medios (25 %) y la belleza (24 %). También se regalan más experiencias: el 27 % piensa hacerlo, frente al 19 % de hace cinco años.'],
   pt: ['Os cartões-oferta', 'lideram as listas de desejos de Natal: 47% dos compradores nos EUA querem receber um este ano.', 'Seguem-se a roupa (44%), os livros e outros meios (25%) e a beleza (24%). Também se oferecem mais experiências: 27% planeiam fazê-lo, contra 19% há cinco anos.']
 };
+// 7 Dec (night): by the front steps of the house. Talker Research for Dave & Buster's, 5,000 U.S. adults (100 per state),
+// online 21 Apr – 1 May 2026 (talkerresearch.com/are-us-adults-having-enough-fun): 48% say their life lacks fun, 52% that fun is
+// harder to have than 10 years ago, 12% can't remember their last full free day for fun, and those short of fun want 17 more hours a week.
+export const FUN_AT = { x: -3.5, z: 5.6 };
+const FUN = {
+  en: ['The fun deficit', '48% of adults in the US say their life lacks fun right now – and 52% find fun harder to have than 10 years ago.', '12% can\u2019t remember their last full free day for fun. Those short of fun say they would need about 17 more hours of it a week.'],
+  sv: ['Nöjesunderskottet', '48 % av de vuxna i USA säger att livet just nu saknar roliga stunder – och 52 % tycker att det är svårare att ha roligt än för tio år sedan.', '12 % minns inte när de senast hade en hel ledig dag att bara ha roligt. De som har för lite roligt säger att de skulle behöva ungefär 17 timmar till i veckan.'],
+  de: ['Das Spaßdefizit', '48 % der Erwachsenen in den USA sagen, dass ihrem Leben gerade der Spaß fehlt – und 52 % finden es schwerer als vor zehn Jahren, Spaß zu haben.', '12 % wissen nicht mehr, wann sie zuletzt einen ganzen freien Tag nur zum Vergnügen hatten. Wem Spaß fehlt, der bräuchte nach eigener Schätzung etwa 17 Stunden mehr pro Woche.'],
+  fi: ['Hauskuusvaje', '48 % yhdysvaltalaisista aikuisista sanoo, että heidän elämästään puuttuu nyt hauskuutta – ja 52 % kokee hauskanpidon vaikeammaksi kuin kymmenen vuotta sitten.', '12 % ei muista, milloin heillä oli viimeksi kokonainen vapaapäivä pitää hauskaa. Ne, joilta hauskuus puuttuu, arvioivat tarvitsevansa noin 17 tuntia lisää viikossa.'],
+  nb: ['Morounderskuddet', '48 % av voksne i USA sier at livet deres mangler moro akkurat nå – og 52 % synes det er vanskeligere å ha det gøy enn for ti år siden.', '12 % husker ikke sist de hadde en hel fridag bare for moro skyld. De som har for lite moro, anslår at de trenger rundt 17 timer mer i uka.'],
+  da: ['Sjovunderskuddet', '48 % af voksne i USA siger, at deres liv mangler sjov lige nu – og 52 % synes, det er sværere at have det sjovt end for ti år siden.', '12 % kan ikke huske, hvornår de sidst havde en hel fridag bare til at have det sjovt. De, der mangler sjov, mener, de har brug for omkring 17 timer mere om ugen.'],
+  es: ['El déficit de diversión', 'El 48 % de los adultos en EE. UU. dice que ahora mismo a su vida le falta diversión, y el 52 % cree que divertirse es más difícil que hace diez años.', 'El 12 % no recuerda cuándo tuvo por última vez un día libre entero para divertirse. Quienes se divierten poco calculan que necesitarían unas 17 horas más a la semana.'],
+  pt: ['O défice de diversão', '48% dos adultos nos EUA dizem que agora falta diversão na sua vida – e 52% acham que divertir-se é mais difícil do que há dez anos.', '12% não se lembram da última vez que tiveram um dia livre inteiro para se divertirem. Quem se diverte pouco estima que precisaria de cerca de 17 horas a mais por semana.']
+};
+export function showFun() { showFlyer(FUN, '#fun', 'heart'); }
 export function showWish() { showFlyer(WISH, '#wishes', 'gift'); }
 export function showSea() { showFlyer(SEA, 'ocean plastic', 'wave'); }
 export function showPlay() { showFlyer(PLAY, 'playfulness', 'gift'); }

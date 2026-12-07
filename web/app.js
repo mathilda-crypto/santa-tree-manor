@@ -683,7 +683,8 @@ const SCENES = {
     jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.3, 3.2, 1.43, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
 };
 Bulbs.add(SCENES.aquarium.scene, { x: 2.1, z: -5.1, y0: Aqua.floorY(-5.1), where: 'aquarium', open: () => RoomFacts.showSea() });   // 6 Dec: the sea flyer's bulb
-Bulbs.add(SCENES.aquarium.scene, { x: 2.6, z: 1.8, y0: Aqua.floorY(1.8) + 0.3, where: 'aquarium', open: () => RoomFacts.showPlay() });   // and the one by the balls
+Bulbs.add(SCENES.aquarium.scene, { x: 0, z: 3.2, y0: Aqua.floorY(3.2) + 0.95, size: 2.8, cord: 7, where: 'aquarium', open: () => RoomFacts.showPlay() });   // and the one by the balls (7 Dec, night: bigger, hanging on a cord over the middle of the pit)
+Bulbs.add(garden, { x: RoomFacts.FUN_AT.x, z: RoomFacts.FUN_AT.z, where: 'garden', open: () => RoomFacts.showFun(), pooled: true });   // 7 Dec (night): the fun deficit, by the front steps
 let active = 'garden';
 const player = { x: 0, z: 34, yaw: 0, pitch: -0.02 };
 
