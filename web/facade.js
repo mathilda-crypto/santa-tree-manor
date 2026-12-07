@@ -440,9 +440,6 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
     for (let k = 0; k <= 6; k++) Fb.box(M.white, ow, 0.06, 0.07, X, y0 + k * (oh - 0.06) / 6, 0.13);
     Fb.box(M.brass, 0.05, 0.16, 0.1, X - 0.12, y0 + 1.25, 0.2); Fb.box(M.brass, 0.05, 0.16, 0.1, X + 0.12, y0 + 1.25, 0.2);
     for (let k = 0; k < 3; k++) Fb.box(M.step, ow + 0.6, (y0 - DY) / 3, 0.38 * (3 - k), X, DY + k * (y0 - DY) / 3, 0.19 * (3 - k) + 0.02);   // steps down to the deck
-    const zb = -D - DW + 0.06, xs0 = -W / 2 - DW + 0.06, xs1 = W / 2 + DW - 0.06, seg = (a, b, c, d) => { Deck.railing(garden, a, b, c, d, DY); rect(Math.min(a, c) - 0.05, Math.max(a, c) + 0.05, Math.min(b, d) - 0.05, Math.max(b, d) + 0.05); };
-    seg(xs0, zb, -1.6, zb); seg(1.6, zb, xs1, zb);                         // the railing round the deck, open in the middle at the back
-    seg(xs0, zb, xs0, -2.2); seg(xs1, zb, xs1, -2.2);                     // and down the sides, open at the front corners
     spots.kitchenDoor = { x: -X, z: -D };
   }
   return { doors, steps, spots };

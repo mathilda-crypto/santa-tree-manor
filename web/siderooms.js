@@ -58,28 +58,22 @@ function curtainTex() {
   });
 }
 // the view out of the windows: a snowy night with spruces and a few warm lights
-function nightView() {
+function nightView() {   // 7 Dec: the soft darkness of the real garden: a dusky violet sky, a rose glow at the horizon, misty grey-blue spruces, blue-grey snow
   return canvasTex(2048, 1024, (g, w, h) => {
-    const sky = g.createLinearGradient(0, 0, 0, h * 0.62);
-    sky.addColorStop(0, '#060b22'); sky.addColorStop(0.7, '#132552'); sky.addColorStop(1, '#2c4377'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 700; i++) { const y = rand() * h * 0.55; g.fillStyle = `rgba(255,255,255,${0.3 + rand() * 0.7})`; const r = rand() < 0.08 ? 1.6 : 0.8; g.beginPath(); g.arc(rand() * w, y, r, 0, 7); g.fill(); }
     const gy = h * 0.62;
-    // far forest
-    for (let i = 0; i < 90; i++) { const x = rand() * w, th = 40 + rand() * 90, tw = th * 0.42; g.fillStyle = `rgb(${18 + rand() * 8},${32 + rand() * 10},${48 + rand() * 12})`; g.beginPath(); g.moveTo(x, gy - th); g.lineTo(x + tw / 2, gy + 4); g.lineTo(x - tw / 2, gy + 4); g.fill(); }
-    // snow ground
-    const sn = g.createLinearGradient(0, gy, 0, h); sn.addColorStop(0, '#9fb2d6'); sn.addColorStop(1, '#dfe7f6'); g.fillStyle = sn; g.fillRect(0, gy, w, h - gy);
-    // near snowy spruces with fairy lights
-    for (let i = 0; i < 14; i++) {
-      const x = (i + 0.5) / 14 * w + (rand() - 0.5) * 60, base = gy + 30 + rand() * 60, th = 170 + rand() * 120, tw = th * 0.5;
-      for (let k = 0; k < 6; k++) {
-        const y1 = base - th * (k / 6), y0 = base - th * ((k + 1.6) / 6), ww = tw * (1 - k / 7);
-        g.fillStyle = '#1b3328'; g.beginPath(); g.moveTo(x, y0); g.lineTo(x + ww / 2, y1); g.lineTo(x - ww / 2, y1); g.fill();
-        g.fillStyle = 'rgba(235,242,255,.85)'; g.beginPath(); g.moveTo(x, y0 + 4); g.lineTo(x + ww / 2.4, y1 - 6); g.lineTo(x + ww / 2.8, y1 - 2); g.lineTo(x, y0 + 14); g.lineTo(x - ww / 2.8, y1 - 2); g.lineTo(x - ww / 2.4, y1 - 6); g.fill();
-      }
-      for (let k = 0; k < 22; k++) { const t = rand(), yy = base - th * t * 0.95, xx = x + (rand() - 0.5) * tw * (1 - t) * 0.9; g.fillStyle = 'rgba(255,205,120,.95)'; g.beginPath(); g.arc(xx, yy, 2.2, 0, 7); g.fill(); g.fillStyle = 'rgba(255,190,100,.18)'; g.beginPath(); g.arc(xx, yy, 7, 0, 7); g.fill(); }
-    }
-    // a lantern path glow
-    for (let i = 0; i < 8; i++) { const x = rand() * w, y = gy + 80 + rand() * 120; const rg = g.createRadialGradient(x, y, 0, x, y, 40); rg.addColorStop(0, 'rgba(255,200,120,.9)'); rg.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = rg; g.fillRect(x - 40, y - 40, 80, 80); }
+    const sky = g.createLinearGradient(0, 0, 0, gy);
+    sky.addColorStop(0, '#4f5480'); sky.addColorStop(0.55, '#5e6090'); sky.addColorStop(0.82, '#76709a'); sky.addColorStop(0.93, '#b08c9a'); sky.addColorStop(1, '#c89a96'); g.fillStyle = sky; g.fillRect(0, 0, w, gy + 2);
+    for (let i = 0; i < 160; i++) { const y = rand() * gy * 0.7; g.fillStyle = `rgba(235,235,255,${0.25 + rand() * 0.5})`; g.beginPath(); g.arc(rand() * w, y, rand() < 0.1 ? 2.2 : 1.2, 0, 7); g.fill(); }
+    const sn = g.createLinearGradient(0, gy, 0, h); sn.addColorStop(0, '#7a84a4'); sn.addColorStop(1, '#7584a2'); g.fillStyle = sn; g.fillRect(0, gy, w, h - gy);
+    // a low-poly spruce: stacked tiers with a slightly lighter left side, on a short trunk
+    const spruce = (x, base, th, col, lit) => { const tw = th * 0.62;
+      g.fillStyle = col; g.fillRect(x - th * 0.018, base - th * 0.08, th * 0.036, th * 0.1);
+      for (let k = 0; k < 5; k++) { const y1 = base - th * 0.06 - th * 0.16 * k, y0 = y1 - th * 0.36, ww = tw * (1 - k * 0.17);
+        g.fillStyle = col; g.beginPath(); g.moveTo(x, y0); g.lineTo(x + ww / 2, y1); g.lineTo(x - ww / 2, y1 + th * 0.015); g.fill();
+        g.fillStyle = lit; g.beginPath(); g.moveTo(x, y0); g.lineTo(x - ww / 2, y1 + th * 0.015); g.lineTo(x - ww * 0.18, y1 - th * 0.02); g.fill(); } };
+    const rows = [[70, 70, 130, '#8a8eab', '#9397b2', 0], [46, 110, 190, '#737a98', '#7c83a0', 10], [26, 170, 290, '#5e667f', '#666e88', 22], [12, 260, 420, '#4f566d', '#585f77', 40]];
+    for (const [n, h0, h1, col, lit, dy] of rows) for (let i = 0; i < n; i++) spruce(rand() * w, gy + dy + rand() * 10, h0 + rand() * (h1 - h0), col, lit);
+    const fog = g.createLinearGradient(0, gy - 140, 0, gy + 60); fog.addColorStop(0, 'rgba(120,124,160,0)'); fog.addColorStop(0.7, 'rgba(120,128,165,.28)'); fog.addColorStop(1, 'rgba(120,132,165,0)'); g.fillStyle = fog; g.fillRect(0, gy - 140, w, 200);
   });
 }
 
@@ -412,7 +406,8 @@ export function hallReady({ scene, hallDoors }) {
     const H = 16, view = (w, x, z, ry) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, H), M.view); p.position.set(x, 1.2 - H * 0.38 + H / 2, z); /* horizon at about garden level */ p.rotation.y = ry; group.add(p); };
     view(18, s * MID, FRONT + 6, Math.PI);
     view(18, s * MID, BACK - 6, 0);
-    { const d = new THREE.Mesh(new THREE.PlaneGeometry(OUT - IN + 1.2, 2.4), Deck.deckMat((OUT - IN + 1.2) / 2.2, 2.4 / 2.2)); d.rotation.x = -Math.PI / 2; d.position.set(s * MID, -0.04, BACK - T - 1.2); group.add(d); Deck.railing(group, s * (IN - 0.6), BACK - T - 2.34, s * (OUT + 0.6), BACK - T - 2.34, -0.04); }   // 7 Dec: the dark wood deck and its railing outside the back windows
+    { const d = new THREE.Mesh(new THREE.PlaneGeometry(OUT - IN + 1.2, 2.4), Deck.deckMat((OUT - IN + 1.2) / 2.2, 2.4 / 2.2)); d.rotation.x = -Math.PI / 2; d.position.set(s * MID, -0.04, BACK - T - 1.2); group.add(d);
+      const sn = new THREE.Mesh(new THREE.PlaneGeometry(22, 4.2), new THREE.MeshBasicMaterial({ color: 0x7a84a4, fog: false })); sn.rotation.x = -Math.PI / 2; sn.position.set(s * MID, -0.08, BACK - T - 2.4 - 2.1); group.add(sn); }   // 7 Dec: the dark wood deck outside the back windows (no railing: you step straight out), then snow
     view(34, s * (OUT + 6), (FRONT + BACK) / 2, -s * Math.PI / 2);
   }
   if (bedroomCurtain) bedroomCurtain.userData.sheer = true;   // 5 Dec (night): the white bedroom keeps its white sheer curtains; the colour in the remote is for the other rooms
