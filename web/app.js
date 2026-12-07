@@ -35,6 +35,7 @@ import * as GardenModels from './gardenmodels.js';
 import * as Cafe from './cafe.js';
 import * as Cottages from './cottages.js';
 import * as Kitchen from './kitchen.js';
+import * as Milkshake from './milkshake.js';
 import * as Salon from './salon.js';
 import * as Bedroom from './bedroom.js';
 import * as Gallery from './gallery.js';
@@ -494,6 +495,7 @@ function toGLB(json) {
   Wings.hallReady({ scene: boutique, hallDoors });
   Gallery.build({ scene: boutique, hallMeshes, mats: Wings.shared });   // 5 Dec: the side galleries upstairs
   Kitchen.build({ scene: boutique, env });
+  Milkshake.build({ scene: boutique, env });   // 7 Dec: the blender and the milkshake on the island
   Salon.build({ scene: boutique, env });
   Bedroom.build({ scene: boutique, env, door: hallDoors.find(d => d.name === 'the west balcony room') });
   Xin.build({ scene: boutique, env }); Xin.setCamera(camera);   // 5 Dec: the X-In room upstairs on the right
@@ -1004,6 +1006,7 @@ canvas.addEventListener('pointerup', e => {
   { const msg = FactCabinets.handleClick(ray, active, hall.onStair ? -1 : hall.level); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the medicine cabinet's door   // 6 Dec: a flyer's bulb
   if (active === 'aquarium') { const msg = Aqua.handleClick(ray); if (msg) { hint.textContent = msg; Labels.sayAt(msg, e.clientX, e.clientY, 'aqua-ball'); } return; }   // 5 Dec: the flying balls
   if (active === 'boutique') { const msg = Lift.handleClick(ray); if (msg) { hint.textContent = msg; return; } }
+  { const msg = Milkshake.handleClick(ray, active, hall.onStair ? -1 : hall.level); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the milkshake
   if (active === 'boutique' && hall.level === 0) { const msg = Kitchen.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 6 Dec: Drawer 01 in the kitchen   // 5 Dec: the box under the seat in the lift
   if (active === 'boutique') { const msg = Xin.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.startsWith('The lounger') ? 'xin-lounger' : 'xin-screen'); return; } }   // 5 Dec: the X-In screen and loungers
   if (active === 'boutique') { const msg = Travel.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.includes('globe') ? 'tr-globe' : 'tr-pic'); return; } }   // 5 Dec: the globe and the travel pictures
@@ -1253,7 +1256,7 @@ function frame() {
     player.pitch += (Math.max(-1.1, Math.min(1.1, Math.atan2(dy, Math.hypot(dx, dz)))) - player.pitch) * k;
   }
   camera.rotation.set(player.pitch, -player.yaw, 0);
-  FactCabinets.tick(dt); Lotus.tick(dt, active, player, hall.onStair ? -1 : hall.level); Bulbs.tick(active, player, hall.onStair ? -1 : hall.level);  RoomFacts.tickScene(dt, active, player); RoomFacts.tickGarden(active, player);   // 6 Dec: the plastic flyer in the aquarium
+  FactCabinets.tick(dt); Milkshake.tick(dt, active, player, hall.onStair ? -1 : hall.level); Lotus.tick(dt, active, player, hall.onStair ? -1 : hall.level); Bulbs.tick(active, player, hall.onStair ? -1 : hall.level);  RoomFacts.tickScene(dt, active, player); RoomFacts.tickGarden(active, player);   // 6 Dec: the plastic flyer in the aquarium
   RoomFacts.tick(dt, player.x, player.z, hall.onStair ? -1 : hall.level, active === 'boutique' && boutiqueReady);
   ChildFacts.update(dt, active === 'boutique' && boutiqueReady && !hall.onStair ? player : null, hall.level);   // 6 Dec
   if (active === 'garden') {   // 5 Dec: the helicopter, and the sky that travels with you
