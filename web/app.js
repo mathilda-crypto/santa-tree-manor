@@ -176,7 +176,7 @@ const circ = (x, z, r) => colliders.push({ x, z, r });
 const manorStart = garden.children.length;
 const { doors, spots: facadeSpots } = buildFacade(garden, { std, glow, rect, circ, P, colliderGate: c => colliders.push(c) });
 Cafe.gates(facadeSpots.parasol).forEach(c => colliders.push(c));
-Fear.sign(garden); for (const sx of [-0.95, 0.95]) circ(Fear.SIGN.x + sx, Fear.SIGN.z, 0.12);   // 7 Dec: the sign to the Wood of Fear, behind the house   // 5 Dec: the café chairs and table move about
+Fear.sign(garden); for (const sx of [-1.65, 1.65]) circ(Fear.SIGN.x + sx, Fear.SIGN.z, 0.14);   // 7 Dec: the sign to the Wood of Fear, behind the house   // 5 Dec: the café chairs and table move about
 Cottages.build(garden, facadeSpots.wings);
 Houses.build({ scene: garden, wings: facadeSpots.wings, colliders });   // 5 Dec: the gym & spa (west) and the stable (east)
 // everything of the manor except the front steps; hidden when the garden is drawn behind the hall's open front doors
@@ -1286,8 +1286,9 @@ function frame() {
   // 7 Dec: past the sign behind the house, into the Wood of Fear; "Get out" brings you back to the sign
   if (!busy && active === 'garden' && roof.y === null) {
     const dx = player.x - Fear.SIGN.x, dz = player.z - Fear.SIGN.z;
-    if (dz > 1.0 || Math.abs(dx) > 3.5) fearArmed = true;
-    else if (fearArmed && dz < -0.5 && Math.abs(dx) < 3) { fearArmed = false;
+    Fear.signTick(performance.now() / 1000);
+    if (dz > 0.8 || Math.abs(dx) > 3.5) fearArmed = true;
+    else if (fearArmed && dz < -0.2 && Math.abs(dx) < 1.6) {   // in under the sign fearArmed = false;
       fadeTo(() => { setScene('fear', 0, 2.5, 0); hint.textContent = 'The Wood of Fear · walk if you dare · Get out at the bottom of the screen';
         Fear.enter(() => { if (busy) return; fadeTo(() => { setScene('garden', Fear.SIGN.x, Fear.SIGN.z + 1.6, Math.PI); }, '', 300); }); }, 'The Wood of Fear', 900); }
   }

@@ -16,7 +16,8 @@ const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); 
 export function sign(garden) {
   const g = new THREE.Group(); g.position.set(SIGN.x, 0, SIGN.z); g.rotation.y = 0.08; garden.add(g);
   const wood = new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 0.95, emissive: 0x0e0a07 });
-  for (const sx of [-0.95, 0.95]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.13, 2.5, 0.13), wood); p.position.set(sx, 1.2, 0); p.rotation.z = sx * 0.03; g.add(p); }
+  for (const sx of [-1.65, 1.65]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.18, 4.3, 0.18), wood); p.position.set(sx, 2.1, 0); p.rotation.z = sx * 0.02; g.add(p); }   // 7 Dec: a gateway: two tall posts you walk in between
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.16, 0.2), wood); beam.position.set(0, 4.15, 0); g.add(beam);
   const t = canvasTex(1024, 512, (c, w, h) => {
     c.fillStyle = '#2b2119'; c.fillRect(0, 0, w, h);
     for (let i = 0; i < 9; i++) { c.fillStyle = `rgba(0,0,0,${0.2 + rnd() * 0.2})`; c.fillRect(0, i * 58 + rnd() * 6, w, 3); }   // planks
@@ -28,8 +29,16 @@ export function sign(garden) {
     c.font = 'italic 64px "Chiller","Creepster",Georgia,serif'; c.fillStyle = '#d8d0c0'; c.fillText('if you dare…', w / 2, 380);
   });
   const board = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.15, 0.07), [wood, wood, wood, wood, new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.32 }), wood]);
-  board.position.set(0, 1.85, 0.08); board.rotation.z = -0.05; g.add(board);
-  const glow = new THREE.PointLight(0xff3a20, 1.2, 5, 2); glow.position.set(0, 2.6, 1.0); g.add(glow);   // a faint red light on it
+  board.position.set(0, 3.45, 0.12); board.rotation.z = -0.03; board.scale.set(1.3, 1.1, 1); g.add(board);   // high up, so you walk in under it
+  const glow = new THREE.PointLight(0xff3a20, 1.6, 7, 2); glow.position.set(0, 3.0, 1.4); g.add(glow);   // a faint red light on it
+  // a red neon arrow hanging under the sign, pointing down into the way in
+  const sh = new THREE.Shape(); sh.moveTo(-0.11, 0.5); sh.lineTo(0.11, 0.5); sh.lineTo(0.11, 0.05); sh.lineTo(0.3, 0.05); sh.lineTo(0, -0.35); sh.lineTo(-0.3, 0.05); sh.lineTo(-0.11, 0.05); sh.closePath();
+  const arrow = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.03, 0.02), side: THREE.DoubleSide, toneMapped: false, fog: false }));
+  arrow.position.set(0, 2.35, 0.14); g.add(arrow); S.arrow = arrow;
+  for (const sx of [-0.06, 0.06]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.35, 4), new THREE.MeshBasicMaterial({ color: 0x111111 })); w.position.set(sx, 2.98, 0.14); g.add(w); }
+  // a few dead black trees behind it: the edge of the wood
+  { const gs = []; for (let i = 0; i < 9; i++) { const t = deadTree(4 + rnd() * 3); t.rotateY(rnd() * 6.28); t.translate((i % 2 ? -1 : 1) * (2.6 + rnd() * 3), 0, -1.5 - rnd() * 4); gs.push(t); }
+    g.add(new THREE.Mesh(mergeGeometries(gs), new THREE.MeshStandardMaterial({ color: 0x0d0b0a, roughness: 1 }))); }
   return g;
 }
 
@@ -79,6 +88,7 @@ export function build() {
 export function blocked(x, z) { if (Math.hypot(x, z) > R) return true; for (const t of S.trees) if (Math.abs(t.x - x) < 0.5 && Math.abs(t.z - z) < 0.5 && Math.hypot(t.x - x, t.z - z) < 0.42) return true; return false; }
 
 // ---------------------------------------------------------------- every frame in the wood
+export function signTick(t) { if (S.arrow) { S.arrow.position.y = 2.35 + Math.sin(t * 3) * 0.06; S.arrow.material.color.setRGB(0.75 + 0.35 * Math.abs(Math.sin(t * 2.2)), 0.03, 0.02); } }
 export function tick(dt, p, camera) {
   if (!S.scene) return; S.t += dt;
   S.lamp.position.set(p.x, 1.6, p.z); S.lamp.intensity = 2.0 + 0.35 * Math.sin(S.t * 9) * Math.sin(S.t * 2.3) + (Math.random() < 0.01 ? -1.2 : 0);   // it flickers
