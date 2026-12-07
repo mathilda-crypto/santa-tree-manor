@@ -13,6 +13,7 @@ const PARK = { x: PORT.x + 0.3, z: PORT.z, h: Math.PI / 2 };   // where the car 
 const C = { mode: 'parked', x: PARK.x, z: PARK.z, y: 0, h: PARK.h, v: 0, steer: 0, camYaw: 0, camPitch: 0.16, spin: 0, t: 0 };
 export const state = C;
 export function testOk(x, z) { return allowed(x, z); }
+export function _pos() { return { x: +C.x.toFixed(2), z: +C.z.toFixed(2), v: +C.v.toFixed(2), mode: C.mode }; }   // for tests
 export function testAt(x, z, h) { C.mode = 'driving'; C.x = x; C.z = z; C.h = h; C.v = 0; C.camYaw = h; if (hud) hud.hidden = false; place(); }   // for testing
 export function busy() { return C.mode !== 'parked'; }
 let model = null, wheels = [], hud = null, fastOn = false, opts = {};
@@ -76,7 +77,18 @@ const deckY = (x, z) => (x > 300 && x < 570 && z > -8 && z < 16) ? 9.8 * Math.ma
 function bodyOk(x, z, h) {   // 5 Dec (night): the whole car, nose and tail, not just its middle
   const sx = Math.sin(h) * 1.9, sz = -Math.cos(h) * 1.9;
   const end = (ex, ez) => (opts.gardenEnd && opts.gardenEnd(ex, ez)) || allowed(ex, ez);   // the ends keep a smaller margin
-  return allowed(x, z) && end(x + sx, z + sz) && end(x - sx, z - sz);
+  return allowed(x, z) && end(x + sx, z + sz) && end(x - sx, z - sz) && !portHit(x, z, h);
+}
+// 7 Dec (evening): the carport's slatted back wall and its four posts are solid: the car can't be reversed (or driven) into them
+function portHit(x, z, h) {
+  if (Math.abs(x - PORT.x) > 7 || Math.abs(z - PORT.z) > 6) return false;
+  const fx = Math.sin(h), fz = -Math.cos(h), rx = -fz, rz = fx, W0 = PORT.x - 3.05, Z0 = PORT.z - 1.8, Z1 = PORT.z + 1.8;
+  for (const [a, b] of [[2.25, 0.9], [2.25, -0.9], [-2.25, 0.9], [-2.25, -0.9], [-2.25, 0], [2.25, 0], [0, 0.9], [0, -0.9]]) {
+    const px = x + fx * a + rx * b, pz = z + fz * a + rz * b;
+    if (px < W0 + 0.15 && px > W0 - 0.6 && pz > Z0 - 0.2 && pz < Z1 + 0.2) return true;   // the back wall
+    for (const [qx, qz] of [[W0, Z0], [W0, Z1], [PORT.x + 3.05, Z0], [PORT.x + 3.05, Z1]]) if (Math.hypot(px - qx, pz - qz) < 0.22) return true;   // the posts
+  }
+  return false;
 }
 function allowed(x, z) {
   if (opts.gardenOk && opts.gardenOk(x, z)) return true;
@@ -257,8 +269,8 @@ export function update(dt, want, joy, dragging) {
   const stuck = !bodyOk(C.x, C.z, C.h);   // already wedged in: any move whose middle is free gets you out
   const fits = (x, z, h) => stuck ? allowed(x, z) : bodyOk(x, z, h);
   if (fits(nx, nz, C.h)) { C.x = nx; C.z = nz; }
-  else if (fits(nx, C.z, C.h)) { C.x = nx; C.v *= 0.97; }
-  else if (fits(C.x, nz, C.h)) { C.z = nz; C.v *= 0.97; }
+  else if (Math.abs(nx - C.x) > 0.004 * Math.abs(st) + 1e-4 && fits(nx, C.z, C.h)) { C.x = nx; C.v *= 0.97; }   /* 7 Dec (evening): only a real slide along the wall counts, */
+  else if (Math.abs(nz - C.z) > 0.004 * Math.abs(st) + 1e-4 && fits(C.x, nz, C.h)) { C.z = nz; C.v *= 0.97; }   /* so against a wall the speed drops to 0 */
   else if ((() => { for (const dh of [0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.25, -1.25]) { const hx = C.x + Math.sin(C.h + dh) * st, hz = C.z - Math.cos(C.h + dh) * st; if (fits(hx, hz, C.h + dh * Math.min(1, dt * 5))) { C.x = hx; C.z = hz; C.h = wrap(C.h + dh * Math.min(1, dt * 5)); C.v *= 0.985; return true; } } return false; })()) {}   // slide round a post or a corner
   else { C.v *= 0.3; if (Math.abs(C.v) < 0.3) C.v = 0; }   // the wall: stop (back out with ↓)
   const ground = opts.gardenOk && opts.gardenOk(C.x, C.z) && opts.floor ? opts.floor(C.x, C.z) : deckY(C.x, C.z);

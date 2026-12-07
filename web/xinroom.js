@@ -18,8 +18,8 @@ const SCREEN = { z: -6.8, w: 6.0, h: 2.4, y: 3.6 + 1.62 };
 export const PRESETS = [
   { key: 'white', name: 'Clean white', sub: 'Wellness Care', k: 1.18, tint: [1.0, 1.0, 1.02], light: [0xf6f8ff, 3.8], cove: [2.6, 2.55, 2.45], chand: 1, screenLight: 0.4, down: [0xf4f6ff, 1.6] },
   { key: 'cosy', name: 'Cosy yellow', sub: 'SPA', k: 0.78, tint: [1.06, 0.92, 0.7], light: [0xffc27e, 2.6], cove: [2.4, 1.6, 0.75], chand: 1, screenLight: 0.4, down: [0xffc070, 1.2] },
-  { key: 'bluetv', name: 'Dark blue TV', sub: 'News Lounge', k: 0.26, tint: [0.55, 0.66, 1.2], light: [0x3f5fd0, 1.3], cove: [0.35, 0.55, 1.9], chand: 0, screenLight: 1.4, down: [0x2f5bff, 2.6] },
   { key: 'cosytv', name: 'Dark cosy', sub: 'Game Lounge', k: 0.3, tint: [1.05, 0.76, 0.5], light: [0xff9a4c, 1.1], cove: [1.5, 0.75, 0.3], chand: 0, screenLight: 1.3, down: [0xff8a1e, 2.6] },
+  { key: 'bluetv', name: 'Dark blue TV', sub: 'Sitcom Lounge', k: 0.26, tint: [0.55, 0.66, 1.2], light: [0x3f5fd0, 1.3], cove: [0.35, 0.55, 1.9], chand: 0, screenLight: 1.4, down: [0x2f5bff, 2.6] },
   { key: 'cinema', name: 'Cinema', k: 0.07, tint: [0.7, 0.7, 0.85], light: [0x202030, 0.15], cove: [0, 0, 0], chand: 0, screenLight: 1.8, down: [0x000000, 0] }
 ];
 const KEY = 'stm-manor-xin';
@@ -294,7 +294,7 @@ function controller() {
 function dress(L) {
   // the control pad, set into the lounger's right side
   if (!padMat) padMat = new THREE.MeshStandardMaterial({ color: 0xf3ead8, roughness: 0.4, emissive: 0x3a3428 });
-  const pad = new THREE.Group(); pad.position.set(0.1, 0.71, 0.44); pad.rotation.x = -0.35; L.o.add(pad);   // on the side of the seat cushion, tilted up to the hand
+  const pad = new THREE.Group(); pad.position.set(-0.3, 0.918, 0.425); pad.rotation.x = -Math.PI / 2; L.o.add(pad);   // 7 Dec (evening): flat on top of the right armrest, seen from every side
   const plate = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.012), padMat); pad.add(plate);
   const rim = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.108, 0.006), new THREE.MeshStandardMaterial({ color: 0xc9a86a, metalness: 0.8, roughness: 0.3 })); rim.position.z = -0.004; pad.add(rim);
   ['l', 'u', 'd', 'r'].forEach((a, i) => { const b = new THREE.Mesh(new THREE.CircleGeometry(0.036, 24), new THREE.MeshBasicMaterial({ map: btnTex(a), toneMapped: false }));
