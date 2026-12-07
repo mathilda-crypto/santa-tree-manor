@@ -245,7 +245,7 @@ export function hallReady(a) {
     for (let i = 0; i < 40; i++) { const p = pts[(i * 3) % pts.length]; add(new THREE.SphereGeometry(0.018, 6, 4), i % 3 ? berry : gold, p.x + 0.05, p.y + 0.03, p.z + (i % 5 - 2) * 0.03); } }
   // 5 Dec: a little lit sign on a stand by the door, so you see where the cards are made
   { const sign = canvasTex(512, 320, (q, w, h) => { q.fillStyle = '#2f3a2c'; q.fillRect(0, 0, w, h); q.strokeStyle = '#d8b46a'; q.lineWidth = 10; q.strokeRect(10, 10, w - 20, h - 20);
-      q.fillStyle = '#f3e6c4'; q.textAlign = 'center'; q.font = 'italic 46px Georgia, serif'; q.fillText('✦ Christmas cards ✦', w / 2, 120); q.font = '30px Georgia, serif'; q.fillText('Make one at the easel', w / 2, 180); q.fillText('and send it to someone you love', w / 2, 225); });
+      q.fillStyle = '#f3e6c4'; q.textAlign = 'center'; q.font = 'italic 46px Georgia, serif'; q.fillText('✦ Christmas cards ✦', w / 2, 120); q.font = '30px Georgia, serif'; q.fillText('Send a card this Christmas', w / 2, 180, w - 60); q.fillText('to someone you love or think about', w / 2, 225, w - 60); });   /* 7 Dec (late evening): Mathilda's new words */
     const stand = new THREE.MeshStandardMaterial({ color: 0x8a5a35, roughness: 0.6, emissive: 0x1c1008 });
     const sg = new THREE.Group(); sg.position.set(-7.4, 0, -12.7); sg.rotation.y = 0.85; room.add(sg);
     for (const sx of [-0.28, 0.28]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.35, 0.04), stand); l.position.set(sx, 0.67, 0); sg.add(l); }
