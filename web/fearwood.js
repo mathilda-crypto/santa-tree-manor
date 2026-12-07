@@ -49,15 +49,15 @@ function loadFlowers(sc) {
 function tickFlowers(dt, p) {
   if (!FL.list.length) return;
   FL.t -= dt; const fx = Math.sin(p.yaw), fz = -Math.cos(p.yaw);
-  if (FL.t <= 0) { FL.t = 3 + Math.random() * 4; const f = FL.list.filter(q => q.state === 'off')[(Math.random() * 8) | 0];
-    if (f && FL.list.filter(q => q.state !== 'off').length < 3) { for (let k = 0; k < 8; k++) { const a = Math.atan2(fz, fx) + (Math.random() - 0.5) * 2.2, r = 3.5 + Math.random() * 6, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+  if (FL.t <= 0) { FL.t = 1.8 + Math.random() * 2.5; const f = FL.list.filter(q => q.state === 'off')[(Math.random() * 8) | 0];
+    if (f && FL.list.filter(q => q.state !== 'off').length < 5) { for (let k = 0; k < 8; k++) { const a = Math.atan2(fz, fx) + (Math.random() - 0.5) * 1.6, r = 3.4 + Math.random() * 4.5, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
       if (Math.hypot(x, z) < R - 1 && !blocked(x, z)) { f.holder.position.set(x, 0, z); f.holder.rotation.set(0, Math.atan2(p.x - x, p.z - z), 0); f.holder.children[0].rotation.set(0.75, Math.random() * 0.6 - 0.3, 0); f.state = 'rise'; f.t = 0; f.life = 9 + Math.random() * 6; f.holder.visible = true; break; } } } }   // its face tipped up towards you
   let best = null;
   for (const f of FL.list) { if (f.state === 'off') continue; f.t += dt;
     const k = f.state === 'rise' ? Math.min(1, f.t / 1.4) : f.state === 'sink' ? Math.max(0, 1 - f.t / 1.2) : 1, e = k * k * (3 - 2 * k), pulse = 0.5 + 0.5 * Math.sin(f.t * 2.4);
-    f.holder.position.y = -0.4 + 0.75 * e; f.holder.scale.setScalar(0.5 * (0.2 + 0.8 * e));   // it rises out of the ground to about knee height
+    f.holder.position.y = -0.3 + 1.0 * e;   /* 7 Dec: up out of the mist */ f.holder.scale.setScalar(0.5 * (0.2 + 0.8 * e));   // it rises out of the ground to about knee height
     for (const m of f.mats) m.emissiveIntensity = (0.35 + 0.9 * pulse) * e;
-    f.glow.material.opacity = (0.5 + 0.5 * pulse) * e; f.glow.scale.setScalar(2.2 + 0.8 * pulse);
+    f.glow.material.opacity = (0.7 + 0.3 * pulse) * e; f.glow.scale.setScalar(2.6 + 1.0 * pulse);
     if (f.state === 'rise' && k >= 1) { f.state = 'on'; f.t = 0; }
     else if (f.state === 'on' && f.t > f.life) { f.state = 'sink'; f.t = 0; }
     else if (f.state === 'sink' && k <= 0) { f.state = 'off'; f.holder.visible = false; }
@@ -106,7 +106,7 @@ export function sign(garden) {
 }
 
 // ---------------------------------------------------------------- the wood
-const S = { clouds: [], cloudT: 4, scene: null, trees: [], shades: [], eyes: [], t: 0, lamp: null, mist: null, scare: 8, audio: null, ui: null, onOut: null };
+const S = { dark: 10, black: null, clouds: [], cloudT: 4, scene: null, trees: [], shades: [], eyes: [], t: 0, lamp: null, mist: null, scare: 8, audio: null, ui: null, onOut: null };
 function deadTree(h) {   // a black, bare, crooked tree: a leaning trunk and a few clawing branches
   const gs = [], lean = (rnd() - 0.5) * 0.25;
   const tr = new THREE.CylinderGeometry(0.06, 0.22, h, 6); tr.translate(0, h / 2, 0); tr.rotateZ(lean); gs.push(tr);
@@ -173,6 +173,7 @@ export function blocked(x, z) { if (Math.hypot(x, z) > R) return true; for (cons
 export function signTick(t) { if (S.arrow) { S.arrow.position.y = 2.35 + Math.sin(t * 3) * 0.06; S.arrow.material.color.setRGB(0.75 + 0.35 * Math.abs(Math.sin(t * 2.2)), 0.03, 0.02); } }
 export function tick(dt, p, camera) {
   if (!S.scene) return; S.t += dt;
+  if (S.ui && !S.ui.hidden) { S.dark -= dt; if (S.dark <= 0) { S.dark = 16 + Math.random() * 18; blackout(); } }   // 7 Dec: now and then the whole screen goes black for a second
   S.lamp.position.set(p.x, 1.6, p.z); S.lamp.intensity = 2.0 + 0.35 * Math.sin(S.t * 9) * Math.sin(S.t * 2.3) + (Math.random() < 0.01 ? -1.2 : 0);   // it flickers
   const fx = Math.sin(p.yaw), fz = -Math.cos(p.yaw);   // the way you are facing
   for (const h of S.shades) {   // a shadow appears between the trees, watches, drifts, and is gone when you come near
@@ -261,8 +262,13 @@ function stopSound() {
 }
 
 // ---------------------------------------------------------------- in and out
+function blackout() {
+  if (!S.black) { S.black = document.createElement('div'); Object.assign(S.black.style, { position: 'fixed', inset: '0', background: '#000', zIndex: '29', opacity: '0', pointerEvents: 'none', transition: 'opacity .12s' }); document.body.appendChild(S.black); }
+  S.black.style.transition = 'opacity .12s'; S.black.style.opacity = '1';
+  clearTimeout(S.black._t); S.black._t = setTimeout(() => { S.black.style.transition = 'opacity .7s'; S.black.style.opacity = '0'; }, 1000);
+}
 export function enter(onOut) {
-  S.onOut = onOut; S.scare = 9; startSound();
+  S.onOut = onOut; S.scare = 9; S.dark = 7 + Math.random() * 6; FL.t = 1.2; startSound();
   if (!S.ui) { S.ui = document.createElement('button'); S.ui.type = 'button'; S.ui.textContent = 'Get out';
     Object.assign(S.ui.style, { position: 'fixed', left: '50%', bottom: '10px', transform: 'translateX(-50%)', zIndex: '30', padding: '6px 18px', font: '600 15px Georgia,serif', letterSpacing: '.08em',
       color: '#f1d6c8', background: 'rgba(60,4,6,.82)', border: '1px solid #b3120e', borderRadius: '18px', cursor: 'pointer', boxShadow: '0 0 18px rgba(179,18,14,.55)' });
@@ -270,6 +276,6 @@ export function enter(onOut) {
     document.body.appendChild(S.ui); }
   S.ui.hidden = false;
 }
-export function leave() { stopSound(); if (S.ui) S.ui.hidden = true; if (FL.note) FL.note.classList.remove('on'); }
+export function leave() { stopSound(); if (S.black) { clearTimeout(S.black._t); S.black.style.opacity = '0'; } if (S.ui) S.ui.hidden = true; if (FL.note) FL.note.classList.remove('on'); }
 export const inside = () => !!S.audio || (S.ui && !S.ui.hidden);
 export function _state() { return { flowers: FL.list.filter(f => f.state !== 'off').length, loaded: FL.list.length, clouds: S.clouds.filter(c => c.t >= 0).length, shades: S.shades.filter(h => h.k > 0.3).length, eyes: S.eyes.filter(e => e.on).length, sound: !!S.audio }; }

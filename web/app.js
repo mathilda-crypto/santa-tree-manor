@@ -645,7 +645,7 @@ function hallFloor() {
 // ================================================================ STATE / NAV
 const SCENES = {
   garden: { scene: garden, exposure: 0.95, bloom: 0.38, eye: 1.7, speed: 4.2,
-    jumps: { 'The wishing well': [-24.5, 36.7, -2.04], 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'The carport': [-19.2, 19.5, -1.25], 'Valkyrie': [11.2, 28.6, 0.5], 'The Gulfstream': [-60, 16, -0.28], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0], 'The helipad': [17.5, 17.6, Math.PI / 2] } },
+    jumps: { 'The Gratitude Well': [-8.6, 25.0, -2.0], 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'The carport': [-19.2, 19.5, -1.25], 'Valkyrie': [11.2, 28.6, 0.5], 'The Gulfstream': [-60, 16, -0.28], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0], 'The helipad': [17.5, 17.6, Math.PI / 2] } },
   aquarium: { scene: Aqua.build(), exposure: 1.0, bloom: 0.55, eye: 1.6, speed: 2.6, jumps: { 'The aquarium ball pit': [0, -3.6, Math.PI] } },
   fear: { scene: Fear.build(), exposure: 1.0, bloom: 0.3, eye: 1.65, speed: 2.2, jumps: {} },   // 7 Dec: the Wood of Fear
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
@@ -669,7 +669,7 @@ composer.addPass(gardenPass); composer.addPass(hallPass); composer.addPass(rende
 // one list for the whole place: the garden outside and the hall inside
 // 5 Dec (evening): a shorter Jump list, as Mathilda chose (every place still has its jump for the floor plan)
 const JUMP_MENU = {
-  Outside: [['garden', 'Garden gate'], ['garden', 'The helipad', `The helipad · ${Names.name('heli')}`], ['garden', 'The carport', `The carport · ${Names.name('car')}`], ['garden', 'Valkyrie', `The snowmobile · ${Names.name('sled')}`], ['garden', 'The Gulfstream', `The hangar · ${Names.name('jet')}`], ['garden', 'The west side house'], ['garden', 'The east side house'], ['garden', 'The wishing well']],
+  Outside: [['garden', 'Garden gate'], ['garden', 'The helipad', `The helipad · ${Names.name('heli')}`], ['garden', 'The carport', `The carport · ${Names.name('car')}`], ['garden', 'Valkyrie', `The snowmobile · ${Names.name('sled')}`], ['garden', 'The Gulfstream', `The hangar · ${Names.name('jet')}`], ['garden', 'The west side house'], ['garden', 'The east side house'], ['garden', 'The Gratitude Well'], ['fearjump', 'in', 'The Wood of Fear']],
   Downstairs: [['boutique', 'Entrance'], ['boutique', 'The Santa Tree'], ['boutique', 'The kitchen'], ['boutique', 'The dining room'], ['boutique', 'The Christmas salon'], ['boutique', 'The library'],
     ['boutique', 'The studio', 'Christmas cards'], ['boutique', 'The lift'], ['boutique', 'The stone room']],
   Upstairs: [['boutique', 'Balcony'], ['boutique', 'The X-In room'], ['boutique', 'The Think, Feel & Dream room'], ['boutique', 'The white bedroom'], ['boutique', 'The travel room']],
@@ -677,7 +677,7 @@ const JUMP_MENU = {
   'Fly away': [['fly', 'space', 'Space'], ['fly', 'la', 'Santa Monica, Los Angeles'], ['fly', 'bondi', 'Bondi Beach, Sydney'], ['fly', 'ng', 'Nigeria'], ['fly', 'zermatt', 'Zermatt, Switzerland'], ['fly', 'stockholm', 'Stockholm, Sweden']]   // 6 Dec: Zermatt too
 };
 function fillJumps() {
-  const opt = ([sc, k, label]) => (sc === 'fly' || (SCENES[sc] && SCENES[sc].jumps[k])) ? `<option value="${sc}|${k}">${label || k}</option>` : '';
+  const opt = ([sc, k, label]) => (sc === 'fly' || sc === 'fearjump' || (SCENES[sc] && SCENES[sc].jumps[k])) ? `<option value="${sc}|${k}">${label || k}</option>` : '';
   jumpSel.innerHTML = `<option value="">${I18n.t('Jump to…')}</option>` + Object.entries(JUMP_MENU).map(([g, list]) => `<optgroup label="${g}">${list.map(opt).join('')}</optgroup>`).join('');
 }
 function setScene(name, x, z, yaw, keepPitch) {
@@ -697,9 +697,14 @@ function setScene(name, x, z, yaw, keepPitch) {
 }
 jumpSel.addEventListener('change', () => {
   const [sc, name] = jumpSel.value.split('|'); jumpSel.value = ''; canvas.focus();
+  if (sc === 'fearjump') { if (active === 'fear' || busy) return; if (active !== 'garden') { jumpTo('garden', 'Main path'); setTimeout(enterFear, 1700); } else enterFear(); return; }   // 7 Dec: straight into the Wood of Fear
   if (sc === 'fly') { if (active !== 'garden') { jumpTo('garden', 'The Gulfstream'); setTimeout(() => Jet.fly(name), 1600); } else Jet.fly(name); return; }   // 6 Dec: space and the places the jet flies to
   jumpTo(sc, name);
 });
+function enterFear() {   // 7 Dec: under the sign, or from the Jump menu
+  fadeTo(() => { setScene('fear', 0, 2.5, 0); hint.textContent = 'The Wood of Fear · walk if you dare · Get out at the bottom of the screen';
+    Fear.enter(() => { if (busy) return; fadeTo(() => { setScene('garden', Fear.SIGN.x, Fear.SIGN.z + 1.6, Math.PI); }, '', 300); }); }, 'The Wood of Fear', 900);
+}
 // go to a named place (from the Jump menu or the floor plan); j = [x, z, yaw, level, door to open]
 let pendingJump = null;
 function jumpTo(sc, name) {
@@ -1315,8 +1320,7 @@ function frame() {
     Fear.signTick(performance.now() / 1000);
     if (dz > 0.8 || Math.abs(dx) > 3.5) fearArmed = true;
     else if (fearArmed && dz < -0.2 && Math.abs(dx) < 1.6) {   // in under the sign fearArmed = false;
-      fadeTo(() => { setScene('fear', 0, 2.5, 0); hint.textContent = 'The Wood of Fear · walk if you dare · Get out at the bottom of the screen';
-        Fear.enter(() => { if (busy) return; fadeTo(() => { setScene('garden', Fear.SIGN.x, Fear.SIGN.z + 1.6, Math.PI); }, '', 300); }); }, 'The Wood of Fear', 900); }
+      enterFear(); }
   }
   // 7 Dec: the kitchen's garden doors: out onto the deck behind the house, and in again the same way
   if (!busy && boutiqueReady && roof.y === null && !inVoid) {
