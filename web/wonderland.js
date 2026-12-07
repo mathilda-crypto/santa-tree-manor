@@ -4,19 +4,30 @@
 import * as THREE from 'three';
 
 const KEY = 'stm-manor-wonder';   // 7 Dec: where you last put it
-let AT = { x: 17.0, z: -3.45, ry: -2.32, y: 1.5 };   // out of the corner, turned to the room
+let AT = { x: 17.0, z: -3.45, ry: -2.32, y: 1.62 };   // out of the corner, turned to the room
 try { const q = JSON.parse(localStorage.getItem(KEY) || 'null'); if (q && isFinite(q.x)) AT = { ...AT, x: q.x, z: q.z, ry: q.ry }; } catch (e) {}
-const W = 1.95, H = W / 1.47;   // 50% bigger; the screen keeps the page wall's own shape
+const W = 1.95, H = W / 1.47, FW = W + 0.3, FH = H + 0.62, TB = 0.3, BB = 0.32;   // 50% bigger; the page wall keeps its own shape. 7 Dec: a wider frame round it with a header above and the title below
 const BOUNDS = { x0: 10.0, x1: 18.0, z0: -11.0, z1: -2.6 };
 const S = { root: null, screen: null, light: null, halo: null, ov: null, t: 0 };
 function drawWall(tex, c, pages) {   // the screen's picture: the gilded frame and 200 little pages with their real text
   const g = c.getContext('2d'), CW = c.width, CH = c.height;
   const fr = g.createLinearGradient(0, 0, CW, CH); fr.addColorStop(0, '#8b7954'); fr.addColorStop(0.17, '#31271b'); fr.addColorStop(0.63, '#56462d'); fr.addColorStop(1, '#a38c5f');
-  g.fillStyle = fr; g.fillRect(0, 0, CW, CH); g.fillStyle = '#1d2119'; const m = 22; g.fillRect(m, m, CW - 2 * m, CH - 2 * m);
-  const cols = 20, rows = 10, gap = 4, pw = (CW - 2 * m - 12 - gap * (cols - 1)) / cols, ph = (CH - 2 * m - 12 - gap * (rows - 1)) / rows;
+  g.fillStyle = fr; g.fillRect(0, 0, CW, CH); const m0 = 26; g.fillStyle = '#16201a'; g.fillRect(m0, m0, CW - 2 * m0, CH - 2 * m0);   // the gilded outer frame and a deep green mount
+  const px = CW / FW, sideM = (FW - W) / 2 * px, topM = TB * px, botM = BB * px;
+  const gold = y0 => { const gg = g.createLinearGradient(0, y0 - 60, 0, y0 + 20); gg.addColorStop(0, '#f6dc94'); gg.addColorStop(0.55, '#c9973f'); gg.addColorStop(1, '#f1d38a'); return gg; };
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 8;
+  let fs = 92; g.font = `italic 600 ${fs}px Georgia, "Times New Roman", serif`; const H1 = 'Tonight, read 200 pages instead of scrolling.';
+  const hw = g.measureText(H1).width; if (hw > CW - 2 * sideM) { fs = Math.floor(fs * (CW - 2 * sideM) / hw); g.font = `italic 600 ${fs}px Georgia, "Times New Roman", serif`; }
+  g.fillStyle = gold(topM * 0.62); g.fillText(H1, CW / 2, topM * 0.66);
+  g.font = `600 ${Math.round(fs * 0.95)}px Georgia, "Times New Roman", serif`; g.fillStyle = gold(CH - botM * 0.5); g.fillText('Alice’s Adventures in Wonderland', CW / 2, CH - botM * 0.5);
+  g.font = `italic ${Math.round(fs * 0.62)}px Georgia, "Times New Roman", serif`; g.fillStyle = '#d9c08a'; g.fillText('Lewis Carroll', CW / 2, CH - botM * 0.18);
+  g.shadowBlur = 0;
+  g.strokeStyle = '#b9944e'; g.lineWidth = 4; g.strokeRect(sideM - 10, topM - 10, CW - 2 * sideM + 20, CH - topM - botM + 20);   // a thin gold line round the pages
+  const m = 0, gx = sideM, gy = topM, gw = CW - 2 * sideM, gh = CH - topM - botM;
+  const cols = 20, rows = 10, gap = 4, pw = (gw - gap * (cols - 1)) / cols, ph = (gh - gap * (rows - 1)) / rows;
   const papers = ['#f5e6bf', '#ead9ac', '#f9edce'];
   for (let i = 0; i < 200; i++) {
-    const cx = m + 6 + (i % cols) * (pw + gap), cy = m + 6 + Math.floor(i / cols) * (ph + gap), p = pages[i] || { title: '', text: '' };
+    const cx = gx + (i % cols) * (pw + gap), cy = gy + Math.floor(i / cols) * (ph + gap), p = pages[i] || { title: '', text: '' };
     g.fillStyle = papers[(i * 7 + (i >> 2)) % 3]; g.fillRect(cx, cy, pw, ph);
     g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(cx + pw, cy + 1, 1.5, ph);
     g.fillStyle = '#3a2c1c'; g.textAlign = 'center'; g.font = `600 ${Math.round(pw * 0.075)}px Georgia, serif`;
@@ -34,11 +45,11 @@ function glowTex() { const c = document.createElement('canvas'); c.width = c.hei
 export function build(g) {
   const root = S.root = new THREE.Group(); root.position.set(AT.x, 0, AT.z); root.rotation.y = AT.ry; g.add(root);
   const dark = new THREE.MeshStandardMaterial({ color: 0x1c1712, roughness: 0.45, metalness: 0.55 }), brass = new THREE.MeshStandardMaterial({ color: 0xb08a4a, roughness: 0.35, metalness: 0.85 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(W + 0.06, H + 0.06, 0.05), dark); body.position.set(0, AT.y, -0.03); root.add(body);   // a slim black screen
-  const trim = new THREE.Mesh(new THREE.BoxGeometry(W + 0.075, 0.012, 0.055), brass); trim.position.set(0, AT.y - H / 2 - 0.036, -0.03); root.add(trim);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(FW + 0.06, FH + 0.06, 0.05), dark); body.position.set(0, AT.y, -0.03); root.add(body);   // a slim black screen
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(FW + 0.075, 0.012, 0.055), brass); trim.position.set(0, AT.y - FH / 2 - 0.036, -0.03); root.add(trim);
   // 7 Dec: an easel stand: a black yoke and three tapered walnut legs with black tips
   const walnut = new THREE.MeshStandardMaterial({ color: 0x6b3a22, roughness: 0.45, metalness: 0.05 });
-  const top = new THREE.Vector3(0, AT.y - H / 2 - 0.02, -0.06);
+  const top = new THREE.Vector3(0, AT.y - FH / 2 - 0.02, -0.06);
   const yoke = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.16, 16), dark); yoke.position.copy(top).add(new THREE.Vector3(0, -0.06, 0)); root.add(yoke);
   for (const f of [[-0.52, 0.34], [0.52, 0.34], [0, -0.6]]) {
     const foot = new THREE.Vector3(f[0], 0, f[1]), from = top.clone().add(new THREE.Vector3(0, -0.12, 0)), d = foot.clone().sub(from), L = d.length();
@@ -47,9 +58,9 @@ export function build(g) {
     const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.014, 0.05, 10), dark); tip.position.copy(foot).addScaledVector(d.clone().normalize(), -0.025); tip.quaternion.copy(leg.quaternion); root.add(tip);
     const sh2 = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.06, 10), dark); sh2.position.copy(from).addScaledVector(d.clone().normalize(), 0.03); sh2.quaternion.copy(leg.quaternion); root.add(sh2);   // the black sleeve at the top of each leg
   }
-  const c = document.createElement('canvas'); c.width = 2048; c.height = Math.round(2048 / 1.47);
+  const c = document.createElement('canvas'); c.width = 2048; c.height = Math.round(2048 * FH / FW);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 16;
-  const scr = S.screen = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); scr.position.set(0, AT.y, 0.0); root.add(scr);
+  const scr = S.screen = new THREE.Mesh(new THREE.PlaneGeometry(FW, FH), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); scr.position.set(0, AT.y, 0.0); root.add(scr);
   S.halo = new THREE.Mesh(new THREE.PlaneGeometry(W * 3.0, H * 3.4), new THREE.MeshBasicMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: THREE.NormalBlending, opacity: 0.85, toneMapped: false }));   // warm light spilling onto the wall behind
   S.halo.position.set(0, AT.y, -0.09); S.halo.renderOrder = 3; root.add(S.halo);
   S.pool = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.0), new THREE.MeshBasicMaterial({ map: S.halo.material.map, transparent: true, depthWrite: false, opacity: 0.55, toneMapped: false })); S.pool.rotation.x = -Math.PI / 2; S.pool.position.set(0, 0.012, 0.6); S.pool.renderOrder = 3; root.add(S.pool);   // a warm pool of light on the floor in front
