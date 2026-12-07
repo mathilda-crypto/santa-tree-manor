@@ -160,6 +160,21 @@ const FOREST = {
   es: ['El 80 % de los anfibios', 'vive en los bosques, igual que el 75 % de las especies de aves y el 68 % de las de mamíferos.', 'En una selva tropical, un área del tamaño de un campo de béisbol puede albergar más de 166 especies de árboles. Más de 2.000 millones de personas cocinan o se calientan con leña, y unos 1.600 millones viven del bosque: alimentos, miel, frutos secos, medicinas e ingresos.', 'Cada bosque es el hogar de alguien.'],
   pt: ['80% dos anfíbios', 'vivem nas florestas – tal como 75% das espécies de aves e 68% das de mamíferos.', 'Numa floresta tropical, uma área do tamanho de um campo de basebol pode ter mais de 166 espécies de árvores. Mais de 2 mil milhões de pessoas cozinham ou aquecem-se com lenha, e cerca de 1,6 mil milhões vivem da floresta: alimentos, mel, frutos secos, medicamentos e rendimento.', 'Cada floresta é a casa de alguém.']
 };
+// 7 Dec: in the gym. Buyalskaya, Ho, Milkman, Li, Duckworth & Camerer, PNAS 2023 (Caltech news, 17 Apr 2023): gym attendance
+// took about six months on average to become predictable, handwashing among hospital workers a few weeks. Norcross & Vangarelli,
+// J Subst Abuse 1988 (200 resolvers): 77% kept their resolution for a week, 55% for a month, 40% for six months, 19% for two years.
+export const HABITS_AT = { x: -25.4, z: -6.4 };
+const HABITS = {
+  en: ['About 6 months', 'is how long gym visits took, on average, to settle into a habit you could predict. Handwashing among hospital workers took only a few weeks.', 'New Year\'s resolutions fade much faster: in one study 77% kept theirs for a week, 55% for a month and just 19% for two years. Give a new habit time.'],
+  sv: ['Omkring 6 månader', 'tog det i snitt innan gymbesöken blev en vana som gick att förutsäga. Handtvätt bland sjukhuspersonal tog bara några veckor.', 'Nyårslöften bleknar mycket snabbare: i en studie höll 77 % sitt i en vecka, 55 % i en månad och bara 19 % i två år. Ge en ny vana tid.'],
+  de: ['Etwa 6 Monate', 'dauerte es im Schnitt, bis Besuche im Fitnessstudio zu einer vorhersagbaren Gewohnheit wurden. Händewaschen beim Klinikpersonal nur wenige Wochen.', 'Neujahrsvorsätze verblassen viel schneller: In einer Studie hielten 77 % ihren eine Woche, 55 % einen Monat und nur 19 % zwei Jahre. Gib einer neuen Gewohnheit Zeit.'],
+  fi: ['Noin 6 kuukautta', 'kesti keskimäärin, ennen kuin kuntosalikäynneistä tuli ennustettava tapa. Käsienpesu sairaalahenkilökunnalla vakiintui muutamassa viikossa.', 'Uudenvuodenlupaukset hiipuvat paljon nopeammin: eräässä tutkimuksessa 77 % piti lupauksensa viikon, 55 % kuukauden ja vain 19 % kaksi vuotta. Anna uudelle tavalle aikaa.'],
+  nb: ['Omtrent 6 måneder', 'tok det i snitt før treningsbesøkene ble en vane man kunne forutsi. Håndvask blant sykehusansatte tok bare noen uker.', 'Nyttårsforsetter blekner mye raskere: i én studie holdt 77 % sitt i en uke, 55 % i en måned og bare 19 % i to år. Gi en ny vane tid.'],
+  da: ['Omkring 6 måneder', 'tog det i gennemsnit, før besøg i fitnesscentret blev en vane, man kunne forudsige. Håndvask blandt sygehuspersonale tog kun nogle få uger.', 'Nytårsforsætter falmer meget hurtigere: i én undersøgelse holdt 77 % deres i en uge, 55 % i en måned og kun 19 % i to år. Giv en ny vane tid.'],
+  es: ['Unos 6 meses', 'tardaron de media las visitas al gimnasio en convertirse en un hábito predecible. Lavarse las manos en el personal hospitalario, solo unas semanas.', 'Los propósitos de Año Nuevo se desvanecen mucho antes: en un estudio, el 77 % mantuvo el suyo una semana, el 55 % un mes y solo el 19 % dos años. Dale tiempo a un hábito nuevo.'],
+  pt: ['Cerca de 6 meses', 'foi quanto demorou, em média, para as idas ao ginásio se tornarem um hábito previsível. Lavar as mãos entre profissionais hospitalares levou só algumas semanas.', 'As resoluções de Ano Novo desvanecem muito mais depressa: num estudo, 77% mantiveram a sua durante uma semana, 55% durante um mês e só 19% durante dois anos. Dê tempo a um hábito novo.']
+};
+export function showHabits() { showFlyer(HABITS, 'habits', 'heart'); }
 let forestWas = false, forestLast = -1e9;
 export function showForest() { showFlyer(FOREST, 'forests', 'gift'); }
 export function tickGarden(active, p) {

@@ -30,6 +30,7 @@ import * as Aqua from './aquarium.js';
 import * as Fear from './fearwood.js';
 import * as LibCab from './libcab.js';
 import * as WishWell from './wishwell.js';
+import * as Snowballs from './snowballs.js';
 import * as Lights from './lights.js';
 import * as Remote from './remote.js';
 import * as Runner from './stairrunner.js';
@@ -196,6 +197,7 @@ function inGlade(x, z, pad = 0) {
   return Math.hypot(x - GLADE_A.x - ax * t, z - GLADE_A.z - az * t) < 6.5 + pad || Math.hypot(x - WELL.x, z - WELL.z) < 9 + pad;
 }
 WishWell.build(garden, WELL.x, WELL.z, Math.atan2(GLADE_A.x - WELL.x, GLADE_A.z - WELL.z)); circ(WELL.x, WELL.z, 1.55);   // 7 Dec: the wishing well, facing the way you come
+Snowballs.build(garden, -12.4, 26.2, 0.4, WELL); circ(-12.4, 26.2, 0.75);   // 7 Dec: a pile of snowballs to throw into the well
 for (const t of [0.3, 0.55, 0.8]) for (const sd of [-1, 1]) { const ax = WELL.x - GLADE_A.x, az = WELL.z - GLADE_A.z, L = Math.hypot(ax, az); lantern(GLADE_A.x + ax * t - az / L * sd * 3.2, GLADE_A.z + az * t + ax / L * sd * 3.2); }
 for (const z of [44, 51]) for (const sd of [-1, 1]) lantern(roadX(z) + sd * 2.45, z);
 for (const x of [-3.2, 3.2]) lantern(x, 4.7);
@@ -250,6 +252,7 @@ allTrees.forEach(([x, z, h], i) => {
 garden.add(imG, imS);
 deco.forEach(([x, z, h]) => circ(x, z, h * 0.36));
 Bulbs.add(garden, { x: RoomFacts.FOREST_AT.x, z: RoomFacts.FOREST_AT.z, where: 'garden', open: () => RoomFacts.showForest(), pooled: true });
+Bulbs.add(garden, { x: RoomFacts.HABITS_AT.x, z: RoomFacts.HABITS_AT.z, y0: 0.5, where: 'garden', open: () => RoomFacts.showHabits(), pooled: true }); circ(RoomFacts.HABITS_AT.x, RoomFacts.HABITS_AT.z, 0.25);   // 7 Dec: habits, in the gym
 for (const f of GardenFacts.LIST) { Bulbs.add(garden, { x: f.x, z: f.z, where: 'garden', open: f.show, pooled: true }); circ(f.x, f.z, 0.25); }   // click the bulb for the fact
 circ(RoomFacts.FOREST_AT.x, RoomFacts.FOREST_AT.z, 0.25);   // 6 Dec (evening): the forest flyer's bulb
 Glitter.build(garden, [...deco.map(([x, z, h]) => [x, z, h, 70]), ...forest.filter(([x, z]) => Math.hypot(x, z + 6) < 62).map(([x, z, h]) => [x, z, h, 30])]);
@@ -1031,6 +1034,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'boutique') { const msg = Wings.gardenDoorClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the kitchen's garden doors
   if (active === 'boutique') { const msg = Wings.curtainClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, ''); return; } }   // 5 Dec: draw the bedroom curtains
   if (active === 'garden') {
+    { const msg = Snowballs.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec
     { const hh = Heli.hits(ray); if (hh && hh.distance < 18 && !Heli.busy()) { Heli.start(); return; } }
     { const ch = Car.hits(ray); if (ch && ch.distance < 14 && !Car.busy() && !Heli.busy()) { Car.start(); return; } }
     { const ph = Pump.hits(ray); if (ph && ph.distance < 6) { Pump.pump(); return; } }
@@ -1420,6 +1424,7 @@ function frame() {
       document.body.classList.toggle('in-studio', active === 'boutique' && boutiqueReady && hall.level === 0 && Cards.inside(player.x, player.z));   // 5 Dec (evening): no title box in the studio
       if (active === 'boutique' && boutiqueReady) { Xin.spots(hs, player.x, player.z); Travel.spots(hs, player.x, player.z); Cards.spots(hs, player.x, player.z); Flowers.hintSpots(hs, player.x, player.z); Furn.spots(hs, player.x, player.z, hall.level); }
       if (active !== 'giftroom' && active !== 'aquarium') Lights.spots(hs, active, camera.position);
+      if (active === 'garden') Snowballs.hintSpots(hs, player.x, player.z);
     }
     Labels.hints(camera, hs, false, dt); Labels.tick(dt); }
 
@@ -1467,7 +1472,7 @@ function frame() {
   Houses.tick(dt, player.x, player.z, active === 'garden'); Travel.tick(dt, player.x, player.z, hall.level, active === 'boutique');
   Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); LibCab.tick(dt); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Tfd.tick(dt);
   if (active === 'aquarium') Aqua.tick(dt, player);
-  if (active === 'garden') WishWell.tick(dt);
+  if (active === 'garden') { WishWell.tick(dt); Snowballs.tick(dt); }
   if (active === 'fear') Fear.tick(dt, player, camera);
   if (active === 'boutique') tickCellarGlow(t);
   if (active !== 'boutique' && Deco.trayOpen()) Deco.closeTray();
