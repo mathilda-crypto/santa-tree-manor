@@ -129,6 +129,23 @@ export function build({ scene, env }) {
   // the range and its brass hood
   put('Kitchen_Range', OW, 0, rangeZ, -S * Math.PI / 2);
   ob(OW, OW - S * (RUN_D + 0.06), runZ0, runZ1);
+  // 7 Dec: a double sink in the worktop between the corner and the range: a white fireclay rim, two deep basins, a brass bridge tap
+  { const sz = -8.95, sx = OW - S * (RUN_D / 2 + 0.02), y = CT;
+    const clay = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.35, envMap: env, envMapIntensity: 0.5, emissive: 0x2a2824 });
+    const deep = new THREE.MeshStandardMaterial({ color: 0x8f918c, roughness: 0.5, emissive: 0x141414 });
+    box(clay, 0.5, 0.025, 0.96, sx, y + 0.012, sz);
+    for (const dz of [-0.235, 0.235]) {
+      box(deep, 0.38, 0.004, 0.4, sx, y + 0.026, sz + dz);                       // the basin, seen from above
+      const drain = new THREE.Mesh(new THREE.CircleGeometry(0.03, 16), M.brass); drain.rotation.x = -Math.PI / 2; drain.position.set(sx, y + 0.029, sz + dz); g.add(drain);
+    }
+    box(clay, 0.38, 0.006, 0.05, sx, y + 0.027, sz);                               // the bridge between the two basins
+    const tx = OW - S * 0.1;                                                       // the tap: a brass bridge with a tall swan neck
+    cyl(M.brass, 0.018, 0.022, 0.05, tx, y + 0.05, sz); cyl(M.brass, 0.012, 0.012, 0.3, tx, y + 0.2, sz);
+    const neck = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.012, 8, 20, Math.PI), M.brass); neck.position.set(tx - S * 0.11, y + 0.35, sz); neck.rotation.y = Math.PI / 2; neck.rotation.z = 0; g.add(neck);
+    neck.rotation.set(0, 0, S < 0 ? 0 : Math.PI); neck.position.set(tx - S * 0.11, y + 0.35, sz);
+    cyl(M.brass, 0.012, 0.01, 0.07, tx - S * 0.22, y + 0.315, sz);
+    for (const dz of [-0.09, 0.09]) { cyl(M.brass, 0.02, 0.02, 0.04, tx, y + 0.12, sz + dz); box(M.brass, 0.02, 0.012, 0.06, tx, y + 0.145, sz + dz * 1.4); }
+  }
   // 5 Dec: the run under the back windows (and its sink) is taken away, so the windows are free
   // the olive island with a marble top, three boucle stools on the dining-room side, three glass pendants
   const IX = X(14.005), IZ = -6.3;   // 6 Dec: the dark paneled island is part of Kitchen_Fit

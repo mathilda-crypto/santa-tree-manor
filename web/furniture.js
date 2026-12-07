@@ -266,6 +266,7 @@ try { S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { S =
 const save = () => { try { const o = {}; movable.forEach(m => o[m.name] = { x: +m.group.position.x.toFixed(3), z: +m.group.position.z.toFixed(3), r: +m.group.rotation.y.toFixed(4) }); localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } };
 export let billboards = []; let bookMesh = null;
 
+export const sofaTable = { g: null };
 export function hallReady(c) {
   ctx = c;
   const env = c.env;
@@ -281,7 +282,7 @@ export function hallReady(c) {
   const greenM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
   const glassTop = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, envMap: env, envMapIntensity: 1, depthWrite: false, side: THREE.DoubleSide });
   const glassEdge = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, transparent: true, opacity: 0.67, envMap: env });
-  const table = new THREE.Group();
+  const table = new THREE.Group(); sofaTable.g = table;   // 7 Dec: the lotus vase stands on it (lotus.js)
   bookMesh = new THREE.Group(); bookMesh.scale.setScalar(1.3); bookMesh.position.set(0.12, 0.342, 0.05);   /* 5 Dec: on the oak block table */ bookMesh.rotation.y = 0.35; table.add(bookMesh);
 
   const place = (g, name, def, hx, hz, oz) => {

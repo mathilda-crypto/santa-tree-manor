@@ -11,7 +11,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Screens from './screens.js';
 import { load as loadSet } from './roomsets.js';
-import { tuneOlive } from './flowers.js';
+import { tuneOlive, OLIVE_K } from './flowers.js';
 
 const R = { x0: 10.9, x1: 18.5, z0: -11.4, z1: -2.2, y0: 3.6, h: 3.7 };
 const SCREEN = { z: -6.8, w: 6.0, h: 2.4, y: 3.6 + 1.62 };
@@ -120,7 +120,7 @@ export function build({ scene, env }) {
     put('Vanity', 13.8, R.z0 + 0.32); obstacles.push({ x0: 12.15, x1: 15.45, z0: R.z0, z1: R.z0 + 0.68, level: 1 });
     for (const z of [SCREEN.z - SCREEN.w / 2 - 0.45, SCREEN.z + SCREEN.w / 2 + 0.45]) put('Pilaster', R.x1, z, Math.PI / 2);
     for (const x of [11.75, 15.85]) put('Pilaster', x, R.z0, Math.PI);
-    loadSet('Olive_Set', 'flowers').then(sc => { const o = sc.getObjectByName('Flowers_olive').clone(true); tuneOlive(o); o.position.set(17.75, R.y0, -2.8); o.scale.setScalar(1.25); g.add(o); });   // the olive tree in its gold urn
+    loadSet('Olive_Set', 'flowers').then(sc => { const o = sc.getObjectByName('Flowers_olive').clone(true); tuneOlive(o); o.position.set(17.75, R.y0, -2.8); o.scale.setScalar(1.25 * OLIVE_K); g.add(o); });   // the olive tree in its gold urn
     obstacles.push({ x0: 17.3, x1: 18.5, z0: -3.3, z1: -2.2, level: 1 });
     put('Side_Table', 11.65, -3.0); obstacles.push({ x0: 11.15, x1: 12.15, z0: -3.5, z1: -2.5, level: 1 });
     apply();

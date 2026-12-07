@@ -30,14 +30,15 @@ function tune(o) {
       if (/^Flowers_/.test(mt.name)) { mt.alphaTest = 0.45; mt.transparent = false; mt.side = THREE.DoubleSide; } } });
 }
 let urnTex = null;
+export const OLIVE_K = 0.83;   // 7 Dec: Mathilda's new olive tree (Blender: flowers/new_7dec/Olive_Tree_3D.blend) is 2.2 m as made; this keeps it the old tree's height
 export function tuneOlive(o) {   // the urn's mottled gold over stone; the narrow leaves seen from both sides
   if (!urnTex) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#b9ab92'; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 2600; i++) { const v = Math.random(); g.fillStyle = v > 0.6 ? `rgba(214,170,82,${0.15 + Math.random() * 0.35})` : v > 0.3 ? `rgba(120,110,95,${Math.random() * 0.25})` : `rgba(240,230,210,${Math.random() * 0.25})`; const r = 1 + Math.random() * 5; g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, r, 0, 7); g.fill(); }
     urnTex = new THREE.CanvasTexture(c); urnTex.colorSpace = THREE.SRGBColorSpace; urnTex.wrapS = urnTex.wrapT = THREE.RepeatWrapping; }
   o.traverse(m => { if (!m.isMesh) return; const mt = m.material; if (mt.userData.tuned) return; mt.userData.tuned = true;
     if (mt.name === 'Olive_Urn') { mt.map = urnTex; mt.color.set(0xffffff); mt.roughness = 0.75; mt.emissive = new THREE.Color(0.32, 0.29, 0.24); mt.emissiveMap = urnTex; }
-    else if (/Leaf/.test(mt.name)) { mt.side = THREE.DoubleSide; mt.emissive = mt.color.clone().multiplyScalar(0.28); }
-    else if (/Gold/.test(mt.name)) { mt.emissive = new THREE.Color(0.25, 0.17, 0.05); }
+    else if (/Leaf|leaves/.test(mt.name)) { mt.side = THREE.DoubleSide; mt.emissive = mt.color.clone().multiplyScalar(0.28); }
+    else if (/Gold|gold/.test(mt.name)) { mt.emissive = new THREE.Color(0.25, 0.17, 0.05); mt.roughness = Math.min(mt.roughness, 0.35); }
     else mt.emissive = mt.color.clone().multiplyScalar(0.4); });
 }
 function rebuild() {
@@ -56,7 +57,7 @@ function rebuild() {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), new THREE.MeshBasicMaterial({ map: bouquetTex, alphaTest: 0.35, side: THREE.DoubleSide, color: new THREE.Color(0.92, 0.9, 0.88) }));
       m.userData.billboard = true; holder.add(m);
     } else if (s.k === 'olive') {   // 5 Dec: the olive tree in its antique gold urn (Blender, olive_a.py)
-      if (!olive) return; const o = olive.getObjectByName('Flowers_olive').clone(true); tuneOlive(o); holder.add(o);
+      if (!olive) return; const o = olive.getObjectByName('Flowers_olive').clone(true); tuneOlive(o); o.scale.setScalar(OLIVE_K); holder.add(o);
     } else if (set) {
       const src = set.getObjectByName('Flowers_' + s.k); if (!src) return;
       const o = src.clone(true); o.scale.setScalar(s.y > 1 ? 1.1 : 1.15); tune(o); holder.add(o);

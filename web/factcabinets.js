@@ -23,10 +23,30 @@ function dress(o, env) {   // keep the model's colours; glass and metal get a li
 export function build({ scene, env }) {
   // the medicine cabinet: 0.65 m wide as made; a little bigger, hung on the wall with its bottom at 1.2 m
   load('st/rooms/Medicine_Cabinet.json').then(o => { dress(o, env); const s = 1.25;
-    o.scale.setScalar(s); o.position.set(MED.x - 0.105 * s, Y1 + 1.2, -11.4 + 0.085 * s); scene.add(o); }).catch(e => console.warn('medicine cabinet', e));
+    o.scale.setScalar(s); o.position.set(MED.x - 0.105 * s, Y1 + 1.2, -11.4 + 0.085 * s); scene.add(o);
+    const h = o.getObjectByName('Right_hand_door_hinge'); if (h) cabs.push({ box: o, k: 1, target: 1, doors: [{ n: h, q0: new THREE.Quaternion(), q1: h.quaternion.clone() }], say: ['The cabinet door swings open', 'The cabinet door closes'] });   // 7 Dec: the door opens and closes
+  }).catch(e => console.warn('medicine cabinet', e));
   obstacles.push({ x0: MED.x - 0.5, x1: MED.x + 0.5, z0: -11.4, z1: -10.65, level: 1 });
   // the venom cabinet: 2.7 m wide as made, scaled to fit between the arch and the corner
   load('st/rooms/Venom_Cabinet.json').then(o => { dress(o, env); const s = 0.62;   // clear of the desk in front of it
-    o.scale.setScalar(s); o.position.set(VEN.x, Y1, -2.2 + 0.455 * s + 0.02); scene.add(o); }).catch(e => console.warn('venom cabinet', e));
+    o.scale.setScalar(s); o.position.set(VEN.x, Y1, -2.2 + 0.455 * s + 0.02); scene.add(o);
+    const l = o.getObjectByName('Left_door'), r = o.getObjectByName('Right_door');   // 7 Dec: the two crystal doors open outwards
+    if (l && r) cabs.push({ box: o, k: 0, target: 0, doors: [{ n: l, q0: l.quaternion.clone(), q1: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -1.75) }, { n: r, q0: r.quaternion.clone(), q1: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.75) }], say: ['The crystal doors open', 'The crystal doors close'] });
+  }).catch(e => console.warn('venom cabinet', e));
   obstacles.push({ x0: VEN.x - 0.86, x1: VEN.x + 0.86, z0: -2.2, z1: -1.55, level: 1 });
 }
+
+// 7 Dec: click a cabinet to open or close its doors (k: 0 closed, 1 open)
+const cabs = [];
+export function handleClick(ray, active, level) {
+  if (active !== 'boutique' || level !== 1) return null;
+  for (const c of cabs) { const h = ray.intersectObject(c.box, true)[0]; if (!h || h.distance > 4.5) continue;
+    c.target = c.target ? 0 : 1; return c.say[c.target ? 0 : 1]; }
+  return null;
+}
+export function tick(dt) {
+  for (const c of cabs) { if (c.k === c.target) continue;
+    c.k += Math.sign(c.target - c.k) * Math.min(Math.abs(c.target - c.k), dt * 1.8);
+    const e = c.k * c.k * (3 - 2 * c.k); for (const d of c.doors) d.n.quaternion.slerpQuaternions(d.q0, d.q1, e); }
+}
+export function _dbg() { return cabs.map(c => { const b = new THREE.Box3().setFromObject(c.box); return [b.min.toArray().map(v => +v.toFixed(2)), b.max.toArray().map(v => +v.toFixed(2))]; }); }   // for tests

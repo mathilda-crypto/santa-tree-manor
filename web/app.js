@@ -8,6 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Deco from './decorate.js';
 import * as Furn from './furniture.js';
+import * as Lotus from './lotus.js';
 import * as Books from './bookcases.js';
 import * as Lift from './lift.js';
 import { buildFacade } from './facade.js';
@@ -502,7 +503,7 @@ function toGLB(json) {
   { const B = (x, z, open, level = 0, y0 = 0) => Bulbs.add(boutique, { x, z, y0, where: 'boutique', level, open, obstacles: Wings.obstacles });   // 6 Dec: the flyers' bulbs
     B(-5.35, -2.05, () => RoomFacts.show('streets'), 0, 0.3);   // 6 Dec (night): right over the Santa and his teddy B(5.75, -3.85, () => RoomFacts.show('dogs')); B(4.75, 0.55, () => ChildFacts.show());
     B(-10.25, -6.55, () => RoomFacts.show('kitchen')); B(11.55, -6.75, () => Xin.showFact(), 1, 3.6);
-    FactCabinets.build({ scene: boutique, env }); B(17.95, -10.5, () => RoomFacts.show('insulin'), 1, 3.6); B(18.15, 0.95, () => RoomFacts.show('antivenom'), 1, 3.6);
+    FactCabinets.build({ scene: boutique, env }); B(17.95, -10.5, () => RoomFacts.show('insulin'), 1, 3.6); B(15.75, -1.05, () => RoomFacts.show('antivenom'), 1, 3.6);   /* 7 Dec: just beside the venom cabinet */
     B(10.6, -4.7, () => RoomFacts.showRead()); }   // 6 Dec (evening): the reading flyer's bulb by the library bookcase
   Curtains.hallReady(hallMeshes.filter(m => m.userData.matName === 'Curtain_Gold').map(m => m.material), Lights.refreshHall);
   Looks.register('salon', 'The Christmas salon', { floors: [{ mat: Salon.floorMats.salon, sx: 2.2, sy: 2.2 }] });
@@ -520,10 +521,11 @@ function toGLB(json) {
     setHint: t => hint.textContent = t, defaultHint: () => 'Welcome to the Santa Tree hall · take the stairs to the balcony · leave through the front doors',
     onModal: on => { modal = on; keys.clear(); held.clear(); }, sparkle, rayXY: (x, y) => rayAt({ clientX: x, clientY: y }) });
   Furn.hallReady({ scene: boutique, camera, env, setHint: t => hint.textContent = t, onModal: on => { modal = on; keys.clear(); held.clear(); } });
+  Lotus.build({ table: Furn.sofaTable.g, scene: boutique, env });   // 7 Dec: the lotus that falls when you come too close
   Flowers.hallReady({ scene: boutique, bouquets: Furn.billboards, blockers: Furn.blockers, say: t => { hint.textContent = t; } });
   Stones.hallReady({ scene: boutique, env, door: hallDoors.find(d => d.stones), setHint: t => hint.textContent = t });
   // 6 Dec (evening): gold words over the stone room, the Christmas card room and the lift
-  for (const [d, words] of [[hallDoors.find(d => d.stones), 'The way it should be'], [hallDoors.find(d => d.cards), 'The world to write'], [hallDoors.find(d => d.lift), 'Gravity calls you down'], [hallDoors.find(d => d.name === 'the room under the west stairs'), 'We can make things better'], [hallDoors.find(d => d.name === 'the east wing'), 'This is a place for rising'], [hallDoors.find(d => d.name === 'the room under the east stairs'), 'In books all things are possible'], [hallDoors.find(d => d.name === 'the west wing'), 'We can make things easier'], [hallDoors.find(d => d.name === 'the west balcony room'), 'Dreams unlock the universe'], [hallDoors.find(d => d.name === 'the east balcony room'), 'Attention can be captured']]) { const c = document.createElement('canvas'); c.width = 2048; c.height = 192; const g = c.getContext('2d');   // 6 Dec (evening): gold handwriting on the white moulding over the stone room's door
+  for (const [d, words] of [[hallDoors.find(d => d.stones), 'The way it should be'], [hallDoors.find(d => d.cards), 'The world to write'], [hallDoors.find(d => d.lift), 'Gravity calls you down'], [hallDoors.find(d => d.name === 'the room under the west stairs'), 'We can make things better'], [hallDoors.find(d => d.name === 'the east wing'), 'This is a place for rising'], [hallDoors.find(d => d.name === 'the room under the east stairs'), 'In books all things are possible'], [hallDoors.find(d => d.name === 'the west wing'), 'We can make things easier'], [hallDoors.find(d => d.name === 'the west balcony room'), 'Dreams unlock the universe'], [hallDoors.find(d => d.name === 'the east balcony room'), 'Attention can be captured'], [hallDoors.find(d => d.name === 'the west upstairs room'), 'Greater journeys ahead']]) { const c = document.createElement('canvas'); c.width = 2048; c.height = 192; const g = c.getContext('2d');   // 6 Dec (evening): gold handwriting on the white moulding over the stone room's door
     const two = words.length > 32, lines = two ? (() => { const mid = words.length / 2; let k = words.indexOf(', '); if (k < 0 || Math.abs(k - mid) > 12) { k = words.lastIndexOf(' ', mid + 4); return [words.slice(0, k), words.slice(k + 1)]; } return [words.slice(0, k + 1), words.slice(k + 2)]; })() : [words];   // 6 Dec (night): long words on two lines
     if (two) c.height = 384;
     let fs = 190; do { g.font = `italic ${fs}px "Snell Roundhand","Brush Script MT","Segoe Script",cursive`; fs -= 8; } while (Math.max(...lines.map(l => g.measureText(l).width)) > 1960 && fs > 100); g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -996,13 +998,15 @@ canvas.addEventListener('pointerup', e => {
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   if (active === 'giftroom') { Lift.giftClick(ray); return; }
-  { const msg = Bulbs.handleClick(ray, active); if (msg) { hint.textContent = msg; return; } }   // 6 Dec: a flyer's bulb
+  { const msg = Bulbs.handleClick(ray, active); if (msg) { hint.textContent = msg; return; } }
+  { const msg = FactCabinets.handleClick(ray, active, hall.onStair ? -1 : hall.level); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the medicine cabinet's door   // 6 Dec: a flyer's bulb
   if (active === 'aquarium') { const msg = Aqua.handleClick(ray); if (msg) { hint.textContent = msg; Labels.sayAt(msg, e.clientX, e.clientY, 'aqua-ball'); } return; }   // 5 Dec: the flying balls
   if (active === 'boutique') { const msg = Lift.handleClick(ray); if (msg) { hint.textContent = msg; return; } }
   if (active === 'boutique' && hall.level === 0) { const msg = Kitchen.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 6 Dec: Drawer 01 in the kitchen   // 5 Dec: the box under the seat in the lift
   if (active === 'boutique') { const msg = Xin.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.startsWith('The lounger') ? 'xin-lounger' : 'xin-screen'); return; } }   // 5 Dec: the X-In screen and loungers
   if (active === 'boutique') { const msg = Travel.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.includes('globe') ? 'tr-globe' : 'tr-pic'); return; } }   // 5 Dec: the globe and the travel pictures
   { const msg = Lights.handleClick(ray, active); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, 'lamp'); return; } }
+  if (active === 'boutique') { const msg = Wings.gardenDoorClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the kitchen's garden doors
   if (active === 'boutique') { const msg = Wings.curtainClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, ''); return; } }   // 5 Dec: draw the bedroom curtains
   if (active === 'garden') {
     { const hh = Heli.hits(ray); if (hh && hh.distance < 18 && !Heli.busy()) { Heli.start(); return; } }
@@ -1247,7 +1251,7 @@ function frame() {
     player.pitch += (Math.max(-1.1, Math.min(1.1, Math.atan2(dy, Math.hypot(dx, dz)))) - player.pitch) * k;
   }
   camera.rotation.set(player.pitch, -player.yaw, 0);
-  Bulbs.tick(active, player, hall.onStair ? -1 : hall.level); RoomFacts.tickScene(dt, active, player); RoomFacts.tickGarden(active, player);   // 6 Dec: the plastic flyer in the aquarium
+  FactCabinets.tick(dt); Lotus.tick(dt, active, player, hall.onStair ? -1 : hall.level); Bulbs.tick(active, player, hall.onStair ? -1 : hall.level);  RoomFacts.tickScene(dt, active, player); RoomFacts.tickGarden(active, player);   // 6 Dec: the plastic flyer in the aquarium
   RoomFacts.tick(dt, player.x, player.z, hall.onStair ? -1 : hall.level, active === 'boutique' && boutiqueReady);
   ChildFacts.update(dt, active === 'boutique' && boutiqueReady && !hall.onStair ? player : null, hall.level);   // 6 Dec
   if (active === 'garden') {   // 5 Dec: the helicopter, and the sky that travels with you

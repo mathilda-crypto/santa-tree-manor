@@ -142,7 +142,7 @@ function buildRoom(B, M, room) {
   const zl = Math.min(zWin, zCon), zr = Math.max(zWin, zCon), zin = Math.sign(zCon - zWin);   // zin: from the window wall into the room
   const sill = y0 + (room.sill || 0.78), head = y0 + h - 0.62, ww = 1.5, CN = room.con || CON;
   // the openings on each wall
-  const winCuts = room.noWindows ? [] : [-2.7, 0, 2.7].map(k => ({ c: s * MID + k, w: ww, b: sill, t: head, win: true }));
+  const winCuts = room.noWindows ? [] : [-2.7, 0, 2.7].map(k => (room.gardenDoor && k === 0 ? { c: s * MID + k, w: ww, b: y0, t: head, win: true, gdoor: true } : { c: s * MID + k, w: ww, b: sill, t: head, win: true }));   // 7 Dec: the kitchen's middle window is a pair of glass doors
   const sideMid = (zl + zr) / 2, sideCuts = room.noSideWindows ? [] : [-1.95, 1.95].map(k => ({ c: sideMid + k, w: ww, b: y0 + 0.78, t: head, win: true }));
   const conCuts = CN.w > 0.05 ? [{ c: s * MIDC, w: CN.w, b: y0, t: y0 + CN.h, con: true }] : [];   // 5 Dec: a closed partition has no opening
   const inCuts = hallDoor ? [{ c: hallDoor.z, w: hallDoor.w, b: y0, t: y0 + hallDoor.h, hall: true }] : [];
@@ -157,7 +157,7 @@ function buildRoom(B, M, room) {
     // walls run a little past the corners so no seam shows
     wallBox(B, M, w.axis, w.at, w.inward, w.lo - T, w.hi + T, y0 - 0.05, top + 0.1, w.cuts, w.thick);
     // skirting and cornice along each bay, the boiserie panels between the openings
-    const doorsHere = w.cuts.filter(c => !c.win);
+    const doorsHere = w.cuts.filter(c => !c.win || c.gdoor);
     let u = w.lo; const bays = [];
     for (const c of [...w.cuts].sort((p, q) => p.c - q.c)) { bays.push([u, c.c - c.w / 2 - 0.12, c]); u = c.c + c.w / 2 + 0.12; }
     bays.push([u, w.hi, null]);
@@ -191,7 +191,8 @@ function buildRoom(B, M, room) {
       onFace(B, M.white, w.axis, w.at, w.inward, o0 - 0.01, o0 + 0.01, c.b, c.t, th, back); onFace(B, M.white, w.axis, w.at, w.inward, o1 - 0.01, o1 + 0.01, c.b, c.t, th, back);
       onFace(B, M.white, w.axis, w.at, w.inward, o0, o1, c.t - 0.01, c.t + 0.01, th, back);
       if (c.win) {
-        onFace(B, M.white, w.axis, w.at, w.inward, o0 - 0.16, o1 + 0.16, c.b - 0.06, c.b, 0.16, -0.05);   // window board
+        const gd = c.gdoor && w.axis === 'z'; if (gd) gardenDoor(M, w, c, th, room);   // 7 Dec: glass doors instead of the window, the curtains stay
+        if (!gd) {onFace(B, M.white, w.axis, w.at, w.inward, o0 - 0.16, o1 + 0.16, c.b - 0.06, c.b, 0.16, -0.05);   // window board
         const gz = -th * 0.55;   // glazing bars, set back in the opening
         for (const k of [0, 0.5, 1]) { const u = o0 + 0.03 + k * (c.w - 0.06); onFace(B, M.white, w.axis, w.at, w.inward, u - 0.035, u + 0.035, c.b, c.t, 0.06, gz); }
         for (const k of [0, 1 / 3, 2 / 3, 1]) { const v = c.b + 0.03 + k * (c.t - c.b - 0.06); onFace(B, M.white, w.axis, w.at, w.inward, o0, o1, v - 0.03, v + 0.03, 0.06, gz); }
@@ -199,7 +200,7 @@ function buildRoom(B, M, room) {
         if (w.axis === 'x') glass.rotateY(Math.PI / 2);
         glass.translate(w.axis === 'x' ? w.at + w.inward * gz : c.c, (c.b + c.t) / 2, w.axis === 'x' ? c.c : w.at + w.inward * gz);
         B.add(M.glass, glass);
-        onFace(B, M.brass, w.axis, w.at, w.inward, c.c + 0.06, c.c + 0.1, (c.b + c.t) / 2 - 0.08, (c.b + c.t) / 2 + 0.08, 0.04, gz + 0.03);
+        onFace(B, M.brass, w.axis, w.at, w.inward, c.c + 0.06, c.c + 0.1, (c.b + c.t) / 2 - 0.08, (c.b + c.t) / 2 + 0.08, 0.04, gz + 0.03); }
         // gold curtains, pleated, hanging from a brass pole, and a pleated valance
         const cb = room.sill ? c.b + 0.02 : y0 + 0.05, ch = top - 0.42 - cb;   // over a worktop the curtains stop at the sill
         for (const side of [-1, 1]) {
@@ -214,7 +215,7 @@ function buildRoom(B, M, room) {
             curtainSets.push({ mesh: m, axis: w.axis, open: cu, shut: c.c + side * c.w / 4, k: (c.w / 2 + 0.12) / cw, t: 0, target: 0, room: room.name }); curtainMeshes.push(m); loose.push(m);
           } else { cg.translate(px, cb + ch / 2, pz); B.add(M.curtain, cg); }
         }
-        onFace(B, M.brass, w.axis, w.at, w.inward, o0 - 0.6, o1 + 0.6, top - 0.45, top - 0.42, 0.03, 0.2);
+        if (room.name !== 'kitchen') onFace(B, M.brass, w.axis, w.at, w.inward, o0 - 0.6, o1 + 0.6, top - 0.45, top - 0.42, 0.03, 0.2);   // 7 Dec: no brass pole over the kitchen windows (Mathilda)
         // 6 Dec: no pleated valance over the windows any more (Mathilda)
       }
     }
@@ -324,7 +325,33 @@ export function curtainClick(ray) {
   for (const c of curtainSets) if (c.room === set.room && c.axis === set.axis && Math.abs(c.shut - set.shut) < 1.6 && Math.abs((c.axis === 'x' ? c.mesh.position.x : c.mesh.position.z) - (set.axis === 'x' ? set.mesh.position.x : set.mesh.position.z)) < 0.01) c.target = shut;
   return shut ? 'The curtains are drawn' : 'The curtains are open';
 }
+
+// 7 Dec: a pair of glazed doors in a window opening (the kitchen's middle window), white frames and bars like the windows,
+// hinged at the sides and opening outwards. Click either leaf to open or close them.
+const gdoors = [], gdoorMeshes = [];
+function gardenDoor(M, w, c, th, room) {
+  const o0 = c.c - c.w / 2, o1 = c.c + c.w / 2, lw = c.w / 2, H = c.t - c.b, gz = -th * 0.55, out = -w.inward;
+  const set = { leaves: [], t: 0, target: 0 };
+  for (const side of [1, -1]) {
+    const piv = new THREE.Group(); piv.position.set(side > 0 ? o0 : o1, c.b, w.at + w.inward * gz); loose.push(piv);
+    const L = new THREE.Group(); piv.add(L);
+    const bx = (m, x0, x1, y0b, y1b, d) => { const b = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1 - x0), y1b - y0b, d), m); b.position.set(side * (x0 + x1) / 2, (y0b + y1b) / 2, 0); L.add(b); gdoorMeshes.push(b); return b; };
+    bx(M.white, 0, 0.06, 0, H, 0.06); bx(M.white, lw - 0.03, lw, 0, H, 0.06);              // stiles
+    bx(M.white, 0, lw, 0, 0.14, 0.06); bx(M.white, 0, lw, H - 0.06, H, 0.06);             // bottom and top rails
+    for (let k = 1; k < 6; k++) { const v = 0.14 + k * (H - 0.2) / 6; bx(M.white, 0.06, lw - 0.03, v - 0.025, v + 0.025, 0.05); }   // glazing bars, as in the windows
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(lw - 0.09, H - 0.2), M.glass); gl.position.set(side * (0.06 + (lw - 0.09) / 2), 0.14 + (H - 0.2) / 2, 0); L.add(gl); gdoorMeshes.push(gl);
+    bx(M.brass, lw - 0.1, lw - 0.06, H * 0.45 - 0.08, H * 0.45 + 0.08, 0.1);                // the handle
+    set.leaves.push({ piv, a: -side * out * 1.75 });   // the angle that swings this leaf out of the house
+    for (const m of L.children) m.userData.gdoor = set;
+  }
+  gdoors.push(set);
+}
+export function gardenDoorClick(ray) {
+  const h = ray.intersectObjects(gdoorMeshes, false)[0]; if (!h || h.distance > 6) return null;
+  const set = h.object.userData.gdoor; set.target = set.target ? 0 : 1; return set.target ? 'The garden doors open' : 'The garden doors close';
+}
 export function tick(dt) {
+  for (const g of gdoors) { if (g.t === g.target) continue; g.t = g.target > g.t ? Math.min(1, g.t + dt * 0.9) : Math.max(0, g.t - dt * 0.9); const e = g.t * g.t * (3 - 2 * g.t); for (const l of g.leaves) l.piv.rotation.y = l.a * e; }
   for (const c of curtainSets) {
     if (c.t === c.target) continue;
     c.t = c.target > c.t ? Math.min(1, c.t + dt * 1.2) : Math.max(0, c.t - dt * 1.2);
@@ -350,7 +377,7 @@ export function hallReady({ scene, hallDoors }) {
       if (dFront) fr.hallDoor = { z: dFront.z, w: dFront.w + 0.02, h: dFront.h + 0.02 };
       if (dBack) bk.hallDoor = { z: dBack.z, w: dBack.w + 0.02, h: dBack.h + 0.02 };
       if (s < 0 && F.level === 0) {   // 5 Dec: the west ground floor is the dining room (front) and the kitchen (back), joined by a wide opening
-        const con = { w: 4.2, h: 2.95, leaves: false }; Object.assign(fr, { con, name: 'dining' }); Object.assign(bk, { con, name: 'kitchen', noSideWindows: true, sill: 1.18 });
+        const con = { w: 4.2, h: 2.95, leaves: false }; Object.assign(fr, { con, name: 'dining' }); Object.assign(bk, { con, name: 'kitchen', noSideWindows: true, sill: 1.18, gardenDoor: true });
         fr.M = bk.M = kitchenMats(M);
       }
       if (s > 0 && F.level === 0) {   // 5 Dec: the east ground floor is the Christmas salon (front) and the library (back)
