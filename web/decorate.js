@@ -660,7 +660,8 @@ export function openWish() {
   if (!document.getElementById('wishAskCss')) {
     const st = document.createElement('style'); st.id = 'wishAskCss';
     st.textContent = `.wish-ask{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;text-align:center;color:#fff6e2;
-      text-shadow:0 0 18px rgba(255,214,140,.9),0 2px 10px rgba(0,0,0,.6);opacity:0;transition:opacity 1.1s ease}
+      text-shadow:0 0 18px rgba(255,214,140,.9),0 2px 10px rgba(0,0,0,.6);opacity:0;transition:opacity .5s ease}
+      .wish-ask.go{transition:transform .95s cubic-bezier(.55,0,.75,.4),opacity .95s ease-in}
       .wish-ask span{display:block;font:italic 600 clamp(30px,6vw,56px) Georgia,serif;letter-spacing:.02em}.wish-ask small{display:block;margin-top:6px;font:500 16px Georgia,serif;opacity:.85}
       .wish-ask.on{opacity:1}`;
     document.head.appendChild(st);
@@ -668,8 +669,16 @@ export function openWish() {
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('on'));
   setHint('Make a wish…');
+  /* 7 Dec (night): the words stay in full for a short moment, then shrink and fly into the glass globe to the dove – so you see
+     where your wish goes – and the glass cracks as they arrive */
   setTimeout(() => {
-    el.classList.remove('on'); setTimeout(() => el.remove(), 1200);
+    let dx = 0, dy = 0;
+    if (ctx && ctx.camera) { const v = new THREE.Vector3(PEDESTAL.x, 1.55, PEDESTAL.z).project(ctx.camera);
+      if (v.z < 1) { dx = (v.x + 1) / 2 * innerWidth - innerWidth / 2; dy = (1 - v.y) / 2 * innerHeight - innerHeight * 0.38; } }
+    el.classList.add('go'); el.style.transform = `translate(calc(-50% + ${dx.toFixed(0)}px), calc(-50% + ${dy.toFixed(0)}px)) scale(.06)`; el.style.opacity = '0.15';
+  }, 1700);
+  setTimeout(() => {
+    el.remove();
     setHint('Watch the dove…');
     const done = () => { wishing = false; try { localStorage.removeItem(DOVE_KEY); } catch (e) {} setHint('A new dove has come back to the globe. You may make a new wish.'); };
     try { localStorage.setItem(DOVE_KEY, String(Date.now() + DOVE_WAIT)); } catch (e) {}
@@ -677,7 +686,8 @@ export function openWish() {
     setTimeout(() => setHint('The dove has carried your wish away. A new dove comes back in a minute.'), 9000);
     if (globe) { const w = setInterval(() => { if (!globe.playing) { clearInterval(w); done(); } }, 1000); }
     setTimeout(() => ctx.sparkle && ctx.sparkle(new THREE.Vector3(PEDESTAL.x, 1.55, PEDESTAL.z)), 1450);
-  }, 3400);
+    ctx.sparkle && ctx.sparkle(new THREE.Vector3(PEDESTAL.x, 1.55, PEDESTAL.z));   // a little sparkle as the wish reaches the dove
+  }, 2650);
 }
 // for the automatic tests
 export const _test = { shelf: () => shelfSprites, take: sp => takeFromShelf(sp), tray: () => trayItems, setSel: i => { sel = i; renderSilver(); }, colour: c => { trayItems[sel].c = c; renderSilver(); } };
