@@ -10,7 +10,7 @@ export const NAMES = {   // [en, sv, de, fi, nb, da, es, pt]
   jet: ['Santa Falcon', 'Tomtefalken', 'Santa-Falke', 'Joulupukin Haukka', 'Nissefalken', 'Julemandsfalken', 'Halcón de Papá Noel', 'Falcão do Pai Natal'],
   car: ['Santa Snowcrawler', 'Tomtens Snökrypare', 'Santas Schneekriecher', 'Joulupukin Lumiryömijä', 'Nissens Snøkryper', 'Julemandens Snekravler', 'Oruga de Nieve de Papá Noel', 'Lagarta de Neve do Pai Natal'],
   heli: ['Airspeeder-5', 'Luftsnabben-5', 'Luftflitzer-5', 'Ilmakiituri-5', 'Luftfareren-5', 'Luftfareren-5', 'Aeroveloz-5', 'Aeroveloz-5'],
-  horse: ['Peace', 'Frid', 'Frieden', 'Rauha', 'Fred', 'Fred', 'Paz', 'Paz'],
+  horse: ['Peace', 'Peace', 'Peace', 'Peace', 'Peace', 'Peace', 'Peace', 'Peace'],   // 7 Dec (night): always Peace, in every language
   sled: ['Santa’s Valkyrie 1984', 'Tomtens Valkyria 1984', 'Santas Walküre 1984', 'Joulupukin Valkyyria 1984', 'Nissens Valkyrie 1984', 'Julemandens Valkyrie 1984', 'La Valquiria de Papá Noel 1984', 'A Valquíria do Pai Natal 1984']   // 7 Dec: renamed   // 6 Dec: the snowmobile
 };
 const KIND = {
@@ -62,8 +62,7 @@ export function horseSign() {
     const nm = name('horse'); fit(g, nm, 'italic 700 #px Georgia, serif', W - 160, 170);
     g.fillStyle = 'rgba(0,0,0,.45)'; g.fillText(nm, W / 2 + 4, 178); g.fillStyle = gold; g.fillText(nm, W / 2, 174);
     star(g, 110, 174, 26, gold); star(g, W - 110, 174, 26, gold);
-    const others = [...new Set(NAMES.horse)].filter(n => n !== nm).join('  ·  ');
-    g.font = 'italic 34px Georgia, serif'; g.fillStyle = '#f1dcae'; g.fillText(others, W / 2, 322);
+    /* 7 Dec (night): no translations under her name any more – she is Peace in every language */
   });
   const g = new THREE.Group();
   g.add(new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.54, 0.04), [0, 0, 0, 0, 1, 0].map(i => i ? new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: 0x241608 }) : new THREE.MeshStandardMaterial({ color: 0x4a2f19, roughness: 0.8 }))));
