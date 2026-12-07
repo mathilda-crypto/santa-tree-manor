@@ -147,7 +147,7 @@ export function build({ scene, env }) {
   // the tall walnut bookcase along the inner wall, between the opening and the door to the hall
   { const bx = 9.5, z0 = -6.65, z1 = -2.75, o = grp(bx, (z0 + z1) / 2, Math.PI / 2), w = z1 - z0, H = 2.95, D = 0.45;
     put('Bookcase', bx, 0, (z0 + z1) / 2, Math.PI / 2);   // carcass, cornice, panelled doors and shelves
-    LibCab.build(o, M);   // 7 Dec: the cupboards under the shelves open (on old phones)
+    LibCab.build(o, M, env);   // 7 Dec: the cupboards under the shelves open (on old phones)
     for (let r = 0; r < 5; r++) { const y = 0.85 + r * 0.42;
       for (let c = 0; c < 3; c++) { const cw = w / 3 - 0.08, cx = -w / 2 + w / 3 * (c + 0.5);
         const bk = new THREE.Mesh(new THREE.PlaneGeometry(cw, 0.36), M.books); bk.position.set(cx, y + 0.195, D - 0.12); o.add(bk);

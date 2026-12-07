@@ -1029,7 +1029,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'aquarium') { const msg = Aqua.handleClick(ray); if (msg) { hint.textContent = msg; Labels.sayAt(msg, e.clientX, e.clientY, 'aqua-ball'); } return; }   // 5 Dec: the flying balls
   if (active === 'boutique') { const msg = Lift.handleClick(ray); if (msg) { hint.textContent = msg; return; } }
   { const msg = Milkshake.handleClick(ray, active, hall.onStair ? -1 : hall.level); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the milkshake
-  if (active === 'boutique' && hall.level === 0) { const msg = LibCab.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the library cupboards
+  if (active === 'boutique' && hall.level === 0) { const msg = LibCab.handleClick(ray); if (msg) { hint.textContent = msg; const v = LibCab.takeView(); if (v) glide = v; return; } }   // 7 Dec: the library cupboards
   if (active === 'boutique' && hall.level === 0) { const msg = Kitchen.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 6 Dec: Drawer 01 in the kitchen   // 5 Dec: the box under the seat in the lift
   if (active === 'boutique') { const msg = Xin.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.startsWith('The lounger') ? 'xin-lounger' : 'xin-screen'); return; } }   // 5 Dec: the X-In screen and loungers
   if (active === 'boutique') { const msg = Travel.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.includes('globe') ? 'tr-globe' : 'tr-pic'); return; } }   // 5 Dec: the globe and the travel pictures

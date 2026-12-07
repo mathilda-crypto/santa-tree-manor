@@ -19,15 +19,17 @@ function wordTex(col) {   // 7 Dec: wide enough that the first letter is never c
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // 7 Dec: Mathilda's phones (Blender: rooms/phones_7dec/Phone_Cabinet_Spill_3D.blend): 28 old phones spilling out of a cupboard, as she
-// animated them; fitted to these smaller cupboards: 0.55 of the size, the spill kept within the door's width and dropped to the floor
-const PS = 0.55;
+// animated them; fitted to these smaller cupboards: 0.65 of the size, the spill kept within the door's width and dropped to the floor
+const PS = 0.65;
 let phoneSet = null, phoneClip = null;
 function loadPhones() {
   fetch('st/rooms/Phone_Spill.json').then(r => r.json()).then(j => new Promise((ok, no) => {
     const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', ok, no);
   })).then(gl => {
-    phoneSet = gl.scene; phoneSet.traverse(m => { if (m.isMesh && m.material && !m.material.userData.lit) { m.material.userData.lit = true; if (m.material.emissive) m.material.emissive.copy(m.material.color).multiplyScalar(0.5); } });
+    phoneSet = gl.scene; phoneSet.traverse(m => { if (!m.isMesh || !m.material || m.material.userData.lit) return; const mt = m.material; mt.userData.lit = true;   // real plastic, glass and metal: the materials as made, with the room's reflections
+      if (ENV) { mt.envMap = ENV; mt.envMapIntensity = 1.1; }
+      const screen = /Display|LCD/.test(mt.name); if (mt.emissive) mt.emissive.copy(mt.color).multiplyScalar(screen ? 0.55 : 0.07); if (screen) mt.roughness = Math.min(mt.roughness, 0.15); });
     const clip = gl.animations[0]; if (!clip) return;
     const FRONT = 0.53, drop = Y0 / PS;
     for (const tr of clip.tracks) if (tr.name.endsWith('.position')) { const v = tr.values;
@@ -35,7 +37,10 @@ function loadPhones() {
     phoneClip = clip;
   }).catch(e => console.warn('phones', e));
 }
-export function build(o, M) {
+let ENV = null, spot = null, root = null;
+export function build(o, M, env) {
+  ENV = env || null; root = o;
+  spot = new THREE.PointLight(0xffe2b8, 0, 4.5, 1.4); o.add(spot);   // a warm light on the spilled phones
   loadPhones();
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
   const hole = new THREE.MeshBasicMaterial({ color: 0x170d07 });
@@ -55,12 +60,19 @@ export function build(o, M) {
     cabs.push({ piv, inner, slot, word, sx, open: 0, target: 0, t: 0, phones: null, mixer: null });
   }
 }
+// 7 Dec: where to stand to see the phones spill: a step back and to the side, looking down at the floor in front of the cupboard
+let lastView = null;
+export const takeView = () => { const v = lastView; lastView = null; return v; };
+function viewFor(c) {
+  const cx = c.slot.position.x, eye = root.localToWorld(new THREE.Vector3(cx + 1.1, 0, ZF + 2.5)), at = root.localToWorld(new THREE.Vector3(cx, 0, ZF + 0.55));
+  return { x: eye.x, z: eye.z, yaw: Math.atan2(at.x - eye.x, -(at.z - eye.z)), pitch: -0.42 };
+}
 export function handleClick(ray) {
   const h = ray.intersectObjects(hits, false)[0]; if (!h || h.distance > 6) return null;
   const c = cabs[h.object.userData.cab]; c.target = c.target ? 0 : 1; c.t = 0;
-  if (c.target) { c.piv.visible = c.inner.visible = c.word.visible = true;
+  if (c.target) { c.piv.visible = c.inner.visible = c.word.visible = true; spot.position.set(c.slot.position.x, 1.1, ZF + 0.9); spot.intensity = 3.2;
     if (phoneSet && !c.phones) { c.phones = phoneSet.clone(true); c.slot.add(c.phones); if (phoneClip) { c.mixer = new THREE.AnimationMixer(c.phones); const a = c.mixer.clipAction(phoneClip); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play(); } }
-    return 'Easier than reading?'; }
+    lastView = viewFor(c); return 'Easier than reading?'; }
   return 'The cupboard closes';
 }
 const m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), pv = new THREE.Vector3();
@@ -75,7 +87,7 @@ export function tick(dt) {
       const s = 1 + 0.04 * Math.sin(c.t * 4); c.word.scale.set(1.35 * s, 0.231 * s, 1);
     } else {
       c.word.material.opacity = Math.max(0, c.word.material.opacity - dt * 4);
-      if (c.open < 0.02) { c.piv.visible = c.inner.visible = c.word.visible = false; c.open = 0; if (c.phones) { c.slot.remove(c.phones); c.phones = null; c.mixer = null; } }
+      if (c.open < 0.02) { if (!cabs.some(q => q.target)) spot.intensity = 0; c.piv.visible = c.inner.visible = c.word.visible = false; c.open = 0; if (c.phones) { c.slot.remove(c.phones); c.phones = null; c.mixer = null; } }
     }
   }
 }
