@@ -13,6 +13,19 @@ export const santaRef = { g: null };
 export const SANTA = { x: -5.35, z: -2.05, ry: Math.PI / 2, s: 1.0 };   // 6 Dec: by the sofa (the sofa stands at x -5.2, z -3.6)
 export function bowlAt() { return bowl ? { x: bowl.position.x, z: bowl.position.z } : null; }
 const WREATH = { x: -0.02, y: 1.62, s: 0.8 };   // in the fireplace's own metres: over the painted willow wreath
+// 6 Dec (7 Dec: shared with the salon's fireplace): the spruce wreath with a red bow, and a second ring inside, over the Meshy fireplace's willow wreath
+export function hangWreath(fp, k = 1) {   // k: this fireplace's size / the hall's (1.1)
+  return fp.ready.then(() => fetch('st/garden/Christmas_Wreath.json')).then(r => r.json()).then(j => new Promise(ok => { const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', gl => {
+      const w = gl.scene; w.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.emissive) o.material.emissive.setHex(0x141a12); } });
+      // find the face of the chimney breast where the willow wreath hangs: a ray straight at it from the front
+      fp.group.updateWorldMatrix(true, true); const ray = new THREE.Raycaster(), o = new THREE.Vector3(0, (WREATH.y * k), 3).applyMatrix4(fp.group.matrixWorld), tgt = new THREE.Vector3(0, (WREATH.y * k), 0).applyMatrix4(fp.group.matrixWorld);
+      ray.set(o, tgt.clone().sub(o).normalize()); const hit = ray.intersectObject(fp.group, true)[0];
+      const zf = hit ? fp.group.worldToLocal(hit.point.clone()).z : 0.5;
+      w.position.set((WREATH.x * k), (WREATH.y * k), zf + 0.12);   /* in front of the willow wreath, which stands off the stone */ w.scale.setScalar((WREATH.s * k)); fp.group.add(w);
+      const inner = w.clone(true); inner.scale.setScalar((WREATH.s * k) * 0.68); inner.position.z -= 0.012; inner.position.y += 0.01; inner.traverse(o => { if (o.isMesh && /bow|ribbon|red/i.test((o.material && o.material.name || '') + o.name)) o.visible = false; }); fp.group.add(inner); ok(w); }); }))   // a second, smaller ring of spruce inside: thick and full, no willow showing
+  .catch(e => console.warn('fire wreath', e));
+}
 // a glow under a door on a side wall of the hall (x = the wall, z = the door's middle, dir = +1 if the hall is towards +x)
 const glows = [];
 function doorLight(scene, x, z, dir, col, w) {
@@ -56,16 +69,7 @@ export function build({ scene, env, colliders }) {
       santaRef.g = m;   // 7 Dec: movable now (furniture.js), so it blocks the way wherever it stands
     }); }).catch(e => console.warn('nordic santa', e));
   // 6 Dec: spruce branches instead of the willow wreath: the garden's Christmas wreath (Blender), hung over the painted one
-  fp.ready.then(() => fetch('st/garden/Christmas_Wreath.json')).then(r => r.json()).then(j => { const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', gl => {
-      const w = gl.scene; w.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.emissive) o.material.emissive.setHex(0x141a12); } });
-      // find the face of the chimney breast where the willow wreath hangs: a ray straight at it from the front
-      fp.group.updateWorldMatrix(true, true); const ray = new THREE.Raycaster(), o = new THREE.Vector3(0, WREATH.y, 3).applyMatrix4(fp.group.matrixWorld), tgt = new THREE.Vector3(0, WREATH.y, 0).applyMatrix4(fp.group.matrixWorld);
-      ray.set(o, tgt.clone().sub(o).normalize()); const hit = ray.intersectObject(fp.group, true)[0];
-      const zf = hit ? fp.group.worldToLocal(hit.point.clone()).z : 0.5;
-      w.position.set(WREATH.x, WREATH.y, zf + 0.12);   /* in front of the willow wreath, which stands off the stone */ w.scale.setScalar(WREATH.s); fp.group.add(w); wreath = w;
-      const inner = w.clone(true); inner.scale.setScalar(WREATH.s * 0.68); inner.position.z -= 0.012; inner.position.y += 0.01; inner.traverse(o => { if (o.isMesh && /bow|ribbon|red/i.test((o.material && o.material.name || '') + o.name)) o.visible = false; }); fp.group.add(inner); });   // a second, smaller ring of spruce inside: thick and full, no willow showing
-  }).catch(e => console.warn('fire wreath', e));
+  hangWreath(fp).then(w => { wreath = w; });
   doorLight(scene, -9.375, -7.97, 1, new THREE.Color(1.0, 1.0, 0.97), 2.14);   // 6 Dec: white light under the kitchen doors
   doorLight(scene, 9.375, 0.38, -1, new THREE.Color(1.0, 0.68, 0.16), 2.4);    // and warm yellow under the Christmas salon's
   Lights.register({ id: 'hallFire', name: 'the fire', scene: 'boutique', meshes: Lights.hits(scene, [[X - 0.8, 0.45, Z, 0.6]]), set: v => { on = v; Fire.flicker(fp, 0, v); light.intensity = v ? 3 : 0; } });

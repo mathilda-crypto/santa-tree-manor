@@ -999,8 +999,8 @@ function rayAt(e) {
 canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId); canvas.focus();
   // sofa and table: drag them over the floor instead of turning the view
-  if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && Furn.grab(rayAt(e), hall.onStair ? -1 : hall.level)) { furnDrag = true; drag = null; return; }
-  if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && Flowers.grab(rayAt(e), hall.onStair ? -1 : hall.level)) { flowerDrag = true; drag = null; return; }
+  if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !Advice.hits(rayAt(e)) && Furn.grab(rayAt(e), hall.onStair ? -1 : hall.level)) { furnDrag = true; drag = null; return; }
+  if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !Advice.hits(rayAt(e)) && Flowers.grab(rayAt(e), hall.onStair ? -1 : hall.level)) { flowerDrag = true; drag = null; return; }
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && Deco.grab(rayAt(e))) { drag = null; return; }   // 5 Dec: a decoration on the tree: drag it about
   if (active === 'garden' && !busy && !modal && !Heli.busy()) { const m = Cafe.grab(rayAt(e)); if (m) { cafeDrag = true; drag = null; hint.textContent = m; return; } }
   if (active === 'garden' && !busy && !modal && sledGrab(rayAt(e))) { drag = null; return; }

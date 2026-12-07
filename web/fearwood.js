@@ -21,9 +21,9 @@ const FL = { list: [], t: 3, bag: [], light: null, note: null };
 function nextQuestion() { if (!FL.bag.length) FL.bag = QUESTIONS.map((q, i) => i).sort(() => Math.random() - 0.5); return QUESTIONS[FL.bag.pop()]; }
 function showNote(text) {   // the card, as the gold note in the lift
   if (!FL.note) { FL.note = document.createElement('div'); FL.note.className = 'fear-note';
-    const st = document.createElement('style'); st.textContent = '.fear-note{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) scale(.96);z-index:31;background:#fbf5e6;border:3px solid #c9a24e;border-radius:6px;padding:28px 40px;width:min(620px,86vw);box-sizing:border-box;box-shadow:0 18px 50px #0009;opacity:0;transition:opacity .8s,transform .8s;pointer-events:none;cursor:pointer}.fear-note.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}.fear-note p{margin:0;font:italic clamp(26px,4.4vw,40px) "Snell Roundhand","Brush Script MT","Segoe Script",cursive;line-height:1.25;text-align:center;background:linear-gradient(180deg,#f3d27a,#a87a22 55%,#e9c46a);-webkit-background-clip:text;background-clip:text;color:transparent}';
+    const st = document.createElement('style'); st.textContent = '.fear-note{position:fixed;left:50%;top:66%;transform:translate(-50%,-90%) scale(.96);z-index:31;background:#fbf5e6;border:3px solid #c9a24e;border-radius:6px;padding:14px 34px 14px 22px;width:min(310px,80vw);box-sizing:border-box;box-shadow:0 18px 50px #0009;opacity:0;transition:opacity .8s,transform .8s;pointer-events:none;cursor:pointer}.fear-note.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}.fear-note p{margin:0;font:italic clamp(15px,2.2vw,20px) "Snell Roundhand","Brush Script MT","Segoe Script",cursive;line-height:1.25;text-align:center;background:linear-gradient(180deg,#f3d27a,#a87a22 55%,#e9c46a);-webkit-background-clip:text;background-clip:text;color:transparent}.fear-note .x{position:absolute;top:2px;right:7px;font:600 17px/1 Georgia,serif;color:#a87a22;cursor:pointer;padding:4px;background:none;border:0}.fear-note .x:hover{color:#6e4a10}';
     document.head.appendChild(st); document.body.appendChild(FL.note); FL.note.addEventListener('pointerdown', e => e.stopPropagation()); FL.note.onclick = e => { e.stopPropagation(); FL.note.classList.remove('on'); }; }
-  FL.note.innerHTML = '<p></p>'; FL.note.firstChild.textContent = text; FL.note.classList.add('on');
+  FL.note.innerHTML = '<p></p><button class="x" type="button" aria-label="Close">✕</button>'; FL.note.firstChild.textContent = text;   /* 7 Dec: smaller, it slides down into place, and an x to close it */ FL.note.classList.add('on');
   clearTimeout(FL.note._t); FL.note._t = setTimeout(() => FL.note.classList.remove('on'), 9000);
 }
 function glowTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.4, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
@@ -50,12 +50,12 @@ function tickFlowers(dt, p) {
   if (!FL.list.length) return;
   FL.t -= dt; const fx = Math.sin(p.yaw), fz = -Math.cos(p.yaw);
   if (FL.t <= 0) { FL.t = 1.8 + Math.random() * 2.5; const f = FL.list.filter(q => q.state === 'off')[(Math.random() * 8) | 0];
-    if (f && FL.list.filter(q => q.state !== 'off').length < 5) { for (let k = 0; k < 8; k++) { const a = Math.atan2(fz, fx) + (Math.random() - 0.5) * 1.6, r = 3.4 + Math.random() * 4.5, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+    if (f && FL.list.filter(q => q.state !== 'off').length < 5) { for (let k = 0; k < 8; k++) { const a = Math.atan2(fz, fx) + (Math.random() - 0.5) * 1.6, r = 2.2 + Math.random() * 3.2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
       if (Math.hypot(x, z) < R - 1 && !blocked(x, z)) { f.holder.position.set(x, 0, z); f.holder.rotation.set(0, Math.atan2(p.x - x, p.z - z), 0); f.holder.children[0].rotation.set(0.75, Math.random() * 0.6 - 0.3, 0); f.state = 'rise'; f.t = 0; f.life = 9 + Math.random() * 6; f.holder.visible = true; break; } } } }   // its face tipped up towards you
   let best = null;
   for (const f of FL.list) { if (f.state === 'off') continue; f.t += dt;
-    const k = f.state === 'rise' ? Math.min(1, f.t / 1.4) : f.state === 'sink' ? Math.max(0, 1 - f.t / 1.2) : 1, e = k * k * (3 - 2 * k), pulse = 0.5 + 0.5 * Math.sin(f.t * 2.4);
-    f.holder.position.y = -0.3 + 1.0 * e;   /* 7 Dec: up out of the mist */ f.holder.scale.setScalar(0.5 * (0.2 + 0.8 * e));   // it rises out of the ground to about knee height
+    const k = f.state === 'rise' ? Math.min(1, f.t / 5.6) : f.state === 'sink' ? Math.max(0, 1 - f.t / 1.2) : 1, e = k * k * (3 - 2 * k), pulse = 0.5 + 0.5 * Math.sin(f.t * 2.4);
+    f.holder.position.y = -0.08 + 0.62 * e;   /* 7 Dec: up out of the mist */ f.holder.scale.setScalar(0.1 * (0.2 + 0.8 * e));   /* 7 Dec: a fifth of the size */   // it rises out of the ground to about knee height
     for (const m of f.mats) m.emissiveIntensity = (0.35 + 0.9 * pulse) * e;
     f.glow.material.opacity = (0.7 + 0.3 * pulse) * e; f.glow.scale.setScalar(2.6 + 1.0 * pulse);
     if (f.state === 'rise' && k >= 1) { f.state = 'on'; f.t = 0; }

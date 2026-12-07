@@ -11,6 +11,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import { obstacles } from './siderooms.js';
 import * as Fire from './meshyfire.js';
+import { hangWreath } from './hallfire.js';
 import { placer } from './roomsets.js';
 import * as Lights from './lights.js';
 import * as Wings from './siderooms.js';
@@ -105,7 +106,7 @@ export function build({ scene, env }) {
   // the marble fireplace on the outer wall, between its two windows
   { const fx = 18.5, fz = 1.9, o = grp(fx, fz, -Math.PI / 2);   // local +z faces into the room
     // 5 Dec (evening): Mathilda's 3D stone fireplace (stonefire.js) instead of the marble one, the chimney breast up to the cornice
-    const SF = 1.5; sfp = Fire.place(o, SF);   // 5 Dec (evening): the Meshy fireplace with its own wreath and candles (no painting or garland now)
+    const SF = 1.5; sfp = Fire.place(o, SF); hangWreath(sfp, SF / 1.1);   /* 7 Dec: the same spruce wreath with its red bow as on the fireplace in the hall */   // 5 Dec (evening): the Meshy fireplace with its own wreath and candles (no painting or garland now)
     fireLight = new THREE.PointLight(0xff8a3a, 3.2, 6, 1.8); fireLight.position.set(fx - 0.9, 0.8, fz); g.add(fireLight);
     ob(fx - sfp.frontZ + 0.05, fx, fz - sfp.width / 2, fz + sfp.width / 2);
   }
