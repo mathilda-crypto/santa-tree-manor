@@ -2,8 +2,9 @@
 // mystical orange glow as the Wonderland screen, with slow sparks of light rising round it. Built here in code:
 // the case is the classic grand outline (straight spine, curved bentside, round tail), glossy black lacquer.
 import * as THREE from 'three';
+import * as Music from './music.js';
 
-const S = { root: null, light: null, halos: [], motes: null, t: 0 };
+const S = { root: null, light: null, halos: [], motes: null, t: 0, wk: null, bk: null, wNote: [], bNote: [], down: [] };
 function outline() {   // the case seen from above: x across the keyboard (bass at -x), z from the keyboard (0) back to the tail (-1.85)
   const s = new THREE.Shape();
   s.moveTo(-0.74, 0); s.lineTo(0.74, 0); s.lineTo(0.74, -0.52);
@@ -22,7 +23,7 @@ function glowTex() { const c = document.createElement('canvas'); c.width = c.hei
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 export function build(g, x, z, ry, env, walls) {
   const root = S.root = new THREE.Group(); root.position.set(x, 0, z); root.rotation.y = ry; g.add(root);
-  const black = new THREE.MeshPhysicalMaterial({ color: 0x050506, roughness: 0.14, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.06, envMap: env || null, envMapIntensity: 1.2 });
+  const black = new THREE.MeshPhysicalMaterial({ color: 0x050506, roughness: 0.14, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08, envMap: env || null, envMapIntensity: 0.45 });   // 7 Dec: deeper black, less mirror
   const satin = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.4, envMap: env || null, envMapIntensity: 0.6 });
   const gold = new THREE.MeshStandardMaterial({ color: 0xc8a052, roughness: 0.32, metalness: 0.85, envMap: env || null });
   const wood = new THREE.MeshStandardMaterial({ color: 0xc89a5e, roughness: 0.55 }), felt = new THREE.MeshStandardMaterial({ color: 0x7a1420, roughness: 0.9 });
@@ -45,9 +46,10 @@ export function build(g, x, z, ry, env, walls) {
   const KW = 1.24, KY = 0.71, KZ = 0.0;
   const keybed = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.09, 0.32), black); keybed.position.set(0, KY - 0.06, KZ + 0.1); root.add(keybed);
   const wk = new THREE.InstancedMesh(new THREE.BoxGeometry(KW / 52 - 0.0015, 0.022, 0.15), ivory, 52); const m4 = new THREE.Matrix4();
-  for (let i = 0; i < 52; i++) { m4.makeTranslation(-KW / 2 + (i + 0.5) * KW / 52, KY, KZ + 0.17); wk.setMatrixAt(i, m4); } root.add(wk);
+  for (let i = 0; i < 52; i++) { m4.makeTranslation(-KW / 2 + (i + 0.5) * KW / 52, KY, KZ + 0.17); wk.setMatrixAt(i, m4); } root.add(wk); S.wk = wk;
+  { let w = 0; for (let k = 1; k <= 88; k++) { const nm = (k + 8) % 12; if ([1, 3, 6, 8, 10].includes(nm)) S.bNote.push(k); else { S.wNote[w++] = k; } } }   // 7 Dec: an 88-key piano from A0: key k sounds 440·2^((k−49)/12); the black keys in order
   const pattern = [1, 1, 0, 1, 1, 1, 0]; const bk = new THREE.InstancedMesh(new THREE.BoxGeometry(KW / 52 * 0.58, 0.024, 0.095), ebony, 36); let n = 0;
-  for (let i = 0; i < 51 && n < 36; i++) { if (!pattern[(i + 5) % 7]) continue; m4.makeTranslation(-KW / 2 + (i + 1) * KW / 52, KY + 0.018, KZ + 0.14); bk.setMatrixAt(n++, m4); } bk.count = n; root.add(bk);
+  for (let i = 0; i < 51 && n < 36; i++) { if (!pattern[(i + 5) % 7]) continue; m4.makeTranslation(-KW / 2 + (i + 1) * KW / 52, KY + 0.018, KZ + 0.14); bk.setMatrixAt(n++, m4); } bk.count = n; root.add(bk); S.bk = bk; S.KY = KY; S.KW = KW;
   for (const sx of [-1, 1]) { const ch = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.34), black); ch.position.set(sx * (KW / 2 + 0.055), KY + 0.0, KZ + 0.11); root.add(ch); }
   const slip = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.05, 0.025), black); slip.position.set(0, KY - 0.02, KZ + 0.265); root.add(slip);
   const fall = new THREE.Mesh(new THREE.BoxGeometry(KW + 0.02, 0.12, 0.03), black); fall.position.set(0, KY + 0.08, KZ + 0.02); fall.rotation.x = -0.25; root.add(fall);
@@ -83,9 +85,37 @@ export function build(g, x, z, ry, env, walls) {
   return root;
 }
 export function tick(dt) {
+  keyTick(dt);
   if (!S.light) return; S.t += dt; const f = 1 + 0.07 * Math.sin(S.t * 1.7) + 0.04 * Math.sin(S.t * 4.6);
   S.light.intensity = 5 * f; for (const h of S.halos) h.material.opacity = (h.geometry.parameters.width > 3 ? 0.5 : 0.8) * f;
   const P = S.motes.geometry.attributes.position;
   for (let i = 0; i < S.mv.length; i++) { const m = S.mv[i]; m[1] += m[3] * dt; if (m[1] > 2.6) m[1] = 0.1; P.setXYZ(i, m[0] + Math.sin(S.t * 0.7 + m[4]) * 0.08, m[1], m[2] + Math.cos(S.t * 0.6 + m[4]) * 0.08); }
   P.needsUpdate = true;
+}
+
+// 7 Dec: play it: click a key and it sounds, low notes on the left, high on the right, in the right order; the key dips as it plays
+function pianoNote(k) {
+  const io = Music.sfx(0.4); if (!io) return; const { ctx, out } = io, t0 = ctx.currentTime, f = 440 * Math.pow(2, (k - 49) / 12);
+  const dur = 2.6 - (k / 88) * 1.6, g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.5, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.35); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(12000, f * 9), t0); lp.frequency.exponentialRampToValueAtTime(Math.min(9000, f * 2.5), t0 + 0.6); g.connect(lp).connect(out);
+  [[1, 1, 0], [2, 0.45, 0.6], [3, 0.22, 1.1], [4, 0.12, -0.8], [5, 0.06, 1.7], [6, 0.035, -1.3]].forEach(([h, a, cents]) => {   // the partials, a touch stretched like a real string
+    const o = ctx.createOscillator(); o.frequency.value = f * h * Math.pow(2, (cents + h * h * 0.3) / 1200); const og = ctx.createGain(); og.gain.value = a / (h * 0.6 + 0.4);
+    o.connect(og).connect(g); o.start(t0); o.stop(t0 + dur + 0.05); });
+  const o2 = ctx.createOscillator(); o2.frequency.value = f * 1.0016; const g2 = ctx.createGain(); g2.gain.value = 0.35; o2.connect(g2).connect(g); o2.start(t0); o2.stop(t0 + dur);   // a second string, slightly apart: the shimmer
+  const n = ctx.sampleRate * 0.03 | 0, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);   // the felt hammer
+  const hs = ctx.createBufferSource(); hs.buffer = b; const hb = ctx.createBiquadFilter(); hb.type = 'bandpass'; hb.frequency.value = Math.min(4000, f * 4); const hg = ctx.createGain(); hg.gain.value = 0.12; hs.connect(hb).connect(hg).connect(out); hs.start(t0);
+}
+const m4k = new THREE.Matrix4();
+export function handleClick(ray) {
+  if (!S.wk) return null;
+  const hb = ray.intersectObject(S.bk, false)[0], hw = ray.intersectObject(S.wk, false)[0];
+  const h = hb && (!hw || hb.distance <= hw.distance + 0.01) ? { m: S.bk, i: hb.instanceId, k: S.bNote[hb.instanceId] } : hw ? { m: S.wk, i: hw.instanceId, k: S.wNote[hw.instanceId] } : null;
+  if (!h || (hb || hw).distance > 4) { if (S.root && ray.intersectObject(S.root, true).length) return 'Click the keys to play the piano'; return null; }
+  pianoNote(h.k); S.down.push({ m: h.m, i: h.i, t: 0.25 });
+  const names = ['A', 'A♯', 'B', 'C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯'], nm = names[(h.k - 1) % 12], oct = Math.floor((h.k + 8) / 12);
+  return '♪ ' + nm + oct;
+}
+export function keyTick(dt) {
+  for (let j = S.down.length - 1; j >= 0; j--) { const d = S.down[j]; d.t -= dt; d.m.getMatrixAt(d.i, m4k); const p = new THREE.Vector3().setFromMatrixPosition(m4k), base = d.m === S.wk ? S.KY : S.KY + 0.018;
+    p.y = base - (d.t > 0 ? 0.008 : 0); m4k.setPosition(p); d.m.setMatrixAt(d.i, m4k); d.m.instanceMatrix.needsUpdate = true; if (d.t <= 0) S.down.splice(j, 1); }
 }

@@ -650,7 +650,7 @@ function hallFloor() {
 // ================================================================ STATE / NAV
 const SCENES = {
   garden: { scene: garden, exposure: 0.95, bloom: 0.38, eye: 1.7, speed: 4.2,
-    jumps: { 'The Gratitude Well': [-8.6, 25.0, -2.0], 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'The carport': [-19.2, 19.5, -1.25], 'Valkyrie': [11.2, 28.6, 0.5], 'The Gulfstream': [-60, 16, -0.28], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0], 'The helipad': [17.5, 17.6, Math.PI / 2] } },
+    jumps: { 'The Gratitude Well': [-8.6, 25.0, -2.0], 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'The carport': [-15.7, 19.5, -1.25], 'Valkyrie': [11.2, 28.6, 0.5], 'The Gulfstream': [-60, 16, -0.28], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, 2.2, 0], 'The east side house': [23.1, 2.2, 0], 'The helipad': [17.5, 17.6, Math.PI / 2] } },
   aquarium: { scene: Aqua.build(), exposure: 1.0, bloom: 0.55, eye: 1.6, speed: 2.6, jumps: { 'The aquarium ball pit': [0, -3.6, Math.PI] } },
   fear: { scene: Fear.build(), exposure: 1.0, bloom: 0.3, eye: 1.65, speed: 2.2, jumps: {} },   // 7 Dec: the Wood of Fear
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
@@ -1050,6 +1050,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'aquarium') { const msg = Aqua.handleClick(ray); if (msg) { hint.textContent = msg; Labels.sayAt(msg, e.clientX, e.clientY, 'aqua-ball'); } return; }   // 5 Dec: the flying balls
   if (active === 'boutique') { const msg = Lift.handleClick(ray); if (msg) { hint.textContent = msg; return; } }
   { const msg = Milkshake.handleClick(ray, active, hall.onStair ? -1 : hall.level); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the milkshake
+  if (active === 'boutique' && hall.level === 0) { const msg = Piano.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: play the grand piano
   if (active === 'boutique' && hall.level === 0) { const msg = Wonder.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: Alice's page wall
   if (active === 'boutique' && hall.level === 0) { const msg = Advice.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: open/close the laptop, scroll its advice
   if (active === 'boutique' && hall.level === 0) { const msg = LibCab.handleClick(ray); if (msg) { hint.textContent = msg; const v = LibCab.takeView(); if (v === 'wonder') glide = Wonder.view(); else if (v) glide = v; return; } }   // 7 Dec: the library cupboards
@@ -1356,7 +1357,7 @@ function frame() {
     roadDark.style.opacity = road && !flying ? Math.min(1, Math.max(0, (player.z - 48) / (ROAD_Z1 - 8 - 48))) ** 1.4 : 0;
     const nearFront = Math.hypot(player.x, player.z - 2.2) < 5 && player.z > 0.6;
     if (!flying && (Heli.near(player.x, player.z) || heliInSight())) { kind = 'heli'; label = I18n.t('Start the Airspeeder-5 (E)'); }
-    else if (!flying && Sled.near(player.x, player.z)) { kind = 'sled'; label = I18n.t('Ride Valkyrie (E)'); }
+    else if (!flying && Sled.near(player.x, player.z)) { kind = 'sled'; label = I18n.t('Ride Santa’s Valkyrie 1984 (E)'); }
     else if (!flying && Car.near(player.x, player.z)) { kind = 'car'; label = I18n.t('Drive the Santa Snowcrawler (E)'); }
     else if (!flying && Jet.doorNear(player.x, player.z) === 'door') { kind = 'hdoor'; label = Jet.doorLabel(); }
     else if (!flying && Jet.doorNear(player.x, player.z) === 'sheet') { kind = 'sheet'; label = Jet.sheetLabel(); }

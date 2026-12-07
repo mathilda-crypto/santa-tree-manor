@@ -11,7 +11,7 @@ export const NAMES = {   // [en, sv, de, fi, nb, da, es, pt]
   car: ['Santa Snowcrawler', 'Tomtens Snökrypare', 'Santas Schneekriecher', 'Joulupukin Lumiryömijä', 'Nissens Snøkryper', 'Julemandens Snekravler', 'Oruga de Nieve de Papá Noel', 'Lagarta de Neve do Pai Natal'],
   heli: ['Airspeeder-5', 'Luftsnabben-5', 'Luftflitzer-5', 'Ilmakiituri-5', 'Luftfareren-5', 'Luftfareren-5', 'Aeroveloz-5', 'Aeroveloz-5'],
   horse: ['Peace', 'Frid', 'Frieden', 'Rauha', 'Fred', 'Fred', 'Paz', 'Paz'],
-  sled: ['Valkyrie', 'Valkyria', 'Walküre', 'Valkyyria', 'Valkyrie', 'Valkyrie', 'Valquiria', 'Valquíria']   // 6 Dec: the snowmobile
+  sled: ['Santa’s Valkyrie 1984', 'Tomtens Valkyria 1984', 'Santas Walküre 1984', 'Joulupukin Valkyyria 1984', 'Nissens Valkyrie 1984', 'Julemandens Valkyrie 1984', 'La Valquiria de Papá Noel 1984', 'A Valquíria do Pai Natal 1984']   // 7 Dec: renamed   // 6 Dec: the snowmobile
 };
 const KIND = {
   jet: ['Private jet', 'Privatjet', 'Privatjet', 'Yksityiskone', 'Privatfly', 'Privatfly', 'Jet privado', 'Jato privado'],
@@ -81,5 +81,5 @@ export function hangarSign(len) {
     g.fillStyle = '#1b2a52'; g.fillText(text, W / 2 + 4, H / 2 + 6); g.lineWidth = 5; g.strokeStyle = '#1b2a52'; g.strokeText(text, W / 2, H / 2); g.fillStyle = ink; g.fillText(text, W / 2, H / 2);
     const w = g.measureText(text).width; star(g, W / 2 - w / 2 - 80, H / 2, 46, gold); star(g, W / 2 + w / 2 + 80, H / 2, 46, gold);
   });
-  return new THREE.Mesh(new THREE.PlaneGeometry(len, len / 8), new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.85, side: THREE.FrontSide }));   // 7 Dec: a bit brighter; 6 Dec (night): lit from within, so it reads at night and on a phone
+  return new THREE.Mesh(new THREE.PlaneGeometry(len, len / 8), new THREE.MeshBasicMaterial({ map: t, fog: false, toneMapped: false, side: THREE.FrontSide }));   // 7 Dec: always at its lightest - no fog, no night, no dimming   // 7 Dec: a bit brighter; 6 Dec (night): lit from within, so it reads at night and on a phone
 }

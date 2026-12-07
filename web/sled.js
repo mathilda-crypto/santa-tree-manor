@@ -160,13 +160,13 @@ export function setup(o) {
   }).catch(e => console.warn('Valkyrie', e));
   // the panel
   hud = document.createElement('section'); hud.className = 'panel heli-hud car-hud sled-hud'; hud.hidden = true; hud.setAttribute('aria-label', 'Valkyrie');
-  hud.innerHTML = `<b class="hh-read">Valkyrie</b><div class="hh-row"><button type="button" class="hh-fast" aria-pressed="false">⏩ Faster</button><button type="button" class="hh-land">Take me home</button></div><small>↑ throttle · ↓ brake and reverse · ← → steer · ride up the snow drifts to jump · drag the screen to look around</small><button type="button" class="hh-x" aria-label="Hide the panel">×</button><span class="hh-grip" aria-hidden="true">⠿</span>`;
+  hud.innerHTML = `<b class="hh-read">Santa’s Valkyrie 1984</b><div class="hh-row"><button type="button" class="hh-fast" aria-pressed="false">⏩ Faster</button><button type="button" class="hh-land">Take me home</button></div><small>↑ throttle · ↓ brake and reverse · ← → steer · ride up the snow drifts to jump · drag the screen to look around</small><button type="button" class="hh-x" aria-label="Hide the panel">×</button><span class="hh-grip" aria-hidden="true">⠿</span>`;
   document.body.appendChild(hud);
   const st = document.createElement('style'); st.textContent = 'body.sled-on header.panel{display:none}'; document.head.appendChild(st);
   hud.addEventListener('pointerdown', e => e.stopPropagation());
   const fb = hud.querySelector('.hh-fast'); fb.onclick = () => { fastOn = !fastOn; fb.setAttribute('aria-pressed', fastOn); fb.textContent = fastOn ? '⏩ Faster: on' : '⏩ Faster'; };
   hud.querySelector('.hh-land').onclick = () => home();
-  mini = document.createElement('button'); mini.type = 'button'; mini.className = 'panel hh-mini'; mini.hidden = true; mini.textContent = '🛷 Valkyrie panel'; document.body.appendChild(mini);
+  mini = document.createElement('button'); mini.type = 'button'; mini.className = 'panel hh-mini'; mini.hidden = true; mini.textContent = '🛷 Santa’s Valkyrie panel'; document.body.appendChild(mini);
   hud.querySelector('.hh-x').onclick = () => { hud.hidden = true; if (C.mode !== 'parked') mini.hidden = false; };
   mini.onclick = () => { mini.hidden = true; if (C.mode !== 'parked') hud.hidden = false; };
   mini.addEventListener('pointerdown', e => e.stopPropagation());
@@ -183,9 +183,9 @@ export function busy() { return C.mode !== 'parked'; }
 export function start() {
   if (C.mode !== 'parked') return; C.mode = 'riding'; C.t = 0; C.v = 0; C.vy = 0; C.air = false; C.camYaw = C.h + 2.2; C.camPitch = 0.2;
   hud.hidden = false; mini.hidden = true; lamp.intensity = 40; spray.visible = true; soundOn(); Music.scene('sled');   // the ride has its own happy disco tune
-  say('Valkyrie is running · ride out through the forest to the hills');
+  say('Santa’s Valkyrie 1984 is running · ride out through the forest to the hills');
 }
-function home() { const done = () => { abort(); if (opts.onDone) opts.onDone(); }; if (opts.fade) opts.fade(done, 'Valkyrie is back by the path'); else done(); }
+function home() { const done = () => { abort(); if (opts.onDone) opts.onDone(); }; if (opts.fade) opts.fade(done, 'Santa’s Valkyrie 1984 is back by the path'); else done(); }
 export function abort() {
   if (C.mode !== 'parked') Music.scene('garden');
   soundOff(); document.body.classList.remove('sled-on'); if (hud) hud.hidden = true; if (mini) mini.hidden = true;
@@ -231,7 +231,7 @@ export function update(dt, want, joy) {
     let best = null; for (const d of [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75, 2.1, -2.1, 2.6, -2.6, 3.14]) { const h = C.h + d, ax = C.x + Math.sin(h) * 1.2, az = C.z - Math.cos(h) * 1.2; if (free(ax + Math.sin(h) * 1.5, az - Math.cos(h) * 1.5) && free(ax, az)) { best = d; break; } }
     if (best !== null) { C.h += Math.sign(best) * Math.min(Math.abs(best), dt * 2.4); C.v = Math.sign(C.v || 1) * Math.min(Math.abs(C.v) * (1 - dt * 1.5), 8); }
     else { C.v *= -0.25; const r = Math.hypot(C.x, C.z + 6) || 1, px = C.x - C.x / r * 0.08, pz = C.z - (C.z + 6) / r * 0.08; if (free(px, pz)) { C.x = px; C.z = pz; } }   // wedged: ease back towards the garden
-    if (!C.edgeSaid || C.t - C.edgeSaid > 6) { C.edgeSaid = C.t; say(Math.hypot(C.x, C.z + 6) > R_MAX - 4 ? 'The hills end here – Valkyrie swings round' : C.x < -26 ? 'The airfield is for the Falcon – Valkyrie swings round' : 'Bump! Valkyrie swings round'); }
+    if (!C.edgeSaid || C.t - C.edgeSaid > 6) { C.edgeSaid = C.t; say(Math.hypot(C.x, C.z + 6) > R_MAX - 4 ? 'The hills end here – Santa’s Valkyrie 1984 swings round' : C.x < -26 ? 'The airfield is for the Falcon – Valkyrie swings round' : 'Bump! Valkyrie swings round'); }
   }
   // up and down: follow the snow, or fly when the snow falls away faster than you do (the lip of a drift, a crest)
   const g = height(C.x, C.z);
@@ -256,7 +256,7 @@ export function update(dt, want, joy) {
     if (!C.air && Math.abs(C.v) > 2) { const n = Math.min(10, Math.abs(C.v) * 0.45 * (1 + Math.abs(C.steer))) * dt * 30; for (let i = 0; i < n; i++) { const sd = (Math.random() - 0.5) * 1.1; puff(C.x - fx * 1.7 + rx * sd, C.y + 0.15, C.z - fz * 1.7 + rz * sd, -fx * C.v * 0.25 + rx * C.steer * 3 + (Math.random() - 0.5) * 1.5, 1.2 + Math.random() * 1.8 + Math.abs(C.v) * 0.06, -fz * C.v * 0.25 + rz * C.steer * 3 + (Math.random() - 0.5) * 1.5); } } }
   place(); sound(thr);
   const r = Math.hypot(C.x, C.z + 6);
-  hud.querySelector('.hh-read').textContent = `Valkyrie · ${Math.round(Math.abs(C.v) * 3.6)} km/h${C.air ? ' · airborne!' : C.v < -0.5 ? ' · reverse' : r > 84 ? ' · in the hills' : r > 42 ? ' · in the forest' : ' · in the garden'}`;
+  hud.querySelector('.hh-read').textContent = `Santa’s Valkyrie 1984 · ${Math.round(Math.abs(C.v) * 3.6)} km/h${C.air ? ' · airborne!' : C.v < -0.5 ? ' · reverse' : r > 84 ? ' · in the hills' : r > 42 ? ' · in the forest' : ' · in the garden'}`;
 }
 export function camera(cam, look) {
   C.camYaw += look.dyaw; C.camPitch = Math.max(-0.1, Math.min(0.9, C.camPitch + look.dpitch));

@@ -8,7 +8,7 @@ import { startSound, drive as engineDrive, stopDrive } from './engine.js';   // 
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 
-export const PORT = { x: -27, z: 17 };   // 6 Dec: 4 m further forward, clear of the hangar                 // the carport (its open side faces east, towards the path)
+export const PORT = { x: -23.5, z: 17 };   // 7 Dec: 3.5 m further out towards the path, so the car shows past the spruce   // 6 Dec: 4 m further forward, clear of the hangar                 // the carport (its open side faces east, towards the path)
 const PARK = { x: PORT.x + 0.3, z: PORT.z, h: Math.PI / 2 };   // where the car stands, nose out (6 Dec: under the roof again, now the carport has moved forward)
 const C = { mode: 'parked', x: PARK.x, z: PARK.z, y: 0, h: PARK.h, v: 0, steer: 0, camYaw: 0, camPitch: 0.16, spin: 0, t: 0 };
 export const state = C;
