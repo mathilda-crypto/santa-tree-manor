@@ -294,7 +294,7 @@ async function hangAll() {
 const CSS = `
 .cm-wrap{position:fixed;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;background:rgba(20,14,8,.55);padding:14px}
 .cm{background:#f6efe1;color:#33281f;border:1px solid #c9b48f;border-radius:14px;box-shadow:0 16px 50px #000a;width:min(880px,100%);max-height:calc(100vh - 28px);overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;padding:18px 20px}
-.cm h2{grid-column:1/-1;margin:0;font:italic 600 26px Georgia,serif;display:flex;justify-content:space-between;align-items:center}
+.cm h2{grid-area:h;margin:0;font:italic 600 26px Georgia,serif;display:flex;justify-content:space-between;align-items:center}
 .cm h2 button{min-height:38px;min-width:38px;padding:0;font-size:20px}
 .cm label{display:block;font:600 12px "Avenir Next",system-ui,sans-serif;letter-spacing:.04em;margin:10px 0 5px;color:#6b5a48;text-transform:uppercase}
 .cm .pics{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
@@ -308,7 +308,16 @@ const CSS = `
 .cm canvas{width:100%;height:auto;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.35);display:block}
 .cm .acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .cm .acts button{min-height:44px}.cm .cm-share{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cm .cm-note{font:12px/1.4 system-ui,sans-serif;color:#7a6a58}.cm .acts .primary{background:#9b1c2a;color:#fff;border-color:#7a1420}
-@media(max-width:720px){.cm{grid-template-columns:1fr}.cm .pics{grid-template-columns:repeat(4,1fr)}}`;
+.cm{grid-template-areas:"h h" "f c" "f a";align-items:start}.cm .cm-f{grid-area:f}.cm .cm-c{grid-area:c}.cm .cm-a{grid-area:a}
+.cm .cm-pick{grid-area:f/f/a/c}   /* 7 Dec (evening): two steps – first scroll and pick a picture, then the card itself to write and send */
+.cm[data-step=pick]{grid-template-columns:1fr;grid-template-areas:"h" "f"}.cm[data-step=pick] .cm-pick{grid-area:f}
+.cm[data-step=pick] .cm-f,.cm[data-step=pick] .cm-c,.cm[data-step=pick] .cm-a,.cm[data-step=pick] .cm-back,.cm[data-step=edit] .cm-pick{display:none}
+.cm .cm-pick .pics{grid-template-columns:repeat(5,1fr);gap:12px}.cm .cm-pick .pics button{border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.18);transition:transform .15s}
+.cm .cm-pick .pics button:hover,.cm .cm-pick .pics button:focus-visible{transform:translateY(-3px);border-color:#9b1c2a}
+.cm .cm-hint{margin:0 0 12px;font:15px Georgia,serif;color:#6b5a48}
+.cm h2 .cm-back{font:600 14px "Avenir Next",system-ui,sans-serif;padding:0 14px;min-width:0;margin-right:auto;margin-left:12px}
+.cm h2 .cm-ttl{white-space:nowrap}
+@media(max-width:720px){.cm{grid-template-columns:1fr;grid-template-areas:"h" "c" "f" "a"}.cm .cm-c canvas{max-width:240px;margin:0 auto}.cm .cm-pick .pics{grid-template-columns:repeat(3,1fr);gap:8px}.cm h2{font-size:21px;flex-wrap:wrap}.cm h2 .cm-back{order:3;margin:8px 0 0;width:100%}}`;
 // 5 Dec (evening): the wish cloud, as on thesantatree.com: wishes for decorations, features and story updates go to Santa
 const SANTA = 'santa@thesantatree.com';
 export function openWishCloud() {
@@ -341,18 +350,18 @@ export function openMaker() {
   if (!document.getElementById('cmCss')) { const st = document.createElement('style'); st.id = 'cmCss'; st.textContent = CSS; document.head.appendChild(st); }
   const c = { pic: 'st7', greet: 'God Jul', msg: '', to: '', from: '', paper: 'cream', fmt: 'card', frame: true, quote: false };
   ui = document.createElement('div'); ui.className = 'cm-wrap';
-  ui.innerHTML = `<div class="cm" role="dialog" aria-label="Make a Christmas card">
-    <h2>Make a Christmas card <button type="button" class="cm-x" aria-label="Close">×</button></h2>
-    <div>
-      <label>Picture</label><div class="pics">${PICS.map(([k, n, s, t]) => `<button type="button" data-k="${k}" title="${n}" aria-label="${n}" style="background-image:url(${t || s})"></button>`).join('')}</div>
+  ui.innerHTML = `<div class="cm" role="dialog" aria-label="Make a Christmas card" data-step="pick">
+    <h2><span class="cm-ttl">Choose a picture</span><button type="button" class="cm-back">← Choose another picture</button><button type="button" class="cm-x" aria-label="Close">×</button></h2>
+    <div class="cm-pick"><p class="cm-hint">Scroll through the pictures and tap the one you like.</p><div class="pics">${PICS.map(([k, n, s, t]) => `<button type="button" data-k="${k}" title="${n}" aria-label="${n}" style="background-image:url(${t || s})"></button>`).join('')}</div></div>
+    <div class="cm-f">
       <label for="cmGreet">Greeting</label><select id="cmGreet">${GREETINGS.map(g => `<option>${g}</option>`).join('')}</select>
       <label for="cmMsg">Your words</label><textarea id="cmMsg" maxlength="320" rows="5" placeholder="Write anything you like – a line, a wish, a name or two…"></textarea>
       <div class="row"><div><label for="cmFmt">Format</label><select id="cmFmt">${Object.entries(FORMATS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></div>
         <div><label>Extras</label><label class="cm-chk"><input type="checkbox" id="cmFrame" checked> Gold frame</label><label class="cm-chk"><input type="checkbox" id="cmQuote"> Include today's quote</label></div></div>
       <label>Paper</label><div class="papers">${Object.entries(PAPERS).map(([k, v]) => `<button type="button" data-p="${k}" aria-label="${k} paper" style="background:${v[0]}"></button>`).join('')}</div>
     </div>
-    <div><canvas width="600" height="840" aria-label="Your card"></canvas>
-      <div class="acts"><button type="button" class="primary cm-hang">Hang it on the card line</button><button type="button" class="cm-dl">Save picture</button><div class="cm-share"><button type="button" class="cm-sh">Share…</button><button type="button" class="cm-wa">WhatsApp</button><button type="button" class="cm-sms">SMS</button><button type="button" class="cm-cp">Copy link</button><button type="button" class="cm-x2">X</button><button type="button" class="cm-fb">Facebook</button><button type="button" class="cm-li">LinkedIn</button><button type="button" class="cm-tt">TikTok</button></div><small class="cm-note">On a phone, Share… lets you pick any app (TikTok and Instagram too) with the picture. X, Facebook, LinkedIn and TikTok also save the picture, so you can add it to your post. Your card is made on this device and is not sent to us.</small></div></div>
+    <div class="cm-c"><canvas width="600" height="840" aria-label="Your card"></canvas></div>
+      <div class="cm-a"><div class="acts"><button type="button" class="primary cm-hang">Hang it on the card line</button><button type="button" class="cm-dl">Save picture</button><div class="cm-share"><button type="button" class="cm-sh">Share…</button><button type="button" class="cm-wa">WhatsApp</button><button type="button" class="cm-sms">SMS</button><button type="button" class="cm-cp">Copy link</button><button type="button" class="cm-x2">X</button><button type="button" class="cm-fb">Facebook</button><button type="button" class="cm-li">LinkedIn</button><button type="button" class="cm-tt">TikTok</button></div><small class="cm-note">On a phone, Share… lets you pick any app (TikTok and Instagram too) with the picture. X, Facebook, LinkedIn and TikTok also save the picture, so you can add it to your post. Your card is made on this device and is not sent to us.</small></div></div>
   </div>`;
   document.body.appendChild(ui);
   app.onModal && app.onModal(true);
@@ -365,7 +374,9 @@ export function openMaker() {
   ui.addEventListener('keyup', e => e.stopPropagation());
   ui.addEventListener('click', e => { if (e.target === ui) close(); });
   $('.cm-x').onclick = close;
-  $('.pics').onclick = e => { const b = e.target.closest('button'); if (b) { c.pic = b.dataset.k; draw(); } };
+  const step = k => { const d = $('.cm'); d.dataset.step = k; $('.cm-ttl').textContent = k === 'pick' ? 'Choose a picture' : 'Write your card'; d.scrollTop = 0; };
+  $('.pics').onclick = e => { const b = e.target.closest('button'); if (b) { c.pic = b.dataset.k; draw(); step('edit'); } };
+  $('.cm-back').onclick = () => { step('pick'); const b = $('.pics button[aria-pressed=true]'); b && b.scrollIntoView({ block: 'center' }); };
   $('.papers').onclick = e => { const b = e.target.closest('button'); if (b) { c.paper = b.dataset.p; draw(); } };
   $('#cmGreet').onchange = e => { c.greet = e.target.value; draw(); };
   $('#cmFmt').onchange = e => { c.fmt = e.target.value; const f = FORMATS[c.fmt]; cv.width = f[1]; cv.height = f[2]; draw(); };
