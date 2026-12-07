@@ -22,12 +22,16 @@ const CW = 1536, CH = 1920, PW = 0.72, PH = PW * CH / CW;   // 7 Dec: sharper, b
 const BTN = { minus: [70, 40, 150, 104], plus: [240, 40, 150, 104], close: [CW - 470, 40, 400, 104] };   // the buttons along the top: A-, A+, close the laptop
 let lines = [], FS = 1;
 const font = (k, w = 600, st = '') => `${st}${w} ${Math.round(k * FS)}px Georgia, "Times New Roman", serif`;
+const INTRO = 'Sure, that is a great question. I will be happy to help you with that.', OUTRO = 'Hope that helps and best of luck with your Christmas';   // 7 Dec: Mathilda's words, the way a helpful AI would put it
+let INTRO_L = [], OUTRO_L = [];
+function wrap(c, text, max) { const out = []; let cur = ''; for (const w of text.split(' ')) { const t = cur ? cur + ' ' + w : w; if (c.measureText(t).width > max && cur) { out.push(cur); cur = w; } else cur = t; } out.push(cur); return out; }
 function layout(c) {   // wrap the advice at the current text size
+  c.font = font(58, 400, 'italic '); INTRO_L = wrap(c, INTRO, CW - 260); c.font = font(58, 400, 'italic '); OUTRO_L = wrap(c, OUTRO, CW - 260);
   lines = []; c.font = font(78);
   ADVICE.forEach((a, i) => { const words = (i + 1 + '.  ' + a).split(' '); let cur = '';
     for (const w of words) { const t = cur ? cur + ' ' + w : w; if (c.measureText(t).width > CW - 230 && cur) { lines.push({ t: cur }); cur = '     ' + w; } else cur = t; }
     lines.push({ t: cur, end: true }); });
-  const LH = 102 * FS, GAP = 46 * FS, H = 200 + 330 * Math.min(FS, 1.3) + lines.length * LH + ADVICE.length * GAP + 160;
+  const LH = 102 * FS, GAP = 46 * FS, H = 200 + (264 + INTRO_L.length * 66) * Math.min(FS, 1.3) + lines.length * LH + ADVICE.length * GAP + 60 + OUTRO_L.length * 70 * FS + 120;
   S.maxScroll = Math.max(0, H - CH); S.scroll = Math.min(S.scroll, S.maxScroll);
 }
 function pill(c, [x, y, w, h], label, on = true) { c.fillStyle = on ? '#7a1e2c' : 'rgba(122,30,44,0.35)'; c.beginPath(); c.roundRect(x, y, w, h, h / 2); c.fill();
@@ -39,10 +43,10 @@ function draw() {
   c.save(); c.beginPath(); c.roundRect(10, 180, CW - 20, CH - 200, r); c.clip();
   const LH = 102 * FS, GAP = 46 * FS; let y = 200 + 118 * Math.min(FS, 1.3) - S.scroll;
   c.fillStyle = '#6e1424'; c.font = font(112, 700); c.textAlign = 'center'; c.fillText('Worst Advise AI', CW / 2, y); y += 84 * Math.min(FS, 1.3);
-  c.fillStyle = '#6f5446'; c.font = font(56, 400, 'italic '); c.fillText('for a truly memorable Christmas', CW / 2, y); y += 128 * Math.min(FS, 1.3);
+  c.fillStyle = '#3f2c22'; c.font = font(58, 400, 'italic '); for (const t of INTRO_L) { c.fillText(t, CW / 2, y); y += 66 * Math.min(FS, 1.3); } y += 62 * Math.min(FS, 1.3);
   c.textAlign = 'left'; c.font = font(78); c.fillStyle = '#140b07';
   for (const l of lines) { c.fillText(l.t, 110, y); y += LH; if (l.end) y += GAP; }
-  c.fillStyle = '#8a6a5a'; c.font = font(52, 400, 'italic '); c.textAlign = 'center'; c.fillText('(please do none of this)', CW / 2, y + 30);
+  c.fillStyle = '#3f2c22'; c.font = font(58, 400, 'italic '); c.textAlign = 'center'; y += 20; for (const t of OUTRO_L) { c.fillText(t, CW / 2, y); y += 70 * FS; }
   c.restore();
   c.strokeStyle = 'rgba(160,110,80,0.35)'; c.lineWidth = 3; c.beginPath(); c.moveTo(60, 178); c.lineTo(CW - 60, 178); c.stroke();
   pill(c, BTN.minus, 'A−', FS > 0.81); pill(c, BTN.plus, 'A+', FS < 1.79); pill(c, BTN.close, '✕  Close laptop');
@@ -57,6 +61,7 @@ export function build(g, env) {
   const root = S.root = new THREE.Group(); root.position.set(AT.x, AT.y, AT.z); root.rotation.y = AT.ry; g.add(root);
   const glow = S.glow = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.56), new THREE.MeshBasicMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(0.55, 0.62, 1.0) }));
   glow.rotation.x = -Math.PI / 2; glow.position.y = 0.002; root.add(glow);
+  S.hit = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.36), new THREE.MeshBasicMaterial({ visible: false })); S.hit.position.set(0, 0.17, -0.02); root.add(S.hit);   // 7 Dec: a bigger, invisible click target around the laptop, open or closed
   S.light = new THREE.PointLight(0x9fb4ff, 0.9, 1.6, 2); S.light.position.set(0, 0.25, 0.12); root.add(S.light);
   fetch('st/rooms/Worst_Advice_Laptop.json').then(r => r.json()).then(j => { const u8 = j.u8 || Uint8Array.from(atob(j.glb), ch => ch.charCodeAt(0));
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', gl => {
@@ -95,17 +100,33 @@ function poster(g, env) {
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.96, H * 0.97), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.07, roughness: 0.05, metalness: 0.2, envMap: env || null, envMapIntensity: 1.6, depthWrite: false })); glass.position.z = 0.0245; grp.add(glass);
   S.poster = grp;
 }
+// 7 Dec: the advice up close, as a card on the screen: big, sharp and scrollable on any phone
+let zEl = null;
+function zoom() {
+  if (!zEl) { zEl = document.createElement('div'); zEl.className = 'advice-zoom'; zEl.setAttribute('role', 'dialog'); zEl.setAttribute('aria-label', 'Worst Advise AI');
+    const st = document.createElement('style'); st.textContent = '.advice-zoom{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(10,8,14,.55);backdrop-filter:blur(3px)}.advice-zoom[hidden]{display:none}.advice-zoom .card{position:relative;background:#fffaf3;color:#170d08;border:3px solid #b08a5a;border-radius:18px;width:min(560px,92vw);max-height:84vh;overflow:auto;padding:30px 34px 26px;box-sizing:border-box;box-shadow:0 24px 70px #000a;font:400 clamp(17px,2.4vw,21px)/1.5 Georgia,"Times New Roman",serif}.advice-zoom h2{margin:0 40px 6px;text-align:center;color:#6e1424;font:700 clamp(26px,4vw,34px) Georgia,serif}.advice-zoom .az-intro,.advice-zoom .az-outro{text-align:center;font-style:italic;color:#4e382c;margin:0 0 18px}.advice-zoom .az-outro{margin:18px 0 0}.advice-zoom ol{margin:0;padding-left:1.4em}.advice-zoom li{margin:0 0 .55em}.advice-zoom .x{position:absolute;z-index:2;top:10px;right:12px;width:40px;height:40px;border:0;border-radius:50%;background:#7a1e2c;color:#fff8f0;font:600 20px/40px Georgia,serif;cursor:pointer}';
+    document.head.appendChild(st);
+    zEl.innerHTML = '<div class="card"><button class="x" type="button" aria-label="Close">✕</button><h2></h2><p class="az-intro"></p><ol></ol><p class="az-outro"></p></div>';
+    zEl.querySelector('h2').textContent = 'Worst Advise AI'; zEl.querySelector('.az-intro').textContent = INTRO; zEl.querySelector('.az-outro').textContent = OUTRO;
+    const ol = zEl.querySelector('ol'); for (const a of ADVICE) { const li = document.createElement('li'); li.textContent = a; ol.appendChild(li); }
+    zEl.addEventListener('click', e => { if (e.target === zEl || e.target.classList.contains('x')) zEl.hidden = true; });
+    zEl.addEventListener('pointerdown', e => e.stopPropagation()); zEl.addEventListener('wheel', e => e.stopPropagation(), { passive: true });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && zEl && !zEl.hidden) { zEl.hidden = true; e.stopImmediatePropagation(); } }, true);
+    document.body.appendChild(zEl); }
+  zEl.hidden = false; zEl.querySelector('.card').scrollTop = 0;
+}
+export const zoomOpen = () => !!(zEl && !zEl.hidden);
 export function hits(r) { return !!(S.root && S.ready && (r.intersectObject(S.root, true).length || (S.panel.visible && r.intersectObject(S.panel).length))); }   // so a click on the laptop never drags the coffee table
 export function handleClick(r) {
   if (!S.ready) return null;
   if (S.open > 0.9 && S.panel.visible) { const h = r.intersectObject(S.panel)[0]; if (h) { const px = h.uv.x * CW, py = (1 - h.uv.y) * CH, inB = b => px > b[0] && px < b[0] + b[2] && py > b[1] && py < b[1] + b[3];
     if (inB(BTN.close)) { S.goal = 0; return 'Laptop closed. Probably for the best.'; }
     if (inB(BTN.plus)) { setSize(0.2); return 'Bigger text'; } if (inB(BTN.minus)) { setSize(-0.2); return 'Smaller text'; }
-    scrollBy(h.uv.y > 0.45 ? -380 : 380); return h.uv.y > 0.45 ? 'Scrolling up…' : 'Scrolling down… (the scroll wheel works too · A+ for bigger text)'; } }
+    zoom(); return 'Up close: scroll the card, ✕ or Esc to go back to the room'; } }   // 7 Dec: click the advice to read it up close
   if (!r.intersectObject(S.root, true).length) return null;
   S.goal = S.goal > 0.5 ? 0 : 1;
-  if (S.goal) { S.scroll = 0; draw(); }
-  return S.goal ? 'Worst Advise AI is open - read (or scroll) its advice. Then do the opposite.' : 'Laptop closed. Probably for the best.';
+  if (S.goal) { S.scroll = 0; draw(); } else if (zEl) zEl.hidden = true;
+  return S.goal ? 'Worst Advise AI is open · click its advice to read it up close · click the laptop to close it' : 'Laptop closed. Probably for the best.';
 }
 export function tick(dt, camera) {
   if (!S.root) return; S.camera = camera;
