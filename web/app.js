@@ -695,11 +695,11 @@ composer.addPass(gardenPass); composer.addPass(hallPass); composer.addPass(rende
 // one list for the whole place: the garden outside and the hall inside
 // 5 Dec (evening): a shorter Jump list, as Mathilda chose (every place still has its jump for the floor plan)
 const JUMP_MENU = {
-  Outside: [['garden', 'Garden gate'], ['garden', 'The helipad', `The helipad · ${Names.name('heli')}`], ['garden', 'The carport', `The carport · ${Names.name('car')}`], ['garden', 'Valkyrie', `The snowmobile · ${Names.name('sled')}`], ['garden', 'The Gulfstream', `The hangar · ${Names.name('jet')}`], ['garden', 'The west side house'], ['garden', 'The east side house'], ['garden', 'The Gratitude Well'], ['fearjump', 'in', 'The Wood of Fear']],
-  Downstairs: [['boutique', 'Entrance'], ['boutique', 'The Santa Tree'], ['boutique', 'The kitchen'], ['boutique', 'The dining room'], ['boutique', 'The Christmas salon'], ['boutique', 'The library'],
-    ['boutique', 'The studio', 'Christmas cards'], ['boutique', 'The lift'], ['boutique', 'The stone room']],
-  Upstairs: [['boutique', 'Balcony'], ['boutique', 'The X-In room'], ['boutique', 'The Think, Feel & Dream room'], ['boutique', 'The white bedroom'], ['boutique', 'The travel room']],
-  Below: [['giftroom', 'Santa’s gift room'], ['aquarium', 'The aquarium ball pit']],
+  Outside: [['garden', 'Garden gate'], ['garden', 'The helipad', `Helipad · ${Names.name('heli')}`], ['garden', 'The carport', `Carport · ${Names.name('car')}`], ['garden', 'Valkyrie', `Snowmobile · ${Names.name('sled')}`], ['garden', 'The Gulfstream', `Hangar · ${Names.name('jet')}`], ['garden', 'The west side house', 'West side house'], ['garden', 'The east side house', 'East side house'], ['garden', 'The Gratitude Well', 'Gratitude Well'], ['fearjump', 'in', 'Wood of Fear']],   // 7 Dec (night): shorter labels, no "The" unless it belongs to the name
+  Downstairs: [['boutique', 'Entrance'], ['boutique', 'The Santa Tree'], ['boutique', 'The kitchen', 'Kitchen'], ['boutique', 'The dining room', 'Dining room'], ['boutique', 'The Christmas salon', 'Christmas salon'], ['boutique', 'The library', 'Library'],
+    ['boutique', 'The studio', 'Christmas cards'], ['boutique', 'The lift', 'Lift'], ['boutique', 'The stone room', 'Stone room']],
+  Upstairs: [['boutique', 'Balcony'], ['boutique', 'The X-In room', 'X-In room'], ['boutique', 'The Think, Feel & Dream room', 'Think, Feel & Dream room'], ['boutique', 'The white bedroom', 'White bedroom'], ['boutique', 'The travel room', 'Travel room']],
+  Below: [['giftroom', 'Santa’s gift room'], ['aquarium', 'The aquarium ball pit', 'Aquarium ball pit']],
   'Fly away': [['fly', 'space', 'Space'], ['fly', 'la', 'Santa Monica, Los Angeles'], ['fly', 'bondi', 'Bondi Beach, Sydney'], ['fly', 'ng', 'Nigeria'], ['fly', 'zermatt', 'Zermatt, Switzerland'], ['fly', 'stockholm', 'Stockholm, Sweden']]   // 6 Dec: Zermatt too
 };
 function fillJumps() {
