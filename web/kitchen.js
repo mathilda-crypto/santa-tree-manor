@@ -11,7 +11,9 @@ import * as Lights from './lights.js';
 const S = -1, X = x => S * x;   // the west side: |x| from the hall wall (9.5) to the outer wall (18.5)
 let flames = [], fireLight = null, fireGlow = null, stoveOn = true;
 export const chairs = [], CHAIRS = 11;   // 7 Dec: the eight dining chairs and three island stools you can move
-const tap = { hit: null, water: null, on: false, n: 0, spray: null, ps: [], ooops: null, oT: -1, spout: null, g: null };   // 7 Dec: the eight dining chairs and three island stools you can move
+let greeneryDone; export const greeneryReady = new Promise(r => greeneryDone = r);
+const oven = { hit: null, smoke: null, ps: [], t: -1, at: null };
+const tap = { oAt: null, hit: null, water: null, on: false, n: 0, spray: null, ps: [], ooops: null, oT: -1, spout: null, g: null };   // 7 Dec: the eight dining chairs and three island stools you can move
 let drawer = null, drawerX0 = 0, drawerK = 0, drawerWant = 0;   // 6 Dec: Drawer 01, the drawer you can open (Blender: rooms/kitchen_dining.blend)
 export const DRAWER_STROKE = 0.40;
 
@@ -94,7 +96,7 @@ export function build({ scene, env }) {
   box(M.linen, 2.9, 0.006, 0.36, TX, 0.803, TZ);
   for (const dx of [-1.08, -0.36, 0.36, 1.08]) for (const sz of [-1, 1]) { cyl(M.plate, 0.13, 0.11, 0.015, TX + dx, 0.808, TZ + sz * 0.34, 28); cyl(M.stoneware, 0.08, 0.05, 0.05, TX + dx, 0.84, TZ + sz * 0.34, 20); }
   for (const dx of [-0.95, -0.45, 0.45, 0.95]) { cyl(M.glass, 0.045, 0.045, 0.09, TX + dx, 0.85, TZ); cyl(M.candle, 0.018, 0.018, 0.03, TX + dx, 0.84, TZ); }
-  const vase = (x, y, z, sc = 1) => put('Greenery_Vase', x, y, z, 0, sc);
+  put('Greenery_Vase', 0, 0, 0).then(o => { if (o) { o.removeFromParent(); greeneryDone(o); } });   // 7 Dec: the greenery pot, for the flower places (flowers.js)
   // 7 Dec: the flowers on the table are an arrangement you can change (flowers.js)
   // two woven pendants over the table
   for (const dx of [-0.8, 0.8]) {
@@ -119,7 +121,7 @@ export function build({ scene, env }) {
     const store = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.42), new THREE.MeshBasicMaterial({ color: 0x141210 })); store.position.set(0, 0.3, 0.402); face.add(store);
     fireLight = new THREE.PointLight(0xff8a3a, 3, 5, 1.8); fireLight.position.set(sx + S * -0.7, 1.0, sz); g.add(fireLight);
     ob(sx - 0.7, sx + 0.7, sz - 0.7, sz + 0.7);
-    vase(sx + S * -0.9, 0.02, sz + 0.75, 1.6);   // a big stoneware pot with spruce by the hearth
+    // 7 Dec: the big pot of greenery by the hearth is a flower place now (flowers.js), and can be changed
   }
 
   // ================================================================ the kitchen
@@ -130,6 +132,7 @@ export function build({ scene, env }) {
   // 6 Dec: the base cabinets, worktops, splashback and glazed uppers are the fitted kitchen (Kitchen_Fit, loaded above)
   // the range and its brass hood
   put('Kitchen_Range', OW, 0, rangeZ, -S * Math.PI / 2);
+  oven.hit = box(new THREE.MeshBasicMaterial({ visible: false }), 0.12, 0.62, 0.86, OW - S * (RUN_D + 0.04), 0.45, rangeZ); oven.at = new THREE.Vector3(OW - S * (RUN_D + 0.1), 0.5, rangeZ);   // 7 Dec: the oven door
   ob(OW, OW - S * (RUN_D + 0.06), runZ0, runZ1);
   // 7 Dec: a double sink in the worktop between the corner and the range: a white fireclay rim, two deep basins, a brass bridge tap
   { const sz = -8.95, sx = OW - S * (RUN_D / 2 + 0.02), y = CT;
@@ -199,13 +202,26 @@ function tapClick(ray) {
     const o = ray.ray.origin, dx = o.x - tap.spout.x, dz = o.z - tap.spout.z, L = Math.hypot(dx, dz) || 1, D = Math.min(L, 2.2);
     tap.ps.forEach((q, i) => { const k = 0.75 + Math.random() * 0.4, sp = (Math.random() - 0.5) * 0.5, T = 0.75 + Math.random() * 0.2;
       Object.assign(q, { x: tap.spout.x, y: tap.spout.y, z: tap.spout.z, vx: (dx / L * D * k - dz / L * sp) / T, vz: (dz / L * D * k + dx / L * sp) / T, vy: 3.6 + Math.random() * 0.9, d: i / tap.ps.length * 0.45, live: true }); });
-    tap.spray.visible = true; tap.oT = 0;
+    tap.spray.visible = true; tap.oT = 0; tap.oAt = tap.spout.clone().add(new THREE.Vector3(-S * 0.5, 0.25, 0));
     return 'Ooops!';
   }
   tap.on = true; tap.water.visible = true; return 'The water is running · click the tap to turn it off';
 }
+function smokeTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(70,68,66,.9)'); r.addColorStop(0.55, 'rgba(90,88,86,.45)'); r.addColorStop(1, 'rgba(110,108,105,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function ovenClick(ray) {   // 7 Dec: open the oven and a cloud of black smoke rolls out: Ooops!
+  if (!oven.hit) return null; const h = ray.intersectObject(oven.hit, false)[0]; if (!h || h.distance > 4.5) return null;
+  if (oven.t >= 0) return 'Ooops!';
+  if (!oven.smoke) { const N = 500, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    oven.smoke = new THREE.Points(geo, new THREE.PointsMaterial({ map: smokeTex(), size: 0.9, transparent: true, depthWrite: false, opacity: 0.9 })); oven.smoke.frustumCulled = false; tap.g.add(oven.smoke);
+    oven.ps = Array.from({ length: N }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, life: 0 })); }
+  oven.t = 0; oven.i = 0; oven.smoke.visible = true; oven.smoke.material.opacity = 0.9;
+  tap.oT = 0; tap.oAt = oven.at.clone().add(new THREE.Vector3(-S * 0.7, 1.0, 0));
+  return 'Ooops!';
+}
 export function handleClick(ray) {
   { const m = tapClick(ray); if (m) return m; }
+  { const m = ovenClick(ray); if (m) return m; }
   if (!drawer) return null;
   const h = ray.intersectObject(drawer, true)[0]; if (!h || h.distance > 4) return null;
   drawerWant = drawerWant ? 0 : 1; return drawerWant ? 'The drawer slides open' : 'The drawer slides shut';
@@ -217,10 +233,16 @@ export function tick(t) {
     if (tap.spray && tap.spray.visible) { const pos = tap.spray.geometry.attributes.position; let live = 0;
       tap.ps.forEach((q, i) => { if (q.live) { if (q.d > 0) { q.d -= dt; pos.setXYZ(i, q.x, -99, q.z); live++; return; } q.vy -= 9.8 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.y < 0.02) q.live = false; else live++; } pos.setXYZ(i, q.x, q.live ? q.y : -99, q.z); });
       pos.needsUpdate = true; if (!live) tap.spray.visible = false; }
+    if (oven.t >= 0) { oven.t += dt; const pos = oven.smoke.geometry.attributes.position;
+      if (oven.t < 2.6) for (let i = 0, n = Math.ceil(dt * 190); i < n; i++) { const q = oven.ps[oven.i = (oven.i + 1) % oven.ps.length];   // billowing out of the door, rolling up
+        Object.assign(q, { x: oven.at.x, y: oven.at.y + (Math.random() - 0.5) * 0.4, z: oven.at.z + (Math.random() - 0.5) * 0.6, vx: -S * (0.9 + Math.random() * 0.9), vy: 0.5 + Math.random() * 0.9, vz: (Math.random() - 0.5) * 0.9, life: 2.4 + Math.random() * 1.6 }); }
+      oven.ps.forEach((q, i) => { if (q.life > 0) { q.life -= dt; q.x += q.vx * dt; q.y = Math.min(2.9, q.y + q.vy * dt); q.z += q.vz * dt; q.vx *= 0.975; q.vz *= 0.985; } else q.y = -99; pos.setXYZ(i, q.x, q.y, q.z); });
+      pos.needsUpdate = true; oven.smoke.material.opacity = 0.9 * Math.min(1, Math.max(0, (6.5 - oven.t) / 2));   // and then it clears
+      if (oven.t > 6.5) { oven.t = -1; oven.smoke.visible = false; oven.ps.forEach(q => q.life = 0); } }
     if (tap.oT >= 0) { tap.oT += dt;   // the word bubbles up right after the spray
       if (!tap.ooops) { tap.ooops = new THREE.Sprite(new THREE.SpriteMaterial({ map: ooopsTex(), transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); tap.ooops.renderOrder = 40; tap.g.add(tap.ooops); }
       const k = Math.max(0, tap.oT - 0.5), sc = Math.min(1, k * 3) * (1 + 0.05 * Math.sin(tap.oT * 9));
-      tap.ooops.visible = k > 0; tap.ooops.position.set(tap.spout.x - S * 0.5, tap.spout.y + 0.25 + k * 0.35, tap.spout.z); tap.ooops.scale.set(0.9 * sc, 0.45 * sc, 1);
+      tap.ooops.visible = k > 0; tap.ooops.position.set(tap.oAt.x, tap.oAt.y + k * 0.35, tap.oAt.z); tap.ooops.scale.set(0.9 * sc, 0.45 * sc, 1);
       tap.ooops.material.opacity = Math.min(1, 3.5 - k); if (k > 3.5) { tap.oT = -1; tap.ooops.visible = false; } }
   }
   { const dt = Math.min(0.05, t - (tick.t || t)); tick.t = t;

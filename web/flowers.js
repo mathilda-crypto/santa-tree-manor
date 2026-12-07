@@ -4,22 +4,24 @@
 // The remote can set all four at once. Standard: the original bouquets on the balcony, nothing by the doors.
 import * as THREE from 'three';
 import { load } from './roomsets.js';
+import { greeneryReady } from './kitchen.js';
 const KEY = 'stm-manor-flowers2';
 export const SETS = [['blush', 'Blush roses and copper beech'], ['crimson', 'Crimson amaryllis in stone'], ['ice', 'Ice-blue delphiniums in glass'],
   ['spruce', 'Norway spruce in a mossy pot'], ['white', 'White amaryllis urn'], ['plum', 'Plum callas in amber glass'], ['olive', 'Olive tree in an antique gold urn']].map(([key, name]) => ({ key, name }));
-const CHOICES = [{ key: 'original', name: 'The original bouquet' }, ...SETS, { key: 'none', name: 'No flowers here' }];
+const CHOICES = [{ key: 'original', name: 'The original bouquet' }, ...SETS, { key: 'greenery', name: 'Berry greenery in stoneware' }, { key: 'none', name: 'No flowers here' }];   // 7 Dec: the greenery from the kitchen and dining room too
+let greenery = null; greeneryReady.then(o => { greenery = o; rebuild(); });
 const DEF = [[-2.7, 3.6, -6.05, 0.25, 'original'], [2.7, 3.6, -6.05, -0.25, 'original'], [-2.55, 0, 5.1, Math.PI - 0.3, 'none'], [2.55, 0, 5.1, Math.PI + 0.3, 'none'],
-  [-14.8, 0.935, -6.2, 0.4, 'original', 1], [-14.3, 0.81, 2.0, 0, 'original', 1]];   // 7 Dec: and one on the kitchen island and one on the dining table (they stay put, smaller)
-const TABLE_K = 0.42;
+  [-14.8, 0.935, -6.2, 0.4, 'original', 1, 0.42], [-14.3, 0.81, 2.0, 0, 'original', 1, 0.42],   // 7 Dec: and one on the kitchen island and one on the dining table (they stay put, smaller)
+  [-16.55, 0.02, -0.15, 0.6, 'greenery', 1, 0.75]];   // 7 Dec: the big pot by the dining-room stove
 const BALCONY = { x0: -8.6, x1: 8.6, z0: -11.8, z1: -6.1 };   // where a balcony arrangement may stand
 
-let spots = DEF.map(([x, y, z, ry, k, table]) => ({ x, y, z, ry, k, table: !!table }));
+let spots = DEF.map(([x, y, z, ry, k, table, sc]) => ({ x, y, z, ry, k, table: !!table, sc: sc || 1 }));
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(s) && s.length >= 4) s.forEach((q, i) => { if (i < 4) spots[i] = q; else if (spots[i]) spots[i].k = q.k; }); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(spots)); } catch (e) {} };
 let ctx = null, group = null, bouquetTex = null, set = null, olive = null, picker = null, carrying = null;
 const GROUND = { x0: -8.6, x1: 8.6, z0: -9.4, z1: 5.3 };   // where an arrangement may stand on the hall floor
-export function get() { const ks = new Set(spots.map(s => s.k)); return ks.size === 1 ? [...ks][0] : spots.every((s, i) => s.k === (i === 2 || i === 3 ? 'none' : 'original')) ? '' : 'mixed'; }
-export function setAll(k) { spots.forEach((s, i) => s.k = !k ? (i === 2 || i === 3 ? 'none' : 'original') : k); save(); rebuild(); }
+export function get() { const ks = new Set(spots.map(s => s.k)); return ks.size === 1 ? [...ks][0] : spots.every((s, i) => s.k === DEF[i][4]) ? '' : 'mixed'; }
+export function setAll(k) { spots.forEach((s, i) => s.k = !k ? DEF[i][4] : k); save(); rebuild(); }
 export { setAll as set };
 export function hallReady(c) {
   ctx = c; group = new THREE.Group(); group.name = 'Flower_Arrangements'; c.scene.add(group);
@@ -47,7 +49,7 @@ function rebuild() {
   if (!ctx) return;
   ctx.blockers.splice(0, ctx.blockers.length, ...ctx.blockers.filter(b => !b.flowers));
   group.clear();
-  const needSet = spots.some(s => s.k !== 'original' && s.k !== 'none' && s.k !== 'olive');
+  const needSet = spots.some(s => s.k !== 'original' && s.k !== 'none' && s.k !== 'olive' && s.k !== 'greenery');
   if (needSet && !set) { load('Flower_Set', 'flowers').then(sc => { set = sc; rebuild(); }); }
   if (spots.some(s => s.k === 'olive') && !olive) { load('Olive_Set', 'flowers').then(sc => { olive = sc; rebuild(); }); }
   spots.forEach((s, i) => {
@@ -55,14 +57,16 @@ function rebuild() {
     if (s.k === 'none') return;
     if (s.k === 'original') {
       if (!bouquetTex) return;
-      const h = 1.5 * (s.table ? TABLE_K * 1.15 : 1), w = h * bouquetTex.image.width / bouquetTex.image.height;
+      const h = 1.5 * (s.table ? s.sc * 1.15 : 1), w = h * bouquetTex.image.width / bouquetTex.image.height;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), new THREE.MeshBasicMaterial({ map: bouquetTex, alphaTest: 0.35, side: THREE.DoubleSide, color: new THREE.Color(0.92, 0.9, 0.88) }));
       m.userData.billboard = true; holder.add(m);
     } else if (s.k === 'olive') {   // 5 Dec: the olive tree in its antique gold urn (Blender, olive_a.py)
-      if (!olive) return; const o = olive.getObjectByName('Flowers_olive').clone(true); tuneOlive(o); o.scale.setScalar(OLIVE_K * (s.table ? TABLE_K * 0.8 : 1)); holder.add(o);
+      if (!olive) return; const o = olive.getObjectByName('Flowers_olive').clone(true); tuneOlive(o); o.scale.setScalar(OLIVE_K * (s.table ? s.sc * 0.8 : 1)); holder.add(o);
+    } else if (s.k === 'greenery') {
+      if (!greenery) return; const o = greenery.clone(true); o.scale.setScalar(s.sc < 0.5 ? 0.9 : 1.6); holder.add(o);
     } else if (set) {
       const src = set.getObjectByName('Flowers_' + s.k); if (!src) return;
-      const o = src.clone(true); o.scale.setScalar(s.table ? TABLE_K * 1.15 : s.y > 1 ? 1.1 : 1.15); tune(o); holder.add(o);
+      const o = src.clone(true); o.scale.setScalar(s.table ? s.sc * 1.15 : s.y > 1 ? 1.1 : 1.15); tune(o); holder.add(o);
     }
     holder.traverse(m => { if (m.isMesh) m.userData.flowerSpot = i; });
     if (carrying !== i && !s.table) ctx.blockers.push({ x: s.x, z: s.z, r: 0.42, level: s.y > 1 ? 1 : 0, flowers: true });
@@ -105,7 +109,7 @@ export const dragging = () => !!grabbed;
 export function hintSpots(out, px, pz) {
   if (!group || carrying !== null || grabbed || (picker && !picker.hidden)) return;
   for (const s of spots) if (s.k !== 'none' && !s.table) out.push({ key: 'flowers', text: 'Click the flowers to change them · drag to move them', x: s.x, y: s.y + (s.k === 'olive' ? 1.9 : 1.25), z: s.z, range: 4 });
-  for (const s of spots) if (s.table) out.push({ key: 'flowers-t', text: 'Click the flowers to change them', x: s.x, y: s.y + 0.85, z: s.z, range: 3 });
+  for (const s of spots) if (s.table) out.push({ key: 'flowers-t', text: 'Click the flowers to change them', x: s.x, y: s.y + (s.sc > 0.5 ? 1.3 : 0.85), z: s.z, range: 3 });
 }
 // ---- the choice for one place, like the paintings: a row of pictures
 function buildPicker() {
