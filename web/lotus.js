@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 const S = 0.855;          // the model's table is 0.40 m high, the sofa table's top is at 0.342 m
 const EDGE = 0.65;        // the table's half length: the model's table edge goes here
-const NEAR = 1.45,   /* 7 Dec: you only need to pass by the corner */ BACK_AFTER = 60;
+const NEAR = 2.3,   /* 7 Dec (night): wider – walking past the sofa table is enough */ BACK_AFTER = 60;
 const L = { vw: 0, vt: 0, vx: 0, vz: 0, root: null, mixer: null, act: null, mats: [], state: 'wait', t: 0, msg: null, vase: null, scene: null, armed: true };
 const _v = new THREE.Vector3();
 function load(url) {
