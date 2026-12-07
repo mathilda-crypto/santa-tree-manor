@@ -538,7 +538,8 @@ function flight(d) {
 // low over the place in its picture, a turn, and away again
 function flyover(d) {
   O.clouds.visible = O.clouds2.visible = false; O.groundV.visible = false;
-  const t = tex(d.arrive); O.back.material.map = t; O.back.material.needsUpdate = true; O.back.visible = true; O.sky.visible = false;
+  if (d.sky) { const cs = d.sky.map(c => new THREE.Color(c)); O.skyU.top.value.copy(cs[0]); O.skyU.mid.value.copy(cs[2]); O.skyU.low.value.copy(cs[1]); }   // 7 Dec (late evening): the place's sky, for the climb out (also when you come straight from the Jump menu)
+  const t = tex(d.arrive); O.back.material.map = t; O.back.material.opacity = 1; O.back.material.transparent = false; O.back.material.needsUpdate = true; O.back.visible = true; O.sky.visible = false;
   if (d.film) { O.video.src = d.film; O.video.loop = !d.once; O.video.onloadedmetadata = () => { O.video.playbackRate = d.once ? Math.max(0.5, O.video.duration / 9) : 1; };   // 6 Dec: Santa Monica's drone flight plays once, slowed to the length of the pass
     O.video.play().then(() => { O.back.material.map = O.vtex; O.back.material.needsUpdate = true; }).catch(() => {}); }   // 6 Dec: Bondi from the drone (the picture until the film runs)
   hud.querySelector('.hh-read').textContent = `Flying low over ${d.name}`;
@@ -553,20 +554,41 @@ function flyover(d) {
   const P = [new THREE.Vector3(16, -3, 12), at(d.land[0], d.land[1] - 0.06, 260), at(d.land[0] + 0.25, d.land[1] - 0.2, 700), at(d.land[0] - 0.22, d.land[1] - 0.28, 420)];   // 6 Dec (evening): the turn ends in front of you, and the jet flies on circling (cruise)
   const C = at(d.land[0], 0.5, 300); C.x *= 0.3; C.y = 30;   // the circle: in front, above the middle of the picture
   const bez = k => { const u = 1 - k; return P[0].clone().multiplyScalar(u * u * u).add(P[1].clone().multiplyScalar(3 * u * u * k)).add(P[2].clone().multiplyScalar(3 * u * k * k)).add(P[3].clone().multiplyScalar(k * k * k)); };
-  const T = 9; O.t = 0; O.skip = false; O.jetM.visible = true; setGear(O.jetM, 1);   // 6 Dec: a visit is at most 15 s
+  const T = 9; O.t = 0; O.skip = false; O.jetM.visible = false; O.pic = { pw, ph, D };   // 7 Dec (late evening): no jet in the picture – you are in the plane (Mathilda)
   O.cap.querySelector('b').textContent = d.name; O.cap.querySelector('span').textContent = 'Flying low over ' + d.place; O.cap.querySelector('.bar i').style.width = '100%'; O.cap.classList.add('on');
   if (d.fact) factBulb(d); else hideFactBulb();   // 7 Dec: the fact waits in a glowing bulb; it opens when you click it
-  let prevH = null;
-  O.phase = dt => {
-    const k = Math.min(1, O.t / T), p = bez(k), q = bez(Math.min(1, k + 0.01)), dir = q.sub(p);
-    const h = Math.atan2(dir.x, -dir.z), pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
-    const turn = prevH === null ? 0 : wrap(h - prevH) / Math.max(dt, 1e-3); prevH = h;
-    pose(O.jetM, p.x, p.y, p.z, h, pitch * 0.6, Math.max(-0.7, Math.min(0.7, turn * 0.9)));
+  O.phase = dt => {   /* a slow glide in towards the place, climbing a little, with the gentle sway and bank of a plane */
+    const k = Math.min(1, O.t / T), e = k * k * (3 - 2 * k);
+    inPlane(e, O.t);
     if (O.tw) O.tw.material.uniforms.t.value = O.t;
-    const near = Math.max(0, 1 - p.length() / 400);
-    jetSound(0.55 + near * 0.3, 110, false, dt);
+    jetSound(0.62, 110, false, dt);
     if (O.t > 4) O.cap.classList.remove('on');
-    if (k >= 1 || O.skip) { cruise(C, bez(1), bez(1).sub(bez(0.99))); afterFlyover(d); }
+    if (k >= 1 || O.skip) { hover(); afterFlyover(d); }
+  };
+}
+// 7 Dec (late evening): the view from the plane over a place: e (0..1) how far in, t the time for the sway
+function inPlane(e, t) {
+  const P = O.pic; if (!P) return;
+  O.cam.position.set(Math.sin(t * 0.33) * P.pw * 0.004, e * P.ph * 0.04 + Math.sin(t * 0.7) * P.ph * 0.002, -e * P.D * 0.18);
+  O.cam.rotation.set(-0.012 * e + Math.sin(t * 0.45) * 0.006, Math.sin(t * 0.21) * 0.01, Math.sin(t * 0.5) * 0.022);
+}
+function hover() {   // while you choose where to go next, the plane keeps flying gently over the place
+  O.phase = dt => { inPlane(1, O.t); if (O.tw) O.tw.material.uniforms.t.value = O.t; jetSound(0.6, 110, false, dt); };
+}
+// leaving: the plane climbs, the place sinks away below and you fly out over the horizon into the sky, then on
+function riseOut(next) {
+  hideHello(); hideFlyer(); hideFactBulb(); O.cap.classList.remove('on');
+  const P = O.pic; if (!O.on || !P || !O.back.visible) { next(); return; }
+  O.sky.renderOrder = -1; O.sky.visible = true;   /* drawn first, so it stays behind the picture and shows above it as you climb */
+  const y0 = O.cam.position.y, z0 = O.cam.position.z, rx = O.cam.rotation.x, t0 = O.t; let done = false;
+  O.phase = dt => {
+    const k = Math.min(1, (O.t - t0) / 1.6), e = k * k;
+    O.cam.position.set(O.cam.position.x * (1 - k), y0 + e * P.ph * 1.15, z0 - e * P.D * 0.12);
+    O.cam.rotation.set(rx + e * 0.22, O.cam.rotation.y * (1 - k), O.cam.rotation.z * (1 - k));
+    if (O.tw) O.tw.visible = k < 0.5;
+    O.back.material.transparent = true; O.back.material.opacity = 1 - Math.max(0, (k - 0.3) / 0.7) ** 1.5;   /* the place fades into the sky as it sinks away */
+    jetSound(0.66 + e * 0.2, 150 + e * 80, false, dt);
+    if (k >= 1 && !done) { done = true; O.back.visible = false; next(); }
   };
 }
 function twinkles(d, pw, ph, D) {   // the candles in the picture flicker
@@ -604,9 +626,9 @@ function afterFlyover(d) {   // a short card at the bottom while the jet flies o
   helloEl.innerHTML = `<div class="jet-card" role="dialog" aria-label="${d.name}"><h2>${d.name}</h2><p>${d.place} · ${d.line}</p><div class="row">`
     + others.map(o => `<button type="button" data-k="${o.key}">✈ Fly on to ${o.name}</button>`).join('') + `<button type="button" data-k="stockholm">✈ Fly home over Stockholm</button><button type="button" class="home" data-k="home">Fly home to Sweden <span class="cd"></span></button></div></div>`;
   helloEl.hidden = false; hud.querySelector('.hh-read').textContent = `Over ${d.name} · heading home soon`;
-  helloEl.querySelectorAll('button').forEach(b => b.onclick = () => { clearInterval(homeTimer); if (b.dataset.k === 'home') quickHome(); else if (b.dataset.k === 'stockholm') homeViaStockholm(); else go(b.dataset.k); });
+  helloEl.querySelectorAll('button').forEach(b => b.onclick = () => { clearInterval(homeTimer); const k = b.dataset.k; riseOut(() => { if (k === 'home') quickHome(); else if (k === 'stockholm') homeViaStockholm(); else go(k); }); });   // 7 Dec (late evening): climb out of the picture first
   let n = 8; const cd = helloEl.querySelector('.cd'); cd.textContent = `(${n})`;   // 6 Dec (evening): time to choose before it turns for home
-  clearInterval(homeTimer); homeTimer = setInterval(() => { n--; if (cd) cd.textContent = `(${n})`; if (n <= 0) { clearInterval(homeTimer); if (J.mode === 'away') quickHome(); } }, 1000);
+  clearInterval(homeTimer); homeTimer = setInterval(() => { n--; if (cd) cd.textContent = `(${n})`; if (n <= 0) { clearInterval(homeTimer); if (J.mode === 'away') riseOut(quickHome); } }, 1000);
 }
 // a flyer gliding over Africa (in the visitor's language)
 const FLYER = {
@@ -716,3 +738,4 @@ export function fly(k) {
 }
 // for testing
 export function test(k) { if (k === 'pick') return board(); if (DEST[k] || k === 'free') { hud.hidden = false; return go(k); } }
+export const _O = () => O;   // 7 Dec (late evening): for tests (window.__manor.Jet._O())
