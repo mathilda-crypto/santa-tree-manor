@@ -196,6 +196,37 @@ const TRAVEL = {
   pt: ['Cerca de 1 em cada 5 adultos', 'em 24 países nunca saiu do seu próprio país.', 'Na Índia, só 3% alguma vez viajaram para o estrangeiro, enquanto na Suécia e nos Países Baixos mais de 99% já o fizeram. No Quénia, 81% nunca saíram do país, mas gostariam.']
 };
 export function showTravel() { showFlyer(TRAVEL, '#travel', 'letter'); }
+// 7 Dec (late evening): two bulbs in the X-In room. Beauty: World Data Lab (29 Apr 2026): the global beauty market is $637
+// billion in 2026. WFP: ending hunger by 2030 would cost $40 billion a year (D. Beasley, 26 Jul 2021); a later WFP figure is
+// $93 billion a year (UN DPPA). World Bank (Hutton & Varughese 2016): safely managed water and sanitation for all (SDG 6.1,
+// 6.2) about $114 billion a year. 637 / (93 + 114) = 3.1, so "about three times ... together" holds even for the higher
+// hunger figure. Left out (not confirmed): "$35-45 billion humanitarian funding", "$937 billion beauty and wellness".
+// Mirror: The Real Cost of Beauty Ideals (Dove with Deloitte Access Economics and Harvard's STRIPED, Oct 2022; US, 2019):
+// body dissatisfaction costs $305 billion a year, $221 billion of it well-being costs and $84 billion economic; 45 million
+// people aged 10 and over (16%) severely affected.
+export const BEAUTY_AT = { x: 11.6, z: -4.4 }, MIRROR_AT = { x: 15.95, z: -10.25 };   /* beauty: by the side table, out of the way to the next room; mirror: at the right end of the vanity, clear of the door's swing */
+const BEAUTY = {
+  en: ['$637 billion', 'a year is spent on beauty around the world.', 'That is about three times what it would cost each year to end world hunger ($40–93 billion) and bring safe water and toilets to everyone ($114 billion) – together.'],
+  sv: ['637 miljarder dollar', 'om året läggs på skönhet i världen.', 'Det är ungefär tre gånger så mycket som det varje år skulle kosta att avskaffa hungern i världen (40–93 miljarder dollar) och ge alla rent vatten och toaletter (114 miljarder dollar) – tillsammans.'],
+  de: ['637 Milliarden Dollar', 'werden weltweit jedes Jahr für Schönheit ausgegeben.', 'Das ist etwa dreimal so viel, wie es jährlich kosten würde, den Hunger in der Welt zu beenden (40–93 Milliarden Dollar) und allen sauberes Wasser und Toiletten zu geben (114 Milliarden Dollar) – zusammen.'],
+  fi: ['637 miljardia dollaria', 'käytetään vuosittain kauneuteen eri puolilla maailmaa.', 'Se on noin kolme kertaa niin paljon kuin maksaisi vuosittain lopettaa maailman nälkä (40–93 miljardia dollaria) ja tuoda kaikille puhdas vesi ja käymälät (114 miljardia dollaria) – yhteensä.'],
+  nb: ['637 milliarder dollar', 'i året brukes på skjønnhet i verden.', 'Det er omtrent tre ganger så mye som det hvert år ville koste å avskaffe sulten i verden (40–93 milliarder dollar) og gi alle rent vann og toaletter (114 milliarder dollar) – til sammen.'],
+  da: ['637 milliarder dollar', 'om året bruges på skønhed i verden.', 'Det er omkring tre gange så meget, som det hvert år ville koste at afskaffe sulten i verden (40–93 milliarder dollar) og give alle rent vand og toiletter (114 milliarder dollar) – tilsammen.'],
+  es: ['637 000 millones de dólares', 'al año se gastan en belleza en todo el mundo.', 'Es unas tres veces lo que costaría cada año acabar con el hambre en el mundo (40 000–93 000 millones) y dar agua potable y retretes a todos (114 000 millones), sumados.'],
+  pt: ['637 mil milhões de dólares', 'por ano são gastos em beleza em todo o mundo.', 'É cerca de três vezes o que custaria por ano acabar com a fome no mundo (40–93 mil milhões) e levar água potável e casas de banho a todos (114 mil milhões) – juntos.']
+};
+const MIRROR = {
+  en: ['$305 billion', 'a year is what body dissatisfaction costs the United States.', '45 million people there, aged 10 and over, are badly affected. $221 billion of the cost is to health and well-being – depression, anxiety and eating disorders among it – and $84 billion is healthcare and lost work. You are more than what the mirror shows.'],
+  sv: ['305 miljarder dollar', 'om året är vad missnöje med den egna kroppen kostar USA.', '45 miljoner människor där, från 10 år och uppåt, är svårt drabbade. 221 miljarder dollar av kostnaden gäller hälsa och välmående – bland annat depression, ångest och ätstörningar – och 84 miljarder dollar vård och förlorat arbete. Du är mer än det spegeln visar.'],
+  de: ['305 Milliarden Dollar', 'kostet die Unzufriedenheit mit dem eigenen Körper die USA jedes Jahr.', '45 Millionen Menschen dort, ab 10 Jahren, sind stark betroffen. 221 Milliarden Dollar der Kosten entfallen auf Gesundheit und Wohlbefinden – darunter Depressionen, Ängste und Essstörungen – und 84 Milliarden auf Behandlung und verlorene Arbeit. Du bist mehr als das, was der Spiegel zeigt.'],
+  fi: ['305 miljardia dollaria', 'vuodessa on se, mitä tyytymättömyys omaan kehoon maksaa Yhdysvalloille.', 'Siellä 45 miljoonaa ihmistä, 10-vuotiaista alkaen, kärsii siitä vakavasti. Kustannuksista 221 miljardia dollaria kohdistuu terveyteen ja hyvinvointiin – muun muassa masennukseen, ahdistukseen ja syömishäiriöihin – ja 84 miljardia hoitoon ja menetettyyn työhön. Olet enemmän kuin peili näyttää.'],
+  nb: ['305 milliarder dollar', 'i året er det misnøye med egen kropp koster USA.', '45 millioner mennesker der, fra 10 år og oppover, er hardt rammet. 221 milliarder dollar av kostnaden gjelder helse og velvære – blant annet depresjon, angst og spiseforstyrrelser – og 84 milliarder helsehjelp og tapt arbeid. Du er mer enn det speilet viser.'],
+  da: ['305 milliarder dollar', 'om året er det, utilfredshed med egen krop koster USA.', '45 millioner mennesker der, fra 10 år og op, er hårdt ramt. 221 milliarder dollar af omkostningerne gælder helbred og trivsel – blandt andet depression, angst og spiseforstyrrelser – og 84 milliarder behandling og tabt arbejde. Du er mere end det, spejlet viser.'],
+  es: ['305 000 millones de dólares', 'al año le cuesta a Estados Unidos la insatisfacción con el propio cuerpo.', 'Allí 45 millones de personas, de 10 años en adelante, la sufren gravemente. 221 000 millones del coste corresponden a la salud y el bienestar –entre ellos depresión, ansiedad y trastornos alimentarios– y 84 000 millones a atención sanitaria y trabajo perdido. Eres más de lo que muestra el espejo.'],
+  pt: ['305 mil milhões de dólares', 'por ano é quanto a insatisfação com o próprio corpo custa aos Estados Unidos.', 'Lá, 45 milhões de pessoas, a partir dos 10 anos, são gravemente afetadas. 221 mil milhões do custo dizem respeito à saúde e ao bem-estar – entre eles depressão, ansiedade e perturbações alimentares – e 84 mil milhões a cuidados de saúde e trabalho perdido. És mais do que o espelho mostra.']
+};
+export function showBeauty() { showFlyer(BEAUTY, '#beauty', 'drop'); }
+export function showMirror() { showFlyer(MIRROR, '#mirror', 'heart'); }
 export function showSea() { showFlyer(SEA, 'ocean plastic', 'wave'); }
 export function showPlay() { showFlyer(PLAY, 'playfulness', 'gift'); }
 let seaT = 0, seaLast = -1e9, seaShown = false, playShown = false, start = null;

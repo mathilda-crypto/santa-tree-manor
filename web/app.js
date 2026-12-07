@@ -547,7 +547,8 @@ function toGLB(json) {
     B(5.75, -3.85, () => RoomFacts.show('dogs')); B(4.75, 0.55, () => ChildFacts.show());   // 7 Dec: these two had been lost behind a comment
     B(RoomFacts.ALONE_AT.x, RoomFacts.ALONE_AT.z, () => RoomFacts.show('alone'));
     B(RoomFacts.SLEEP_AT.x, RoomFacts.SLEEP_AT.z, () => RoomFacts.showSleep(), 1, 3.6);
-    B(RoomFacts.TRAVEL_AT.x, RoomFacts.TRAVEL_AT.z, () => RoomFacts.showTravel(), 1, 3.6);   // 7 Dec (late evening): who has never been abroad, beside the globe in the travel room   // 7 Dec (late evening): sleep problems, beside the Sleep Closet in the white bedroom   // 7 Dec (evening): Christmas Day alone, over the head of the dining table
+    B(RoomFacts.TRAVEL_AT.x, RoomFacts.TRAVEL_AT.z, () => RoomFacts.showTravel(), 1, 3.6);
+    B(RoomFacts.BEAUTY_AT.x, RoomFacts.BEAUTY_AT.z, () => RoomFacts.showBeauty(), 1, 3.6); B(RoomFacts.MIRROR_AT.x, RoomFacts.MIRROR_AT.z, () => RoomFacts.showMirror(), 1, 3.6);   // 7 Dec (late evening): the X-In room: beauty spending, and body dissatisfaction by the mirror   // 7 Dec (late evening): who has never been abroad, beside the globe in the travel room   // 7 Dec (late evening): sleep problems, beside the Sleep Closet in the white bedroom   // 7 Dec (evening): Christmas Day alone, over the head of the dining table
     B(-10.25, -6.55, () => RoomFacts.show('kitchen')); B(11.55, -6.75, () => Xin.showFact(), 1, 3.6);
     FactCabinets.build({ scene: boutique, env }); B(17.95, -10.5, () => RoomFacts.show('insulin'), 1, 3.6); B(15.75, -1.05, () => RoomFacts.show('antivenom'), 1, 3.6);   /* 7 Dec: just beside the venom cabinet */
     B(10.6, -4.7, () => RoomFacts.showRead()); B(10.7, 3.9, () => RoomFacts.showAIWomen()); }   // 7 Dec: women in AI, in the Christmas salon   // 6 Dec (evening): the reading flyer's bulb by the library bookcase
