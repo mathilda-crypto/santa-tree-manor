@@ -163,6 +163,23 @@ const TEETH = {
   pt: ['3,7 mil milhões de pessoas', 'no mundo têm doenças da boca.', 'A cárie não tratada é a condição de saúde mais comum do planeta, e a doença grave das gengivas soma mais de mil milhões de casos. Uma escova e pasta de dentes podem ser um verdadeiro presente.']
 };
 export function showTeeth() { showFlyer(TEETH, '#teeth', 'gift'); }
+// 7 Dec (late evening): beside the Sleep Closet in the white bedroom. Benjafield et al., Lancet Respir Med 2019: 936 million
+// adults aged 30-69 have obstructive sleep apnoea; ResMed (the study's sponsor, 9 Jul 2019): more than 85% undiagnosed.
+// Sleep Foundation: 10-15% chronic insomnia (Bonnet & Arand 2022); women 40% more likely (Mong & Cusmano 2016).
+// Stranges et al., Sleep 2012 (INDEPTH WHO-SAGE, 43,935 adults 50+ in 8 countries in Africa and Asia): 16.6% severe/extreme
+// nocturnal sleep problems. Left out (not confirmed): "35% don't get enough sleep", "6.8 hours", "30%/16% insomnia", "46% of older adults".
+export const SLEEP_AT = { x: -15.4, z: -3.05 };   // left of the Sleep Closet (its glass door swings to the right)
+const SLEEP = {
+  en: ['Nearly a billion adults', 'have obstructive sleep apnoea – their breathing stops again and again while they sleep. Most of them have never been diagnosed.', '10–15% of people live with chronic insomnia, and women are 40% more likely to have insomnia than men. In a study of over 40,000 older adults in Africa and Asia, 1 in 6 had severe sleep problems at night.'],
+  sv: ['Nästan en miljard vuxna', 'har obstruktiv sömnapné – andningen stannar gång på gång medan de sover. De flesta har aldrig fått en diagnos.', '10–15 % av människor lever med kronisk sömnlöshet, och kvinnor löper 40 % större risk än män att drabbas. I en studie av över 40 000 äldre i Afrika och Asien hade 1 av 6 svåra sömnproblem på natten.'],
+  de: ['Fast eine Milliarde Erwachsene', 'haben obstruktive Schlafapnoe – ihre Atmung setzt im Schlaf immer wieder aus. Die meisten von ihnen haben nie eine Diagnose bekommen.', '10–15 % der Menschen leben mit chronischer Schlaflosigkeit, und Frauen haben ein um 40 % höheres Risiko als Männer. In einer Studie mit über 40.000 älteren Menschen in Afrika und Asien hatte jeder Sechste nachts schwere Schlafprobleme.'],
+  fi: ['Lähes miljardi aikuista', 'sairastaa obstruktiivista uniapneaa – hengitys katkeaa unen aikana yhä uudelleen. Useimmat heistä eivät ole koskaan saaneet diagnoosia.', '10–15 % ihmisistä elää kroonisen unettomuuden kanssa, ja naisilla unettomuus on 40 % yleisempää kuin miehillä. Yli 40 000 iäkkään tutkimuksessa Afrikassa ja Aasiassa joka kuudennella oli vaikeita yöunen ongelmia.'],
+  nb: ['Nesten en milliard voksne', 'har obstruktiv søvnapné – pusten stopper igjen og igjen mens de sover. De fleste har aldri fått en diagnose.', '10–15 % av mennesker lever med kronisk søvnløshet, og kvinner har 40 % høyere risiko enn menn. I en studie av over 40 000 eldre i Afrika og Asia hadde 1 av 6 alvorlige søvnproblemer om natten.'],
+  da: ['Næsten en milliard voksne', 'har obstruktiv søvnapnø – vejrtrækningen stopper igen og igen, mens de sover. De fleste har aldrig fået en diagnose.', '10–15 % af mennesker lever med kronisk søvnløshed, og kvinder har 40 % større risiko end mænd. I en undersøgelse af over 40.000 ældre i Afrika og Asien havde 1 ud af 6 alvorlige søvnproblemer om natten.'],
+  es: ['Casi mil millones de adultos', 'tienen apnea obstructiva del sueño: dejan de respirar una y otra vez mientras duermen. La mayoría nunca ha sido diagnosticada.', 'Entre el 10 y el 15 % de las personas vive con insomnio crónico, y las mujeres tienen un 40 % más de probabilidades que los hombres. En un estudio con más de 40 000 personas mayores de África y Asia, 1 de cada 6 tenía problemas graves para dormir por la noche.'],
+  pt: ['Quase mil milhões de adultos', 'têm apneia obstrutiva do sono: a respiração para vezes sem conta enquanto dormem. A maioria nunca foi diagnosticada.', 'Entre 10 e 15% das pessoas vivem com insónia crónica, e as mulheres têm 40% mais probabilidade do que os homens. Num estudo com mais de 40 000 pessoas idosas em África e na Ásia, 1 em cada 6 tinha problemas graves de sono à noite.']
+};
+export function showSleep() { showFlyer(SLEEP, '#sleep', 'heart'); }
 export function showSea() { showFlyer(SEA, 'ocean plastic', 'wave'); }
 export function showPlay() { showFlyer(PLAY, 'playfulness', 'gift'); }
 let seaT = 0, seaLast = -1e9, seaShown = false, playShown = false, start = null;
