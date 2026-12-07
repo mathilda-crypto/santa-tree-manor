@@ -4,6 +4,7 @@
 // she bounds away; after a while she slips off altogether and comes back later somewhere else.
 // 6 Dec: no more jumping – she rolls out of a little snow mound, plays with her star, and rolls back into the snow and is gone.
 // (Before: six picture poses on a card, st/kitten/*.webp.)
+import * as Later from './later.js';   // 7 Dec (night): loads after the first picture
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
@@ -24,7 +25,7 @@ export function build(scene, okAt) {
   const moundGeo = new THREE.SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
   const mound = new THREE.Mesh(moundGeo, new THREE.MeshLambertMaterial({ color: 0xf2f5fb, emissive: 0x3a4250 })); mound.scale.set(1, 0.001, 1); mound.position.y = -0.02; g.add(mound);
   K = { g, body, roll, mound, mx: 0, mz: 0, side: 1, shadow, okAt, ready: false, mixer: null, act: null, x: 4, z: 14, y: 0, heading: 0, state: 'away', timer: rnd(8, 20), life: 0, tx: 0, tz: 0, hop: null, rest: 0, t: 0, fast: false };
-  fetch('st/kitten/Cat_Play.json').then(r => r.json()).then(j => { const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();   /* j.u8: a packed model, already unpacked (index.html) */
+  Later.ready().then(() => fetch('st/kitten/Cat_Play.json')).then(r => r.json()).then(j => { const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();   /* j.u8: a packed model, already unpacked (index.html) */
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', gl => {
       const m0 = gl.scene; m0.scale.setScalar(SIZE);
       m0.traverse(m => { if (!m.isMesh) return; m.frustumCulled = false; const s = m.material; if (s.map) s.map.colorSpace = THREE.SRGBColorSpace;

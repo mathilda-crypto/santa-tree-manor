@@ -31,7 +31,7 @@ function today() {
 let viewDay = today();
 
 // ------------------------------------------------------------------ catalogue
-const D = W.DECO, QB = W.QUOTE_BANK || [];
+let D = W.DECO, QB = W.QUOTE_BANK || [];   // 7 Dec (night): deco.js and quotes.js now load just after manor.js (index.html); hallReady waits for them
 const OK_KINDS = new Set(['hang', 'floor', 'stove']);
 // the hall collection: new jewel-like ornaments and figurines (pictures in st/hall/deco/)
 const HALL_DECO = [
@@ -223,11 +223,15 @@ let wishGlow = null, globe = null;
 
 export function hallReady(c) {
   ctx = c;
-  { const ok = new Set([...allKeys(), 'candle']); S.placed = S.placed.filter(p => ok.has(p.k)); }
-  S.placed.forEach(p => spawn(p));
-  fillShelves();
   Lights.register({ id: 'treeCandles', name: 'the candles on the Santa Tree', scene: 'boutique', meshes: [], set: on => { candlesLit = on; flames.forEach(f => f.visible = on); } });
-  buildQuoteCards();
+  const withCatalogue = () => {   // the decorations on the tree, the shelves and the quote cards need deco.js / quotes.js
+    D = W.DECO; QB = W.QUOTE_BANK || []; if (!D) return;
+    { const ok = new Set([...allKeys(), 'candle']); S.placed = S.placed.filter(p => ok.has(p.k)); }
+    S.placed.forEach(p => spawn(p));
+    fillShelves();
+    buildQuoteCards();
+  };
+  if (W.DECO && W.QUOTE_BANK) withCatalogue(); else W.addEventListener('stm-deco-ready', withCatalogue, { once: true });
   removeCloche(c.hallMeshes);
   globe = createDoveGlobe({ scene: c.scene, env: c.env, facing: -Math.PI / 2 + 0.55,
     position: new THREE.Vector3(PEDESTAL.x, 1.16 + 1.23 * 0.3, PEDESTAL.z) });   // the globe's gilded base stands on the velvet top

@@ -3,8 +3,12 @@ import * as THREE from 'three';
 // try it again after a short, growing wait, up to five times, before giving up.
 { const L0 = THREE.ImageLoader.prototype.load;
   THREE.ImageLoader.prototype.load = function (url, onLoad, onProgress, onError) {
-    let tries = 0; const go = () => L0.call(this, url, onLoad, onProgress, e => { if (tries++ < 5) setTimeout(go, 600 * 2 ** tries * (0.75 + Math.random() * 0.5)); else if (onError) onError(e); });
-    return go(); }; }
+    let tries = 0; const self = this;
+    const once = done => L0.call(self, url, img => { done(); if (onLoad) onLoad(img); }, onProgress, e => { done(); if (tries++ < 5) setTimeout(go, 600 * 2 ** tries * (0.75 + Math.random() * 0.5)); else if (onError) onError(e); });
+    /* 7 Dec (night): pictures wait their turn in index.html's download queue too (6 at a time), so 60+ shelf pictures never
+       arrive at the host in one burst */
+    const go = () => window.__netSlot && !/^(data|blob):/.test(url) ? window.__netSlot(() => new Promise(res => once(res))) : once(() => {});
+    go(); return null; }; }
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -70,6 +74,7 @@ import * as FactCabinets from './factcabinets.js';
 import * as GardenFacts from './gardenfacts.js';   // 6 Dec (evening): ten more facts round the garden, behind lit bulbs   // 6 Dec (evening): the medicine and venom cabinets upstairs   // 6 Dec (evening): the garden spruces glitter now and then   // 6 Dec: yellow bulbs where the fact flyers are
 import * as Curtains from './curtains.js';
 import * as Portal from './portal.js';
+import * as Later from './later.js';
 import * as Weather from './weather.js';
 import * as Comfort from './comfort.js';
 import * as Plan from './plan.js';
@@ -1612,7 +1617,7 @@ function frame() {
     hallCam.near = Math.max(0.05, (hallCam.position.z - 5.5) * Math.max(0.2, fz) - 0.05); hallCam.updateProjectionMatrix();
   }
   if (!Jet.overlayOn() && !SpaceLift.on()) composer.render(dt);   // during the flight the jet's own picture is on top
-  if (!started) { started = true; loaderEl.style.opacity = 0; setTimeout(() => loaderEl.remove(), 650); let again = false; try { again = sessionStorage.getItem('stm-reset') === '1'; sessionStorage.removeItem('stm-reset'); } catch (e) {} if (!again) { if (!startFly(showIntro)) showIntro(); } else hint.textContent = 'Everything is back to ordinary · welcome back at the garden gate'; }   // 7 Dec (late evening): the first time, a 3-second flight in from above first
+  if (!started) { started = true; setTimeout(Later.release, 1500); loaderEl.style.opacity = 0; setTimeout(() => loaderEl.remove(), 650); let again = false; try { again = sessionStorage.getItem('stm-reset') === '1'; sessionStorage.removeItem('stm-reset'); } catch (e) {} if (!again) { if (!startFly(showIntro)) showIntro(); } else hint.textContent = 'Everything is back to ordinary · welcome back at the garden gate'; }   // 7 Dec (late evening): the first time, a 3-second flight in from above first
   requestAnimationFrame(frame);
 }
 barEl.style.width = '100%'; ltxt.textContent = 'Lighting the lanterns…';

@@ -3,6 +3,7 @@
 // trees, watch you with red eyes, slip away when you come close and sometimes rush at you. A horror sound track loops while you
 // are there (drawn live with Web Audio: a low drone, wind, a heartbeat, whispers, distant howls and screams). A small
 // "Get out" at the bottom of the screen takes you back to where you came in.
+import * as Later from './later.js';   // 7 Dec (night): loads after the first picture
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as Music from './music.js';
@@ -28,7 +29,7 @@ function showNote(text) {   // the card, as the gold note in the lift
 }
 function glowTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.4, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 function loadFlowers(sc) {
-  fetch('st/rooms/Glass_Flowers.json').then(r => r.json()).then(j => new Promise((ok, no) => {
+  Later.ready().then(() => fetch('st/rooms/Glass_Flowers.json')).then(r => r.json()).then(j => new Promise((ok, no) => {
     const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', ok, no);
   })).then(gl => {

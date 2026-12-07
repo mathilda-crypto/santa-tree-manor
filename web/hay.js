@@ -2,6 +2,7 @@
 // Blender: rooms/hay_7dec/Stable_Hay_Pile_3D.blend (her 6000 straws as ribbons around a mound wearing her hay photo) → st/rooms/Hay_Pile.json.
 // Click it (or wait in the stable): the pile jolts, loose straws fly, it snorts (her sound, ported) - and Peace, frustrated, snorts back,
 // throws her head, stamps twice and grumbles, with a short grumpy tune to end it.
+import * as Later from './later.js';   // 7 Dec (night): loads after the first picture
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
@@ -17,7 +18,7 @@ export function build(scene, colliders) {
   S.x = st.cx + U; S.z = st.z1 - ZOFF; S.y = st.Y; S.st = st;
   const root = S.root = new THREE.Group(); root.position.set(S.x, S.y + 0.005, S.z); root.rotation.y = RY; root.scale.setScalar(K); scene.add(root);
   if (colliders) colliders.push({ x: S.x, z: S.z, r: 0.78 });
-  fetch('st/rooms/Hay_Pile.json').then(r => r.json()).then(j => { const u8 = j.u8 || Uint8Array.from(atob(j.glb), c => c.charCodeAt(0));
+  Later.ready().then(() => fetch('st/rooms/Hay_Pile.json')).then(r => r.json()).then(j => { const u8 = j.u8 || Uint8Array.from(atob(j.glb), c => c.charCodeAt(0));
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => {
       const o = g.scene; root.add(o);
       o.traverse(m => { if (!m.isMesh) return; m.castShadow = false; m.receiveShadow = false;

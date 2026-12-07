@@ -7,6 +7,7 @@
 //    a chestnut mare with her foal and a dapple-grey horse looking out over his door, lanterns, a tartan blanket, hay.
 //    Warm brown light shines out of it.
 // Furniture made in Blender (scripts/final_a.py → st/final/Houses_Set.json). Inside, the floor is 0.5 m up.
+import * as Later from './later.js';   // 7 Dec (night): loads after the first picture
 import * as THREE from 'three';
 import * as Names from './nameplates.js';
 import * as GymRuler from './gymruler.js';
@@ -121,7 +122,7 @@ export function build({ scene, wings, colliders, env }) {
         const a = 'SLOW INHALE EXHALE', b = 'NAMASTE', sp = 46, gap = 260; const wid = s => [...s].reduce((n, ch) => n + q.measureText(ch).width + sp, -sp);
         const tot = wid(a) + gap + wid(b), k = Math.min(1, 1900 / tot); q.setTransform(k, 0, 0, 1, 1024 * (1 - k), 0); let x = (2048 - tot) / 2; for (const ch of a) { q.fillText(ch, x, c.height / 2 + 6); x += q.measureText(ch).width + sp; } x += gap - sp; for (const ch of b) { q.fillText(ch, x, c.height / 2 + 6); x += q.measureText(ch).width + sp; } });
       mat.rotation.order = 'YXZ'; mat.rotation.set(-Math.PI / 2, Math.PI / 2, 0); mat.position.set((wx(5.045) + wx(5.765)) / 2 + 0.13, Y + 0.03, (wz(5.755) + wz(7.75)) / 2 - 0.2); gG.add(mat); }
-    fetch('st/final/Spa_Gym.json').then(r => r.json()).then(j => new Promise((ok, no) => {
+    Later.ready().then(() => fetch('st/final/Spa_Gym.json')).then(r => r.json()).then(j => new Promise((ok, no) => {
       const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();
       new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => ok(g.scene), no);
     })).then(set => {
