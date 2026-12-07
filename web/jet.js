@@ -389,7 +389,7 @@ export function update(dt, want = new Set()) {
       J.x = rwStart.x; J.z = rwStart.z; J.h = rwStart.h; J.camYaw = J.h;
       if (opts.flash) opts.flash();
     }
-    if (J.v > 70) { J.mode = 'air'; J.t = 0; J.bank = 0; setHud(); say('Airborne! ↑ climb · ↓ descend · ← → turn'); }
+    if (J.v > 70) { J.mode = 'air'; J.t = 0; J.bank = 0; J.cruiseTo = 2200; setHud();   /* 7 Dec (evening): it climbs on its own to cruising height */ say('Airborne! ↑ climb · ↓ descend · ← → turn'); }
   } else if (J.mode === 'air') {   // flying, gently: it cannot crash and it never goes too far
     J.gear = Math.min(1, J.gear + dt / 3);
     let wantBank = R ? 0.45 : L ? -0.45 : 0;
@@ -400,9 +400,10 @@ export function update(dt, want = new Set()) {
     let wantPitch = up ? 0.3 : down ? -0.22 : 0.03;
     if (J.y < 90 && wantPitch < 0.02) wantPitch = 0.04;   // a soft floor: no crashing
     J.pitch += (wantPitch - J.pitch) * Math.min(1, dt * 1.1);
-    const cruise = 160 + Math.min(1, J.y / 3000) * 190; J.v += (cruise - J.v) * Math.min(1, dt * 0.8);
+    const cruise = 240 + Math.min(1, J.y / 3000) * 90; J.v += (cruise - J.v) * Math.min(1, dt * 0.8);   // 7 Dec (evening): faster: about 860 km/h low, 1,190 km/h high up
     // 6 Dec: quick to climb and descend – about 160 m a second, faster the higher you are; the rocket button flies you straight up or down
     let vy = up ? 160 + J.y * 0.12 : down ? -(160 + J.y * 0.12) : 0;
+    if (up || down) J.cruiseTo = 0; else if (J.cruiseTo && !J.lift) { const d = J.cruiseTo - J.y; vy = Math.sign(d) * Math.min(Math.abs(d) * 0.5, 180); if (Math.abs(d) < 20) J.cruiseTo = 0; J.pitch += ((d > 0 ? 0.22 : 0) - J.pitch) * Math.min(1, dt * 1.5); }   // the climb to cruising height (any ↑ / ↓ takes over)
     if (J.lift) { const d = J.lift - J.y; vy = Math.sign(d) * Math.min(Math.abs(d) * 1.2, 4500); if (Math.abs(d) < 30) J.lift = 0; J.pitch += ((d > 0 ? 0.3 : -0.2) - J.pitch) * Math.min(1, dt * 2); }
     J.y = Math.max(60, J.y + vy * dt);
     const hv = Math.cos(J.pitch) * J.v; J.x += Math.sin(J.h) * hv * dt; J.z -= Math.cos(J.h) * hv * dt;
@@ -446,7 +447,7 @@ export function camera(cam, look, dragging) {
 }
 export function abort() { if (homeFilm) { homeFilm.onended = null; clearTimeout(homeFilm._t); homeFilm.classList.remove('on'); homeFilm.pause(); } hideFlyer(); space(0); closeOverlay(); hideHello(); if (pickEl) pickEl.hidden = true; stopJet(true); if (hud) hud.hidden = true; document.body.classList.remove('jet-on'); park(); }
 function skip() {
-  if (J.mode === 'taxi' || J.mode === 'ground') { J.mode = 'air'; J.x = RW.x0 - 260; J.z = RW.z; J.h = -Math.PI / 2; J.y = 120; J.v = 95; J.pitch = 0.1; J.gear = 1; J.bank = 0; setHud(); say('Airborne! ↑ climb · ↓ descend · ← → turn'); }
+  if (J.mode === 'taxi' || J.mode === 'ground') { J.mode = 'air'; J.x = RW.x0 - 260; J.z = RW.z; J.h = -Math.PI / 2; J.y = 120; J.v = 95; J.pitch = 0.1; J.gear = 1; J.bank = 0; J.cruiseTo = 2200; setHud(); say('Airborne! ↑ climb · ↓ descend · ← → turn'); }
   else if (J.mode === 'approach' || J.mode === 'rollout' || J.mode === 'taxihome') { J.mode = 'taxihome'; J.t = 9; J.from = { x: PARK.x, z: PARK.z, h: PARK.h }; }
   else if (O && O.phase) O.skip = true;
 }

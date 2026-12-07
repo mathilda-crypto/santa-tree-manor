@@ -14,7 +14,7 @@ function build() {
   if (S.built || !POOL.loaded || !POOL.scene) return; S.built = true;   // once the spa is in, so the buttons stand at the water's height
   S.dropTex = soft();
   bubbleGeo = new THREE.SphereGeometry(1, 16, 12);
-  bubbleMat = new THREE.MeshStandardMaterial({ color: 0xe8fbff, depthTest: false, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.5, emissive: 0x7fd8e4, emissiveIntensity: 0.7, depthWrite: false });
+  bubbleMat = new THREE.MeshStandardMaterial({ color: 0xe8fbff, depthTest: true,   /* 7 Dec (evening): hidden behind the glass frames and walls, not drawn over them */ roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.5, emissive: 0x7fd8e4, emissiveIntensity: 0.7, depthWrite: false });
   ringGeo = new THREE.RingGeometry(0.8, 1, 32); ringGeo.rotateX(-Math.PI / 2);
   // the buttons, on a brass post at the pool's corner nearest the gym
   const r = rect(), px = r.x0 - 0.35, pz = r.z0 + 0.35, brass = new THREE.MeshStandardMaterial({ color: 0xd9b067, metalness: 0.85, roughness: 0.3, emissive: 0x4a3410 });
@@ -54,7 +54,7 @@ export function tick(dt, p, active) {
   // the whole spa room (not the gym); red stops them, and they slowly sink back into the pool
   const home = active && p.x > -29.6 && p.x < -16.6 && p.z > -10.3 && p.z < 0.4;   // only while you are in the gym house (the bubbles show through walls)
   if (!S.inst) { S.inst = new THREE.InstancedMesh(bubbleGeo, bubbleMat, MAXB); S.inst.count = 0; S.inst.frustumCulled = false; S.inst.renderOrder = 6; POOL.scene.add(S.inst); }
-  const r = rect(), R = POOL.room || { x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, y0: POOL.y - 0.6, y1: POOL.y + 2.5 };
+  const r = rect(), RM = POOL.room || { y0: POOL.y - 0.6, y1: POOL.y + 2.5 }, R = { x0: r.x0 + 0.06, x1: r.x1 - 0.06, z0: r.z0 + 0.06, z1: r.z1 - 0.06, y0: POOL.y + 0.1, y1: RM.y1 };   // 7 Dec (evening): they stay over the pool, within its edges (and well inside the glass)
   if (S.on && home && S.bubbles.length < MAXB) { S.rate += dt * 7; while (S.rate > 1 && S.bubbles.length < MAXB) { S.rate--; const n = S.bubbles.length, sz = 0.14 + Math.random() * 0.26;
     S.bubbles.push({ x: r.x0 + 0.45 + Math.random() * (r.x1 - r.x0 - 0.9), y: POOL.y - 0.3, z: r.z0 + 0.45 + Math.random() * (r.z1 - r.z0 - 0.9), sz, s: 0.2, w: Math.random() * 6,
       // where it comes to rest: higher bubbles first, so the room fills from the ceiling down
@@ -77,4 +77,5 @@ export function tick(dt, p, active) {
     if (k >= 1) { POOL.scene.remove(r.m); r.m.material.dispose(); S.rings.splice(i, 1); } }
 }
 export function hintSpots(out, px, pz) { if (S.btn.length && Math.hypot(px - S.btn[0].position.x, pz - S.btn[0].position.z) < 3) out.push({ key: 'poolbtn', text: 'Green: bubbles on · red: off', x: S.btn[0].position.x + 0.06, y: POOL.y + 0.35, z: S.btn[0].position.z, range: 3 }); }
+export const _on = v => { S.on = v; };   // for tests
 export const _state = () => ({ ready: POOL.ready, y: POOL.y, rect: rect(), inside: S.inside, bubbles: S.bubbles.length, on: S.on });

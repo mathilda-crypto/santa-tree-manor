@@ -127,14 +127,24 @@ function soundOn() {
   const buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const nz = ctx.createBufferSource(); nz.buffer = buf; nz.loop = true; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 0.6; const ng = ctx.createGain(); ng.gain.value = 0;
   nz.connect(bp); bp.connect(ng); ng.connect(fade);
-  [o1, o2, nz].forEach(o => o.start(t));
-  S = { ctx, fade, o1, o2, lp, ng, nodes: [o1, o2, nz] };
+  // 7 Dec (evening): the icy crunch under the track: sparse crisp crackles (frozen crust breaking) and a bright scrape of ice
+  const sr = ctx.sampleRate, cb = ctx.createBuffer(1, sr * 2, sr), cd = cb.getChannelData(0);
+  for (let i = 0; i < cd.length; i++) { if (Math.random() < 0.0016) { const a = 0.3 + Math.random() * 0.7, n = (sr * (0.0015 + Math.random() * 0.006)) | 0; for (let k = 0; k < n && i + k < cd.length; k++) cd[i + k] += a * (Math.random() * 2 - 1) * Math.exp(-k / (n * 0.3)); } }
+  const ice = ctx.createBufferSource(); ice.buffer = cb; ice.loop = true; const ihp = ctx.createBiquadFilter(); ihp.type = 'highpass'; ihp.frequency.value = 2200;
+  const ipk = ctx.createBiquadFilter(); ipk.type = 'peaking'; ipk.frequency.value = 5200; ipk.Q.value = 1.2; ipk.gain.value = 7; const ig = ctx.createGain(); ig.gain.value = 0;
+  ice.connect(ihp); ihp.connect(ipk); ipk.connect(ig); ig.connect(fade);
+  const sc = ctx.createBufferSource(); sc.buffer = buf; sc.loop = true; sc.playbackRate.value = 0.93; const shp = ctx.createBiquadFilter(); shp.type = 'highpass'; shp.frequency.value = 6500; const sg = ctx.createGain(); sg.gain.value = 0;
+  sc.connect(shp); shp.connect(sg); sg.connect(fade);
+  [o1, o2, nz, ice, sc].forEach(o => o.start(t));
+  S = { ctx, fade, o1, o2, lp, ng, ice, ig, sg, nodes: [o1, o2, nz, ice, sc] };
 }
 function soundOff() { if (!S) return; const s = S, now = s.ctx.currentTime; S = null; s.fade.gain.cancelScheduledValues(now); s.fade.gain.setTargetAtTime(0, now, 0.2); s.nodes.forEach(o => { try { o.stop(now + 1.2); } catch (e) {} }); }
 function sound(thr) {
   if (!S) return; const now = S.ctx.currentTime, sp = Math.abs(C.v), rpm = 40 + sp * 3.4 + thr * 22 + (C.air ? 30 * thr : 0);
   S.o1.frequency.setTargetAtTime(rpm, now, 0.08); S.o2.frequency.setTargetAtTime(rpm * 2.01, now, 0.08);
   S.lp.frequency.setTargetAtTime(500 + rpm * 9, now, 0.1); S.ng.gain.setTargetAtTime(C.air ? 0 : Math.min(0.22, sp * 0.012), now, 0.06);
+  S.ice.playbackRate.setTargetAtTime(0.6 + Math.min(1.6, sp * 0.05), now, 0.1); S.ig.gain.setTargetAtTime(C.air ? 0 : Math.min(0.5, sp * 0.03), now, 0.06);   // 7 Dec (evening): the ice crunch, faster and louder with speed
+  S.sg.gain.setTargetAtTime(C.air ? 0 : Math.min(0.12, sp * 0.004 * (1 + 2.5 * Math.abs(C.steer || 0))), now, 0.08);   // and the bright scrape of ice, more in the turns
 }
 function thump(k) { const B = Music.sfx(0.6); if (!B) return; const { ctx, out } = B, t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.25); g.gain.setValueAtTime(0.7 * k, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.4); }
 // ---------------------------------------------------------------- setup

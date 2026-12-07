@@ -10,9 +10,11 @@ const TRACKS = {
   quiet: { f: 'st/music/music-giftroom.mp4', len: 60.952, n: 'The Quiet Room' },
   disco: { f: 'st/music/music-disco.mp4', len: 64.0, n: 'Disco Sleigh' },   // 6 Dec: an 80s disco Jingle Bells for the aquarium
   ride: { f: 'st/music/music-ride.mp4', len: 60.0, n: 'Santa’s Valkyrie 1984 · the ride' },
+  zen: { f: 'st/music/music-zenspa.mp4', len: 68.571, n: 'Bamboo Water (a soft spa melody)' },   // 7 Dec: the X-In room, Clean White
+  action: { f: 'st/music/music-action.mp4', len: 60.0, n: 'Rooftop Chase (action)' },   // 7 Dec: the X-In room's other lights
   silent: { f: 'st/music/music-silentnight.mp4', len: 75.6, n: 'Silent Night (a calm new version)' }   // 7 Dec: Gruber's 1818 carol (public domain), newly arranged: e-piano, pad, music box, flute, a soft brushed beat   // 6 Dec: a happy disco tune (original) for the snowmobile
 };
-const FOR = { garden: 'nocturne', boutique: 'waltz', salon: 'silent', giftroom: 'quiet', aquarium: 'disco', sled: 'ride', jet: null, fear: null };   // 7 Dec: the Wood of Fear has its own sound (fearwood.js)   // 6 Dec (evening): no garden music in the jet, only its engines
+const FOR = { garden: 'nocturne', boutique: 'waltz', salon: 'silent', xinzen: 'zen', xinaction: 'action', giftroom: 'quiet', aquarium: 'disco', sled: 'ride', jet: null, fear: null };   // 7 Dec: the Wood of Fear has its own sound (fearwood.js)   // 6 Dec (evening): no garden music in the jet, only its engines
 const KEY = 'stm-manor-music';
 let ctx = null, master = null, filter = null, cur = null, want = 'garden', buffers = {}, prefs = { on: true, vol: 0.55, silent: true };
 try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}

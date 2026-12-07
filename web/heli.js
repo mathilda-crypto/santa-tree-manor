@@ -106,7 +106,7 @@ export function update(dt, want, joy, dragging) {
   if (H.mode === 'spinup') { H.rotor = Math.min(1, H.t / 3); if (H.t > 3.2) { H.mode = 'flying'; H.t = 0; /* 5 Dec (evening): no 'Lift off' message */ } }
   else if (H.mode === 'flying') {
     const f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0) - joy.y, turn = (want.has('turnR') || want.has('right') ? 1 : 0) - (want.has('turnL') || want.has('left') ? 1 : 0) + joy.x;
-    const top = want.has('fast') || btnHeld.has('fast') || fastOn ? 140 : 70;
+    const top = want.has('fast') || btnHeld.has('fast') || fastOn ? 140 : 92;   // 7 Dec (evening): faster, about 330 km/h (500 km/h with Faster)
     H.speed += (Math.max(-12, Math.min(1, f)) * top - H.speed) * Math.min(1, dt * 1.5);
     H.yaw += turn * 1.05 * dt;
     let vyT = up ? 9 : down ? -7 : 0; if (H.t < 4 && H.y < 14 && !down) vyT = 5;   // it lifts by itself at first

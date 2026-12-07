@@ -108,6 +108,17 @@ export function build({ scene, wings, colliders, env }) {
     blockG(5.04, 6.8, 0.38, 0.9); colliders.push({ x: wx(7.08), z: wz(3.78), r: 0.32 });            // bench, punch bag
     blockG(8.27, 8.39, 0, 4.98); blockG(8.27, 8.39, 6.64, 10); blockG(6.68, 8.35, 4.93, 5.03);     // glass divider, its door (open)
     POOL.x0 = Math.min(wx(9.5), wx(11.8)); POOL.x1 = Math.max(wx(9.5), wx(11.8)); POOL.z0 = Math.min(wz(5.05), wz(8.8)); POOL.z1 = Math.max(wz(5.05), wz(8.8)); POOL.y = Y + 0.5; POOL.room = { x0: Math.min(wx(8.5), wx(11.9)), x1: Math.max(wx(8.5), wx(11.9)), z0: Math.min(wz(0.15), wz(9.85)), z1: Math.max(wz(0.15), wz(9.85)), y0: Y, y1: CEIL - 0.1 }; POOL.scene = scene; POOL.ready = true;   /* 7 Dec: you can walk into the pool */ blockG(9.15, 9.95, 2.1, 4.07); blockG(10.6, 11.4, 2.1, 4.07); blockG(11.56, 12, 2.0, 3.86); blockG(8.62, 11.62, 0, 1.96);   // pool, loungers, towels, sauna
+    // 7 Dec (evening): "Cheat Wall" in gold handwriting over the climbing wall, and words printed on the green yoga mat
+    { const words = (txt, w, h, font, draw) => { const c = document.createElement('canvas'); c.width = 2048; c.height = Math.round(2048 * h / w); const q = c.getContext('2d'); draw(q, c, txt, font);
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 })); };
+      const cheat = words('Cheat Wall', 2.4, 0.42, 'italic 300px "Snell Roundhand","Brush Script MT","Segoe Script",cursive', (q, c, txt, font) => { q.font = font; q.textAlign = 'center'; q.textBaseline = 'middle'; const y = c.height / 2 + 10;
+        const gr = q.createLinearGradient(0, y - 120, 0, y + 120); gr.addColorStop(0, '#9a6a14'); gr.addColorStop(0.5, '#523203'); gr.addColorStop(1, '#a27218');
+        q.fillStyle = 'rgba(255,250,232,.85)'; q.fillText(txt, 1024, y + 8); q.lineWidth = 12; q.strokeStyle = 'rgba(40,22,0,.9)'; q.strokeText(txt, 1024, y); q.fillStyle = gr; q.fillText(txt, 1024, y); });
+      cheat.position.set((wx(0) + wx(3.66)) / 2, Y + 3.82, IN.z0 + 0.08); gG.add(cheat);
+      const mat = words('', 1.36, 0.136, '', (q, c) => { q.fillStyle = 'rgba(232,240,226,.88)'; q.textBaseline = 'middle'; q.font = '600 120px "Avenir Next","Helvetica Neue",Arial,sans-serif';
+        const a = 'SLOW INHALE EXHALE', b = 'NAMASTE', sp = 46, gap = 260; const wid = s => [...s].reduce((n, ch) => n + q.measureText(ch).width + sp, -sp);
+        const tot = wid(a) + gap + wid(b), k = Math.min(1, 1900 / tot); q.setTransform(k, 0, 0, 1, 1024 * (1 - k), 0); let x = (2048 - tot) / 2; for (const ch of a) { q.fillText(ch, x, c.height / 2 + 6); x += q.measureText(ch).width + sp; } x += gap - sp; for (const ch of b) { q.fillText(ch, x, c.height / 2 + 6); x += q.measureText(ch).width + sp; } });
+      mat.rotation.order = 'YXZ'; mat.rotation.set(-Math.PI / 2, Math.PI / 2, 0); mat.position.set((wx(5.045) + wx(5.765)) / 2 + 0.13, Y + 0.03, (wz(5.755) + wz(7.75)) / 2 - 0.2); gG.add(mat); }
     fetch('st/final/Spa_Gym.json').then(r => r.json()).then(j => new Promise((ok, no) => {
       const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();
       new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => ok(g.scene), no);

@@ -67,7 +67,7 @@ export function build(garden, wings) {
       add(new THREE.BoxGeometry(ww + 0.36, 0.12, 0.04), M.trim, x, y0 + wh + 0.06, z1 - 0.02);
     }
     // 5 Dec: the deeper west house has windows in its back wall too
-    if (s < 0) for (const dx of [-4.6, -2.4, 2.4, 4.6]) {
+    if (s < 0) for (const dx of [-1.6, 2.4, 4.6]) {   // 7 Dec (evening): none behind the climbing wall any more (its sill came through), the next one moved clear of it
       const x = cx + dx, y0 = 1.25, wh = 2.35, ww = 1.25, zb = z0 + 0.06;
       add(new THREE.PlaneGeometry(ww, wh), M.glass, x, y0 + wh / 2, zb);
       for (const k of [-0.5, 0, 0.5]) add(new THREE.BoxGeometry(0.06, wh, 0.05), M.frame, x + k * (ww - 0.06), y0 + wh / 2, zb + 0.02);

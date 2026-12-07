@@ -242,8 +242,8 @@ export function update(dt, want, joy, dragging) {
   const nearGate = !inGarden && ROUTE.length && C.x < 40 && routeAt(C.x, C.z).s < 45;   // slow down before the garden
   const dHome = Math.hypot(C.x - PARK.x, C.z - PARK.z); if (dHome > 12) C.left = true;
   if (C.left && inGarden && dHome < 3.2) { C.left = false; C.v = 0; home(); return; }   // back at the carport: it parks itself
-  const top = C.left && inGarden && dHome < 22 ? Math.max(4, dHome * 0.9) : inGarden || nearGate ? 20 : (fastOn || want.has('fast') ? 80 : 52);   // in the garden it rolls; out on the road it is fast (52 / 80 m/s)
-  if (f > 0.05) C.v += (C.v < 0 ? 30 : 26 * (1 - Math.max(0, C.v) / top) + 4) * f * dt;   // 5 Dec (night): arrows only, and it picks up speed quickly
+  const top = C.left && inGarden && dHome < 22 ? Math.max(4, dHome * 0.9) : inGarden || nearGate ? 20 : (fastOn || want.has('fast') ? 80 : 61.2);   // in the garden it rolls; out on the road it is fast (7 Dec: 220 km/h, 288 with Faster)
+  if (f > 0.05) C.v += (C.v < 0 ? 30 : 34 * (1 - Math.max(0, C.v) / top) + 4) * f * dt;   // 5 Dec (night): arrows only, and it picks up speed quickly
   else if (f < -0.05) C.v += (C.v > 0.5 ? -30 : -10) * -f * dt * (C.v < -12 ? 0 : 1);
   else C.v -= Math.sign(C.v) * Math.min(Math.abs(C.v), (3 + Math.abs(C.v) * 0.09) * dt);
   if (C.v > top) C.v += (top - C.v) * Math.min(1, dt * 2);
