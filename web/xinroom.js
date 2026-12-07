@@ -16,10 +16,10 @@ import { tuneOlive, OLIVE_K } from './flowers.js';
 const R = { x0: 10.9, x1: 18.5, z0: -11.4, z1: -2.2, y0: 3.6, h: 3.7 };
 const SCREEN = { z: -6.8, w: 6.0, h: 2.4, y: 3.6 + 1.62 };
 export const PRESETS = [
-  { key: 'white', name: 'Clean white', k: 1.18, tint: [1.0, 1.0, 1.02], light: [0xf6f8ff, 3.8], cove: [2.6, 2.55, 2.45], chand: 1, screenLight: 0.4, down: [0xf4f6ff, 1.6] },
-  { key: 'cosy', name: 'Cosy yellow', k: 0.78, tint: [1.06, 0.92, 0.7], light: [0xffc27e, 2.6], cove: [2.4, 1.6, 0.75], chand: 1, screenLight: 0.4, down: [0xffc070, 1.2] },
-  { key: 'bluetv', name: 'Dark blue TV', k: 0.26, tint: [0.55, 0.66, 1.2], light: [0x3f5fd0, 1.3], cove: [0.35, 0.55, 1.9], chand: 0, screenLight: 1.4, down: [0x2f5bff, 2.6] },
-  { key: 'cosytv', name: 'Dark cosy TV', k: 0.3, tint: [1.05, 0.76, 0.5], light: [0xff9a4c, 1.1], cove: [1.5, 0.75, 0.3], chand: 0, screenLight: 1.3, down: [0xff8a1e, 2.6] },
+  { key: 'white', name: 'Clean white', sub: 'Wellness Care', k: 1.18, tint: [1.0, 1.0, 1.02], light: [0xf6f8ff, 3.8], cove: [2.6, 2.55, 2.45], chand: 1, screenLight: 0.4, down: [0xf4f6ff, 1.6] },
+  { key: 'cosy', name: 'Cosy yellow', sub: 'SPA', k: 0.78, tint: [1.06, 0.92, 0.7], light: [0xffc27e, 2.6], cove: [2.4, 1.6, 0.75], chand: 1, screenLight: 0.4, down: [0xffc070, 1.2] },
+  { key: 'bluetv', name: 'Dark blue TV', sub: 'News Lounge', k: 0.26, tint: [0.55, 0.66, 1.2], light: [0x3f5fd0, 1.3], cove: [0.35, 0.55, 1.9], chand: 0, screenLight: 1.4, down: [0x2f5bff, 2.6] },
+  { key: 'cosytv', name: 'Dark cosy', sub: 'Game Lounge', k: 0.3, tint: [1.05, 0.76, 0.5], light: [0xff9a4c, 1.1], cove: [1.5, 0.75, 0.3], chand: 0, screenLight: 1.3, down: [0xff8a1e, 2.6] },
   { key: 'cinema', name: 'Cinema', k: 0.07, tint: [0.7, 0.7, 0.85], light: [0x202030, 0.15], cove: [0, 0, 0], chand: 0, screenLight: 1.8, down: [0x000000, 0] }
 ];
 const KEY = 'stm-manor-xin';
@@ -40,6 +40,7 @@ function apply() {
   chandMats.forEach(m => m.color.setRGB(...(on && p.chand ? [2.2, 1.9, 1.4] : [0.7, 0.68, 0.64])));
   crystalMats.forEach(m => m.emissiveIntensity = on && p.chand ? 0.35 : 0.03);
   if (screenLight) screenLight.intensity = p.screenLight;
+  props();   // 7 Dec: game controllers in the Game Lounge, popcorn in the Cinema
   const dc = new THREE.Color(p.down[0]); downs.forEach(d => { d.light.color.copy(dc); d.light.intensity = on ? p.down[1] : 0; d.glow.color.copy(dc).multiplyScalar(on && p.down[1] ? 2.2 : 0.15); });
 }
 
@@ -114,7 +115,7 @@ export function build({ scene, env }) {
       const pivot = new THREE.Group(); pivot.position.set(-0.4, 0.66, 0); o.add(pivot); o.updateMatrixWorld(true);
       for (const n of ['Back', 'Head']) { const c = o.getObjectByName(n); if (c) pivot.attach(c); }
       const ob = { level: 1 }; obstacles.push(ob);
-      const L = { o, x, z, ry: st.ry, pose: st.pose, cur: st.pose, pivot, ob }; loungers.push(L); placeLounger(L);
+      const L = { o, x, z, ry: st.ry, pose: st.pose, cur: st.pose, pivot, ob }; loungers.push(L); placeLounger(L); dress(L);
     });
     put('Chandelier', 14.7, -6.8, 0, R.y0 + R.h).traverse(m => { if (m.isMesh) switchMeshes.push(m); });
     put('Vanity', 13.8, R.z0 + 0.32); obstacles.push({ x0: 12.15, x1: 15.45, z0: R.z0, z1: R.z0 + 0.68, level: 1 });
@@ -160,12 +161,12 @@ export function tick(dt, x, z, level, active) {
 }
 function showUi() {
   if (!document.getElementById('xinCss')) { const st = document.createElement('style'); st.id = 'xinCss'; st.textContent = `.xin-ui{position:fixed;left:12px;top:96px;z-index:3;background:#fbf6ecee;border:1px solid #d9c49c;border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px #0003;font-family:Georgia,serif;max-width:min(220px,60vw)}
-.xin-ui b{display:block;font:italic 600 15px Georgia,serif;color:#5a4630;margin-bottom:6px}.xin-ui .xb{display:flex;flex-direction:column;gap:5px}
+.xin-ui button small{font-size:12px;color:#7a6448;font-style:italic}.xin-ui b{display:block;font:italic 600 15px Georgia,serif;color:#5a4630;margin-bottom:6px}.xin-ui .xb{display:flex;flex-direction:column;gap:5px}
 .xin-ui button{min-height:36px;border-radius:999px;border:1px solid #cdb68c;background:#fffaf0;color:#3f3226;font:14px Georgia,serif;cursor:pointer;text-align:left;padding:0 12px}
 .xin-ui button[aria-pressed=true]{background:#e8cf94;border-color:#b8924c}
 body.touchui .xin-ui{top:auto;bottom:calc(var(--navh,150px) + 12px)}`; document.head.appendChild(st); }
   ui = document.createElement('section'); ui.className = 'xin-ui'; ui.setAttribute('aria-label', 'X-In room lights');
-  ui.innerHTML = `<b>X-In · light</b><div class="xb">${PRESETS.map(p => `<button type="button" data-k="${p.key}">${p.name}</button>`).join('')}</div>`;
+  ui.innerHTML = `<b>X-In · light</b><div class="xb">${PRESETS.map(p => `<button type="button" data-k="${p.key}">${p.name}${p.sub ? `<small> – ${p.sub}</small>` : ''}</button>`).join('')}</div>`;
   ui.addEventListener('pointerdown', e => e.stopPropagation());
   ui.querySelectorAll('button').forEach(b => b.onclick = () => set(b.dataset.k));
   document.body.appendChild(ui); paintUi();
@@ -195,7 +196,8 @@ function miniControl(px, pz, show) {
       placeLounger(L); saveLoungers(); });
   }
   let best = null, bd = 3.0; if (show) for (const L of loungers) { const d = Math.hypot(L.x - px, L.z - pz); if (d < bd) { bd = d; best = L; } }
-  miniL = best; if (!best || !cam) { mini.hidden = true; return; }
+  miniL = best; mini.hidden = true; return;   // 7 Dec: the controls are on the lounger's side now (see dress)
+  if (!best || !cam) { mini.hidden = true; return; }
   _mp.set(best.x, R.y0 + 1.0, best.z).project(cam);
   if (_mp.z > 1 || Math.abs(_mp.x) > 1.1 || Math.abs(_mp.y) > 1.1) { mini.hidden = true; return; }
   mini.hidden = false; mini.style.left = ((_mp.x + 1) / 2 * innerWidth) + 'px'; mini.style.top = ((1 - _mp.y) / 2 * innerHeight) + 'px';
@@ -217,6 +219,7 @@ export function spots(out, px, pz) {
 }
 export function handleClick(ray) {
   if (!built || !ui) return null;   // only while you are in the room
+  { const h = ray.intersectObjects(padButtons, false)[0]; if (h && h.distance < 6) return press(h.object.userData.L, h.object.userData.a); }   // 7 Dec: the control pad on the lounger's side
   if (screenMesh && ray.intersectObject(screenMesh, false)[0]) {
     view = (view + 1) % Screens.VIEWS.length; showView(view); try { localStorage.setItem(KEY + '-view', view); } catch (e) {}
     return 'On the screen: ' + Screens.VIEWS[view].name + ' (' + (view + 1) + ' of ' + Screens.VIEWS.length + ') · click for the next';
@@ -244,3 +247,60 @@ export function tickLoungers(dt) {
   for (const L of loungers) { const want = POSES[L.pose] || 0; L.cur += (want - L.cur) * Math.min(1, dt * 3); L.pivot.rotation.z = L.cur;
     if (L.ryCur === undefined) L.ryCur = L.ry; L.ryCur += (L.ry - L.ryCur) * Math.min(1, dt * 5); L.o.rotation.y = L.ryCur; }
 }
+
+// ---- 7 Dec: each lounger carries its own control pad on its side (↺ ▲ ▼ ↻ in cream and gold), a white game controller for
+// the Game Lounge and a red-and-white striped box of popcorn for the Cinema
+const padButtons = [];
+const ICON = { l: '↺', u: '▲', d: '▼', r: '↻' };
+const iconTex = new Map();
+function btnTex(a) {
+  if (iconTex.has(a)) return iconTex.get(a);
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill(); g.lineWidth = 7; g.strokeStyle = '#c9a86a'; g.stroke();
+  g.fillStyle = '#5a4630'; g.font = '700 70px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ICON[a], 64, a === 'u' || a === 'd' ? 66 : 70);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; iconTex.set(a, t); return t;
+}
+function press(L, a) {
+  if (!L) return null;
+  if (a === 'l' || a === 'r') L.ry += (a === 'l' ? 1 : -1) * Math.PI / 8;
+  else { const k = ORDER.indexOf(L.pose); L.pose = ORDER[Math.max(0, Math.min(2, k + (a === 'u' ? 1 : -1)))]; }
+  placeLounger(L); saveLoungers();
+  return { l: 'The lounger turns', r: 'The lounger turns', u: 'Sitting up', d: 'Laying back' }[a];
+}
+let popMats = null, padMat = null, ctlMat = null;
+function popcornBox() {
+  if (!popMats) { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d');
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#d4202a'; g.fillRect(i * 16, 0, 16, 64); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping;
+    popMats = { box: new THREE.MeshLambertMaterial({ map: t, emissive: 0x3a2a2a, side: THREE.DoubleSide }), corn: new THREE.MeshLambertMaterial({ color: 0xfff1c8, emissive: 0x6a5a30 }) }; }
+  const G = new THREE.Group();
+  const box = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.05, 0.16, 4, 1, true), popMats.box); box.rotation.y = Math.PI / 4; box.position.y = 0.08; G.add(box);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.005, 0.07), popMats.box); base.position.y = 0.002; G.add(base);
+  for (let i = 0; i < 26; i++) { const k = new THREE.Mesh(new THREE.IcosahedronGeometry(0.018 + Math.random() * 0.008, 0), popMats.corn); const a = Math.random() * 6.28, r = Math.random() * 0.045;
+    k.position.set(Math.cos(a) * r, 0.16 + Math.random() * 0.04 - r * 0.4, Math.sin(a) * r); k.rotation.set(Math.random() * 3, Math.random() * 3, 0); G.add(k); }   // a heap of popcorn on top
+  return G;
+}
+function controller() {
+  if (!ctlMat) ctlMat = { body: new THREE.MeshStandardMaterial({ color: 0xf6f6f4, roughness: 0.35, emissive: 0x3a3a3a }), dark: new THREE.MeshStandardMaterial({ color: 0x1c1c22, roughness: 0.4 }), blue: new THREE.MeshStandardMaterial({ color: 0x6aa8ff, emissive: 0x2a5ac0 }) };
+  const G = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.03, 0.07), ctlMat.body); G.add(body);
+  for (const sx of [-1, 1]) { const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.07, 12), ctlMat.body); grip.rotation.x = Math.PI / 2; grip.rotation.z = sx * 0.35; grip.position.set(sx * 0.06, -0.004, 0.035); G.add(grip);
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.014, 10), ctlMat.dark); stick.position.set(sx * 0.03, 0.021, 0.012); G.add(stick); }
+  for (const [bx, bz] of [[0.052, -0.012], [0.064, 0], [0.052, 0.012], [0.04, 0]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.006, 8), ctlMat.dark); b.position.set(bx, 0.017, bz - 0.005); G.add(b); }
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.006, 0.007), ctlMat.dark); pad.position.set(-0.052, 0.017, -0.005); G.add(pad); const pad2 = pad.clone(); pad2.rotation.y = Math.PI / 2; G.add(pad2);
+  const light = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.003, 0.006), ctlMat.blue); light.position.set(0, 0.016, -0.03); G.add(light);
+  return G;
+}
+function dress(L) {
+  // the control pad, set into the lounger's right side
+  if (!padMat) padMat = new THREE.MeshStandardMaterial({ color: 0xf3ead8, roughness: 0.4, emissive: 0x3a3428 });
+  const pad = new THREE.Group(); pad.position.set(0.1, 0.71, 0.44); pad.rotation.x = -0.35; L.o.add(pad);   // on the side of the seat cushion, tilted up to the hand
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.012), padMat); pad.add(plate);
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.108, 0.006), new THREE.MeshStandardMaterial({ color: 0xc9a86a, metalness: 0.8, roughness: 0.3 })); rim.position.z = -0.004; pad.add(rim);
+  ['l', 'u', 'd', 'r'].forEach((a, i) => { const b = new THREE.Mesh(new THREE.CircleGeometry(0.036, 24), new THREE.MeshBasicMaterial({ map: btnTex(a), toneMapped: false }));
+    b.position.set(-0.12 + i * 0.08, 0, 0.0075); b.userData = { L, a }; pad.add(b); padButtons.push(b); });
+  L.ctl = controller(); L.ctl.scale.setScalar(1.6); L.ctl.position.set(0.18, 0.71, 0.05); L.ctl.rotation.y = Math.PI / 2 - 0.2; L.o.add(L.ctl);
+  L.pop = popcornBox(); L.pop.position.set(0.25, 0.68, -0.14); L.o.add(L.pop);
+  props();
+}
+function props() { for (const L of loungers) { if (L.ctl) L.ctl.visible = cur === 'cosytv'; if (L.pop) L.pop.visible = cur === 'cinema'; } }

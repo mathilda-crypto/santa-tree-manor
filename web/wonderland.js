@@ -4,10 +4,11 @@
 import * as THREE from 'three';
 
 const KEY = 'stm-manor-wonder';   // 7 Dec: where you last put it
-let AT = { x: 17.0, z: -3.45, ry: -2.32, y: 1.62 };   // out of the corner, turned to the room
-try { const q = JSON.parse(localStorage.getItem(KEY) || 'null'); if (q && isFinite(q.x)) AT = { ...AT, x: q.x, z: q.z, ry: q.ry }; } catch (e) {}
+let AT = { x: 16.1, z: -4.75, ry: 0, y: 1.62 };   // 7 Dec: well out of the corner, clear of the wall, the window and its curtains   // out of the corner, turned to the room
+try { const q = JSON.parse(localStorage.getItem(KEY) || 'null'); if (q && isFinite(q.x)) AT = { ...AT, x: q.x, z: q.z }; } catch (e) {}
 const W = 1.95, H = W / 1.47, FW = W + 0.3, FH = H + 0.62, TB = 0.3, BB = 0.32;   // 50% bigger; the page wall keeps its own shape. 7 Dec: a wider frame round it with a header above and the title below
-const BOUNDS = { x0: 11.2, x1: 17.1, z0: -10.1, z1: -3.3 };   // 7 Dec: a smaller area, well clear of the walls, windows and the piano
+const BOUNDS = { x0: 11.4, x1: 16.6, z0: -9.6, z1: -4.1 };
+AT.x = Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, AT.x)); AT.z = Math.max(BOUNDS.z0, Math.min(BOUNDS.z1, AT.z)); AT.ry = Math.atan2(13.9 - AT.x, -6.6 - AT.z);   // a place saved before is pulled back inside, turned to the room   // 7 Dec: a smaller area, well clear of the walls, windows and the piano
 const S = { root: null, screen: null, light: null, halo: null, ov: null, t: 0 };
 function drawWall(tex, c, pages) {   // the screen's picture: the gilded frame and 200 little pages with their real text
   const g = c.getContext('2d'), CW = c.width, CH = c.height;
