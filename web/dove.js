@@ -139,11 +139,12 @@ function glassMaterial() {
         vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
         vec3 e = normalize(vV);
         float facing = max(dot(n,e),0.0);
-        float rim = pow(1.0-facing,3.8);
-        float softbox = pow(max(dot(n,normalize(vec3(-0.45,0.82,0.36))),0.0),44.0);
-        float glint = pow(max(dot(n,normalize(vec3(0.86,0.25,0.52))),0.0),65.0);
-        vec3 c = mix(vec3(0.68,0.83,0.97),vec3(1.0,0.94,0.8),softbox);
-        gl_FragColor = vec4(c*1.15,(0.012 + rim*0.3 + softbox*0.5 + glint*0.32)*opacity);
+        float rim = pow(1.0-facing,2.4);
+        float softbox = pow(max(dot(n,normalize(vec3(-0.45,0.82,0.36))),0.0),30.0);
+        float glint = pow(max(dot(n,normalize(vec3(0.86,0.25,0.52))),0.0),60.0);
+        float band = pow(max(dot(n,normalize(vec3(0.2,-0.6,0.77))),0.0),18.0);   // 7 Dec: a second, low reflection, as real glass shows
+        vec3 c = mix(vec3(0.86,0.93,1.0),vec3(1.0,0.97,0.9),softbox) + vec3(1.0)*rim*0.6;
+        gl_FragColor = vec4(c*1.25,(0.05 + rim*0.75 + softbox*0.7 + glint*0.6 + band*0.25)*opacity);
       }`
   });
 }
@@ -177,6 +178,12 @@ export function createDoveGlobe({ scene, position, facing = 0, env = null }) {
     const mesh = new THREE.Mesh(geometryOf(V, p.first, p.count, p.direction), glassMat); mesh.renderOrder = 3; pivot.add(mesh); spin.add(pivot);
     return { pivot, dir: new THREE.Vector3(...p.direction), speed: p.speed };
   });
+  // 7 Dec: a soft white glow around the globe, so it reads as glass from across the hall
+  const haloTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 30, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.62, 'rgba(255,255,255,0.32)'); gr.addColorStop(0.72, 'rgba(240,246,255,0.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0.9 }));
+  halo.scale.setScalar(3.1); halo.renderOrder = 2; spin.add(halo);
   const crackGeo = geometryOf(V, M.cracks[0].first, M.cracks.at(-1).first + M.cracks.at(-1).count - M.cracks[0].first);
   const crackLines = new THREE.LineSegments(crackGeo, crackMat); crackLines.renderOrder = 4; spin.add(crackLines);
   const crackEnds = M.cracks.map(c => c.first + c.count - M.cracks[0].first);
@@ -203,6 +210,7 @@ export function createDoveGlobe({ scene, position, facing = 0, env = null }) {
     sparks.visible = burst < 1.6 || back > 0; sparks.position.y = back > 0 ? 0 : burst * .2;
     const shard = Math.max(0, 1 - burst * .67);
     glassMat.uniforms.opacity.value = burst > 0 ? (back > 0 ? back : shard) : 1;
+    halo.material.opacity = 0.9 * glassMat.uniforms.opacity.value;
     for (const p of pieces) {
       if (burst === 0 || back > 0) { p.pivot.position.copy(p.dir); p.pivot.rotation.x = 0; p.pivot.visible = true; continue; }
       p.pivot.visible = shard > 0;

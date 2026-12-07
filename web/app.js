@@ -501,7 +501,8 @@ function toGLB(json) {
   Travel.build({ scene: boutique, env });   // 5 Dec: the travel room upstairs on the left
   HallFire.build({ scene: boutique, env });
   { const B = (x, z, open, level = 0, y0 = 0) => Bulbs.add(boutique, { x, z, y0, where: 'boutique', level, open, obstacles: Wings.obstacles });   // 6 Dec: the flyers' bulbs
-    B(-5.35, -2.05, () => RoomFacts.show('streets'), 0, 0.3);   // 6 Dec (night): right over the Santa and his teddy B(5.75, -3.85, () => RoomFacts.show('dogs')); B(4.75, 0.55, () => ChildFacts.show());
+    santaBulb = Bulbs.add(boutique, { x: -5.35, z: -2.05, y0: 0.3, where: 'boutique', level: 0, open: () => RoomFacts.show('streets') });   // over the Santa and his teddy; it follows him when he is moved (7 Dec)
+    B(5.75, -3.85, () => RoomFacts.show('dogs')); B(4.75, 0.55, () => ChildFacts.show());   // 7 Dec: these two had been lost behind a comment
     B(-10.25, -6.55, () => RoomFacts.show('kitchen')); B(11.55, -6.75, () => Xin.showFact(), 1, 3.6);
     FactCabinets.build({ scene: boutique, env }); B(17.95, -10.5, () => RoomFacts.show('insulin'), 1, 3.6); B(15.75, -1.05, () => RoomFacts.show('antivenom'), 1, 3.6);   /* 7 Dec: just beside the venom cabinet */
     B(10.6, -4.7, () => RoomFacts.showRead()); }   // 6 Dec (evening): the reading flyer's bulb by the library bookcase
@@ -692,6 +693,7 @@ function jumpTo(sc, name) {
   }, sc === 'boutique' ? 'The Santa Tree Hall' : sc === 'giftroom' ? 'Santa’s private gift room' : sc === 'aquarium' ? 'The aquarium ball pit' : '');
 }
 
+let santaBulb = null, santaAdded = false;   // 7 Dec: the Santa and his teddy can be moved like the furniture
 let busy = false, glide = null; const joyS = { x: 0, y: 0 };
 const soonEl = document.createElement('div'); soonEl.setAttribute('aria-live', 'polite'); soonEl.innerHTML = '<span>Coming soon</span><small>This little house is being made ready</small>';
 Object.assign(soonEl.style, { position: 'fixed', left: '50%', top: '38%', transform: 'translate(-50%,-50%)', zIndex: '3', pointerEvents: 'none', opacity: '0', transition: 'opacity .6s', textAlign: 'center', color: '#fff8e8', textShadow: '0 2px 18px #000a', font: 'italic 600 clamp(34px,6vw,64px) Georgia,serif', display: 'flex', flexDirection: 'column', gap: '6px' });
@@ -1417,6 +1419,8 @@ function frame() {
     if (s.life <= 0) { boutique.remove(s.pts); s.pts.geometry.dispose(); sparks.splice(i, 1); }
   }
   Deco.tick(t);
+  if (!santaAdded && HallFire.santaRef.g && Furn.addMovable(HallFire.santaRef.g, 'Santa and his teddy', { x: HallFire.SANTA.x, z: HallFire.SANTA.z, r: HallFire.SANTA.ry }, 0.42, 0.3)) santaAdded = true;
+  if (santaBulb && HallFire.santaRef.g) { santaBulb.position.x = HallFire.santaRef.g.position.x; santaBulb.position.z = HallFire.santaRef.g.position.z; }
   if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); Flowers.tick(camera); }
   Kitten.tick(dt, player, camera, active === 'garden' && !Heli.busy() && roof.y === null);
   Houses.tick(dt, player.x, player.z, active === 'garden'); Travel.tick(dt, player.x, player.z, hall.level, active === 'boutique');

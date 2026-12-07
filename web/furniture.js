@@ -328,7 +328,11 @@ export function hallReady(c) {
     }
   });
   const chest = new THREE.Group(); chest.position.set(-6.2, 3.6, -12.12); c.scene.add(chest);   // 5 Dec: the Blender walnut chest
-  loadModel('Walnut_Chest', g => { chest.add(g); g.traverse(o => { if (o.isMesh) { o.material.envMap = env; o.material.envMapIntensity = o.material.metalness > 0.5 ? 1 : 0.4; } }); });
+  loadModel('Walnut_Chest', g => { chest.add(g); g.traverse(o => { if (o.isMesh) { o.material.envMap = env; o.material.envMapIntensity = o.material.metalness > 0.5 ? 1 : 0.4; } });
+    { const r = g.getObjectByName('Walnut_Chest'); if (r) r.position.set(0, 0, 0); }   // it stood 6 m aside in the Blender file
+    lid.hinge = g.getObjectByName('Lid_Hinge'); lid.box = g;   // 7 Dec: the lid opens (Blender: furniture/Walnut_Chest_lid.blend)
+    const note = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), new THREE.MeshBasicMaterial({ map: chestNoteTex(), toneMapped: false }));
+    note.rotation.x = -Math.PI / 2 + 0.75; note.position.set(0, 0.3, -0.1); g.add(note); lid.note = note; });
   blockers.push({ x: -6.2, z: -12.12, r: 0.65, level: 1 });
 }
 
@@ -449,7 +453,38 @@ export function turn(ray, level) {
   if (fits(m, m.group.position.x, m.group.position.z, r)) { m.group.rotation.y = r; save(); } else ctx.setHint('There is not enough room to turn it here');
   return true;
 }
+// 7 Dec: other pieces can join the furniture you can move (the Santa and his teddy)
+export function addMovable(g, name, def, hx, hz, oz = 0) {
+  if (!ctx) return false;
+  const p = S[name] || def; g.position.x = p.x; g.position.z = p.z; g.rotation.y = p.r;
+  const m = { name, group: g, hx, hz, oz, level: 0 }; g.traverse(o => { if (o.isMesh) o.userData.furniture = m; }); movable.push(m); return true;
+}
+// 7 Dec: the walnut chest on the balcony: click to lift the lid; inside lies a gold note
+const lid = { hinge: null, box: null, note: null, k: 0, target: 0, last: 0 };
+function chestNoteTex() {   // the same wine velvet and gold as the note in the lift
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 600; const g = c.getContext('2d');
+  { const bg = g.createRadialGradient(512, 280, 60, 512, 300, 620); bg.addColorStop(0, '#4a1f2a'); bg.addColorStop(1, '#22090f'); g.fillStyle = bg; g.fillRect(0, 0, 1024, 600); }
+  g.strokeStyle = '#d8b25e'; g.lineWidth = 10; g.strokeRect(22, 22, 980, 556); g.lineWidth = 3; g.strokeRect(44, 44, 936, 512);
+  const gr = g.createLinearGradient(0, 200, 0, 420); gr.addColorStop(0, '#fff0b0'); gr.addColorStop(0.5, '#f0c25a'); gr.addColorStop(1, '#ffe08a');
+  g.fillStyle = gr; g.textAlign = 'center'; g.font = 'italic 92px "Snell Roundhand","Brush Script MT","Segoe Script",cursive';
+  g.fillText('It takes a moment', 512, 270); g.fillText('to wonder', 512, 390);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+let chestNoteEl = null;
+function showChestNote() {   // the note, up close, as in the lift
+  if (!chestNoteEl) { chestNoteEl = document.createElement('div'); chestNoteEl.className = 'chest-note'; chestNoteEl.innerHTML = '<p>It takes a moment<br>to wonder</p>';
+    const st = document.createElement('style'); st.textContent = '.chest-note{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) scale(.96);z-index:7;background:#fbf5e6;border:3px solid #c9a24e;border-radius:6px;padding:28px 46px;box-shadow:0 18px 50px #0007;opacity:0;transition:opacity .8s,transform .8s;pointer-events:none;cursor:pointer}.chest-note.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}.chest-note p{margin:0;font:italic 46px "Snell Roundhand","Brush Script MT","Segoe Script",cursive;line-height:1.25;text-align:center;background:linear-gradient(180deg,#f3d27a,#a87a22 55%,#e9c46a);-webkit-background-clip:text;background-clip:text;color:transparent}';
+    document.head.appendChild(st); document.body.appendChild(chestNoteEl); chestNoteEl.onclick = () => chestNoteEl.classList.remove('on'); }
+  chestNoteEl.classList.add('on'); clearTimeout(chestNoteEl._t); chestNoteEl._t = setTimeout(() => chestNoteEl.classList.remove('on'), 6000);
+}
+function chestClick(ray) {
+  if (!lid.hinge) return false; const h = ray.intersectObject(lid.box, true)[0]; if (!h || h.distance > 4.5) return false;
+  lid.target = lid.target ? 0 : 1; if (lid.target) setTimeout(showChestNote, 900);
+  if (ctx) ctx.setHint(lid.target ? 'Inside the chest: a gold note · click the chest to close it' : 'The chest closes');
+  return true;
+}
 export function handleClick(ray) {
+  if (chestClick(ray)) return true;
   if (!ctx) return false;
   const h = pick(ray); if (!h) return false;
   if (h.object.userData.book) { chooseBook(h.object.userData.book); return true; }   // 6 Dec: both books side by side to choose from
@@ -462,6 +497,8 @@ export function blocks(x, z, level) {
   return false;
 }
 export function tick(camera) {
+  if (lid.hinge && lid.k !== lid.target) { const now = performance.now(), dt = Math.min(0.05, (now - (lid.last || now)) / 1000); lid.last = now;
+    lid.k += Math.sign(lid.target - lid.k) * Math.min(Math.abs(lid.target - lid.k), dt * 0.9); const e = lid.k * lid.k * (3 - 2 * lid.k); lid.hinge.rotation.x = -1.45 * e; } else lid.last = 0;
   for (const b of billboards) b.visible = false;   // 5 Dec: the bouquets are drawn by flowers.js, one choice per place   // 5 Dec: a chosen arrangement takes the original bouquets' places
   for (const b of billboards) b.rotation.y = Math.atan2(camera.position.x - b.position.x, camera.position.z - b.position.z);
 }

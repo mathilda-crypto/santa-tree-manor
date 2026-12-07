@@ -40,6 +40,7 @@ let bt = 0;
 export function tick(active, p, level) {
   bt += 1 / 60;
   for (const b of bulbs) {
+    b.x = b.g.position.x; b.z = b.g.position.z;   // 7 Dec: a bulb can move with its piece (the Santa)
     if (!b.g.visible) continue;
     b.fl.position.y = Math.sin(bt * 1.3 + b.ph) * 0.05;   // a gentle float
     if (b.fade) { b.fade = Math.max(0, b.fade - 0.03); b.fl.scale.setScalar(b.fade); if (!b.fade) b.g.visible = false; }
