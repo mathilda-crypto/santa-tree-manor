@@ -992,7 +992,7 @@ I18n.button(); I18n.watch(hint, actionBtn, document.getElementById('caption'));
 // 5 Dec: the welcome: "The Santa Tree – Santa's house up north, preparing for Christmas", then "Welcome in"; a click closes it
 function showIntro() {
   const el = document.createElement('div'); el.className = 'intro'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', I18n.t('The Santa Tree'));
-  el.innerHTML = `<div class="i1"><h2>${I18n.t('The Santa Tree')}</h2><p>${I18n.t('Santa’s house up north, preparing for Christmas')}</p></div><div class="i2"><h2>${I18n.t('Come in from the cold')}</h2><p>${I18n.t('For some warmth, a little wonder, and room to dream.')}</p></div><small>${I18n.t('Click anywhere to begin')}</small>`;
+  el.innerHTML = `<div class="i1"><h2>${I18n.t('The Santa Tree')}</h2><p>${I18n.t('Santa’s house up north, preparing for Christmas')}</p></div><div class="i2"><h2>${I18n.t('Come in from the cold')}</h2></div><small>${I18n.t('Click anywhere to begin')}</small>`;
   const st = document.createElement('style');
   st.textContent = `.intro{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(20,24,34,.55),rgba(10,12,18,.82));cursor:pointer;transition:opacity 1.2s;color:#fbf3e2;text-align:center;font-family:Georgia,serif}
 .intro>div{grid-area:1/1;opacity:0;transition:opacity 1.4s;padding:0 24px}.intro h2{font:italic 600 clamp(40px,7vw,84px) Georgia,serif;margin:0 0 12px;text-shadow:0 4px 30px #000a;letter-spacing:.01em}
