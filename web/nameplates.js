@@ -20,7 +20,7 @@ const KIND = {
   sled: ['Snowmobile', 'Snöskoter', 'Schneemobil', 'Moottorikelkka', 'Snøscooter', 'Snescooter', 'Moto de nieve', 'Mota de neve']
 };
 const HANGAR = ['SANTA FALCON · HANGAR', 'TOMTEFALKENS HANGAR', 'HANGAR SANTA-FALKE', 'JOULUPUKIN HAUKAN HALLI', 'NISSEFALKENS HANGAR', 'JULEMANDSFALKENS HANGAR', 'HANGAR DEL HALCÓN DE PAPÁ NOEL', 'HANGAR DO FALCÃO DO PAI NATAL'];
-export const name = k => pick(NAMES[k]);
+export const name = k => NAMES[k][0];   // 7 Dec: the names themselves are always in English, in every language
 
 function tex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 function fit(g, text, font, maxW, size) { let s = size; do { g.font = font.replace('#', s); s -= 2; } while (g.measureText(text).width > maxW && s > 12); }
@@ -71,7 +71,7 @@ export function horseSign() {
 }
 // big gold letters on the hangar's side, on a white band with a gold line above and below
 export function hangarSign(len) {
-  const text = pick(HANGAR);
+  const text = HANGAR[0];   // 7 Dec: always in English
   const t = tex(2048, 256, (g, W, H) => {
     g.fillStyle = '#f7f3ea'; g.fillRect(0, 0, W, H);
     const gold = g.createLinearGradient(0, 0, 0, H); gold.addColorStop(0, '#f3d27a'); gold.addColorStop(1, '#b8862f');

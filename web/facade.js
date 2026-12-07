@@ -255,7 +255,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
   }
   for (const [F, len, xs] of [[face(0, -D, Math.PI), W, [-11.7, -9.1, -6.5, -3.9, -1.3, 1.3, 3.9, 6.5, 9.1, 11.7]],
                               [face(W / 2, -D / 2, Math.PI / 2), D, [-7.0, -2.4, 2.4, 7.0]], [face(-W / 2, -D / 2, -Math.PI / 2), D, [-7.0, -2.4, 2.4, 7.0]]]) {
-    for (const x of xs) { if (!(len === W && x === 11.7)) windowAt(x, 1.55, 1.45, 2.65, 0.02, false, true, false, F); windowAt(x, 6.25, 1.35, 2.5, 0.02, true, false, true, F); }   // 7 Dec: at the back, the kitchen's garden doors instead of one window
+    for (const x of xs) { if (!(len === W && x === 9.1)) windowAt(x, 1.55, 1.45, 2.65, 0.02, false, true, false, F); windowAt(x, 6.25, 1.35, 2.5, 0.02, true, false, true, F); }   // 7 Dec: at the back, the kitchen's garden doors instead of one window
     for (const x of [-len / 2 + 0.35, len / 2 - 0.35]) F.box(M.white, 0.75, EAVE - PL, 0.2, x, PL, 0.1);
     F.box(M.white, len + 0.2, 0.32, 0.3, 0, F1, 0.1);
     F.box(M.white, len + 0.8, 0.5, 0.7, 0, EAVE - 0.5, 0.1); F.box(M.white, len + 1.0, 0.16, 0.9, 0, EAVE - 0.05, 0.1);
@@ -433,7 +433,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
       const e = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + 0.04, 0.03, z1 - z0 + 0.04), M.snow); e.position.copy(m.position); e.position.y = 0.01; garden.add(e); };
     put(-W / 2 - DW, W / 2 + DW, -D - DW, -D - 0.2);            // along the back
     for (const s of [-1, 1]) put(s < 0 ? -W / 2 - DW : W / 2 + 0.2, s < 0 ? -W / 2 - 0.2 : W / 2 + DW, -D - 0.2, -0.6);   // and down both sides
-    const Fb = face(0, -D, Math.PI), X = 11.7, ow = 1.6, oh = 2.9, y0 = PL;   // local x 11.7 on the back face is world x -11.7, behind the kitchen
+    const Fb = face(0, -D, Math.PI), X = 9.1, ow = 1.6, oh = 2.9, y0 = PL;   // 7 Dec: the middle of the kitchen's three openings at the back (local x 9.1 = world x -9.1)
     Fb.box(M.white, ow + 0.5, oh + 0.35, 0.12, X, y0 - 0.1, 0.02); Fb.box(M.white, ow + 0.8, 0.2, 0.3, X, y0 + oh + 0.25, 0.07);
     const room = new THREE.Mesh(new THREE.PlaneGeometry(ow, oh), M.roomPlain); room.position.set(X, y0 + oh / 2, 0.1); Fb.add(room);
     for (const sx of [-1, 0, 1]) Fb.box(M.white, 0.08, oh, 0.08, X + sx * (ow / 2 - 0.04), y0, 0.13);

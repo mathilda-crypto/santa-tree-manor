@@ -1333,7 +1333,7 @@ function frame() {
     const dx = player.x - Fear.SIGN.x, dz = player.z - Fear.SIGN.z;
     Fear.signTick(performance.now() / 1000);
     if (dz > 0.8 || Math.abs(dx) > 3.5) fearArmed = true;
-    else if (fearArmed && dz < -0.2 && Math.abs(dx) < 1.6) {   // in under the sign fearArmed = false;
+    else if (fearArmed && dz < -0.2 && Math.abs(dx) < 1.6) { fearArmed = false;   // in under the sign
       enterFear(); }
   }
   // 7 Dec: the kitchen's garden doors: out onto the deck behind the house, and in again the same way
@@ -1342,7 +1342,7 @@ function frame() {
     if (active === 'boutique' && Wings.pastGardenDoor(player.x, player.z, hall.level)) fadeTo(() => { setScene('garden', kd.x, kd.z - 1.9, player.yaw, true); kitchenArmed = false; }, 'The deck behind the house');
     else if (active === 'garden' && kd) {
       if (player.z < kd.z - 1.4 || Math.abs(player.x - kd.x) > 1.2) kitchenArmed = true;   // stepped away from the doors
-      else if (kitchenArmed && Math.abs(player.x - kd.x) < 0.8 && player.z > kd.z - 1.05 && player.z < kd.z + 0.5) {   // only right at the doors kitchenArmed = false; const g = Wings.gardenDoorAt();
+      else if (kitchenArmed && Math.abs(player.x - kd.x) < 0.8 && player.z > kd.z - 1.05 && player.z < kd.z + 0.5) { kitchenArmed = false; const g = Wings.gardenDoorAt();   // only right at the doors (7 Dec: this line had been swallowed by its own comment, so the doors never let you in)
         if (g) fadeTo(() => { hall.level = 0; hall.onStair = false; hall.basement = false; setScene('boutique', g.x, g.z + 0.9, Math.PI, true); hallDoors.forEach(d => { d.target = 0; d.open = 0; }); Wings.openGardenDoors(); }, 'The kitchen'); }
     }
   }

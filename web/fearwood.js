@@ -70,7 +70,7 @@ export function handleClick(ray) {
   showNote(nextQuestion()); return 'A question from the glass flower';
 }
 
-export const SIGN = { x: -11.7, z: -27.0 };          // in the garden, behind the kitchen, facing the house
+export const SIGN = { x: -9.1, z: -27.0 };   // 7 Dec: in line with the kitchen's garden doors again          // in the garden, behind the kitchen, facing the house
 export const R = 36;                                  // how far you can walk in the wood
 let rs = 666; const rnd = () => (rs = (Math.imul(rs, 1664525) + 1013904223) >>> 0) / 4294967296;
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -87,13 +87,18 @@ export function sign(garden) {
     for (let i = 0; i < 900; i++) { c.strokeStyle = `rgba(${rnd() < 0.5 ? '10,6,4' : '70,55,40'},${0.15 + rnd() * 0.25})`; c.lineWidth = 1; c.beginPath(); const x = rnd() * w, y = rnd() * h; c.moveTo(x, y); c.lineTo(x + 20 + rnd() * 60, y + (rnd() - 0.5) * 3); c.stroke(); }
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = 'bold 118px "Chiller","Creepster","Papyrus",Georgia,serif'; c.shadowColor = '#000'; c.shadowBlur = 10;
-    c.fillStyle = '#b3120e'; c.fillText('The Wood of Fear', w / 2, 200);
+    c.shadowColor = '#ff2010'; c.shadowBlur = 28; c.fillStyle = '#ff2a1e'; c.fillText('The Wood of Fear', w / 2, 200); c.shadowBlur = 10; c.shadowColor = '#000';   // 7 Dec: lit in the arrow's red
     for (let i = 0; i < 26; i++) { const x = 140 + rnd() * 740, y = 230 + rnd() * 20, L = 20 + rnd() * 70; const gr = c.createLinearGradient(0, y, 0, y + L); gr.addColorStop(0, 'rgba(160,15,12,.9)'); gr.addColorStop(1, 'rgba(160,15,12,0)'); c.fillStyle = gr; c.fillRect(x, y, 3 + rnd() * 4, L); }   // dripping paint
     c.font = 'italic 64px "Chiller","Creepster",Georgia,serif'; c.fillStyle = '#d8d0c0'; c.fillText('if you dare…', w / 2, 380);
   });
-  const board = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.15, 0.07), [wood, wood, wood, wood, new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.32 }), wood]);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.15, 0.07), [wood, wood, wood, wood, new THREE.MeshBasicMaterial({ map: t, fog: false, toneMapped: false, color: 0xcfc4bc }), wood]);   // 7 Dec: seen through the haze
   board.position.set(0, 3.45, 0.12); board.rotation.z = -0.03; board.scale.set(1.3, 1.1, 1); g.add(board);   // high up, so you walk in under it
-  const glow = new THREE.PointLight(0xff3a20, 1.6, 7, 2); glow.position.set(0, 3.0, 1.4); g.add(glow);   // a faint red light on it
+  const glow = new THREE.PointLight(0xff2a14, 4, 9, 1.6); glow.position.set(0, 3.0, 1.4); g.add(glow); S.signGlow = glow;   // 7 Dec: a strong red light on it, pulsing with the arrow
+  { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 6, 64, 64, 64); gr.addColorStop(0, 'rgba(255,40,20,0.75)'); gr.addColorStop(1, 'rgba(255,20,10,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }));
+    halo.position.set(0, 3.45, 0.06); g.add(halo); S.signHalo = halo;
+    const neon = new THREE.MeshBasicMaterial({ color: 0xff2a14, fog: false, toneMapped: false }); S.neon = neon;   // a red neon tube round the board
+    for (const [w2, h2, x2, y2] of [[3.05, 0.035, 0, 4.1], [3.05, 0.035, 0, 2.8], [0.035, 1.33, -1.51, 3.45], [0.035, 1.33, 1.51, 3.45]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w2, h2, 0.03), neon); b.position.set(x2, y2, 0.18); g.add(b); } }
   // a red neon arrow hanging under the sign, pointing down into the way in
   const sh = new THREE.Shape(); sh.moveTo(-0.11, 0.5); sh.lineTo(0.11, 0.5); sh.lineTo(0.11, 0.05); sh.lineTo(0.3, 0.05); sh.lineTo(0, -0.35); sh.lineTo(-0.3, 0.05); sh.lineTo(-0.11, 0.05); sh.closePath();
   const arrow = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.03, 0.02), side: THREE.DoubleSide, toneMapped: false, fog: false }));
@@ -170,7 +175,8 @@ export function build() {
 export function blocked(x, z) { if (Math.hypot(x, z) > R) return true; for (const t of S.trees) if (Math.abs(t.x - x) < 0.5 && Math.abs(t.z - z) < 0.5 && Math.hypot(t.x - x, t.z - z) < 0.42) return true; return false; }
 
 // ---------------------------------------------------------------- every frame in the wood
-export function signTick(t) { if (S.arrow) { S.arrow.position.y = 2.35 + Math.sin(t * 3) * 0.06; S.arrow.material.color.setRGB(0.75 + 0.35 * Math.abs(Math.sin(t * 2.2)), 0.03, 0.02); } }
+export function signTick(t) { if (S.arrow) { const pu = 0.5 + 0.5 * Math.sin(t * 3.4); S.arrow.position.y = 2.35 + Math.sin(t * 3) * 0.06; S.arrow.scale.setScalar(1 + 0.12 * pu); S.arrow.material.color.setRGB(0.7 + 0.5 * pu, 0.04, 0.02);   // 7 Dec: the arrow pulses, the sign glows with it
+  if (S.signGlow) S.signGlow.intensity = 2.5 + 3 * pu; if (S.signHalo) S.signHalo.material.opacity = 0.55 + 0.45 * pu; if (S.neon) S.neon.color.setRGB(0.75 + 0.45 * pu, 0.08 + 0.06 * pu, 0.04); } }
 export function tick(dt, p, camera) {
   if (!S.scene) return; S.t += dt;
   if (S.ui && !S.ui.hidden) { S.dark -= dt; if (S.dark <= 0) { S.dark = 16 + Math.random() * 18; blackout(); } }   // 7 Dec: now and then the whole screen goes black for a second
