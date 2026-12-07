@@ -755,7 +755,35 @@ soonEl.querySelector('small').style.cssText = 'font:italic 400 clamp(15px,2vw,20
 document.body.appendChild(soonEl); let soonOn = false;
 const captionEl = document.getElementById('caption');
 const LIGHT = '#fffaf0';
-let hatchFall = null, fallDy = 0;   // 7 Dec (evening): the fall through the dining room hatch
+let hatchFall = null, fallDy = 0;
+// 7 Dec (late evening): the first time someone opens the site, the camera comes in from high above for 3 seconds – over the
+// hangar, the carport, the well, the house with the mountains behind it, the helipad and the snowmobile – and comes to rest at
+// the garden gate. Once per device (localStorage); a click or a key skips it; not with reduced motion.
+const fly = { t: -1, dur: 3.0, done: null };
+const FLY_KEY = 'stm-manor-flyin';
+const flyP = [new THREE.Vector3(-30, 30, 62), new THREE.Vector3(-12, 19, 56), new THREE.Vector3(0, 5, 43)], flyT0 = new THREE.Vector3(-12, 0, 8);   /* low enough that the winter haze does not hide the start */
+const _fp = new THREE.Vector3(), _ft = new THREE.Vector3(), _fe = new THREE.Vector3();
+function startFly(done) {
+  let seen = false; try { seen = localStorage.getItem(FLY_KEY) === '1'; } catch (e) {}
+  if (seen || active !== 'garden' || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  try { localStorage.setItem(FLY_KEY, '1'); } catch (e) {}
+  const j = SCENES.garden.jumps['Garden gate']; player.x = j[0]; player.z = j[1]; player.yaw = j[2]; player.pitch = -0.02;
+  fly.t = 0; fly.done = done; busy = true; keys.clear(); held.clear();
+  const skip = () => { if (fly.t >= 0) fly.t = fly.dur; };
+  addEventListener('pointerdown', skip, { once: true }); addEventListener('keydown', skip, { once: true });
+  return true;
+}
+function flyFrame(dt) {
+  fly.t += dt; const k = Math.min(1, fly.t / fly.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  _fe.copy(camera.position);   /* where you will stand: the gate, at eye height */
+  const a = flyP[0], b = flyP[1], c = flyP[2], u = 1 - e;   /* a gentle curve down, then the last stretch to the eye */
+  _fp.set(u * u * a.x + 2 * u * e * b.x + e * e * c.x, u * u * a.y + 2 * u * e * b.y + e * e * c.y, u * u * a.z + 2 * u * e * b.z + e * e * c.z);
+  const land = Math.max(0, (e - 0.7) / 0.3); _fp.lerp(_fe, land * land * (3 - 2 * land));
+  _ft.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(12).add(_fe);   /* what you will be looking at from the gate */
+  const turn = Math.min(1, Math.max(0, (e - 0.35) / 0.65)); _ft.lerpVectors(flyT0, _ft, turn * turn * (3 - 2 * turn));
+  camera.position.copy(_fp); camera.lookAt(_ft);
+  if (k >= 1) { fly.t = -1; camera.position.copy(_fe); camera.rotation.set(player.pitch, -player.yaw, 0); busy = false; const d = fly.done; fly.done = null; if (d) d(); }
+}   // 7 Dec (evening): the fall through the dining room hatch
 function fadeTo(fn, caption = '', hold = 0, color = '#000') {
   busy = true; keys.clear(); held.clear();
   fadeEl.style.background = color; captionEl.style.color = color === '#000' ? '#f3e7d8' : '#3a2c22';
@@ -1343,6 +1371,7 @@ function frame() {
     player.pitch += (Math.max(-1.1, Math.min(1.1, Math.atan2(dy, Math.hypot(dx, dz)))) - player.pitch) * k;
   }
   camera.rotation.set(player.pitch, -player.yaw, 0);
+  if (fly.t >= 0) flyFrame(dt);   // 7 Dec (late evening): the first-visit flight in to the garden gate
   FactCabinets.tick(dt); Milkshake.tick(dt, active, player, hall.onStair ? -1 : hall.level); Lotus.tick(dt, active, player, hall.onStair ? -1 : hall.level); Bulbs.tick(active, player, hall.onStair ? -1 : hall.level);  RoomFacts.tickScene(dt, active, player); RoomFacts.tickGarden(active, player);   // 6 Dec: the plastic flyer in the aquarium
   RoomFacts.tick(dt, player.x, player.z, hall.onStair ? -1 : hall.level, active === 'boutique' && boutiqueReady);
   ChildFacts.update(dt, active === 'boutique' && boutiqueReady && !hall.onStair ? player : null, hall.level);   // 6 Dec
@@ -1506,6 +1535,7 @@ function frame() {
     Weather.tick(dt);
     snow.visible = spaceK < 0.15;   // 6 Dec (evening): no snowflakes up in space
     if (flying) garden.fog.density = (0.00042 + garden.fog.density * 0.01) * (1 - spaceK * 0.95);   // up in the air you see far (and further still towards space)
+    if (fly.t >= 0) { const k = Math.min(1, fly.t / fly.dur); garden.fog.density *= 0.25 + 0.75 * k * k; }   // 7 Dec (late evening): a clear view on the first-visit flight, the usual haze back by the gate
     const arr = snowGeo.attributes.position.array;
     for (let i = 0; i < SNOW; i++) {
       let y = arr[i * 3 + 1] - snowVel[i] * dt; let x = arr[i * 3] + Math.sin(t * 0.7 + i) * 0.15 * dt;
@@ -1572,7 +1602,7 @@ function frame() {
     hallCam.near = Math.max(0.05, (hallCam.position.z - 5.5) * Math.max(0.2, fz) - 0.05); hallCam.updateProjectionMatrix();
   }
   if (!Jet.overlayOn() && !SpaceLift.on()) composer.render(dt);   // during the flight the jet's own picture is on top
-  if (!started) { started = true; loaderEl.style.opacity = 0; setTimeout(() => loaderEl.remove(), 650); let again = false; try { again = sessionStorage.getItem('stm-reset') === '1'; sessionStorage.removeItem('stm-reset'); } catch (e) {} if (!again) showIntro(); else hint.textContent = 'Everything is back to ordinary · welcome back at the garden gate'; }
+  if (!started) { started = true; loaderEl.style.opacity = 0; setTimeout(() => loaderEl.remove(), 650); let again = false; try { again = sessionStorage.getItem('stm-reset') === '1'; sessionStorage.removeItem('stm-reset'); } catch (e) {} if (!again) { if (!startFly(showIntro)) showIntro(); } else hint.textContent = 'Everything is back to ordinary · welcome back at the garden gate'; }   // 7 Dec (late evening): the first time, a 3-second flight in from above first
   requestAnimationFrame(frame);
 }
 barEl.style.width = '100%'; ltxt.textContent = 'Lighting the lanterns…';
@@ -1596,4 +1626,4 @@ Remote.setup({ quotes: () => { if (boutiqueReady) Deco.showQuoteBook(); }, book:
 Remote.quickLinks(document.querySelector('nav.panel'));   // 6 Dec: map, lights, rooms and sound at the bottom
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
-window.__manor = { Furn, Closet, Hatch, Music, SpaPool, Lotus, garden, Sled, Cards, Kitchen, Deco, Jet, Mailbox, SpaceLift, findPath, standOk, lineOk, hallState: () => ({ ...hall }), goTest: (x, z) => { const path = findPath(x, z); goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; return path; }, Car, Houses, Hay, Advice, Wonder, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
+window.__manor = { Furn, Closet, Hatch, fly, startFly: d => { try { localStorage.removeItem(FLY_KEY); } catch (e) {} return startFly(d); }, Music, SpaPool, Lotus, garden, Sled, Cards, Kitchen, Deco, Jet, Mailbox, SpaceLift, findPath, standOk, lineOk, hallState: () => ({ ...hall }), goTest: (x, z) => { const path = findPath(x, z); goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; return path; }, Car, Houses, Hay, Advice, Wonder, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; } };
