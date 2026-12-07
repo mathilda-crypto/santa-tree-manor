@@ -240,7 +240,7 @@ for (let i = forest.length - 1; i >= 0; i--) { const [x, z, h] = forest[i]; if (
 for (let i = forest.length - 1; i >= 0; i--) { const [x, z, h] = forest[i]; if (inGlade(x, z, 2 + h * 0.45)) forest.splice(i, 1); }   // 7 Dec: the glade to the wishing well
 // 6 Dec: a few snowy spruces between the carport and the hangar
 for (const [x, z, h] of [[-36.5, 9.5, 6.5], [-39.5, 15.5, 8], [-36.8, 21.5, 6], [-41.5, 23.5, 7.5], [-42.5, 7, 7], [-40, 28.5, 6.5]]) { forest.push([x, z, h]); circ(x, z, h * 0.12 + 0.3); }
-const deco = [[-15, 28.5, 4.7] /* 6 Dec: moved well to the left so the carport and the car are seen from the path */, [8, 22, 4.7], [-7.3, 7.2, 3.8], [7.3, 7.2, 3.8], [-26.5, 9.3, 3.2], [23.4, 22.2, 3.2],   /* 5 Dec (evening): the east one stands in the helipad view, to the right, clear of the pad */ [-15, 8.4, 2.9], [15, 8.4, 2.9]];
+const deco = [[-17.5, 24.0, 4.7] /* 7 Dec: moved to the right of the view from the snowballs, so the wishing well is seen; still clear of the carport and the car */, [8, 22, 4.7], [-7.3, 7.2, 3.8], [7.3, 7.2, 3.8], [-26.5, 9.3, 3.2], [23.4, 22.2, 3.2],   /* 5 Dec (evening): the east one stands in the helipad view, to the right, clear of the pad */ [-15, 8.4, 2.9], [15, 8.4, 2.9]];
 const allTrees = forest;   // 5 Dec: the decorated garden spruces are the Blender model (gardenmodels.js)
 const imG = new THREE.InstancedMesh(pineG, std(0x1f3b2c, { roughness: 0.9 }), allTrees.length);
 const imS = new THREE.InstancedMesh(pineS, std(0xe9eefa, { roughness: 0.95, side: THREE.DoubleSide }), allTrees.length);
@@ -1034,7 +1034,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'boutique') { const msg = Wings.gardenDoorClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the kitchen's garden doors
   if (active === 'boutique') { const msg = Wings.curtainClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, ''); return; } }   // 5 Dec: draw the bedroom curtains
   if (active === 'garden') {
-    { const msg = Snowballs.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec
+    { const msg = Snowballs.handleClick(ray); if (msg) { hint.textContent = msg; if (Math.hypot(player.x + 9.5, player.z - 25.5) > 0.5) glide = { x: -9.5, z: 25.5, yaw: -2.05, pitch: -0.1 }; return; } }   // 7 Dec: and you step to where you see the pile and the well
     { const hh = Heli.hits(ray); if (hh && hh.distance < 18 && !Heli.busy()) { Heli.start(); return; } }
     { const ch = Car.hits(ray); if (ch && ch.distance < 14 && !Car.busy() && !Heli.busy()) { Car.start(); return; } }
     { const ph = Pump.hits(ray); if (ph && ph.distance < 6) { Pump.pump(); return; } }
@@ -1229,6 +1229,7 @@ function frame() {
     const dx = glide.x - player.x, dz = glide.z - player.z, dd = Math.hypot(dx, dz), st = Math.min(dd, 2.2 * dt);
     if (dd > 0.02) { player.x += dx / dd * st; player.z += dz / dd * st; }
     let dyw = glide.yaw - player.yaw; dyw = Math.atan2(Math.sin(dyw), Math.cos(dyw)); player.yaw += dyw * Math.min(1, dt * 3);
+    if (glide.pitch !== undefined) player.pitch += (glide.pitch - player.pitch) * Math.min(1, dt * 3);
     if (dd < 0.03 && Math.abs(dyw) < 0.03) glide = null;
   }
   if (Lift.riding()) busy = true;

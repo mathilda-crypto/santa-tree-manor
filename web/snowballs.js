@@ -44,7 +44,7 @@ const wordTexs = {};
 function thankYou(p) {
   const col = NEON[(Math.random() * NEON.length) | 0], tex = wordTexs[col] || (wordTexs[col] = wordTex(col));
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 }));
-  const size = 1.6 + Math.random() * 2.6, a = Math.random() * 6.28, out = 0.3 + Math.random() * 1.1;
+  const size = 2.6 + Math.random() * 3.0, a = Math.random() * 6.28, out = 0.3 + Math.random() * 1.1;
   sp.material.rotation = (Math.random() - 0.5) * 1.2; sp.position.set(p.x, 1.2, p.z); sp.renderOrder = 20; K.scene.add(sp);
   K.words.push({ sp, size, v: new THREE.Vector3(Math.cos(a) * out, 1.2 + Math.random() * 1.3, Math.sin(a) * out), spin: (Math.random() - 0.5) * 0.6, t: 0, T: 2.6 + Math.random() * 1.2 });
 }
