@@ -154,11 +154,12 @@ body.in-studio header.panel{display:none}
 // after a short, growing wait. manor.js is all the manor's code in one file (scripts/tools/build.mjs); app.js and the other
 // modules are its source.
 (function () {
+  var V = '20261207-1934';   /* 7 Dec (night): the build stamp (scripts/tools/build.mjs writes it), so a new upload is never served from an old cache */
   var list = ['st/config.js', 'st/deco-img.js', 'st/deco-premium.js', 'st/deco-photo.js', 'st/deco.js', 'st/deco-names.js', 'st/quotes.js', 'manor.js'];
   function load(i, n) {
     if (i >= list.length) return;
     var s = document.createElement('script'); if (list[i] === 'manor.js') s.type = 'module';
-    s.src = list[i] + (n ? (list[i].indexOf('?') < 0 ? '?' : '&') + 'retry=' + n : '');
+    s.src = list[i] + '?v=' + V + (n ? '&retry=' + n : '');
     s.onload = function () { load(i + 1, 0); };
     s.onerror = function () { s.remove(); if (n < 7) setTimeout(function () { load(i, n + 1); }, Math.min(8000, 500 * Math.pow(2, n)) * (0.75 + Math.random() * 0.5)); else { var e = document.getElementById('err'); if (e) { e.textContent = 'The page could not be loaded – please try again in a minute.'; e.hidden = false; } } };
     document.body.appendChild(s);
