@@ -718,6 +718,7 @@ function fadeTo(fn, caption = '', hold = 0, color = '#000') {
   }, 750);
 }
 let doorOpen = 0, doorTarget = 0;
+let kitchenArmed = true;   // 7 Dec: you have to step away from the kitchen's garden doors before walking in again
 // ---------------------------------------------------------------- garden front doors
 function enterBoutique() {
   if (!boutiqueReady) { actionBtn.textContent = `The hall is being decorated… ${Math.round(boutiqueProgress * 100)}%`; return; }
@@ -1275,6 +1276,16 @@ function frame() {
     skyDome.position.copy(camera.position); if (starPts) starPts.position.copy(camera.position); moonDisc.position.copy(moonBase).add(camera.position);
   }
 
+  // 7 Dec: the kitchen's garden doors: out onto the deck behind the house, and in again the same way
+  if (!busy && boutiqueReady && roof.y === null && !inVoid) {
+    const kd = facadeSpots.kitchenDoor;
+    if (active === 'boutique' && Wings.pastGardenDoor(player.x, player.z, hall.level)) fadeTo(() => { setScene('garden', kd.x, kd.z - 1.9, player.yaw, true); kitchenArmed = false; }, 'The deck behind the house');
+    else if (active === 'garden' && kd) {
+      if (player.z < kd.z - 1.4 || Math.abs(player.x - kd.x) > 1.2) kitchenArmed = true;   // stepped away from the doors
+      else if (kitchenArmed && Math.abs(player.x - kd.x) < 0.8 && player.z > kd.z - 1.05) { kitchenArmed = false; const g = Wings.gardenDoorAt();
+        if (g) fadeTo(() => { hall.level = 0; hall.onStair = false; hall.basement = false; setScene('boutique', g.x, g.z + 0.9, Math.PI, true); hallDoors.forEach(d => { d.target = 0; d.open = 0; }); Wings.openGardenDoors(); }, 'The kitchen'); }
+    }
+  }
   // contextual action
   let kind = '', label = ''; nearDoor = null;
   if (active !== 'garden' && roadDark.style.opacity !== '0') roadDark.style.opacity = 0;

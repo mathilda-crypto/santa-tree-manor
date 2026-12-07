@@ -6,6 +6,7 @@
 // Everything is built here from simple shapes and small painted textures; parts that share a material are merged.
 import * as THREE from 'three';
 import * as Doors from './doors.js';
+import * as Deck from './deckwood.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 let seed = 4242; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -254,7 +255,7 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
   }
   for (const [F, len, xs] of [[face(0, -D, Math.PI), W, [-11.7, -9.1, -6.5, -3.9, -1.3, 1.3, 3.9, 6.5, 9.1, 11.7]],
                               [face(W / 2, -D / 2, Math.PI / 2), D, [-7.0, -2.4, 2.4, 7.0]], [face(-W / 2, -D / 2, -Math.PI / 2), D, [-7.0, -2.4, 2.4, 7.0]]]) {
-    for (const x of xs) { windowAt(x, 1.55, 1.45, 2.65, 0.02, false, true, false, F); windowAt(x, 6.25, 1.35, 2.5, 0.02, true, false, true, F); }
+    for (const x of xs) { if (!(len === W && x === 11.7)) windowAt(x, 1.55, 1.45, 2.65, 0.02, false, true, false, F); windowAt(x, 6.25, 1.35, 2.5, 0.02, true, false, true, F); }   // 7 Dec: at the back, the kitchen's garden doors instead of one window
     for (const x of [-len / 2 + 0.35, len / 2 - 0.35]) F.box(M.white, 0.75, EAVE - PL, 0.2, x, PL, 0.1);
     F.box(M.white, len + 0.2, 0.32, 0.3, 0, F1, 0.1);
     F.box(M.white, len + 0.8, 0.5, 0.7, 0, EAVE - 0.5, 0.1); F.box(M.white, len + 1.0, 0.16, 0.9, 0, EAVE - 0.05, 0.1);
@@ -427,5 +428,22 @@ export function buildFacade(garden, { std, glow, rect, circ, P, colliderGate }) 
     const sp = new THREE.SpotLight(0xffd29a, 38, 30, 0.7, 0.9, 1.6); sp.position.set(x, 0.4, 9); sp.target.position.set(x, 6, 0); garden.add(sp, sp.target);
   }
   K.done('house');
+  // 7 Dec: a dark wood deck round the back and the sides of the house, and the kitchen's glazed garden doors onto it
+  { const DW = 2.4, DY = 0.15, put = (x0, x1, z0, z1) => { const mt = Deck.deckMat((x1 - x0) / 2.2, (z1 - z0) / 2.2), m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, DY, z1 - z0), mt); m.position.set((x0 + x1) / 2, DY / 2, (z0 + z1) / 2); garden.add(m);
+      const e = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + 0.04, 0.03, z1 - z0 + 0.04), M.snow); e.position.copy(m.position); e.position.y = 0.01; garden.add(e); };
+    put(-W / 2 - DW, W / 2 + DW, -D - DW, -D - 0.2);            // along the back
+    for (const s of [-1, 1]) put(s < 0 ? -W / 2 - DW : W / 2 + 0.2, s < 0 ? -W / 2 - 0.2 : W / 2 + DW, -D - 0.2, -0.6);   // and down both sides
+    const Fb = face(0, -D, Math.PI), X = 11.7, ow = 1.6, oh = 2.9, y0 = PL;   // local x 11.7 on the back face is world x -11.7, behind the kitchen
+    Fb.box(M.white, ow + 0.5, oh + 0.35, 0.12, X, y0 - 0.1, 0.02); Fb.box(M.white, ow + 0.8, 0.2, 0.3, X, y0 + oh + 0.25, 0.07);
+    const room = new THREE.Mesh(new THREE.PlaneGeometry(ow, oh), M.roomPlain); room.position.set(X, y0 + oh / 2, 0.1); Fb.add(room);
+    for (const sx of [-1, 0, 1]) Fb.box(M.white, 0.08, oh, 0.08, X + sx * (ow / 2 - 0.04), y0, 0.13);
+    for (let k = 0; k <= 6; k++) Fb.box(M.white, ow, 0.06, 0.07, X, y0 + k * (oh - 0.06) / 6, 0.13);
+    Fb.box(M.brass, 0.05, 0.16, 0.1, X - 0.12, y0 + 1.25, 0.2); Fb.box(M.brass, 0.05, 0.16, 0.1, X + 0.12, y0 + 1.25, 0.2);
+    for (let k = 0; k < 3; k++) Fb.box(M.step, ow + 0.6, (y0 - DY) / 3, 0.38 * (3 - k), X, DY + k * (y0 - DY) / 3, 0.19 * (3 - k) + 0.02);   // steps down to the deck
+    const zb = -D - DW + 0.06, xs0 = -W / 2 - DW + 0.06, xs1 = W / 2 + DW - 0.06, seg = (a, b, c, d) => { Deck.railing(garden, a, b, c, d, DY); rect(Math.min(a, c) - 0.05, Math.max(a, c) + 0.05, Math.min(b, d) - 0.05, Math.max(b, d) + 0.05); };
+    seg(xs0, zb, -1.6, zb); seg(1.6, zb, xs1, zb);                         // the railing round the deck, open in the middle at the back
+    seg(xs0, zb, xs0, -2.2); seg(xs1, zb, xs1, -2.2);                     // and down the sides, open at the front corners
+    spots.kitchenDoor = { x: -X, z: -D };
+  }
   return { doors, steps, spots };
 }

@@ -11,6 +11,7 @@ import * as Curtains from './curtains.js';
 import * as Doors from './doors.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as Looks from './looks.js';
+import * as Deck from './deckwood.js';
 
 const IN = 9.5, OUT = 18.5, MID = (IN + OUT) / 2, T = 0.2;      // |x| of the inner and outer walls (interior faces), ground floor
 // 5 Dec: upstairs the hall has side galleries (gallery.js), so the upstairs rooms start further out
@@ -331,7 +332,7 @@ export function curtainClick(ray) {
 const gdoors = [], gdoorMeshes = [];
 function gardenDoor(M, w, c, th, room) {
   const o0 = c.c - c.w / 2, o1 = c.c + c.w / 2, lw = c.w / 2, H = c.t - c.b, gz = -th * 0.55, out = -w.inward;
-  const set = { leaves: [], t: 0, target: 0 };
+  const set = { leaves: [], t: 0, target: 0, x: c.c, z: w.at, level: room.level };
   for (const side of [1, -1]) {
     const piv = new THREE.Group(); piv.position.set(side > 0 ? o0 : o1, c.b, w.at + w.inward * gz); loose.push(piv);
     const L = new THREE.Group(); piv.add(L);
@@ -350,6 +351,11 @@ export function gardenDoorClick(ray) {
   const h = ray.intersectObjects(gdoorMeshes, false)[0]; if (!h || h.distance > 6) return null;
   const set = h.object.userData.gdoor; set.target = set.target ? 0 : 1; return set.target ? 'The garden doors open' : 'The garden doors close';
 }
+// 7 Dec: through the open garden doors you can step out onto the deck (app.js takes you into the garden)
+export const gardenDoorAt = () => gdoors[0] ? { x: gdoors[0].x, z: gdoors[0].z } : null;
+export function openGardenDoors() { for (const g of gdoors) { g.target = 1; g.t = 1; for (const l of g.leaves) l.piv.rotation.y = l.a; } }
+const throughGarden = (x, z, level) => { const g = gdoors[0]; return !!g && level === g.level && g.t > 0.6 && Math.abs(x - g.x) < 0.95 && z < g.z + 0.6; };
+export function pastGardenDoor(x, z, level) { const g = gdoors[0]; return throughGarden(x, z, level) && z < g.z - 0.45; }
 export function tick(dt) {
   for (const g of gdoors) { if (g.t === g.target) continue; g.t = g.target > g.t ? Math.min(1, g.t + dt * 0.9) : Math.max(0, g.t - dt * 0.9); const e = g.t * g.t * (3 - 2 * g.t); for (const l of g.leaves) l.piv.rotation.y = l.a * e; }
   for (const c of curtainSets) {
@@ -406,6 +412,7 @@ export function hallReady({ scene, hallDoors }) {
     const H = 16, view = (w, x, z, ry) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, H), M.view); p.position.set(x, 1.2 - H * 0.38 + H / 2, z); /* horizon at about garden level */ p.rotation.y = ry; group.add(p); };
     view(18, s * MID, FRONT + 6, Math.PI);
     view(18, s * MID, BACK - 6, 0);
+    { const d = new THREE.Mesh(new THREE.PlaneGeometry(OUT - IN + 1.2, 2.4), Deck.deckMat((OUT - IN + 1.2) / 2.2, 2.4 / 2.2)); d.rotation.x = -Math.PI / 2; d.position.set(s * MID, -0.04, BACK - T - 1.2); group.add(d); Deck.railing(group, s * (IN - 0.6), BACK - T - 2.34, s * (OUT + 0.6), BACK - T - 2.34, -0.04); }   // 7 Dec: the dark wood deck and its railing outside the back windows
     view(34, s * (OUT + 6), (FRONT + BACK) / 2, -s * Math.PI / 2);
   }
   if (bedroomCurtain) bedroomCurtain.userData.sheer = true;   // 5 Dec (night): the white bedroom keeps its white sheer curtains; the colour in the remote is for the other rooms
@@ -432,6 +439,7 @@ export function allows(x, z, level) {
     return ax <= IN_ - 0.5 ? null : false;
   }
   if (ax > OUT - 0.3) return false;
+  if (throughGarden(x, z, level)) return z > gdoors[0].z - 0.9;
   for (const o of obstacles) if (o.level === level && x > o.x0 - 0.25 && x < o.x1 + 0.25 && z > o.z0 - 0.25 && z < o.z1 + 0.25) return false;
   if (z < PART_F + 0.3 && z > PART_B - 0.3) { const r = rooms.find(q => q.level === level && q.s === s && q.front); return Math.abs(ax - MID) < ((r && r.con) || CON).w / 2 - 0.3; }   // through the doorway
   const r = roomAt(x, z, level); if (!r) return false;
