@@ -760,7 +760,7 @@ let hatchFall = null, fallDy = 0;
 // 7 Dec (late evening): the first time someone opens the site, the camera comes in from high above for 3 seconds – over the
 // hangar, the carport, the well, the house with the mountains behind it, the helipad and the snowmobile – and comes to rest at
 // the garden gate. Once per device (localStorage); a click or a key skips it; not with reduced motion.
-const fly = { t: -1, dur: 3.0, done: null };
+const fly = { t: -1, dur: 5.0, done: null };
 const FLY_KEY = 'stm-manor-flyin';
 const flyP = [new THREE.Vector3(-30, 30, 62), new THREE.Vector3(-12, 19, 56), new THREE.Vector3(0, 5, 43)], flyT0 = new THREE.Vector3(-12, 0, 8);   /* low enough that the winter haze does not hide the start */
 const _fp = new THREE.Vector3(), _ft = new THREE.Vector3(), _fe = new THREE.Vector3();
