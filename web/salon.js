@@ -6,7 +6,8 @@
 // a red and a green armchair, a coffee table with candles, lamps, amaryllis on the sills, and more paper stars.
 import * as THREE from 'three';
 import * as LibCab from './libcab.js';
-import * as Advice from './advice.js';   // 7 Dec: the Worst Advise AI laptop and the Be Kind poster
+import * as Advice from './advice.js';
+import * as Wonder from './wonderland.js';   // 7 Dec: the Alice page wall in the library   // 7 Dec: the Worst Advise AI laptop and the Be Kind poster
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import { obstacles } from './siderooms.js';
@@ -121,7 +122,7 @@ export function build({ scene, env }) {
   cyl(M.walnutD, 0.16, 0.1, 0.07, 15.0, 0.5, 1.8, 20); for (let i = 0; i < 9; i++) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), L(0x8a5a30, 0x3a2410)); n.position.set(15.0 + Math.cos(i) * 0.07, 0.54, 1.8 + Math.sin(i) * 0.07); g.add(n); }
   amaryllis(15.6, 0.465, 2.0, true); candle(15.85, 0.465, 1.75); candle(15.95, 0.465, 1.85); votive(15.4, 0.465, 1.6);
   box(M.red, 0.26, 0.04, 0.2, 14.75, 0.485, 2.15); box(M.linen, 0.24, 0.04, 0.18, 14.75, 0.525, 2.15);
-  Advice.build(g, env);   // 7 Dec: Mathilda's laptop on the coffee table, her poster on the wall
+  Advice.build(g, env); Wonder.build(g);   // 7 Dec: and the Wonderland screen in the library   // 7 Dec: Mathilda's laptop on the coffee table, her poster on the wall
   // the Christmas tree in the corner by the windows, with baubles, lights, a star and presents
   { const tx = 17.2, tz = 4.6, th = 2.75;
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
