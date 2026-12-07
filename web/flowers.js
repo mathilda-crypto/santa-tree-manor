@@ -12,12 +12,13 @@ const CHOICES = [{ key: 'original', name: 'The original bouquet' }, ...SETS, { k
 let greenery = null; greeneryReady.then(o => { greenery = o; rebuild(); });
 const DEF = [[-2.7, 3.6, -6.05, 0.25, 'original'], [2.7, 3.6, -6.05, -0.25, 'original'], [-2.55, 0, 5.1, Math.PI - 0.3, 'none'], [2.55, 0, 5.1, Math.PI + 0.3, 'none'],
   [-14.8, 0.935, -6.2, 0.4, 'original', 1, 0.42], [-14.3, 0.81, 2.0, 0, 'original', 1, 0.42],   // 7 Dec: and one on the kitchen island and one on the dining table (they stay put, smaller)
-  [-16.55, 0.02, -0.15, 0.6, 'greenery', 1, 0.75]];   // 7 Dec: the big pot by the dining-room stove
+  [-16.55, 0.02, -0.15, 0.6, 'original', 1, 0.75]];   // 7 Dec: the big pot by the dining-room stove: the balcony's bouquet too (its old berry greenery is still a choice)
 const BALCONY = { x0: -8.6, x1: 8.6, z0: -11.8, z1: -6.1 };   // where a balcony arrangement may stand
 
 let spots = DEF.map(([x, y, z, ry, k, table, sc]) => ({ x, y, z, ry, k, table: !!table, sc: sc || 1 }));
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(s) && s.length >= 4) s.forEach((q, i) => { if (i < 4) spots[i] = q; else if (spots[i]) spots[i].k = q.k; }); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(spots)); } catch (e) {} };
+try { if (!localStorage.getItem(KEY + '-pot')) { if (spots[6] && spots[6].k === 'greenery') spots[6].k = 'original'; localStorage.setItem(KEY + '-pot', '1'); save(); } } catch (e) {}   // 7 Dec: once, the stove pot changes to the bouquet
 let ctx = null, group = null, bouquetTex = null, set = null, olive = null, picker = null, carrying = null;
 const GROUND = { x0: -8.6, x1: 8.6, z0: -9.4, z1: 5.3 };   // where an arrangement may stand on the hall floor
 export function get() { const ks = new Set(spots.map(s => s.k)); return ks.size === 1 ? [...ks][0] : spots.every((s, i) => s.k === DEF[i][4]) ? '' : 'mixed'; }
