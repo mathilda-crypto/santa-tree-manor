@@ -926,9 +926,13 @@ document.querySelectorAll('[data-step]').forEach(b => {
 let fast = true;   // 6 Dec (evening): fast walking is the default now; the button gives a slow walk
 fastBtn.setAttribute('aria-pressed', 'false'); fastBtn.addEventListener('click', () => { fast = !fast; fastBtn.setAttribute('aria-pressed', !fast); });
 // 5 Dec: Reset takes you back to where the visit starts, at the garden gate; the language button sits top right
-{ const rb = document.createElement('button'); rb.id = 'reset'; rb.textContent = '⟲ ' + I18n.t('Reset'); rb.title = 'Back to the start, at the garden gate';
+{ const rb = document.createElement('button'); rb.id = 'reset'; rb.textContent = '⟲ ' + I18n.t('Reset'); rb.title = 'Everything back to ordinary, from the garden gate';
   fastBtn.before(rb);
-  rb.addEventListener('click', () => { canvas.focus(); Bulbs.resetRead(); if (busy) { location.reload(); return; } Heli.abort(); Car.abort(); Jet.abort(); Sled.abort(); document.querySelectorAll('.cm-wrap,.xin-ui.xin-lp').forEach(e => e.remove());
+  rb.addEventListener('click', () => {   // 7 Dec: Reset makes everything ordinary again: every choice and every moved thing back as it was, then a fresh start at the gate
+    const KEEP = new Set(['stm-manor-lang', 'stm-manor-comfort', 'stm-manor-music', 'stm-arcade-best', 'stm-manor-cards']);   // kept: your language, comfort settings, sound, arcade score and the cards you wrote
+    try { Object.keys(localStorage).filter(k => (k.startsWith('stm-manor') || k.startsWith('stm-bulbs')) && !KEEP.has(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.setItem('stm-reset', '1'); } catch (e) {}
+    location.reload(); });
+  if (false) rb.addEventListener('click', () => { canvas.focus(); Bulbs.resetRead(); if (busy) { location.reload(); return; } Heli.abort(); Car.abort(); Jet.abort(); Sled.abort(); document.querySelectorAll('.cm-wrap,.xin-ui.xin-lp').forEach(e => e.remove());
     { const S = facadeSpots.sled, H = facadeSpots.sledHome, o = facadeSpots.sledObj; if (S && H) { Object.assign(S, H); if (o) { o.position.x = H.x; o.position.z = H.z; o.rotation.y = H.ry; } } try { localStorage.removeItem('stm-manor-sled'); } catch (e) {} }   // the sled home again
     Cafe.reset();   // and the café table and chairs
     jumpTo('garden', 'Garden gate'); }); }
@@ -1533,7 +1537,7 @@ function frame() {
     hallCam.near = Math.max(0.05, (hallCam.position.z - 5.5) * Math.max(0.2, fz) - 0.05); hallCam.updateProjectionMatrix();
   }
   if (!Jet.overlayOn() && !SpaceLift.on()) composer.render(dt);   // during the flight the jet's own picture is on top
-  if (!started) { started = true; loaderEl.style.opacity = 0; setTimeout(() => loaderEl.remove(), 650); showIntro(); }
+  if (!started) { started = true; loaderEl.style.opacity = 0; setTimeout(() => loaderEl.remove(), 650); let again = false; try { again = sessionStorage.getItem('stm-reset') === '1'; sessionStorage.removeItem('stm-reset'); } catch (e) {} if (!again) showIntro(); else hint.textContent = 'Everything is back to ordinary · welcome back at the garden gate'; }
   requestAnimationFrame(frame);
 }
 barEl.style.width = '100%'; ltxt.textContent = 'Lighting the lanterns…';
