@@ -227,6 +227,22 @@ const MIRROR = {
 };
 export function showBeauty() { showFlyer(BEAUTY, '#beauty', 'drop'); }
 export function showMirror() { showFlyer(MIRROR, '#mirror', 'heart'); }
+// 7 Dec (late evening): above the green gift on the table in the Think, Feel & Dream room. NRF winter holiday survey 2026
+// (Prosper Insights & Analytics; nrf.com, Oct 2026): 47% of holiday shoppers would like gift cards, clothing 44%, books and
+// other media 25%, personal care or beauty 24%; 27% plan to give an experience, up from 19% five years ago. Left out (not
+// confirmed): the SHEIN figures (55% choose their own, cash 28%, vouchers 27%), "50% give experiences (Deloitte)", Listopia's barometer.
+export const WISH_AT = { x: 13.75, z: 1.9 };
+const WISH = {
+  en: ['Gift cards', 'top the Christmas wish lists: 47% of holiday shoppers in the US would like one this year.', 'Next come clothing (44%), books and other media (25%) and beauty (24%). More people give experiences too: 27% plan to, up from 19% five years ago.'],
+  sv: ['Presentkort', 'toppar önskelistorna till jul: 47 % av julhandlarna i USA vill ha ett i år.', 'Sedan kommer kläder (44 %), böcker och annan media (25 %) och skönhet (24 %). Fler ger också upplevelser: 27 % planerar att göra det, mot 19 % för fem år sedan.'],
+  de: ['Gutscheinkarten', 'stehen ganz oben auf den Weihnachtswunschlisten: 47 % der Weihnachtseinkäufer in den USA wünschen sich dieses Jahr eine.', 'Danach kommen Kleidung (44 %), Bücher und andere Medien (25 %) und Kosmetik (24 %). Auch Erlebnisse werden öfter verschenkt: 27 % haben es vor, vor fünf Jahren waren es 19 %.'],
+  fi: ['Lahjakortit', 'ovat joulun toivelistojen kärjessä: 47 % yhdysvaltalaisista jouluostoksilla olevista toivoo saavansa sellaisen tänä vuonna.', 'Seuraavina tulevat vaatteet (44 %), kirjat ja muu media (25 %) sekä kauneustuotteet (24 %). Myös elämyksiä annetaan yhä useammin: 27 % aikoo antaa sellaisen, kun viisi vuotta sitten 19 %.'],
+  nb: ['Gavekort', 'topper ønskelistene til jul: 47 % av julehandlerne i USA vil gjerne ha et i år.', 'Deretter kommer klær (44 %), bøker og andre medier (25 %) og skjønnhet (24 %). Flere gir også opplevelser: 27 % planlegger det, mot 19 % for fem år siden.'],
+  da: ['Gavekort', 'topper ønskesedlerne til jul: 47 % af julehandlende i USA vil gerne have et i år.', 'Derefter kommer tøj (44 %), bøger og andre medier (25 %) og skønhed (24 %). Flere giver også oplevelser: 27 % har planer om det, mod 19 % for fem år siden.'],
+  es: ['Las tarjetas regalo', 'encabezan las listas de deseos navideños: el 47 % de los compradores en EE. UU. quiere una este año.', 'Les siguen la ropa (44 %), los libros y otros medios (25 %) y la belleza (24 %). También se regalan más experiencias: el 27 % piensa hacerlo, frente al 19 % de hace cinco años.'],
+  pt: ['Os cartões-oferta', 'lideram as listas de desejos de Natal: 47% dos compradores nos EUA querem receber um este ano.', 'Seguem-se a roupa (44%), os livros e outros meios (25%) e a beleza (24%). Também se oferecem mais experiências: 27% planeiam fazê-lo, contra 19% há cinco anos.']
+};
+export function showWish() { showFlyer(WISH, '#wishes', 'gift'); }
 export function showSea() { showFlyer(SEA, 'ocean plastic', 'wave'); }
 export function showPlay() { showFlyer(PLAY, 'playfulness', 'gift'); }
 let seaT = 0, seaLast = -1e9, seaShown = false, playShown = false, start = null;
