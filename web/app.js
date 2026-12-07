@@ -1023,6 +1023,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'giftroom') { Lift.giftClick(ray); return; }
   { const msg = Bulbs.handleClick(ray, active); if (msg) { hint.textContent = msg; return; } }
   { const msg = FactCabinets.handleClick(ray, active, hall.onStair ? -1 : hall.level); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the medicine cabinet's door   // 6 Dec: a flyer's bulb
+  if (active === 'fear') { const msg = Fear.handleClick(ray); if (msg) hint.textContent = msg; return; }   // 7 Dec: the glass flowers in the Wood of Fear
   if (active === 'aquarium') { const msg = Aqua.handleClick(ray); if (msg) { hint.textContent = msg; Labels.sayAt(msg, e.clientX, e.clientY, 'aqua-ball'); } return; }   // 5 Dec: the flying balls
   if (active === 'boutique') { const msg = Lift.handleClick(ray); if (msg) { hint.textContent = msg; return; } }
   { const msg = Milkshake.handleClick(ray, active, hall.onStair ? -1 : hall.level); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the milkshake

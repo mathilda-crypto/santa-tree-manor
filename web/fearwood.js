@@ -6,6 +6,69 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as Music from './music.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
+
+// 7 Dec: glass flowers (Mathilda's eight, Blender: flowers/glass_7dec/Glass_Flowers_3D.blend) rise out of the ground now and
+// then and glow; click one for a card with a question, in the style of the note in the lift
+const QUESTIONS = ['Are you saying yes and then regretting it?', 'If you hear “Who do you think you are?”, will you shrink?', 'Do you let your hands shake and still do what you want?',
+  'Are you saying “I don’t mind” and then resenting something?', 'What is playing it safe costing you?', 'Would you like to find out what it’s like to do something you are afraid of doing?',
+  'Are you joking around instead of being honest?', 'Are you asking for what you want?', 'Will you tell the truth before resentment tells it for you?', 'Are you trying to prove yourself?',
+  'What would you do if you gave it a try?', 'Are you embarrassed by your own ambition?', 'How much of your life is an apology for wanting more?', 'Whose approval are you waiting for?',
+  'Which dream did you learn to mock?', 'Are you waiting to feel ready, so you don’t make mistakes?', 'Are you afraid you won’t know how to handle it?', 'If things go badly, can you handle it?',
+  'If the fear is still there tomorrow, can you go ahead anyway?', 'Do you people please?', 'Are you saying yes when you really want to say no?'];
+const FL = { list: [], t: 3, bag: [], light: null, note: null };
+function nextQuestion() { if (!FL.bag.length) FL.bag = QUESTIONS.map((q, i) => i).sort(() => Math.random() - 0.5); return QUESTIONS[FL.bag.pop()]; }
+function showNote(text) {   // the card, as the gold note in the lift
+  if (!FL.note) { FL.note = document.createElement('div'); FL.note.className = 'fear-note';
+    const st = document.createElement('style'); st.textContent = '.fear-note{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) scale(.96);z-index:31;background:#fbf5e6;border:3px solid #c9a24e;border-radius:6px;padding:28px 40px;width:min(620px,86vw);box-sizing:border-box;box-shadow:0 18px 50px #0009;opacity:0;transition:opacity .8s,transform .8s;pointer-events:none;cursor:pointer}.fear-note.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}.fear-note p{margin:0;font:italic clamp(26px,4.4vw,40px) "Snell Roundhand","Brush Script MT","Segoe Script",cursive;line-height:1.25;text-align:center;background:linear-gradient(180deg,#f3d27a,#a87a22 55%,#e9c46a);-webkit-background-clip:text;background-clip:text;color:transparent}';
+    document.head.appendChild(st); document.body.appendChild(FL.note); FL.note.addEventListener('pointerdown', e => e.stopPropagation()); FL.note.onclick = e => { e.stopPropagation(); FL.note.classList.remove('on'); }; }
+  FL.note.innerHTML = '<p></p>'; FL.note.firstChild.textContent = text; FL.note.classList.add('on');
+  clearTimeout(FL.note._t); FL.note._t = setTimeout(() => FL.note.classList.remove('on'), 9000);
+}
+function glowTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.4, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function loadFlowers(sc) {
+  fetch('st/rooms/Glass_Flowers.json').then(r => r.json()).then(j => new Promise((ok, no) => {
+    const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', ok, no);
+  })).then(gl => {
+    const gt = glowTex(); FL.light = new THREE.PointLight(0xffffff, 0, 6, 1.5); sc.add(FL.light);
+    for (const root of gl.scene.children.filter(o => /^Flower_/.test(o.name))) {
+      let col = null; const mats = [];
+      root.traverse(m => { if (!m.isMesh) return; const o = m.material, c = o.color.clone();   // jewel glass that glows from within (no costly refraction)
+        if (!col || /Rose|Cornflower|Orchid|Sunflower|Pansy|Poppy|Forget|Lily/.test(o.name)) col = col || c;
+        m.material = new THREE.MeshStandardMaterial({ color: c, roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.95, emissive: c.clone().multiplyScalar(0.9), emissiveIntensity: 0.4, fog: false }); m.renderOrder = 12; mats.push(m.material); });   // shines through the mist
+      const holder = new THREE.Group(); holder.visible = false; root.position.set(0, 0, 0); holder.add(root); sc.add(holder);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, color: col || new THREE.Color(1, 0.8, 0.4), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      glow.scale.setScalar(1.6); glow.position.y = 0.15; glow.renderOrder = 11; holder.add(glow);
+      holder.traverse(m => { m.userData.flower = holder; });
+      FL.list.push({ holder, mats, glow, col: col || new THREE.Color(1, 0.8, 0.4), state: 'off', t: 0, life: 0 });
+    }
+  }).catch(e => console.warn('glass flowers', e));
+}
+function tickFlowers(dt, p) {
+  if (!FL.list.length) return;
+  FL.t -= dt; const fx = Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+  if (FL.t <= 0) { FL.t = 3 + Math.random() * 4; const f = FL.list.filter(q => q.state === 'off')[(Math.random() * 8) | 0];
+    if (f && FL.list.filter(q => q.state !== 'off').length < 3) { for (let k = 0; k < 8; k++) { const a = Math.atan2(fz, fx) + (Math.random() - 0.5) * 2.2, r = 3.5 + Math.random() * 6, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+      if (Math.hypot(x, z) < R - 1 && !blocked(x, z)) { f.holder.position.set(x, 0, z); f.holder.rotation.set(0, Math.atan2(p.x - x, p.z - z), 0); f.holder.children[0].rotation.set(0.75, Math.random() * 0.6 - 0.3, 0); f.state = 'rise'; f.t = 0; f.life = 9 + Math.random() * 6; f.holder.visible = true; break; } } } }   // its face tipped up towards you
+  let best = null;
+  for (const f of FL.list) { if (f.state === 'off') continue; f.t += dt;
+    const k = f.state === 'rise' ? Math.min(1, f.t / 1.4) : f.state === 'sink' ? Math.max(0, 1 - f.t / 1.2) : 1, e = k * k * (3 - 2 * k), pulse = 0.5 + 0.5 * Math.sin(f.t * 2.4);
+    f.holder.position.y = -0.4 + 0.75 * e; f.holder.scale.setScalar(0.5 * (0.2 + 0.8 * e));   // it rises out of the ground to about knee height
+    for (const m of f.mats) m.emissiveIntensity = (0.35 + 0.9 * pulse) * e;
+    f.glow.material.opacity = (0.5 + 0.5 * pulse) * e; f.glow.scale.setScalar(2.2 + 0.8 * pulse);
+    if (f.state === 'rise' && k >= 1) { f.state = 'on'; f.t = 0; }
+    else if (f.state === 'on' && f.t > f.life) { f.state = 'sink'; f.t = 0; }
+    else if (f.state === 'sink' && k <= 0) { f.state = 'off'; f.holder.visible = false; }
+    const d = Math.hypot(f.holder.position.x - p.x, f.holder.position.z - p.z); if (f.state !== 'off' && (!best || d < best.d)) best = { f, d, e, pulse }; }
+  if (FL.light) { if (best) { FL.light.position.set(best.f.holder.position.x, 0.6, best.f.holder.position.z); FL.light.color.copy(best.f.col); FL.light.intensity = (1.2 + 1.5 * best.pulse) * best.e; } else FL.light.intensity = 0; }
+}
+export function handleClick(ray) {
+  const vis = FL.list.filter(f => f.state !== 'off').map(f => f.holder); if (!vis.length) return null;
+  const h = ray.intersectObjects(vis, true).find(x => !x.object.isSprite); if (!h || h.distance > 14) return null;
+  showNote(nextQuestion()); return 'A question from the glass flower';
+}
 
 export const SIGN = { x: -11.7, z: -27.0 };          // in the garden, behind the kitchen, facing the house
 export const R = 36;                                  // how far you can walk in the wood
@@ -101,6 +164,7 @@ export function build() {
   for (let i = 0; i < 4; i++) { const parts = []; for (let k = 0; k < 3; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, transparent: true, opacity: 0, depthWrite: false, fog: false, color: 0x000000 })); sp.center.set(0.5, 0.15); sp.visible = false; sc.add(sp); parts.push(sp); }
     S.clouds.push({ parts, t: -1, from: new THREE.Vector3(), to: new THREE.Vector3() }); }
   for (let i = 0; i < 16; i++) { const e = new THREE.Sprite(new THREE.SpriteMaterial({ map: et, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); e.scale.set(0.46, 0.23, 1); sc.add(e); S.eyes.push({ e, t: rnd() * 10, on: 0 }); }
+  loadFlowers(sc);
   return sc;
 }
 export function blocked(x, z) { if (Math.hypot(x, z) > R) return true; for (const t of S.trees) if (Math.abs(t.x - x) < 0.5 && Math.abs(t.z - z) < 0.5 && Math.hypot(t.x - x, t.z - z) < 0.42) return true; return false; }
@@ -132,6 +196,7 @@ export function tick(dt, p, camera) {
       const sc = (1.6 + e * 1.8) * (1 - k * 0.15) * (T > 1.05 ? 1 + (T - 1.05) * 1.5 : 1); sp.scale.set(sc * 0.75 + Math.sin(T * 9 + k) * 0.08, sc * (1.1 + 0.25 * Math.sin(T * 6 + k)), 1);
       sp.material.opacity = 0.95 * Math.min(1, T * 5) * fade * (1 - k * 0.2); });
     if (T > 1.45) { c.t = -1; c.parts.forEach(sp => { sp.visible = false; sp.material.opacity = 0; }); } }
+  tickFlowers(dt, p);
   S.mist.position.set(p.x * 0.6, 0, p.z * 0.6); S.mist.rotation.y += dt * 0.02;
   S.scare -= dt;   // now and then: one rushes at you, with a scream
   if (S.scare <= 0) { S.scare = 18 + Math.random() * 20; const h = S.shades[0]; h.a = Math.atan2(fz, fx) + (Math.random() - 0.5) * 0.4; h.r = 3.2; h.want = 1; h.life = 0.7; h.k = 1; h.s.position.set(p.x + Math.cos(h.a) * 3.2, 0, p.z + Math.sin(h.a) * 3.2); scream(1.3); }
@@ -205,6 +270,6 @@ export function enter(onOut) {
     document.body.appendChild(S.ui); }
   S.ui.hidden = false;
 }
-export function leave() { stopSound(); if (S.ui) S.ui.hidden = true; }
+export function leave() { stopSound(); if (S.ui) S.ui.hidden = true; if (FL.note) FL.note.classList.remove('on'); }
 export const inside = () => !!S.audio || (S.ui && !S.ui.hidden);
-export function _state() { return { clouds: S.clouds.filter(c => c.t >= 0).length, shades: S.shades.filter(h => h.k > 0.3).length, eyes: S.eyes.filter(e => e.on).length, sound: !!S.audio }; }
+export function _state() { return { flowers: FL.list.filter(f => f.state !== 'off').length, loaded: FL.list.length, clouds: S.clouds.filter(c => c.t >= 0).length, shades: S.shades.filter(h => h.k > 0.3).length, eyes: S.eyes.filter(e => e.on).length, sound: !!S.audio }; }
