@@ -18,8 +18,8 @@ const ADVICE = [
   'Ask everyone for details what they think of the food.',
 ];
 const S = { root: null, hinge: null, open: 1, goal: 1, panel: null, ctx: null, tex: null, scroll: 0, maxScroll: 0, mouse: new THREE.Vector2(9, 9), camera: null, glow: null, light: null, ready: false, lastWheel: 0 };
-const CW = 1536, CH = 1920, PW = 0.72, PH = PW * CH / CW;   // 7 Dec: sharper, bigger and darker text
-const BTN = { minus: [70, 40, 150, 104], plus: [240, 40, 150, 104], close: [CW - 470, 40, 400, 104] };   // the buttons along the top: A-, A+, close the laptop
+const ZK = 1.35, CW = 1536, CH = 1126, PCW = Math.round(CW * ZK), PCH = Math.round(CH * ZK), PW = 0.72 * ZK, PH = PW * CH / CW;   // 7 Dec: 35% wider with 35% bigger text, 20% shorter (you scroll): drawn in the old units, scaled up
+const BTN = { minus: [70, 40, 150, 104], plus: [240, 40, 150, 104] };   // the buttons along the top: A- and A+ (7 Dec: closing is on the laptop itself now)
 let lines = [], FS = 1;
 const font = (k, w = 600, st = '') => `${st}${w} ${Math.round(k * FS)}px Georgia, "Times New Roman", serif`;
 const INTRO = 'Sure, that is a great question. I will be happy to help you with that.', OUTRO = 'Hope that helps and best of luck with your Christmas';   // 7 Dec: Mathilda's words, the way a helpful AI would put it
@@ -37,7 +37,7 @@ function layout(c) {   // wrap the advice at the current text size
 function pill(c, [x, y, w, h], label, on = true) { c.fillStyle = on ? '#7a1e2c' : 'rgba(122,30,44,0.35)'; c.beginPath(); c.roundRect(x, y, w, h, h / 2); c.fill();
   c.fillStyle = '#fff8f0'; c.font = '700 54px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, x + w / 2, y + h / 2 + 2); c.textBaseline = 'alphabetic'; }
 function draw() {
-  const c = S.ctx; c.clearRect(0, 0, CW, CH);
+  const c = S.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, PCW, PCH); c.setTransform(ZK, 0, 0, ZK, 0, 0);
   const r = 60; c.fillStyle = 'rgba(255,252,247,0.96)'; c.beginPath(); c.roundRect(10, 10, CW - 20, CH - 20, r); c.fill();
   c.strokeStyle = 'rgba(160,110,80,0.7)'; c.lineWidth = 6; c.stroke();
   c.save(); c.beginPath(); c.roundRect(10, 180, CW - 20, CH - 200, r); c.clip();
@@ -49,7 +49,8 @@ function draw() {
   c.fillStyle = '#3f2c22'; c.font = font(58, 400, 'italic '); c.textAlign = 'center'; y += 20; for (const t of OUTRO_L) { c.fillText(t, CW / 2, y); y += 70 * FS; }
   c.restore();
   c.strokeStyle = 'rgba(160,110,80,0.35)'; c.lineWidth = 3; c.beginPath(); c.moveTo(60, 178); c.lineTo(CW - 60, 178); c.stroke();
-  pill(c, BTN.minus, 'A−', FS > 0.81); pill(c, BTN.plus, 'A+', FS < 1.79); pill(c, BTN.close, '✕  Close laptop');
+  pill(c, BTN.minus, 'A−', FS > 0.81); pill(c, BTN.plus, 'A+', FS < 1.79);
+  c.fillStyle = 'rgba(110,20,36,0.75)'; c.font = 'italic 40px Georgia, serif'; c.textAlign = 'right'; c.fillText('scroll for more', CW - 70, 108);
   if (S.maxScroll > 0) { const top0 = 200, span = CH - 260, h = span * CH / (CH + S.maxScroll), top = top0 + (span - h) * S.scroll / S.maxScroll;   // the scroll bar and the arrows
     c.fillStyle = 'rgba(122,30,44,0.4)'; c.beginPath(); c.roundRect(CW - 52, top, 18, h, 9); c.fill();
     c.fillStyle = 'rgba(122,30,44,0.7)'; c.font = '60px sans-serif'; c.textAlign = 'center';
@@ -74,11 +75,16 @@ export function build(g, env) {
       S.hinge = o.getObjectByName('Lid Hinge'); if (S.hinge) S.hinge.rotation.set(OPEN, 0, 0);
       S.ready = true;
     }); }).catch(e => console.warn('laptop', e));
+  { const c = document.createElement('canvas'); c.width = 512; c.height = 140; const x = c.getContext('2d');   // 7 Dec: "Close laptop", on the laptop itself
+    x.fillStyle = '#7a1e2c'; x.beginPath(); x.roundRect(6, 6, 500, 128, 64); x.fill(); x.strokeStyle = 'rgba(255,240,220,0.8)'; x.lineWidth = 4; x.stroke();
+    x.fillStyle = '#fff8f0'; x.font = '700 58px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('✕  Close laptop', 256, 74);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    S.closeBtn = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, toneMapped: false })); S.closeBtn.scale.set(0.3, 0.082, 1); S.closeBtn.position.set(0, 0.42, -0.02); S.closeBtn.renderOrder = 6; root.add(S.closeBtn); }
   // the floating advice, beside the laptop on its right
-  const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; S.ctx = cv.getContext('2d'); layout(S.ctx);
+  const cv = document.createElement('canvas'); cv.width = PCW; cv.height = PCH; S.ctx = cv.getContext('2d'); layout(S.ctx);
   S.tex = new THREE.CanvasTexture(cv); S.tex.colorSpace = THREE.SRGBColorSpace; S.tex.anisotropy = 16; S.tex.generateMipmaps = true; S.tex.minFilter = THREE.LinearMipmapLinearFilter;
   const panel = S.panel = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshBasicMaterial({ map: S.tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-  panel.position.set(AT.x - 0.05, AT.y + 0.66, AT.z + 0.66); panel.rotation.y = AT.ry - 0.35; panel.renderOrder = 5; g.add(panel);
+  panel.position.set(AT.x - 0.05, AT.y + 0.6, AT.z + 0.78); panel.rotation.y = AT.ry - 0.35; panel.renderOrder = 5; g.add(panel);
   draw();
   addEventListener('pointermove', e => { S.mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); }, { passive: true });
   addEventListener('wheel', e => { if (!overPanel()) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.ctrlKey || e.metaKey) setSize(e.deltaY < 0 ? 0.1 : -0.1); else scrollBy(e.deltaY * 1.4); }, { passive: false, capture: true });   // Ctrl / pinch on the trackpad: bigger or smaller text
@@ -119,8 +125,8 @@ export const zoomOpen = () => !!(zEl && !zEl.hidden);
 export function hits(r) { return !!(S.root && S.ready && (r.intersectObject(S.root, true).length || (S.panel.visible && r.intersectObject(S.panel).length))); }   // so a click on the laptop never drags the coffee table
 export function handleClick(r) {
   if (!S.ready) return null;
+  if (S.closeBtn && S.closeBtn.visible && r.intersectObject(S.closeBtn).length) { S.goal = 0; if (zEl) zEl.hidden = true; return 'Laptop closed. Probably for the best.'; }
   if (S.open > 0.9 && S.panel.visible) { const h = r.intersectObject(S.panel)[0]; if (h) { const px = h.uv.x * CW, py = (1 - h.uv.y) * CH, inB = b => px > b[0] && px < b[0] + b[2] && py > b[1] && py < b[1] + b[3];
-    if (inB(BTN.close)) { S.goal = 0; return 'Laptop closed. Probably for the best.'; }
     if (inB(BTN.plus)) { setSize(0.2); return 'Bigger text'; } if (inB(BTN.minus)) { setSize(-0.2); return 'Smaller text'; }
     zoom(); return 'Up close: scroll the card, ✕ or Esc to go back to the room'; } }   // 7 Dec: click the advice to read it up close
   if (!r.intersectObject(S.root, true).length) return null;
@@ -133,7 +139,8 @@ export function tick(dt, camera) {
   S.open += (S.goal - S.open) * Math.min(1, dt * 5); if (Math.abs(S.goal - S.open) < 0.002) S.open = S.goal;
   if (S.hinge) S.hinge.rotation.x = OPEN * S.open;
   const k = S.open, t = performance.now() / 1000;
-  S.panel.visible = k > 0.6; S.panel.material.opacity = Math.max(0, (k - 0.6) / 0.4); S.panel.position.y = AT.y + 0.66 + 0.008 * Math.sin(t * 1.3);
+  if (S.closeBtn) { S.closeBtn.visible = k > 0.8; S.closeBtn.position.y = 0.42 + 0.01 * Math.sin(t * 2); }
+  S.panel.visible = k > 0.6; S.panel.material.opacity = Math.max(0, (k - 0.6) / 0.4); S.panel.position.y = AT.y + 0.6 + 0.008 * Math.sin(t * 1.3);
   S.light.intensity = 0.35 + 0.75 * k; S.glow.material.opacity = 0.55 + 0.45 * k;
 }
 export const _state = () => ({ ready: S.ready, open: +S.open.toFixed(2), goal: S.goal, scroll: Math.round(S.scroll), max: S.maxScroll, panel: S.panel && S.panel.visible });

@@ -28,7 +28,8 @@ import * as Houses from './houses.js';
 import * as Hay from './hay.js';
 import * as Music from './music.js';
 import * as Advice from './advice.js';
-import * as Wonder from './wonderland.js';   // 7 Dec: the Worst Advise AI laptop in the salon   // 7 Dec: the snorting hay in the stable
+import * as Wonder from './wonderland.js';
+import * as Piano from './piano.js';   // 7 Dec: the Worst Advise AI laptop in the salon   // 7 Dec: the snorting hay in the stable
 import * as Travel from './travel.js';
 import * as Aqua from './aquarium.js';
 import * as Fear from './fearwood.js';
@@ -710,7 +711,7 @@ function enterFear() {   // 7 Dec: under the sign, or from the Jump menu
     Fear.enter(() => { if (busy) return; fadeTo(() => { setScene('garden', Fear.SIGN.x, Fear.SIGN.z + 1.6, Math.PI); }, '', 300); }); }, 'The Wood of Fear', 900);
 }
 // go to a named place (from the Jump menu or the floor plan); j = [x, z, yaw, level, door to open]
-let pendingJump = null, musicRoom = null;   // musicRoom: 7 Dec, which song the hall plays (the salon's or the hall's)
+let pendingJump = null, musicRoom = null, wonderDrag = false;   // musicRoom: 7 Dec, which song the hall plays (the salon's or the hall's)
 function jumpTo(sc, name) {
   const j = sc && SCENES[sc] && SCENES[sc].jumps[name]; if (!j) return;
   if (busy) { pendingJump = [sc, name]; return; }   // in the middle of a fade or a door: go as soon as it is done
@@ -1003,6 +1004,7 @@ function rayAt(e) {
 canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId); canvas.focus();
   // sofa and table: drag them over the floor instead of turning the view
+  if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !hall.onStair && hall.level === 0 && Wonder.grab(rayAt(e))) { wonderDrag = true; drag = null; return; }   // 7 Dec: the Alice screen: drag to move, click to read
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !Advice.hits(rayAt(e)) && Furn.grab(rayAt(e), hall.onStair ? -1 : hall.level)) { furnDrag = true; drag = null; return; }
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !Advice.hits(rayAt(e)) && Flowers.grab(rayAt(e), hall.onStair ? -1 : hall.level)) { flowerDrag = true; drag = null; return; }
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && Deco.grab(rayAt(e))) { drag = null; return; }   // 5 Dec: a decoration on the tree: drag it about
@@ -1010,8 +1012,9 @@ canvas.addEventListener('pointerdown', e => {
   if (active === 'garden' && !busy && !modal && sledGrab(rayAt(e))) { drag = null; return; }
   drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
 });
-canvas.addEventListener('dblclick', e => { if (active === 'boutique' && !modal && !busy) Furn.turn(rayAt(e), hall.onStair ? -1 : hall.level); });
+canvas.addEventListener('dblclick', e => { if (active === 'boutique' && !modal && !busy && Wonder.turn(rayAt(e))) return; if (active === 'boutique' && !modal && !busy) Furn.turn(rayAt(e), hall.onStair ? -1 : hall.level); });
 canvas.addEventListener('pointermove', e => {
+  if (wonderDrag) { Wonder.move(rayAt(e)); return; }
   if (furnDrag) { Furn.move(rayAt(e)); return; }
   if (flowerDrag) { Flowers.move(rayAt(e)); return; }
   if (Deco.moving()) { Deco.moveTo(rayAt(e)); return; }
@@ -1026,6 +1029,7 @@ canvas.addEventListener('pointermove', e => {
 let downAt = null;
 canvas.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; goChip.hidden = true; });
 canvas.addEventListener('pointerup', e => {
+  if (wonderDrag) { wonderDrag = false; const moved = Wonder.drop(); if (!moved && !busy && !modal) hint.textContent = Wonder.openNow(); else if (moved) hint.textContent = 'The Alice screen stays here'; downAt = null; return; }
   if (furnDrag) { furnDrag = false; Furn.drop(); downAt = null; return; }
   if (flowerDrag) { flowerDrag = false; Flowers.drop(); downAt = null; return; }
   if (Deco.moving() && Deco.release()) { downAt = null; return; }   // dragged: not a click
@@ -1044,7 +1048,7 @@ canvas.addEventListener('pointerup', e => {
   { const msg = Milkshake.handleClick(ray, active, hall.onStair ? -1 : hall.level); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the milkshake
   if (active === 'boutique' && hall.level === 0) { const msg = Wonder.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: Alice's page wall
   if (active === 'boutique' && hall.level === 0) { const msg = Advice.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: open/close the laptop, scroll its advice
-  if (active === 'boutique' && hall.level === 0) { const msg = LibCab.handleClick(ray); if (msg) { hint.textContent = msg; const v = LibCab.takeView(); if (v) glide = v; return; } }   // 7 Dec: the library cupboards
+  if (active === 'boutique' && hall.level === 0) { const msg = LibCab.handleClick(ray); if (msg) { hint.textContent = msg; const v = LibCab.takeView(); if (v === 'wonder') glide = Wonder.view(); else if (v) glide = v; return; } }   // 7 Dec: the library cupboards
   if (active === 'boutique' && hall.level === 0) { const msg = Kitchen.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 6 Dec: Drawer 01 in the kitchen   // 5 Dec: the box under the seat in the lift
   if (active === 'boutique') { const msg = Xin.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.startsWith('The lounger') ? 'xin-lounger' : 'xin-screen'); return; } }   // 5 Dec: the X-In screen and loungers
   if (active === 'boutique') { const msg = Travel.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.includes('globe') ? 'tr-globe' : 'tr-pic'); return; } }   // 5 Dec: the globe and the travel pictures
@@ -1493,7 +1497,7 @@ function frame() {
   { const room = active === 'boutique' && !hall.onStair && hall.level === 0 ? Wings.roomIdAt(player.x, player.z, 0) : null, m = room === 'salon' || room === 'library' ? 'salon' : active;   // 7 Dec: Silent Night in the salon and the library
     if (active === 'boutique' && m !== musicRoom) { musicRoom = m; Music.scene(m); } else if (active !== 'boutique') musicRoom = null; }
   Houses.tick(dt, player.x, player.z, active === 'garden'); Hay.tick(dt, player.x, player.z, active === 'garden'); Travel.tick(dt, player.x, player.z, hall.level, active === 'boutique');
-  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); LibCab.tick(dt); Advice.tick(dt, camera); Wonder.tick(dt); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Tfd.tick(dt);
+  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); LibCab.tick(dt); Advice.tick(dt, camera); Wonder.tick(dt); Piano.tick(dt); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Tfd.tick(dt);
   if (active === 'aquarium') Aqua.tick(dt, player);
   if (active === 'garden') { WishWell.tick(dt); Snowballs.tick(dt); }
   SpaPool.tick(dt, player, active === 'garden' && roof.y === null);

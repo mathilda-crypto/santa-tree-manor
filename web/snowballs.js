@@ -2,6 +2,7 @@
 // decorated spruce near the glade. Click a snowball and it flies in a high arc to the wishing well and bursts there in a puff
 // of snow. When every one has been thrown, the pile is gone for two minutes and then lies there again.
 import * as THREE from 'three';
+import * as Music from './music.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 const K = { words: [], root: null, balls: [], flying: [], puffs: [], target: null, left: 0, away: -1, scene: null, at: null };
@@ -44,12 +45,22 @@ const wordTexs = {};
 function thankYou(p) {
   const col = NEON[(Math.random() * NEON.length) | 0], tex = wordTexs[col] || (wordTexs[col] = wordTex(col));
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 }));
-  const size = 3.4 + Math.random() * 3.9,   /* 7 Dec: 30% bigger */ a = Math.random() * 6.28, out = 0.3 + Math.random() * 1.1;
+  const size = (3.4 + Math.random() * 3.9) * 1.5,   /* 7 Dec: 30% bigger, then 50% more */ a = Math.random() * 6.28, out = 0.3 + Math.random() * 1.1;
   sp.material.rotation = (Math.random() - 0.5) * 1.2; sp.position.set(p.x, 1.2, p.z); sp.renderOrder = 20; K.scene.add(sp);
   K.words.push({ sp, size, v: new THREE.Vector3(Math.cos(a) * out, 1.2 + Math.random() * 1.3, Math.sin(a) * out), spin: (Math.random() - 0.5) * 0.6, t: 0, T: 2.6 + Math.random() * 1.2 });
 }
+// 7 Dec: a big, deep plonk as the snowball drops into the well's water, with a hollow echo off the stone
+function plonk() { const io = Music.sfx(2.2); if (!io) return; const { ctx, out } = io, t0 = ctx.currentTime;
+  const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(520, t0); o.frequency.exponentialRampToValueAtTime(95, t0 + 0.22);   // the drop: a falling bubble tone
+  const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1.0, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.5); o.connect(g).connect(out); o.start(t0); o.stop(t0 + 0.55);
+  const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.setValueAtTime(70, t0); o2.frequency.exponentialRampToValueAtTime(42, t0 + 0.3);   // the thump of the water
+  const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.9, t0); g2.gain.exponentialRampToValueAtTime(0.001, t0 + 0.4); o2.connect(g2).connect(out); o2.start(t0); o2.stop(t0 + 0.45);
+  const n = ctx.sampleRate * 0.25 | 0, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 9);   // the splash
+  const s = ctx.createBufferSource(); s.buffer = b; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.7; const g3 = ctx.createGain(); g3.gain.value = 0.35; s.connect(bp).connect(g3).connect(out); s.start(t0 + 0.01);
+  const dl = ctx.createDelay(1); dl.delayTime.value = 0.16; const fb = ctx.createGain(); fb.gain.value = 0.42; const dg = ctx.createGain(); dg.gain.value = 0.5;   // the echo in the well shaft
+  g.connect(dl); dl.connect(fb).connect(dl); dl.connect(dg).connect(out); setTimeout(() => { try { dl.disconnect(); fb.disconnect(); } catch (e) {} }, 3000); }
 function puff(p) {
-  thankYou(p);
+  plonk(); thankYou(p);
   if (!puffTex) puffTex = puffTexture();
   const N = 40, pos = new Float32Array(N * 3), vel = []; for (let i = 0; i < N; i++) { pos.set([p.x, p.y, p.z], i * 3); vel.push(new THREE.Vector3((Math.random() - 0.5) * 2.4, Math.random() * 2.2, (Math.random() - 0.5) * 2.4)); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));

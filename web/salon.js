@@ -7,7 +7,9 @@
 import * as THREE from 'three';
 import * as LibCab from './libcab.js';
 import * as Advice from './advice.js';
-import * as Wonder from './wonderland.js';   // 7 Dec: the Alice page wall in the library   // 7 Dec: the Worst Advise AI laptop and the Be Kind poster
+import * as Wonder from './wonderland.js';
+import { chesterfield } from './chesterfield.js';   // 7 Dec: Chesterfield club chairs
+import * as Piano from './piano.js';   // 7 Dec: the grand piano in the library   // 7 Dec: the Alice page wall in the library   // 7 Dec: the Worst Advise AI laptop and the Be Kind poster
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import { obstacles } from './siderooms.js';
@@ -85,18 +87,35 @@ export function build({ scene, env }) {
   for (const [z0, z1] of [[-2.0, 5.8], [-11.4, -2.2], [-2.2, -2.0]]) { const fl = new THREE.Mesh(new THREE.PlaneGeometry(9.0, z1 - z0), z0 < -3 ? floorMats.library : floorMats.salon); fl.rotation.x = -Math.PI / 2; fl.position.set(14, 0.004, (z0 + z1) / 2); fl.material.map.repeat.set(9 / 1.6, 1); g.add(fl);
     const u = fl.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 9 / 2.2, u.getY(i) * (z1 - z0) / 2.2); }
   M.floor.map.repeat.set(1, 1);
+  const shag = (() => {   // 7 Dec: the shaggy pile: one fibre texture; each shell keeps fewer, longer tips, so it reads as thick and soft
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = 'rgba(0,0,0,0)'; x.clearRect(0, 0, 256, 256);
+    for (let i = 0; i < 5200; i++) { const v = 0.4 + Math.random() * 0.6, r = 0.8 + Math.random() * 1.6, px = Math.random() * 256, py = Math.random() * 256, sh = 236 + Math.random() * 19;
+      x.fillStyle = `rgba(${sh},${sh - 4},${sh - 12},${v})`; x.beginPath(); x.ellipse(px, py, r, r * (1 + Math.random()), Math.random() * 3, 0, 7); x.fill(); }
+    const tips = new THREE.CanvasTexture(c); tips.colorSpace = THREE.SRGBColorSpace; tips.wrapS = tips.wrapT = THREE.RepeatWrapping; tips.repeat.set(5, 5);
+    const bc = document.createElement('canvas'); bc.width = bc.height = 128; const b = bc.getContext('2d'); b.fillStyle = '#ece6da'; b.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 900; i++) { const v = 200 + Math.random() * 55; b.fillStyle = `rgb(${v},${v - 5},${v - 14})`; b.fillRect(Math.random() * 128, Math.random() * 128, 1.5, 1.5); }
+    const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace; bt.wrapS = bt.wrapT = THREE.RepeatWrapping; bt.repeat.set(6, 6);
+    const base = new THREE.MeshLambertMaterial({ color: 0xffffff, map: bt, emissive: 0x6a645a });
+    const layers = new Map();
+    return { base, layer: k => { const key = Math.round(k * 12); if (layers.has(key)) return layers.get(key);
+      const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(0.86 + 0.14 * k), map: tips, alphaTest: 0.25 + 0.6 * k, transparent: false, emissive: new THREE.Color(0x6a645a).multiplyScalar(0.85 + 0.25 * k), side: THREE.DoubleSide });
+      layers.set(key, m); return m; } };
+  })();
 
   // ---- furniture builders (local: front of the piece towards +z)
   const sofa = (x, z, ry, w, mat = M.linen, pillows = []) => put(w > 2.55 ? 'Linen_Sofa_Long' : 'Linen_Sofa', x, 0, z, ry, 1, { cover: mat, pillowA: pillows[0] && pillows[0][1], pillowB: pillows[1] && pillows[1][1] });
-  const armchair = (x, z, ry, mat) => put('Armchair', x, 0, z, ry, 1, { cover: mat });
+  const armchair = (x, z, ry, mat) => { const c = chesterfield(mat === M.green ? 0x2c5a3a : 0x9a2a22, env); c.position.set(x, 0, z); c.rotation.y = ry; c.scale.setScalar(0.92); g.add(c); return c; };   // 7 Dec: cosy leather Chesterfields instead of the wooden armchairs
   const coffeeTable = (x, z, w, d) => { put(w > 1.6 ? 'Coffee_Table' : 'Coffee_Table_Small', x, 0, z); ob(x - w / 2, x + w / 2, z - d / 2, z + d / 2); };
   const candle = (x, y, z, h = 0.22, brass = true) => { if (brass) { cyl(M.brass, 0.035, 0.045, 0.02, x, y + 0.01, z, 14); cyl(M.brass, 0.012, 0.012, 0.12, x, y + 0.08, z, 8); cyl(M.brass, 0.025, 0.02, 0.02, x, y + 0.15, z, 12); y += 0.16; }
     cyl(M.white, 0.012, 0.012, h, x, y + h / 2, z, 10); const f = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), M.candle); f.scale.y = 1.8; f.position.set(x, y + h + 0.02, z); g.add(f); };
   const votive = (x, y, z) => { cyl(M.glass, 0.04, 0.04, 0.08, x, y + 0.04, z, 14); cyl(M.candle, 0.018, 0.018, 0.02, x, y + 0.03, z, 10); };
-  const amaryllis = (x, y, z, red) => put('Amaryllis', x, y, z, rnd() * 6, 1, { petal: red ? M.berry : M.white });
+  const amaryllis = () => {};   // 7 Dec: the amaryllis are gone: flowers.js puts the balcony's arrangements in their places, and you can change them
   const tableLamp = (x, y, z) => { put('Table_Lamp', x, y, z); const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), M.glow); bulb.position.set(x, y + 0.45, z); g.add(bulb); return bulb; };
   const sideTable = (x, z) => { put('Side_Table', x, 0, z); ob(x - 0.3, x + 0.3, z - 0.3, z + 0.3); };
-  const rug = (m, x, z, w, d) => { const r = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); r.rotation.x = -Math.PI / 2; r.position.set(x, 0.009, z); g.add(r); };
+  const rug = (m, x, z, w, d) => {   // 7 Dec: a white shaggy rug with a long, thick pile: a soft base and twelve shells of fibre tips above it
+    const base = new THREE.Mesh(new THREE.PlaneGeometry(w, d), shag.base); base.rotation.x = -Math.PI / 2; base.position.set(x, 0.006, z); g.add(base);
+    for (let i = 1; i <= 12; i++) { const k = i / 12, sh = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.06 * k, d + 0.06 * k), shag.layer(k)); sh.rotation.x = -Math.PI / 2; sh.position.set(x + Math.sin(i) * 0.004, 0.006 + k * 0.045, z + Math.cos(i * 1.3) * 0.004); g.add(sh); }
+  };
   // paper stars in every window of both rooms
   const star = (x, y, z, ry, s = 0.62) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(s, s), M.star); p.position.set(x, y, z); p.rotation.y = ry; g.add(p); cyl(M.white, 0.003, 0.003, 3.45 - y - s / 2, x, (3.45 + y + s / 2) / 2, z, 4); };
   for (const dx of [-2.7, 0, 2.7]) { star(14 + dx, 2.35, 5.8 - 0.35, 0); star(14 + dx, 2.35, -11.4 + 0.35, 0); }
@@ -120,7 +139,7 @@ export function build({ scene, env }) {
   { const th = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.6, 0.03), M.plaid); th.position.set(12.62, 0.72, 2.85); th.rotation.set(0, Math.PI / 2 + 0.25, -0.2); g.add(th); }
   // on the coffee table: a bowl of nuts, a vase of red amaryllis, candles, books
   cyl(M.walnutD, 0.16, 0.1, 0.07, 15.0, 0.5, 1.8, 20); for (let i = 0; i < 9; i++) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), L(0x8a5a30, 0x3a2410)); n.position.set(15.0 + Math.cos(i) * 0.07, 0.54, 1.8 + Math.sin(i) * 0.07); g.add(n); }
-  amaryllis(15.6, 0.465, 2.0, true); candle(15.85, 0.465, 1.75); candle(15.95, 0.465, 1.85); votive(15.4, 0.465, 1.6);
+  candle(15.85, 0.465, 1.75); candle(15.95, 0.465, 1.85); votive(15.4, 0.465, 1.6);
   box(M.red, 0.26, 0.04, 0.2, 14.75, 0.485, 2.15); box(M.linen, 0.24, 0.04, 0.18, 14.75, 0.525, 2.15);
   Advice.build(g, env); Wonder.build(g);   // 7 Dec: and the Wonderland screen in the library   // 7 Dec: Mathilda's laptop on the coffee table, her poster on the wall
   // the Christmas tree in the corner by the windows, with baubles, lights, a star and presents
@@ -161,21 +180,23 @@ export function build({ scene, env }) {
   }
   // the linen sofa under the back windows, a coffee table, a red and a green armchair, lamps either side
   sofa(14, -10.45, 0, 2.6, M.linen, [[-0.85, L(0xffffff, 0x3a2a2a, { map: knit('#5a4a3a') })], [0.85, M.red]]); ob(12.65, 15.35, -10.95, -9.95);
-  { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.9), M.plaid); pl.position.set(14.9, 0.66, -10.15); pl.rotation.z = 0.1; g.add(pl); }
+  { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.9), M.plaid); pl.position.set(14.9, 0.47, -10.3); pl.rotation.set(-0.08, 0.15, 0.04); g.add(pl); }   // 7 Dec: the plaid lies on the seat, no longer floating
   coffeeTable(14, -8.6, 1.5, 0.75);
-  armchair(12.2, -8.4, Math.PI / 2 + 0.35, M.red); ob(11.8, 12.6, -8.8, -8.0);
+  armchair(12.5, -7.85, Math.PI / 2 + 0.35, M.red); ob(12.1, 12.9, -8.25, -7.45);   // 7 Dec: a step away from the piano bench
   armchair(15.8, -8.4, -Math.PI / 2 - 0.35, M.green); ob(15.4, 16.2, -8.8, -8.0);
-  { const vs = new THREE.Mesh(new THREE.LatheGeometry([[0.001, 0], [0.08, 0], [0.1, 0.1], [0.09, 0.18], [0.06, 0.2]].map(([a, b]) => new THREE.Vector2(a, b)), 20), M.pot); vs.position.set(13.75, 0.465, -8.6); g.add(vs);
-    for (let i = 0; i < 9; i++) { const a = i * 2.4; const s = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.26, 5), M.green2); s.position.set(13.75 + Math.cos(a) * 0.06, 0.78, -8.6 + Math.sin(a) * 0.06); s.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6); g.add(s); } }
+  // 7 Dec: the plant on the coffee table gave way to a flower arrangement you can change (flowers.js)
   candle(14.15, 0.465, -8.65, 0.22); candle(14.28, 0.465, -8.55, 0.2); votive(14.0, 0.465, -8.45);
   box(M.red, 0.24, 0.04, 0.17, 14.45, 0.485, -8.6); box(M.green, 0.22, 0.04, 0.16, 14.45, 0.525, -8.6);
   sideTable(12.3, -10.55); const libLamp = tableLamp(12.3, 0.62, -10.55);
   sideTable(15.75, -10.55); amaryllis(15.75, 0.62, -10.55, true);
   // a brass floor lamp by the red armchair
-  { const lx = 11.3, lz = -9.6; put('Floor_Lamp', lx, 0, lz);
+  { const lx = 16.95, lz = -9.25; put('Floor_Lamp', lx, 0, lz);   // 7 Dec: moved to the green chair, the corner is the piano's now
     const bb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), M.glow); floorBulb = bb; bb.position.set(lx + 0.36, 1.36, lz); g.add(bb); ob(lx - 0.2, lx + 0.2, lz - 0.2, lz + 0.2); }
   // white amaryllis and votives on the library sills
   for (const dx of [-2.7, 2.7]) { amaryllis(14 + dx, 0.8, -11.4 + 0.12, false); votive(14 + dx - 0.35, 0.8, -11.4 + 0.12); votive(14 + dx + 0.35, 0.8, -11.4 + 0.12); }
+  // 7 Dec: a black grand piano in the corner by the hall door, lid open, in a warm orange glow
+  Piano.build(g, 11.55, -9.55, Math.PI / 4, env, [{ x: 9.52, y: 1.5, z: -10.3, ry: Math.PI / 2, w: 2.6, h: 2.6 }, { x: 10.9, y: 1.5, z: -11.38, ry: 0, w: 2.6, h: 2.6 }]);
+  ob(9.6, 12.1, -10.9, -9.0);
   const libLight = new THREE.PointLight(0xffd2a0, 3.2, 7, 1.6); libLight.position.set(14, 2.2, -8.4); g.add(libLight);
   const salonLight = new THREE.PointLight(0xffd2a0, 2.6, 7, 1.6); salonLight.position.set(14.5, 2.4, 1.9); g.add(salonLight);
   // the light switches
@@ -188,7 +209,7 @@ export function build({ scene, env }) {
   const sw = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, 0.09), L(0xf4efe4, 0x7a766e)); sw.position.set(9.52, 1.25, 1.85); g.add(sw);
   Lights.register({ id: 'sLamp', name: 'the lights in the salon', scene: 'boutique', meshes: [...Lights.hits(g, [[17.6, 1.1, 0.15, 0.3]]), sw], set: on => { salonLamp.visible = on; salonLight.intensity = on ? 2.6 : 0.25; dim(on); } });
   Lights.register({ id: 'sTree', name: 'the candles and the lights on the tree', scene: 'boutique', meshes: Lights.hits(g, [[17.2, 1.7, 4.6, 1.0], [18.2, 1.75, 1.9, 0.35]]), set: on => { M.candle.color.copy(on ? candleOn : candleOff); M.star.color.copy(on ? starOn : new THREE.Color(0.75, 0.7, 0.62)); } });
-  Lights.register({ id: 'lLamps', name: 'the lamps in the library', scene: 'boutique', meshes: Lights.hits(g, [[12.3, 1.1, -10.55, 0.3], [11.66, 1.38, -9.6, 0.3]]), set: on => { libLamp.visible = on; floorBulb.visible = on; libLight.intensity = on ? 3.2 : 0.5; } });
+  Lights.register({ id: 'lLamps', name: 'the lamps in the library', scene: 'boutique', meshes: Lights.hits(g, [[12.3, 1.1, -10.55, 0.3], [17.31, 1.38, -9.25, 0.3]]), set: on => { libLamp.visible = on; floorBulb.visible = on; libLight.intensity = on ? 3.2 : 0.5; } });
   return g;
 }
 export function tick(t) {
