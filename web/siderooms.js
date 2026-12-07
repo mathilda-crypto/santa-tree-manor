@@ -58,7 +58,7 @@ function curtainTex() {
   });
 }
 // the view out of the windows: a snowy night with spruces and a few warm lights
-function nightView() {   // 7 Dec: the soft darkness of the real garden: a dusky violet sky, a rose glow at the horizon, misty grey-blue spruces, blue-grey snow
+function nightView(k = 0.5625) {   // k: how wide one texture pixel is on the wall compared with how tall (so the spruces keep their shape) · 7 Dec: the soft darkness of the real garden: a dusky violet sky, a rose glow at the horizon, misty grey-blue spruces, blue-grey snow
   return canvasTex(2048, 1024, (g, w, h) => {
     const gy = h * 0.62;
     const sky = g.createLinearGradient(0, 0, 0, gy);
@@ -66,13 +66,13 @@ function nightView() {   // 7 Dec: the soft darkness of the real garden: a dusky
     for (let i = 0; i < 160; i++) { const y = rand() * gy * 0.7; g.fillStyle = `rgba(235,235,255,${0.25 + rand() * 0.5})`; g.beginPath(); g.arc(rand() * w, y, rand() < 0.1 ? 2.2 : 1.2, 0, 7); g.fill(); }
     const sn = g.createLinearGradient(0, gy, 0, h); sn.addColorStop(0, '#7a84a4'); sn.addColorStop(1, '#7584a2'); g.fillStyle = sn; g.fillRect(0, gy, w, h - gy);
     // a low-poly spruce: stacked tiers with a slightly lighter left side, on a short trunk
-    const spruce = (x, base, th, col, lit) => { const tw = th * 0.62;
-      g.fillStyle = col; g.fillRect(x - th * 0.018, base - th * 0.08, th * 0.036, th * 0.1);
-      for (let k = 0; k < 5; k++) { const y1 = base - th * 0.06 - th * 0.16 * k, y0 = y1 - th * 0.36, ww = tw * (1 - k * 0.17);
+    const spruce = (x, base, th, col, lit) => { const tw = th * 0.78 / k;   // 7 Dec: broad spruces, like those in the garden
+      g.fillStyle = col; g.fillRect(x - th * 0.03 / k, base - th * 0.08, th * 0.06 / k, th * 0.1);
+      for (let t = 0; t < 6; t++) { const y1 = base - th * 0.06 - th * 0.135 * t, y0 = y1 - th * 0.3, ww = tw * (1 - t * 0.15);
         g.fillStyle = col; g.beginPath(); g.moveTo(x, y0); g.lineTo(x + ww / 2, y1); g.lineTo(x - ww / 2, y1 + th * 0.015); g.fill();
         g.fillStyle = lit; g.beginPath(); g.moveTo(x, y0); g.lineTo(x - ww / 2, y1 + th * 0.015); g.lineTo(x - ww * 0.18, y1 - th * 0.02); g.fill(); } };
-    const rows = [[70, 70, 130, '#8a8eab', '#9397b2', 0], [46, 110, 190, '#737a98', '#7c83a0', 10], [26, 170, 290, '#5e667f', '#666e88', 22], [12, 260, 420, '#4f566d', '#585f77', 40]];
-    for (const [n, h0, h1, col, lit, dy] of rows) for (let i = 0; i < n; i++) spruce(rand() * w, gy + dy + rand() * 10, h0 + rand() * (h1 - h0), col, lit);
+    const rows = [[60, 40, 75, '#8a8eab', '#9397b2', 0], [40, 60, 105, '#737a98', '#7c83a0', 6], [22, 95, 150, '#5e667f', '#666e88', 14], [10, 140, 200, '#4f566d', '#585f77', 24]];   // 7 Dec: lower, so the sky and the rose glow show above them
+    for (const [n, h0, h1, col, lit, dy] of rows) for (let i = 0; i < Math.round(n * 0.5625 / k); i++) spruce(rand() * w, gy + dy + rand() * 10, h0 + rand() * (h1 - h0), col, lit);
     const fog = g.createLinearGradient(0, gy - 140, 0, gy + 60); fog.addColorStop(0, 'rgba(120,124,160,0)'); fog.addColorStop(0.7, 'rgba(120,128,165,.28)'); fog.addColorStop(1, 'rgba(120,132,165,0)'); g.fillStyle = fog; g.fillRect(0, gy - 140, w, 200);
   });
 }
@@ -92,7 +92,7 @@ function mats() {
     brass: new THREE.MeshStandardMaterial({ color: 0xc9a25a, metalness: 0.8, roughness: 0.35, emissive: 0x3a2a10 }),
     glass: new THREE.MeshBasicMaterial({ color: 0x9fb4d8, transparent: true, opacity: 0.08, depthWrite: false }),
     curtain: L(0xd4ae5e, 0x9c7c34, { map: curtainTex(), side: THREE.DoubleSide }),
-    view: new THREE.MeshBasicMaterial({ map: nightView(), fog: false }),
+    view: new THREE.MeshBasicMaterial({ map: nightView(), fog: false }), viewWide: new THREE.MeshBasicMaterial({ map: nightView(34 / 18 * 0.5625), fog: false }),
     floorTex
   };
 }
@@ -403,7 +403,7 @@ export function hallReady({ scene, hallDoors }) {
       }
     }
     // the snowy night outside the windows: one picture behind each outer wall, front and back
-    const H = 16, view = (w, x, z, ry) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, H), M.view); p.position.set(x, 1.2 - H * 0.38 + H / 2, z); /* horizon at about garden level */ p.rotation.y = ry; group.add(p); };
+    const H = 16, view = (w, x, z, ry) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, H), w > 20 ? M.viewWide : M.view); p.position.set(x, 1.2 - H * 0.38 + H / 2, z); /* horizon at about garden level */ p.rotation.y = ry; group.add(p); };
     view(18, s * MID, FRONT + 6, Math.PI);
     view(18, s * MID, BACK - 6, 0);
     { const d = new THREE.Mesh(new THREE.PlaneGeometry(OUT - IN + 1.2, 2.4), Deck.deckMat((OUT - IN + 1.2) / 2.2, 2.4 / 2.2)); d.rotation.x = -Math.PI / 2; d.position.set(s * MID, -0.04, BACK - T - 1.2); group.add(d);
