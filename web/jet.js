@@ -343,7 +343,7 @@ function showPick(at) {
 }
 function go(k) {
   J.dest = k === 'free' ? null : DEST[k];
-  if (J.mode === 'parked' && J.dest) { hud.hidden = false; J.at = 'home'; J.mode = 'flight'; if (model) model.visible = false; flight(J.dest); return; }
+  if (J.mode === 'parked') J.at = 'home';   /* 7 Dec (night): with a destination too, you take off yourself; the autopilot takes over in the climb (update, 'air') */
   if (k === 'space') { fly('space'); return; }
   if (HD_.target === 0) toggleDoor(1);   // 6 Dec: the door rolls up before the jet comes out
   if (J.mode === 'parked') { J.mode = 'taxi'; J.t = 0; J.from = { x: J.x, z: J.z, h: J.h }; J.camYaw = J.h + 2.5; J.camPitch = 0.16; J.thr = 0; hud.hidden = false; setHud(); say('The engines start… taxiing to the runway'); }
@@ -357,7 +357,8 @@ function setHud() {   // the panel's buttons follow what you are doing
   else if (m === 'air') { row.innerHTML = b('jh-space', J.y > 9000 ? '⬇ Back down' : '🚀 To space') + b('jh-pick', '✈ Fly somewhere') + b('jh-land', 'Land at home'); help.textContent = '↑ climb · ↓ descend (fast) · ← → turn · drag to look around'; }   // 6 Dec (evening): one way home up here (it lands on the runway)
   else { row.innerHTML = b('jh-skip', '⏭ Skip ahead') + b('jh-home', 'Take me home'); help.textContent = 'Drag the screen to look around'; }
   const on = (c, f) => { const e = row.querySelector(c); if (e) e.onclick = f; };
-  on('.jh-skip', () => skip()); on('.jh-home', () => { closeOverlay(); hideHello(); hideFlyer(); stopJet(true); park(); hud.hidden = true; space(0); if (opts.onHome) opts.onHome(); });
+  on('.jh-skip', () => skip()); on('.jh-home', () => { if (J.mode === 'away' || J.mode === 'flight') { hideHello(); hideFlyer(); J.mode = 'flight'; setHud(); openOverlay(); overStockholm(); return; }   /* 7 Dec (night): from far away: a few seconds over Stockholm, then home */
+    closeOverlay(); hideHello(); hideFlyer(); stopJet(true); park(); hud.hidden = true; space(0); if (opts.onHome) opts.onHome(); });
   on('.jh-go', () => go(J.dest.key)); on('.jh-space', () => { J.lift = J.y > 9000 ? 600 : 15000; setTimeout(setHud, 4200); }); on('.jh-pick', () => showPick('air')); on('.jh-land', () => { hideFlyer(); J.lift = 0; comeHome(true); });
 }
 
@@ -389,8 +390,10 @@ export function update(dt, want = new Set()) {
       J.x = rwStart.x; J.z = rwStart.z; J.h = rwStart.h; J.camYaw = J.h;
       if (opts.flash) opts.flash();
     }
-    if (J.v > 70) { J.mode = 'air'; J.t = 0; J.bank = 0; J.cruiseTo = 2200; setHud();   /* 7 Dec (evening): it climbs on its own to cruising height */ say('Airborne! ↑ climb · ↓ descend · ← → turn'); }
+    if (J.v > 70) { J.mode = 'air'; J.t = 0; J.bank = 0; J.cruiseTo = 2200; setHud();   /* 7 Dec (evening): it climbs on its own to cruising height */ say(J.dest && J.dest.key !== 'home' ? `Airborne! Keep climbing – the autopilot takes over to ${J.dest.name}` : 'Airborne! ↑ climb · ↓ descend · ← → turn'); }
   } else if (J.mode === 'air') {   // flying, gently: it cannot crash and it never goes too far
+    if (J.dest && J.dest.key !== 'home' && J.at === 'home' && (J.y > 380 || J.t > 7)) {   // 7 Dec (night): climbing out – the autopilot takes over to the destination
+      say(`Autopilot on – flying you to ${J.dest.name}`); J.mode = 'flight'; if (model) model.visible = false; flight(J.dest); return; }
     J.gear = Math.min(1, J.gear + dt / 3);
     let wantBank = R ? 0.45 : L ? -0.45 : 0;
     const dHome = Math.hypot(J.x - PARK.x, J.z - PARK.z);
@@ -403,7 +406,8 @@ export function update(dt, want = new Set()) {
     const cruise = 240 + Math.min(1, J.y / 3000) * 90; J.v += (cruise - J.v) * Math.min(1, dt * 0.8);   // 7 Dec (evening): faster: about 860 km/h low, 1,190 km/h high up
     // 6 Dec: quick to climb and descend – about 160 m a second, faster the higher you are; the rocket button flies you straight up or down
     let vy = up ? 160 + J.y * 0.12 : down ? -(160 + J.y * 0.12) : 0;
-    if (up || down) J.cruiseTo = 0; else if (J.cruiseTo && !J.lift) { const d = J.cruiseTo - J.y; vy = Math.sign(d) * Math.min(Math.abs(d) * 0.5, 180); if (Math.abs(d) < 20) J.cruiseTo = 0; J.pitch += ((d > 0 ? 0.22 : 0) - J.pitch) * Math.min(1, dt * 1.5); }   // the climb to cruising height (any ↑ / ↓ takes over)
+    const auto = J.dest && J.dest.key !== 'home' && J.at === 'home';   /* 7 Dec (night): heading for a destination, the climb carries on even after ↑ */
+    if ((up || down) && !auto) J.cruiseTo = 0; else if (J.cruiseTo && !J.lift && !up) { const d = J.cruiseTo - J.y; vy = Math.sign(d) * Math.min(Math.abs(d) * 0.5, 180); if (Math.abs(d) < 20) J.cruiseTo = 0; J.pitch += ((d > 0 ? 0.22 : 0) - J.pitch) * Math.min(1, dt * 1.5); }   // the climb to cruising height (any ↑ / ↓ takes over)
     if (J.lift) { const d = J.lift - J.y; vy = Math.sign(d) * Math.min(Math.abs(d) * 1.2, 4500); if (Math.abs(d) < 30) J.lift = 0; J.pitch += ((d > 0 ? 0.3 : -0.2) - J.pitch) * Math.min(1, dt * 2); }
     J.y = Math.max(60, J.y + vy * dt);
     const hv = Math.cos(J.pitch) * J.v; J.x += Math.sin(J.h) * hv * dt; J.z -= Math.cos(J.h) * hv * dt;
@@ -523,7 +527,7 @@ function flight(d) {
   O.cap.querySelector('b').textContent = d.key === 'home' ? 'Flying home to Sweden' : `Flying to ${d.name}`;
   O.cap.querySelector('span').textContent = d.key === 'home' ? 'Back to the manor in the snow' : d.place + (from === 'home' ? ` · ${d.km.toLocaleString('en-GB')} km` : '');
   O.cap.classList.add('on'); const bar = O.cap.querySelector('.bar i');
-  const T = d.key === 'home' ? 2.5 : 3; O.t = 0; O.skip = false;
+  const T = d.key === 'home' ? 1.2 : 3;   /* 7 Dec (night): home is quick */ O.t = 0; O.skip = false;
   O.phase = dt => {
     const k = Math.min(1, O.t / T);
     O.cloudTex.offset.x -= dt * 0.035; O.clouds2.material.map && (O.clouds2.material.map.offset.x -= dt * 0.02);
@@ -713,12 +717,15 @@ function overStockholm() {
   O.cap.querySelector('b').textContent = 'Over Stockholm'; O.cap.querySelector('span').textContent = 'Nearly home'; O.cap.classList.add('on');
   hud.querySelector('.hh-read').textContent = 'Over Stockholm · nearly home';
   try { v.currentTime = 0; } catch (e) {}
-  v.onended = end; v._t = setTimeout(end, 9500);   // in case the film cannot play
+  v.onended = end; v._t = setTimeout(end, 4200);   // 7 Dec (night): only a few seconds over Stockholm, then home (also if the film cannot play)
   v.play().then(() => v.classList.add('on')).catch(() => end());
   O.skip = false; O.phase = dt => { jetSound(0.6, 210, false, dt); if (O.skip) { O.skip = false; end(); } };
 }
 function comeHome(fromAir) {   // back over the forest at the manor, gear down, onto the runway
   closeOverlay(); hideHello(); J.at = 'home'; J.dest = null;
+  if (fromAir) {   // 7 Dec (night): suddenly back – parked in the hangar, you beside it (no landing and taxiing)
+    const back = () => { stopJet(true); park(); hud.hidden = true; space(0); if (opts.onHome) opts.onHome(); say('Welcome home to the manor'); };
+    if (opts.fade) opts.fade(back); else back(); return; }
   const go2 = () => {
   J.mode = 'approach'; J.t = 0; J.x = RW.x1 - 520; J.z = RW.z; J.h = Math.PI / 2; J.v = 72; J.gear = 0; J.camYaw = J.h + 0.5; J.camPitch = 0.1; J.bank = 0; space(0); setHud();
   if (model) model.visible = true; say('Home: coming in to land at the manor');
