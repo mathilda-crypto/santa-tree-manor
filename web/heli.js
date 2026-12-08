@@ -103,25 +103,28 @@ export function update(dt, want, joy, dragging) {
   try { heliSound(H.rotor, H.speed, H.vy); } catch (e) {}
   H.t += dt;
   const up = want.has('up') || btnHeld.has('up'), down = want.has('down') || btnHeld.has('down');
-  if (H.mode === 'spinup') { H.rotor = Math.min(1, H.t / 3); if (H.t > 3.2) { H.mode = 'flying'; H.t = 0; /* 5 Dec (evening): no 'Lift off' message */ } }
+  const touchOn = document.body.classList.contains('touchui');   // 8 Dec: on phones it starts quicker, climbs by itself to a safe height and turns more gently
+  if (H.mode === 'spinup') { const su = touchOn ? 1.6 : 3; H.rotor = Math.min(1, H.t / su); if (H.t > su + 0.2) { H.mode = 'flying'; H.t = 0; H.hold = true; /* 5 Dec (evening): no 'Lift off' message */ } }
   else if (H.mode === 'flying') {
-    const f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0) - joy.y, turn = (want.has('turnR') || want.has('right') ? 1 : 0) - (want.has('turnL') || want.has('left') ? 1 : 0) + joy.x;
+    const f = (want.has('forward') ? 1 : 0) - (want.has('back') ? 1 : 0) - joy.y, turn = (want.has('turnR') || want.has('right') ? 1 : 0) - (want.has('turnL') || want.has('left') ? 1 : 0) + (touchOn ? Math.sign(joy.x) * joy.x * joy.x * 0.85 : joy.x);
     const top = want.has('fast') || btnHeld.has('fast') || fastOn ? 140 : 92;   // 7 Dec (evening): faster, about 330 km/h (500 km/h with Faster)
     H.speed += (Math.max(-12, Math.min(1, f)) * top - H.speed) * Math.min(1, dt * 1.5);
     H.yaw += turn * 1.05 * dt;
     let vyT = up ? 9 : down ? -7 : 0; if (H.t < 4 && H.y < 14 && !down) vyT = 5;   // it lifts by itself at first
+    if (touchOn) { if (down) H.hold = false; else if (up) H.hold = true;   /* ▼ Down gives you the height; ▲ Up hands it back */
+      if (H.hold && !up && !down && H.y < 30) vyT = Math.max(vyT, Math.min(9, (30 - H.y) * 0.9 + 1.5)); }
     H.vy += (vyT - H.vy) * Math.min(1, dt * 2);
     H.tilt += ((f * 0.16) - H.tilt) * Math.min(1, dt * 2); H.bank += (-turn * 0.22 - H.bank) * Math.min(1, dt * 2);
   } else if (H.mode === 'landing') {
     const dx = PAD.x - H.x, dz = PAD.z - H.z, d = Math.hypot(dx, dz), want_y = d > 40 ? Math.max(H.y, 35) : 0;
     const head = Math.atan2(dx, -dz); H.yaw += wrap((d > 6 ? head : PARK) - H.yaw) * Math.min(1, dt * 1.5);
-    if (d > 6) H.speed += (Math.min(45, d * 0.6) - H.speed) * Math.min(1, dt * 1.2);
-    else { H.speed *= Math.max(0, 1 - dt * 3); const k = Math.min(1, dt * 1.2); H.x += dx * k; H.z += dz * k; }   // the last metres: hover in over the H
-    H.vy += ((d < 30 ? Math.max(-11, (want_y - H.y) * 1.2 - 1) : (want_y - H.y) * 0.5) - H.vy) * Math.min(1, dt * 2.5);
+    if (d > 6) H.speed += (Math.min(90, d * 1.2) - H.speed) * Math.min(1, dt * 2.4);   /* 8 Dec: home and down in half the time */
+    else { H.speed *= Math.max(0, 1 - dt * 5); const k = Math.min(1, dt * 2.4); H.x += dx * k; H.z += dz * k; }   // the last metres: hover in over the H
+    H.vy += ((d < 30 ? Math.max(-22, (want_y - H.y) * 2.4 - 2) : (want_y - H.y) * 1.0) - H.vy) * Math.min(1, dt * 5);
     H.tilt *= 0.95; H.bank *= 0.95;
-    if (H.t > 90) { H.x = PAD.x; H.z = PAD.z; H.y = Math.min(H.y, 3); }   // never circle for ever
+    if (H.t > 45) { H.x = PAD.x; H.z = PAD.z; H.y = Math.min(H.y, 3); }   // never circle for ever
     if (d < 0.6 && H.y < 0.2) { H.mode = 'spindown'; H.t = 0; H.x = PAD.x; H.z = PAD.z; H.y = 0; H.speed = 0; H.vy = 0; say('Landed. The rotor slows down…'); }
-  } else if (H.mode === 'spindown') { H.rotor = Math.max(0, 1 - H.t / 3); H.yaw += wrap(PARK - H.yaw) * Math.min(1, dt * 2); if (H.t > 3) { H.mode = 'parked'; hud.hidden = true; mini.hidden = true; onDone(); } }
+  } else if (H.mode === 'spindown') { H.rotor = Math.max(0, 1 - H.t / 1.5); H.yaw += wrap(PARK - H.yaw) * Math.min(1, dt * 4); if (H.t > 1.5) { H.mode = 'parked'; hud.hidden = true; mini.hidden = true; onDone(); } }
   // move, keep above the ground and inside the valley
   if (H.mode === 'flying' || H.mode === 'landing') {
     H.x += Math.sin(H.yaw) * H.speed * dt; H.z += -Math.cos(H.yaw) * H.speed * dt; H.y += H.vy * dt;

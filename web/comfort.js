@@ -8,7 +8,8 @@ export const STICK = [{ key: 'auto', name: 'On touch screens (standard)' }, { ke
 let opt = { quality: 'auto', look: 'normal', stick: 'auto' }; try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 export const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const weak = touch && ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4);
-let autoLevel = weak ? 'low' : touch ? 'balanced' : 'high', applyQ = () => {}, notify = () => {};
+const lowMem = (() => { try { return !!sessionStorage.getItem('stm-manor-lowmem'); } catch (e) { return false; } })();   // 8 Dec: the picture was lost once on this visit
+let autoLevel = weak || lowMem ? 'low' : touch ? 'balanced' : 'high', applyQ = () => {}, notify = () => {};
 export const joy = { x: 0, y: 0 };
 export function get() { return { ...opt }; }
 export function level() { return opt.quality === 'auto' ? autoLevel : opt.quality; }
@@ -19,6 +20,7 @@ export function setup({ apply, say }) { applyQ = apply; notify = say || notify; 
 let acc = 0, frames = 0, grace = 6;
 export function tick(dt) {
   if (opt.quality !== 'auto') return;
+  if (dt > 0.5) { acc = 0; frames = 0; grace = Math.max(grace, 4); return; }   // 8 Dec: back from another app or a long pause – not a slow phone
   acc += dt; frames++; if (acc < 4) return;
   const fps = frames / acc; acc = 0; frames = 0;
   if (grace > 0) { grace -= 4; return; }
@@ -28,12 +30,13 @@ export function tick(dt) {
 let el = null, knob = null;
 function buildStick() {
   el = document.createElement('div'); el.id = 'stick'; el.setAttribute('role', 'application'); el.setAttribute('aria-label', 'Walk: push up to walk, down to back up, sideways to turn');
-  el.innerHTML = '<div class="ring"></div><div class="knob"></div>'; document.body.appendChild(el); knob = el.querySelector('.knob');
+  el.innerHTML = '<div class="ring"><svg viewBox="0 0 104 104" aria-hidden="true"><path d="M52 7l6 9H46zM52 97l6-9H46zM7 52l9-6v12zM97 52l-9-6v12z"/></svg></div><div class="knob"></div>';   /* 8 Dec: small black arrows: up, down, left, right */ document.body.appendChild(el); knob = el.querySelector('.knob');
   const css = document.createElement('style');
   css.textContent = `#stick{position:fixed;left:16px;bottom:calc(var(--navh,72px) + 22px);width:104px;height:104px;z-index:3;touch-action:none;user-select:none;-webkit-user-select:none}
 #stick[hidden]{display:none}#stick .ring{position:absolute;inset:0;border-radius:50%;background:rgba(238,229,215,.28);border:2px solid rgba(238,229,215,.7);box-shadow:0 4px 18px #0006;backdrop-filter:blur(3px)}
 #stick .knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(243,231,216,.95);border:1px solid #a79c8e;box-shadow:0 3px 10px #0007;transition:transform .12s}
 #stick.on .knob{transition:none}
+#stick .ring svg{position:absolute;inset:0;width:100%;height:100%;fill:#15110d;opacity:.82;pointer-events:none}
 body.touchui .walk{display:none}
 body.touchui nav.panel button,body.touchui nav.panel select{min-height:48px}`;
   document.head.appendChild(css);

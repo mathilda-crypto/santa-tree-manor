@@ -195,7 +195,7 @@ export function start() {
   hud.hidden = false; mini.hidden = true; lamp.intensity = 40; spray.visible = true; soundOn(); Music.scene('sled');   // the ride has its own happy disco tune
   say('Santa’s Valkyrie 1984 is running · ride out through the forest to the hills');
 }
-function home() { const done = () => { abort(); if (opts.onDone) opts.onDone(); }; if (opts.fade) opts.fade(done, 'Santa’s Valkyrie 1984 is back by the path'); else done(); }
+function home() { const done = () => { abort(); if (opts.onDone) opts.onDone(); }; if (opts.fade) opts.fade(done, 'Home again – the garden gate'); else done(); }
 export function abort() {
   if (C.mode !== 'parked') Music.scene('garden');
   soundOff(); document.body.classList.remove('sled-on'); if (hud) hud.hidden = true; if (mini) mini.hidden = true;

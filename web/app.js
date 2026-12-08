@@ -9,6 +9,21 @@ import * as THREE from 'three';
        arrive at the host in one burst */
     const go = () => window.__netSlot && !/^(data|blob):/.test(url) ? window.__netSlot(() => new Promise(res => once(res))) : once(() => {});
     go(); return null; }; }
+// 8 Dec: phones – big pictures are scaled down before they go to the graphics chip (1024 px at most; 512 after the picture was
+// lost once), so the manor needs far less memory and the browser doesn't throw the page out. Both ways three.js loads pictures.
+{ const lowMem = (() => { try { return !!sessionStorage.getItem('stm-manor-lowmem'); } catch (e) { return false; } })();
+  const cap = () => Comfort.touch ? (lowMem ? 512 : 1024) : 0;
+  const L1 = THREE.ImageLoader.prototype.load;
+  THREE.ImageLoader.prototype.load = function (url, onLoad, onProgress, onError) {
+    return L1.call(this, url, img => { const c = cap(), w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, m = Math.max(w, h);
+      if (c && m > c) { try { const k = c / m, cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k)); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); img = cv; } catch (e) {} }
+      if (onLoad) onLoad(img); }, onProgress, onError); };
+  const B0 = THREE.ImageBitmapLoader.prototype.load;
+  THREE.ImageBitmapLoader.prototype.load = function (url, onLoad, onProgress, onError) {
+    return B0.call(this, url, bmp => { const c = cap(), m = bmp ? Math.max(bmp.width, bmp.height) : 0;
+      if (c && m > c && typeof createImageBitmap === 'function') { const k = c / m;
+        createImageBitmap(bmp, { resizeWidth: Math.max(1, Math.round(bmp.width * k)), resizeHeight: Math.max(1, Math.round(bmp.height * k)), resizeQuality: 'medium' }).then(s => { try { bmp.close(); } catch (e) {} if (onLoad) onLoad(s); }, () => { if (onLoad) onLoad(bmp); });
+      } else if (onLoad) onLoad(bmp); }, onProgress, onError); }; }
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -99,7 +114,7 @@ function fail(msg) { const e = $('#err'); e.hidden = false; e.textContent = msg;
 // ---------------------------------------------------------------- renderer
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !Comfort.touch, powerPreference: 'high-performance' });   /* 8 Dec: no multisampled back buffer on phones – the picture goes through the composer anyway, and it saves memory */
 } catch (e) { fail('This walkthrough needs WebGL. Try another browser or device.'); throw e; }
 let DPR = Math.min(window.devicePixelRatio || 1, 1.5);
 renderer.setPixelRatio(DPR);
@@ -278,7 +293,7 @@ deco.forEach(([x, z, h]) => circ(x, z, h * 0.36));
 Bulbs.add(garden, { x: RoomFacts.FOREST_AT.x, z: RoomFacts.FOREST_AT.z, where: 'garden', open: () => RoomFacts.showForest(), pooled: true });
 Bulbs.add(garden, { x: RoomFacts.CONFLICT_AT.x, z: RoomFacts.CONFLICT_AT.z, where: 'garden', open: () => RoomFacts.showConflict(), pooled: true }); circ(RoomFacts.CONFLICT_AT.x, RoomFacts.CONFLICT_AT.z, 0.25);   // 7 Dec: children in conflict, by the stable
 Bulbs.add(garden, { x: RoomFacts.HABITS_AT.x, z: RoomFacts.HABITS_AT.z, y0: 0.5, where: 'garden', open: () => RoomFacts.showHabits(), pooled: true }); circ(RoomFacts.HABITS_AT.x, RoomFacts.HABITS_AT.z, 0.25);   // 7 Dec: habits, in the gym
-Bulbs.add(garden, { x: Mailbox.AT.x + 0.9, z: Mailbox.AT.z + 0.75, where: 'garden', open: () => Mailbox.showFact(), pooled: true }); circ(Mailbox.AT.x + 0.9, Mailbox.AT.z + 0.75, 0.25);   // 7 Dec: the mailbox's flyer in a bulb
+Bulbs.add(garden, { x: 0.8, z: 23.5, where: 'garden', open: () => Mailbox.showFact(), pooled: true }); circ(0.8, 23.5, 0.25);   /* 8 Dec: on the path up to the house */   // 7 Dec: the mailbox's flyer in a bulb
 Bulbs.add(garden, { x: Pump.AT.x + 1.1, z: Pump.AT.z + 0.5, where: 'garden', open: () => Pump.showFact(), pooled: true }); circ(Pump.AT.x + 1.1, Pump.AT.z + 0.5, 0.25);   // and the water pump's
 for (const f of GardenFacts.LIST) { Bulbs.add(garden, { x: f.x, z: f.z, where: 'garden', open: f.show, pooled: true }); circ(f.x, f.z, 0.25); }   // click the bulb for the fact
 circ(RoomFacts.FOREST_AT.x, RoomFacts.FOREST_AT.z, 0.25);   // 6 Dec (evening): the forest flyer's bulb
@@ -368,12 +383,12 @@ const flake = canvasTex(32, 32, (g) => { const gr = g.createRadialGradient(16, 1
 const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ map: flake, size: 0.12, transparent: true, depthWrite: false, color: 0xffffff }));
 snow.frustumCulled = false; garden.add(snow);
 Valley.build(garden, { pad: Heli.PAD, clear: (x, z) => Car.routeDist(x, z) < 14 || Jet.clears(x, z, 20) });
-Jet.build(garden, { say: m => { hint.textContent = m; }, fade: fn => fadeTo(fn), flash: () => { fadeEl.style.background = '#000'; fadeEl.style.opacity = 0.85; setTimeout(() => { fadeEl.style.opacity = 0; }, 250); }, onSpace: k => { spaceK = k; }, onHome: () => { Object.assign(player, { x: -52, z: 21, yaw: -2.0, pitch: 0.02 }); } });
+Jet.build(garden, { say: m => { hint.textContent = m; }, fade: fn => fadeTo(fn), flash: () => { fadeEl.style.background = '#000'; fadeEl.style.opacity = 0.85; setTimeout(() => { fadeEl.style.opacity = 0; }, 250); }, onSpace: k => { spaceK = k; }, onHome: () => atGate() });   /* 8 Dec: Take me home ends at the garden gate */
 Car.setup({ scene: garden, env: null, floor: (x, z) => gardenHeight(x, z), gardenOk: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 1.5 && !blocked(x, z, colliders, 0.95), gardenEnd: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 0.8 && !blocked(x, z, colliders, 0.45), say: m => { hint.textContent = m; },
-  fade: (fn, msg) => fadeTo(fn, msg), onDone: () => { player.x = Car.PORT.x + 4.6; player.z = Car.PORT.z + 2.2; player.yaw = -2.0; player.pitch = -0.05; } });
+  fade: (fn, msg) => fadeTo(fn, msg), onDone: btn => { if (btn) return atGate(); player.x = Car.PORT.x + 4.6; player.z = Car.PORT.z + 2.2; player.yaw = -2.0; player.pitch = -0.05; } });
 let sledCols_ = null; const sledCols = () => sledCols_ || (sledCols_ = colliders.filter(c => !(c.r !== undefined && Math.hypot(c.x - Sled.PARK.x, c.z - Sled.PARK.z) < 1.6)));   // (not the sled's own spot)
 Sled.setup({ scene: garden, groundMat, trees: allTrees, bend: [imG, imS], routeDist: (x, z) => Car.routeDist(x, z), blocked: (x, z) => (x > Car.PORT.x - 3.7 && x < Car.PORT.x + 3.7 && z > Car.PORT.z - 2.5 && z < Car.PORT.z + 2.5) || blocked(x, z, sledCols(), 0.7),   /* 6 Dec (evening): and round the carport, not through the car */ say: m => { hint.textContent = m; },   // 6 Dec: Valkyrie
-  fade: (fn, msg) => fadeTo(fn, msg), onDone: () => { player.x = Sled.PARK.x - 2.4; player.z = Sled.PARK.z + 3.2; player.yaw = 0.5; player.pitch = -0.08; } });
+  fade: (fn, msg) => fadeTo(fn, msg), onDone: () => atGate() });
 Kitten.build(garden, (x, z) => z > 4.5 && Math.hypot(x, z + 6) < FOREST_R - 3 && !onRoad(x, z) && !blocked(x, z, colliders, 0.35));   // 5 Dec: the kitten in the garden
 Roof.build(garden);   // 5 Dec: the roof top with the lift house
 // 5 Dec: how high things stand in the garden and beyond, for the helicopter (it always flies over them)
@@ -388,7 +403,8 @@ function heliFloor(x, z) {
   if (rr > 90) h = Math.max(h, Valley.heightAt(x, z));
   return h;
 }
-const heliPad = Heli.setup({ floor: (x, z) => heliFloor(x, z), scene: garden, say: m => { hint.textContent = m; }, onDone: () => { player.x = Heli.PAD.x - 8.5; player.z = Heli.PAD.z; player.yaw = Math.PI / 2; player.pitch = 0.05; hint.textContent = 'Welcome back. Press the helicopter to fly again.'; } });
+const heliPad = Heli.setup({ floor: (x, z) => heliFloor(x, z), scene: garden, say: m => { hint.textContent = m; }, onDone: () => { atGate(); hint.textContent = 'Welcome back to the garden gate'; } });
+function atGate() { const j = SCENES.garden.jumps['Garden gate']; Object.assign(player, { x: j[0], z: j[1], yaw: j[2], pitch: -0.02 }); }   // 8 Dec: where every "Take me home" ends
 circ(Heli.PAD.x - 0.6, Heli.PAD.z, 3.2); circ(Heli.PAD.x + 3.6, Heli.PAD.z, 1.1); circ(Heli.PAD.x + 5.6, Heli.PAD.z, 0.9);   // you walk all round the parked helicopter (nose towards the garden, tail towards the forest)
 Lights.register({ id: 'padLights', name: 'the helipad lights', scene: 'garden', meshes: [], set: on => heliPad.lamp.color.setRGB(on ? 1.6 : 0.15, on ? 1.7 : 0.15, on ? 2.6 : 0.2) });
 const moonBase = new THREE.Vector3();
@@ -1310,7 +1326,16 @@ setScene('garden', 0, 34, 0);
 const clock = new THREE.Clock();
 const tmpV = new THREE.Vector3();
 let started = false;
+// 8 Dec: if the phone takes the picture away (too little memory, or the browser was in the background for long), wait for it
+// to come back; if it doesn't, load the page again once, in the simplest picture quality.
+let ctxLost = false;
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ctxLost = true; keys.clear(); held.clear(); hint.textContent = 'One moment – the picture is coming back…';
+  setTimeout(() => { if (!ctxLost) return; try { if (sessionStorage.getItem('stm-manor-ctx')) { hint.textContent = 'The picture stopped. Please reload the page.'; return; } sessionStorage.setItem('stm-manor-ctx', '1'); sessionStorage.setItem('stm-manor-lowmem', '1'); } catch (er) {} location.reload(); }, 3000); });
+canvas.addEventListener('webglcontextrestored', () => { ctxLost = false; hint.textContent = ''; resize(); });
+setTimeout(() => { try { sessionStorage.removeItem('stm-manor-ctx'); } catch (e) {} }, 90000);   // ran fine for a while: a later loss may reload again
+document.addEventListener('visibilitychange', () => { if (document.hidden) { keys.clear(); held.clear(); Comfort.joy.x = Comfort.joy.y = 0; } });
 function frame() {
+  if (ctxLost) { clock.getDelta(); requestAnimationFrame(frame); return; }
   const raw = clock.getDelta(), dt = Math.min(raw, 0.05), t = clock.elapsedTime;
   Comfort.tick(raw);
   if (pendingJump && !busy) jumpTo(...pendingJump);

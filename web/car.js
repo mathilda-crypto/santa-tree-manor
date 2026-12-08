@@ -205,7 +205,7 @@ function buildHud() {
   hud.addEventListener('pointerdown', e => e.stopPropagation());
   const fb = hud.querySelector('.hh-fast'); fb.onclick = () => { fastOn = !fastOn; fb.setAttribute('aria-pressed', fastOn); fb.textContent = fastOn ? '⏩ Faster: on' : '⏩ Faster'; };
   hud.querySelector('.hh-turn').onclick = () => { if (Math.abs(C.v) > 6) { say('Slow down first'); return; } C.v = 0; C.turn = { left: Math.PI, t: 0, dir: 0 }; };
-  hud.querySelector('.hh-land').onclick = () => home();
+  hud.querySelector('.hh-land').onclick = () => home(true);   // 8 Dec: the button takes you to the garden gate
   mini = document.createElement('button'); mini.type = 'button'; mini.className = 'panel hh-mini'; mini.hidden = true; mini.textContent = '🚗 Car panel'; document.body.appendChild(mini);
   hud.querySelector('.hh-x').onclick = () => { hud.hidden = true; if (C.mode !== 'parked') mini.hidden = false; };
   mini.onclick = () => { mini.hidden = true; if (C.mode !== 'parked') hud.hidden = false; };
@@ -216,7 +216,7 @@ function buildHud() {
     const end = () => { d = null; hud.classList.remove('dragging'); }; hud.addEventListener('pointerup', end); hud.addEventListener('pointercancel', end); hud.addEventListener('lostpointercapture', end); }
 }
 export function start() { if (C.mode !== 'parked') return; C.mode = 'driving'; C.left = false; C.turn = null; C.t = 0; C.v = 0; C.camYaw = C.h + 2.3; C.camPitch = 0.22;   /* you see the car from the side front first; the camera swings behind as you drive */ hud.hidden = false; mini.hidden = true; say('The engine starts. Hold ↑ and it follows the road · ← → to steer yourself'); try { startSound(); } catch (e) {} }
-function home() { const done = () => { abort(); if (opts.onDone) opts.onDone(); }; if (opts.fade) opts.fade(done, 'Back home under the carport'); else done(); }
+function home(btn) { const done = () => { abort(); if (opts.onDone) opts.onDone(!!btn); }; if (opts.fade) opts.fade(done, btn ? 'Home again – the garden gate' : 'Back home under the carport'); else done(); }
 export function abort() { stopDrive(); document.body.classList.remove('car-on'); if (hud) hud.hidden = true; if (mini) mini.hidden = true; C.mode = 'parked'; C.turn = null; C.x = PARK.x; C.z = PARK.z; C.h = PARK.h; C.v = 0; C.steer = 0; C.y = opts.floor ? opts.floor(C.x, C.z) : 0; place(); }
 
 // ---------------------------------------------------------------- driving
@@ -261,8 +261,10 @@ export function update(dt, want, joy, dragging) {
   if (C.v > top) C.v += (top - C.v) * Math.min(1, dt * 2);
   const maxSteer = 0.55 / (1 + Math.abs(C.v) * 0.07);
   let sIn = Math.max(-1, Math.min(1, s));
-  const inG = opts.gardenOk && opts.gardenOk(C.x, C.z), ah = Math.abs(sIn) < 0.05 && C.v > 1 && !C.turn && !(inG && Math.hypot(C.x - PORT.x, C.z - PORT.z) < 14) ? assistHeading(C.x, C.z, C.v < 0 ? wrap(C.h + Math.PI) : C.h, C.v) : null;
-  if (ah !== null) { const want = C.v < 0 ? wrap(ah + Math.PI) : ah; sIn = Math.max(-1, Math.min(1, wrap(want - C.h) * 2.2 * Math.sign(C.v))); }   // hands off the arrows: the car follows the road
+  const touchOn = document.body.classList.contains('touchui');   // 8 Dec: with the joystick the road keeps helping while you steer, and a stuck car is set back on the road
+  const inG = opts.gardenOk && opts.gardenOk(C.x, C.z), ah = (touchOn ? Math.abs(sIn) < 0.75 : Math.abs(sIn) < 0.05) && C.v > 1 && !C.turn && !(inG && Math.hypot(C.x - PORT.x, C.z - PORT.z) < (touchOn ? 6 : 14)) ? assistHeading(C.x, C.z, C.v < 0 ? wrap(C.h + Math.PI) : C.h, C.v) : null;
+  if (ah !== null) { const want = C.v < 0 ? wrap(ah + Math.PI) : ah, as = Math.max(-1, Math.min(1, wrap(want - C.h) * 2.2 * Math.sign(C.v)));
+    sIn = touchOn ? Math.max(-1, Math.min(1, as * (1 - Math.min(1, Math.abs(sIn) * 1.3)) + sIn)) : as; }   // hands off the arrows: the car follows the road
   C.steer += (sIn * maxSteer - C.steer) * Math.min(1, dt * 6);
   C.h = wrap(C.h + C.v * Math.tan(C.steer) / 2.33 * dt);
   const fx = Math.sin(C.h), fz = -Math.cos(C.h), st = C.v * dt, nx = C.x + fx * st, nz = C.z + fz * st;
@@ -273,6 +275,11 @@ export function update(dt, want, joy, dragging) {
   else if (Math.abs(nz - C.z) > 0.004 * Math.abs(st) + 1e-4 && fits(C.x, nz, C.h)) { C.z = nz; C.v *= 0.97; }   /* so against a wall the speed drops to 0 */
   else if ((() => { for (const dh of [0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.25, -1.25]) { const hx = C.x + Math.sin(C.h + dh) * st, hz = C.z - Math.cos(C.h + dh) * st; if (fits(hx, hz, C.h + dh * Math.min(1, dt * 5))) { C.x = hx; C.z = hz; C.h = wrap(C.h + dh * Math.min(1, dt * 5)); C.v *= 0.985; return true; } } return false; })()) {}   // slide round a post or a corner
   else { C.v *= 0.3; if (Math.abs(C.v) < 0.3) C.v = 0; }   // the wall: stop (back out with ↓)
+  if (touchOn) {   // 8 Dec: pushing the joystick but going nowhere for over a second: back on the road, facing the way you were heading
+    if (Math.abs(f) > 0.3) { C.stT = (C.stT || 0) + dt; C.stD = (C.stD || 0) + Math.hypot(C.x - (C.px === undefined ? C.x : C.px), C.z - (C.pz === undefined ? C.z : C.pz)); } else { C.stT = 0; C.stD = 0; }
+    C.px = C.x; C.pz = C.z;
+    if (C.stT > 1.2) { if (C.stD < 0.5 && ROUTE.length) rescue(f < 0); C.stT = 0; C.stD = 0; }
+  }
   const ground = opts.gardenOk && opts.gardenOk(C.x, C.z) && opts.floor ? opts.floor(C.x, C.z) : deckY(C.x, C.z);
   C.y += (ground - C.y) * Math.min(1, dt * 10);
   C.spin -= st / 0.325;
@@ -280,6 +287,15 @@ export function update(dt, want, joy, dragging) {
   place();
   if (!dragging) C.camYaw += wrap(C.h - C.camYaw) * Math.min(1, dt * Math.min(2.2, 0.05 + Math.abs(C.v) * 0.35));
   hud.querySelector('.hh-read').textContent = `${Math.round(Math.abs(C.v) * 3.6)} km/h${C.v < -0.5 ? ' · reverse' : ''}${C.x > CITY.x0 ? ' · in the city' : C.x > 300 ? ' · over the bridge' : !inGarden ? ' · on the road' : ''}`;
+}
+function rescue(reversing) {   // the nearest free place on the road, the nose the way you were going
+  const r = routeAt(C.x, C.z), goH = reversing ? wrap(C.h + Math.PI) : C.h;
+  for (const ds of [0, 3, -3, 6, -6, 10, -10, 16, -16, 24, -24]) {
+    const s = Math.max(4, r.s + ds), [px, pz] = routePoint(s), [ax, az] = routePoint(s + 2), [bx, bz] = routePoint(s - 2);
+    let hh = Math.atan2(ax - bx, -(az - bz)); if (Math.cos(wrap(hh - goH)) < 0) hh = wrap(hh + Math.PI);
+    if (bodyOk(px, pz, hh)) { C.x = px; C.z = pz; C.h = hh; C.v = 0; C.steer = 0; C.px = px; C.pz = pz; say('Back on the road – push the joystick to drive on'); return true; }
+  }
+  return false;
 }
 // the chase camera: behind and a little above, turned by dragging
 export function camera(cam, look) {

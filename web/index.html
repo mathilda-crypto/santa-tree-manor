@@ -155,7 +155,7 @@ body.in-studio header.panel{display:none}
 // after a short, growing wait. manor.js is all the manor's code in one file (scripts/tools/build.mjs); app.js and the other
 // modules are its source.
 (function () {
-  var V = '20261207-2122';   /* 7 Dec (night): the build stamp (scripts/tools/build.mjs writes it), so a new upload is never served from an old cache */
+  var V = '20261208-0629';   /* 7 Dec (night): the build stamp (scripts/tools/build.mjs writes it), so a new upload is never served from an old cache */
   /* 7 Dec (night): the manor starts first; the decoration pictures and the quotes (~0.7 MB) follow right after, and the tree's
      decorations go on when they arrive (decorate.js waits for 'stm-deco-ready') */
   var list = ['st/config.js', 'manor.js', 'st/deco-img.js', 'st/deco-premium.js', 'st/deco-photo.js', 'st/deco.js', 'st/deco-names.js', 'st/quotes.js'];
@@ -174,6 +174,8 @@ body.in-studio header.panel{display:none}
 /* 7 Dec (night): phones – the controls in two low rows (about 40 % lower than before), resting on the bottom edge where the
    company line was. The company line, terms and privacy open from the small "i" button. */
 #info{display:none}
+/* 8 Dec: phones – the page itself never scrolls, bounces or zooms under the manor */
+html,body{overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
 @media(max-width:650px){
   html body footer.company{display:none}
   html body.show-foot footer.company{display:block;left:8px;right:8px;bottom:calc(var(--nav-h,96px) + 16px + env(safe-area-inset-bottom));border-radius:12px;padding:10px 12px;font-size:11px;box-shadow:0 8px 26px rgba(0,0,0,.5);z-index:6;background:rgba(14,30,22,.97)}
@@ -201,6 +203,7 @@ body.in-studio header.panel{display:none}
   if (info) info.addEventListener('click', function () { var on = document.body.classList.toggle('show-foot'); info.setAttribute('aria-expanded', on ? 'true' : 'false'); info.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   function h() { if (nav) document.documentElement.style.setProperty('--nav-h', nav.offsetHeight + 'px'); }
   h(); addEventListener('resize', h); setInterval(h, 2000);
+  ['gesturestart', 'gesturechange'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });   /* 8 Dec: no pinch-zoom of the whole page on iPhone */
 })();
 </script>
 </body>
