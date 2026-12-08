@@ -111,7 +111,7 @@ export function build({ scene, env }) {
     const put = (name, x, z, ry = 0, y = R.y0) => { const src = set.getObjectByName(name); if (!src) return null; const o = src.clone(true); o.position.set(x, y, z); o.rotation.y = ry; o.traverse(m => { if (m.isMesh) m.material = own(m.material); }); g.add(o); return o; };
     // four loungers facing the screen
     let saved = []; try { saved = JSON.parse(localStorage.getItem(KEY + '-loungers') || '[]'); } catch (e) {}
-    [[12.9, -7.9], [12.9, -5.7], [15.6, -9.0], [15.6, -4.6]].forEach(([x, z], i) => {
+    [[12.45, -8.0], [12.45, -5.6], [15.95, -9.0], [15.95, -4.6]] /* 8 Dec: the two rows stand further apart, so you can walk between the chairs */.forEach(([x, z], i) => {
       const o = put('Lounger', x, z), st = saved[i] || { ry: 0, pose: 0 };
       // the back and the head rest turn about the hinge at the head end of the seat
       const pivot = new THREE.Group(); pivot.position.set(-0.4, 0.66, 0); o.add(pivot); o.updateMatrixWorld(true);
