@@ -164,7 +164,7 @@ function pillows(g, sofa, env) {
   sofa.updateMatrixWorld(true);
   const cush = []; sofa.traverse(o => { if (o.isMesh && /^Cushion/.test(o.name)) cush.push(o); });
   const along = new THREE.Vector3(1, 0, 0).applyQuaternion(sofa.quaternion), depth = new THREE.Vector3(0, 0, 1).applyQuaternion(sofa.quaternion);
-  const add = (obj, base) => { obj.traverse(m => { if (m.isMesh) m.userData.pillow = PIL.length; }); PIL.push({ obj, base: base.clone(), y0: obj.position.y, sofa: sofa.position.clone(), along, depth }); };
+  const add = (obj, base) => { obj.traverse(m => { if (m.isMesh) m.userData.pillow = PIL.length; }); PIL.push({ obj, base: base.clone(), y0: obj.position.y, b0: base.clone().sub(sofa.position).dot(depth), sofa: sofa.position.clone(), along, depth }); };
   cush.forEach(c => { const wp = new THREE.Vector3(), wq = new THREE.Quaternion(), ws = new THREE.Vector3(); c.matrixWorld.decompose(wp, wq, ws); g.attach(c); add(c, wp); });   // lifted out of the sofa, so each can move on its own
   if (!cush.length) return;
   velvet = velvet || new THREE.MeshPhysicalMaterial({ color: 0x05200f, roughness: 0.88, sheen: 1, sheenColor: new THREE.Color(0x2c6a42), sheenRoughness: 0.4, envMap: env || null, envMapIntensity: 0.3, emissive: 0x010804 });   /* darker velvet */
@@ -184,8 +184,9 @@ export function pillowMove(ray) {
   if (!pilGrab || !ray.ray.intersectPlane(plane, _h)) return; const { p } = pilGrab;
   if (!pilGrab.moved && Math.hypot(_h.x - pilGrab.sx, _h.y - pilGrab.sy, _h.z - pilGrab.sz) < 0.04) return; pilGrab.moved = true;
   const want = _h.clone().add(pilGrab.off), d = want.clone().sub(p.sofa);
-  const a = Math.max(-0.95, Math.min(0.95, d.dot(p.along))), b = p.obj.position.clone().sub(p.sofa).dot(p.depth);   // along the seat …
-  const y = Math.max(p.y0 - 0.2, Math.min(p.y0 + 0.06, want.y));   // … and down into it, up to 20 cm (or a touch up)
+  const a = Math.max(-0.95, Math.min(0.95, d.dot(p.along)));   // along the seat …
+  const y = Math.max(p.y0 - 0.2, Math.min(p.y0 + 0.06, want.y));   // … and down, up to 20 cm (or a touch up)
+  const b = p.b0 + Math.max(0, p.y0 - y) * 1.15;   /* lower down it comes forwards onto the seat, so it stays on the outside of the sofa instead of sinking into the back */
   p.obj.position.set(p.sofa.x, y, p.sofa.z).addScaledVector(p.along, a).addScaledVector(p.depth, b);
 }
 export function pillowDrop() { if (!pilGrab) return null; const m = pilGrab.moved; pilGrab = null; return m ? '' : 'Press and drag a cushion to move it along the sofa, or down into it'; }
