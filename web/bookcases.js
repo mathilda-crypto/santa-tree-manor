@@ -44,14 +44,18 @@ export function hallReady(c) {
     glow: new THREE.MeshBasicMaterial({ map: gradientTex(), color: new THREE.Color(1.05, 1.0, 0.95) }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0xe8f2ea, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.12, envMap: env, envMapIntensity: 1.2, depthWrite: false })
   };
-  const box = (parent, x, y, z, w, h, d, mat, gx = 0, gy = 0, gz = 0) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w * S, h * S, d * SZ), mat);
-    m.position.set((x - gx) * S, -(y - gy) * S, (z - gz) * SZ); parent.add(m); return m;
-  };
-  PLACES.forEach((pl, i) => {
-    const root = new THREE.Group(); root.position.set(pl.x, FLOOR * S, pl.z); root.rotation.y = pl.r;
+  PLACES.forEach((pl, i) => make(c.scene, M, pl, i));
+}
+// 8 Dec: one bookcase, also used for the three white ones in the Think, Feel & Dream room (extra(), below)
+const box = (parent, x, y, z, w, h, d, mat, gx = 0, gy = 0, gz = 0) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w * S, h * S, d * SZ), mat);
+  m.position.set((x - gx) * S, -(y - gy) * S, (z - gz) * SZ); parent.add(m); return m;
+};
+function make(scene, M, pl, i) {
+  {
+    const root = new THREE.Group(); root.position.set(pl.x, FLOOR * S + (pl.y || 0), pl.z); root.rotation.y = pl.r;
     root.translateZ(BACK * SZ);                 // the drawing's z = 0 sits BACK in front of the wall
-    c.scene.add(root);
+    scene.add(root);
     const B = (...a) => box(root, ...a);
     B(0, -13, -45, 223, 352, 12, M.sage);
     for (const x of [-106, 106]) B(x, -12, 0, 15, 350, 100, M.sage);
@@ -85,7 +89,23 @@ export function hallReady(c) {
     parts.push(part);
     door.traverse(o => { if (o.isMesh) { o.userData.bc = { part, what: 'door' }; pickables.push(o); } });
     drawers.forEach((d, k) => d.g.traverse(o => { if (o.isMesh) { o.userData.bc = { part, what: 'drawer', k }; pickables.push(o); } }));
-  });
+    return root;
+  }
+}
+// a white bookcase of the same make somewhere else (pl: { x, y, z, r }); returns its group. Shelf tops: SHELF_Y above its floor.
+export const SHELF_Y = SHELVES.map(y => (FLOOR - (y - 3)) * S), INNER_W = 198 * S;
+let whiteM = null;
+export function extra(scene, env, pl) {
+  whiteM = whiteM || {
+    sage: new THREE.MeshStandardMaterial({ color: color('#f3f0e8'), roughness: 0.55, emissive: color('#55524b'), envMap: env, envMapIntensity: 0.25 }),
+    dark: new THREE.MeshStandardMaterial({ color: color('#e3dfd4'), roughness: 0.55, emissive: color('#4d4a43') }),
+    cream: new THREE.MeshStandardMaterial({ color: color('#e8dcc0'), roughness: 0.5, emissive: color('#4a4434') }),
+    wood: new THREE.MeshStandardMaterial({ color: color('#efebe1'), roughness: 0.5, emissive: color('#55524b') }),
+    brass: new THREE.MeshStandardMaterial({ color: color('#c99a48'), metalness: 0.9, roughness: 0.3, envMap: env, emissive: color('#2a1a06') }),
+    glow: new THREE.MeshBasicMaterial({ map: gradientTex(), color: new THREE.Color(1.05, 1.0, 0.95) }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0xe8f2ea, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.12, envMap: env, envMapIntensity: 1.2, depthWrite: false })
+  };
+  return make(scene, whiteM, pl, 100 + parts.length);
 }
 // a mount point inside a drawer (for a hidden card): returns the drawer group and a local position on its bottom
 export function drawerMount(i, k) {

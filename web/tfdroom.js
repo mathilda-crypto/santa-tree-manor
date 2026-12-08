@@ -10,6 +10,7 @@ import * as Lights from './lights.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Matcha from './matcha.js';
+import * as Books from './bookcases.js';
 
 export const ROOM = { x0: 10.9, x1: 18.5, z0: -2.0, z1: 5.8, y0: 3.6, h: 3.7 };
 const C = { x: 14.0, z: 1.9 };   // the middle of the sitting group
@@ -109,20 +110,33 @@ export function build({ scene, env, door }) {
     const put = (name, x, z, ry = 0, y = y0, sc = 1) => { const src = set.getObjectByName(name); if (!src) return null; const o = src.clone(true); o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(sc); o.traverse(m => { if (m.isMesh) m.material = own(m.material); }); g.add(o); return o; };
     const block = (x0, x1, z0, z1) => obstacles.push({ x0, x1, z0, z1, level: 1 });
     // the sitting group: sofas facing each other across the marble table
-    put('TFD_Sofa', C.x, C.z - 1.45, 0); block(C.x - 1.15, C.x + 1.15, C.z - 1.95, C.z - 0.97);
-    put('TFD_Sofa', C.x, C.z + 1.45, Math.PI); block(C.x - 1.15, C.x + 1.15, C.z + 0.97, C.z + 1.95);
+    /* 8 Dec: the sofas stand 40 cm further from the table, so you can walk between sofa and table */
+    put('TFD_Sofa', C.x, C.z - 1.85, 0); block(C.x - 1.15, C.x + 1.15, C.z - 2.35, C.z - 1.37);
+    put('TFD_Sofa', C.x, C.z + 1.85, Math.PI); block(C.x - 1.15, C.x + 1.15, C.z + 1.37, C.z + 2.35);
     put('TFD_Table', C.x, C.z); block(C.x - 0.75, C.x + 0.75, C.z - 0.48, C.z + 0.48);
     Matcha.build({ scene, env, x: C.x - 0.36, y: y0 + 0.47, z: C.z, ry: -Math.PI / 2 + 0.1 });   /* 8 Dec: the new present (matcha.js) in place of the lime box; its front towards the doorway */
-    put('TFD_Roses', C.x + 0.42, C.z + 0.1, 0, y0 + 0.47);
+    /* 8 Dec: the roses are replaced by a flower place like the balcony's (flowers.js): click it to choose the flowers */
     // the lit niche between the windows, the desk by the window, the vitrine in the corner, the shelves by the doorway
-    put('TFD_Niche', ROOM.x1 - 0.17, C.z, -Math.PI / 2);
+    // 8 Dec: the niche, the vitrine and the built-in shelves are now three white bookcases of the hall's make (bookcases.js), all the
+    // same height, with the same presents in them as before (their colours kept), set out on the four shelves
+    const fill = (name, pl, re, perShelf) => {
+      const bc = Books.extra(scene, env, { ...pl, y: y0 }), src = set.getObjectByName(name); if (!src) return;
+      const items = src.children.filter(o => re.test(o.name)).slice(0, perShelf * 4);
+      items.forEach((it, n) => { const o = it.clone(true); o.traverse(m => { if (m.isMesh) m.material = own(m.material); });
+        const row = Math.floor(n / perShelf), col = n % perShelf, k = Math.min(1, (Books.INNER_W - 0.2) / perShelf / 0.3);
+        /* the pieces keep their own scale and offset (the packed models carry these on the node), so each is wrapped and set down by its bounding box */
+        const w = new THREE.Group(); o.rotation.set(0, 0, 0); o.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(o);
+        o.position.x -= (bb.min.x + bb.max.x) / 2; o.position.y -= bb.min.y; o.position.z -= (bb.min.z + bb.max.z) / 2; w.add(o);
+        w.position.set((col - (perShelf - 1) / 2) * (Books.INNER_W - 0.16) / perShelf, Books.SHELF_Y[row] - 205.5 * 1.6 / 248, 0.02); w.scale.setScalar(k); bc.add(w); });
+    };
+    fill('TFD_Niche', { x: ROOM.x1 - 0.03, z: C.z, r: -Math.PI / 2 }, /^(NGift|NVase)/, 3); block(ROOM.x1 - 0.55, ROOM.x1, C.z - 0.85, C.z + 0.85);
     put('TFD_Desk', 16.95, -0.15, -Math.PI / 2); put('TFD_Chair', 17.65, -0.15, -Math.PI / 2); block(16.55, 18.0, -0.85, 0.55);
-    put('TFD_Vitrine', ROOM.x1 - 0.27, 5.15, -Math.PI / 2); block(17.9, ROOM.x1, 4.55, 5.75);
-    put('TFD_Shelves', 12.1, ROOM.z0 + 0.2, 0, y0, 0.82); block(11.0, 13.2, ROOM.z0, ROOM.z0 + 0.4);   // clear of the folded leaves of the opening to the X-In room
-    // garlands, the chandelier, candles on the sills
-    put('TFD_Garland', 12.1, ROOM.z0 + 0.25, 0, y0 + 2.32, 0.82);
-    put('TFD_Garland', ROOM.x1 - 0.2, C.z, Math.PI / 2, y0 + 2.98, 0.6);
-    put('TFD_Garland', ROOM.x1 - 0.27, 5.15, Math.PI / 2, y0 + 2.4, 0.45);
+    fill('TFD_Vitrine', { x: ROOM.x1 - 0.03, z: 4.85, r: -Math.PI / 2 }, /^(VBox|Candle)/, 3); block(ROOM.x1 - 0.55, ROOM.x1, 4.0, 5.7);
+    fill('TFD_Shelves', { x: 12.1, z: ROOM.z0 + 0.03, r: 0 }, /^(SGift(?!Top)|SJar)/, 4); block(11.25, 12.95, ROOM.z0, ROOM.z0 + 0.55);
+    // garlands on top of the three bookcases, the chandelier, candles on the sills
+    put('TFD_Garland', 12.1, ROOM.z0 + 0.28, 0, y0 + 2.64, 0.5);
+    put('TFD_Garland', ROOM.x1 - 0.28, C.z, Math.PI / 2, y0 + 2.64, 0.5);
+    put('TFD_Garland', ROOM.x1 - 0.28, 4.85, Math.PI / 2, y0 + 2.64, 0.5);
     put('TFD_Chandelier', C.x, C.z, 0, y0 + ROOM.h);
     for (const x of [11.3, 14.0, 16.7]) put('TFD_Hurricane', x, ROOM.z1 - 0.1, 0, y0 + 0.78);
     for (const z of [-0.05, 3.85]) put('TFD_Hurricane', ROOM.x1 - 0.1, z, 0, y0 + 0.78);

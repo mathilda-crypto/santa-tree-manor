@@ -15,7 +15,8 @@ const DEF = [[-2.7, 3.6, -6.05, 0.25, 'original'], [2.7, 3.6, -6.05, -0.25, 'ori
   [-16.55, 0.02, -0.15, 0.6, 'original', 1, 0.75],
   // 7 Dec: the Christmas salon and the library: where the amaryllis and the coffee-table plant stood, the balcony's arrangement, changeable
   [15.72, 0.465, 1.56, 0.3, 'original', 1, 0.3], [11.3, 0.8, 5.68, Math.PI, 'original', 1, 0.3], [16.7, 0.8, 5.68, Math.PI, 'original', 1, 0.3],
-  [13.75, 0.465, -8.6, 0.2, 'original', 1, 0.3], [15.75, 0.62, -10.55, 0.4, 'original', 1, 0.36], [11.3, 0.8, -11.28, 0, 'original', 1, 0.3], [16.7, 0.8, -11.28, 0, 'original', 1, 0.3]];   // 7 Dec: the big pot by the dining-room stove: the balcony's bouquet too (its old berry greenery is still a choice)
+  [13.75, 0.465, -8.6, 0.2, 'original', 1, 0.3], [15.75, 0.62, -10.55, 0.4, 'original', 1, 0.36], [11.3, 0.8, -11.28, 0, 'original', 1, 0.3], [16.7, 0.8, -11.28, 0, 'original', 1, 0.3],
+  [14.5, 3.6 + 0.47, 2.0, 0.3, 'original', 1, 0.3]];   // 8 Dec: on the marble table in the Think, Feel & Dream room, in place of the roses   // 7 Dec: the big pot by the dining-room stove: the balcony's bouquet too (its old berry greenery is still a choice)
 const BALCONY = { x0: -8.6, x1: 8.6, z0: -11.8, z1: -6.1 };   // where a balcony arrangement may stand
 
 let spots = DEF.map(([x, y, z, ry, k, table, sc]) => ({ x, y, z, ry, k, table: !!table, sc: sc || 1 }));
