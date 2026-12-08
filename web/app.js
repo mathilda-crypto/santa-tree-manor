@@ -727,7 +727,7 @@ const JUMP_MENU = {
     ['boutique', 'The studio', 'Christmas cards'], ['boutique', 'The lift', 'Lift'], ['boutique', 'The stone room', 'Stone room']],
   Upstairs: [['boutique', 'Balcony'], ['boutique', 'The X-In room', 'X-In room'], ['boutique', 'The Think, Feel & Dream room', 'Think, Feel & Dream room'], ['boutique', 'The white bedroom', 'White bedroom'], ['boutique', 'The travel room', 'Travel room']],
   Below: [['giftroom', 'Santa’s gift room'], ['aquarium', 'The aquarium ball pit', 'Aquarium ball pit']],
-  'Fly away': [['fly', 'space', 'Space'], ['fly', 'la', 'Santa Monica, Los Angeles'], ['fly', 'bondi', 'Bondi Beach, Sydney'], ['fly', 'ng', 'Nigeria'], ['fly', 'zermatt', 'Zermatt, Switzerland'], ['fly', 'stockholm', 'Stockholm, Sweden']]   // 6 Dec: Zermatt too
+  'Fly away': [['fly', 'space', 'Space'], ['fly', 'la', 'Santa Monica, Los Angeles'], ['fly', 'bondi', 'Bondi Beach, Sydney'], ['fly', 'ng', 'Christmas at night'], ['fly', 'zermatt', 'Zermatt, Switzerland'], ['fly', 'stockholm', 'Stockholm, Sweden']]   // 6 Dec: Zermatt too
 };
 function fillJumps() {
   const opt = ([sc, k, label]) => (sc === 'fly' || sc === 'fearjump' || (SCENES[sc] && SCENES[sc].jumps[k])) ? `<option value="${sc}|${k}">${label || k}</option>` : '';

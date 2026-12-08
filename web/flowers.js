@@ -19,8 +19,9 @@ const DEF = [[-2.7, 3.6, -6.05, 0.25, 'original'], [2.7, 3.6, -6.05, -0.25, 'ori
   [14.5, 3.6 + 0.47, 2.0, 0.3, 'original', 1, 0.3]];   // 8 Dec: on the marble table in the Think, Feel & Dream room, in place of the roses   // 7 Dec: the big pot by the dining-room stove: the balcony's bouquet too (its old berry greenery is still a choice)
 const BALCONY = { x0: -8.6, x1: 8.6, z0: -11.8, z1: -6.1 };   // where a balcony arrangement may stand
 
+const SIZES = [1, 1.6, 1.6 * 1.4], SIZE_NAMES = ['Small', 'Medium', 'Large'];
 let spots = DEF.map(([x, y, z, ry, k, table, sc]) => ({ x, y, z, ry, k, table: !!table, sc: sc || 1 }));
-try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(s) && s.length >= 4) s.forEach((q, i) => { if (i < 4) spots[i] = q; else if (spots[i]) spots[i].k = q.k; }); } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(s) && s.length >= 4) s.forEach((q, i) => { if (i < 4) spots[i] = q; else if (spots[i]) { spots[i].k = q.k; spots[i].size = q.size || 0; } }); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(spots)); } catch (e) {} };
 try { if (!localStorage.getItem(KEY + '-pot')) { if (spots[6] && spots[6].k === 'greenery') spots[6].k = 'original'; localStorage.setItem(KEY + '-pot', '1'); save(); } } catch (e) {}   // 7 Dec: once, the stove pot changes to the bouquet
 let ctx = null, group = null, bouquetTex = null, set = null, olive = null, picker = null, carrying = null;
@@ -58,7 +59,7 @@ function rebuild() {
   if (needSet && !set) { load('Flower_Set', 'flowers').then(sc => { set = sc; rebuild(); }); }
   if (spots.some(s => s.k === 'olive') && !olive) { load('Olive_Set', 'flowers').then(sc => { olive = sc; rebuild(); }); }
   spots.forEach((s, i) => {
-    const holder = new THREE.Group(); holder.position.set(s.x, s.y, s.z); holder.rotation.y = s.ry; holder.userData.spot = i; group.add(holder);
+    const holder = new THREE.Group(); holder.position.set(s.x, s.y, s.z); holder.rotation.y = s.ry; holder.userData.spot = i; holder.scale.setScalar(SIZES[s.size || 0]); group.add(holder);   /* 8 Dec: small (as it was), medium 60 % bigger, large 40 % bigger than medium */
     if (s.k === 'none') return;
     if (s.k === 'original') {
       if (!bouquetTex) return;
@@ -74,7 +75,7 @@ function rebuild() {
       const o = src.clone(true); o.scale.setScalar(s.table ? s.sc * 1.15 : s.y > 1 ? 1.1 : 1.15); tune(o); holder.add(o);
     }
     holder.traverse(m => { if (m.isMesh) m.userData.flowerSpot = i; });
-    if (carrying !== i && !s.table) ctx.blockers.push({ x: s.x, z: s.z, r: 0.42, level: s.y > 1 ? 1 : 0, flowers: true });
+    if (carrying !== i && !s.table) ctx.blockers.push({ x: s.x, z: s.z, r: 0.42 * Math.min(1.5, SIZES[s.size || 0]), level: s.y > 1 ? 1 : 0, flowers: true });
   });
 }
 // the original bouquet is a flat picture: keep it turned to the visitor
@@ -113,8 +114,8 @@ export const dragging = () => !!grabbed;
 // 6 Dec: the hint that floats over the flowers nearest to you
 export function hintSpots(out, px, pz) {
   if (!group || carrying !== null || grabbed || (picker && !picker.hidden)) return;
-  for (const s of spots) if (s.k !== 'none' && !s.table) out.push({ key: 'flowers', text: 'Click the flowers to change them · drag to move them', x: s.x, y: s.y + (s.k === 'olive' ? 1.9 : 1.25), z: s.z, range: 4 });
-  for (const s of spots) if (s.table) out.push({ key: 'flowers-t', text: 'Click the flowers to change them', x: s.x, y: s.y + (s.sc > 0.5 ? 1.3 : 0.85), z: s.z, range: 3 });
+  for (const s of spots) if (s.k !== 'none' && !s.table) out.push({ key: 'flowers', text: 'Click the flowers to change them · drag to move them', x: s.x, y: s.y + (s.k === 'olive' ? 1.9 : 1.25) * SIZES[s.size || 0], z: s.z, range: 4 });
+  for (const s of spots) if (s.table) out.push({ key: 'flowers-t', text: 'Click the flowers to change them', x: s.x, y: s.y + (s.sc > 0.5 ? 1.3 : 0.85) * SIZES[s.size || 0], z: s.z, range: 3 });
 }
 // ---- the choice for one place, like the paintings: a row of pictures
 function buildPicker() {
@@ -123,7 +124,7 @@ function buildPicker() {
 .fl-pick[hidden]{display:none}.fl-pick h2{margin:0 0 4px;font:600 18px Didot,Georgia,serif;display:flex;justify-content:space-between;align-items:center}.fl-pick h2 button{min-width:40px;min-height:40px;padding:0}
 .fl-pick .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.fl-pick .grid button{padding:4px;min-height:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;line-height:1.2}
 .fl-pick .grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px}.fl-pick .grid button[aria-pressed=true]{outline:3px solid #c99a3e}
-.fl-pick small{color:#6b5f52}@media(max-width:500px){.fl-pick .grid{grid-template-columns:repeat(3,1fr)}}`; document.head.appendChild(st);
+.fl-pick small{color:#6b5f52}.fl-pick .sizes{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px}.fl-pick .sizes button{min-height:40px;padding:4px 14px}.fl-pick .sizes button[aria-pressed=true]{outline:3px solid #c99a3e}@media(max-width:500px){.fl-pick .grid{grid-template-columns:repeat(3,1fr)}}`; document.head.appendChild(st);
   document.body.appendChild(picker);
   picker.addEventListener('pointerdown', e => e.stopPropagation());
   picker.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') picker.hidden = true; });
@@ -132,10 +133,14 @@ function openPicker(i) {
   const s = spots[i];
   picker.innerHTML = `<h2>Flowers for this place <button type="button" class="x" aria-label="Close">×</button></h2><small>${s.table ? 'Choose the flowers for this table.' : 'Press and drag the flowers to move them on this floor, or carry them with you, up or down the stairs.'}</small>${s.k !== 'none' && !s.table ? '<div style="margin-top:6px"><button type="button" class="carry">Carry them with you</button></div>' : ''}
     <div class="grid">${CHOICES.map(c => `<button type="button" data-k="${c.key}" aria-pressed="${c.key === s.k}">${c.key === 'none' ? '<span style="aspect-ratio:1;width:100%;display:grid;place-items:center;font-size:28px;background:#fbf5e8;border-radius:6px">∅</span>' : `<img alt="" src="st/flowers/thumb_${c.key}.webp">`}${c.name}</button>`).join('')}</div>`;
+  const sz = document.createElement('div'); sz.className = 'sizes'; sz.setAttribute('role', 'group'); sz.setAttribute('aria-label', 'Size');
+  sz.innerHTML = '<span>Size</span>' + SIZE_NAMES.map((n, k) => `<button type="button" data-size="${k}" aria-pressed="${k === (s.size || 0)}">${n}</button>`).join('');
+  picker.querySelector('.grid').before(sz);
+  sz.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { s.size = +b.dataset.size; save(); rebuild(); sz.querySelectorAll('[data-size]').forEach(q => q.setAttribute('aria-pressed', String(q === b))); });
   picker.querySelector('.x').onclick = () => picker.hidden = true;
   const cb = picker.querySelector('.carry'); if (cb) cb.onclick = () => { carrying = i; picker.hidden = true; rebuild(); ctx.say && ctx.say('Carrying the flowers · put them down with E, on any floor'); };
   picker.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { s.k = b.dataset.k; save(); rebuild(); picker.hidden = true; });
-  picker.hidden = false; picker.querySelector('[data-k]').focus();
+  picker.hidden = false; picker.querySelector('.grid [data-k]').focus();
 }
 
 // 5 Dec: carrying an arrangement about the house, up and down the stairs
