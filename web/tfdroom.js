@@ -151,23 +151,23 @@ export function build({ scene, env, door }) {
   return g;
 }
 // ---- 8 Dec: the sofa cushions can be picked up and moved along the sofa (press and drag), and each sofa has a big heart
-// cushion in dark green velvet (Mathilda). A cushion stays on its own sofa: it slides along the seat and a little forwards or back.
+// cushion in dark green velvet (Mathilda). A cushion stays on its own sofa: it slides along the seat and down into it.
 const VIT_Z = 4.2, PIL = [], plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _h = new THREE.Vector3();
 let pilGrab = null, velvet = null;
-function heartGeo() {
-  const sh = new THREE.Shape(), k = 0.0125;   // a heart about half a metre across
-  sh.moveTo(0, -18 * k); sh.bezierCurveTo(-4 * k, -14 * k, -20 * k, -6 * k, -20 * k, 5 * k); sh.bezierCurveTo(-20 * k, 14 * k, -12 * k, 19 * k, -6 * k, 19 * k);
-  sh.bezierCurveTo(-2 * k, 19 * k, 0, 16 * k, 0, 13 * k); sh.bezierCurveTo(0, 16 * k, 2 * k, 19 * k, 6 * k, 19 * k); sh.bezierCurveTo(12 * k, 19 * k, 20 * k, 14 * k, 20 * k, 5 * k); sh.bezierCurveTo(20 * k, -6 * k, 4 * k, -14 * k, 0, -18 * k);
-  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 6, curveSegments: 28 }); g.center(); return g;
+function heartGeo() {   // a classic heart: two round lobes, a deep dip between them and a clear point at the bottom
+  const sh = new THREE.Shape(), k = 0.025, P = (x, y) => [(x - 5) * k, (9.5 - y) * k];
+  const m = (x, y) => sh.moveTo(...P(x, y)), b = (a, c, d, e, f, g) => sh.bezierCurveTo(...P(a, c), ...P(d, e), ...P(f, g));
+  m(5, 5); b(5, 5, 4, 0, 0, 0); b(-6, 0, -6, 7, -6, 7); b(-6, 11, -3, 15.4, 5, 19); b(12, 15.4, 16, 11, 16, 7); b(16, 7, 16, 0, 10, 0); b(7, 0, 5, 5, 5, 5);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.045, bevelSize: 0.03, bevelSegments: 6, curveSegments: 36 }); g.center(); return g;
 }
 function pillows(g, sofa, env) {
   sofa.updateMatrixWorld(true);
   const cush = []; sofa.traverse(o => { if (o.isMesh && /^Cushion/.test(o.name)) cush.push(o); });
   const along = new THREE.Vector3(1, 0, 0).applyQuaternion(sofa.quaternion), depth = new THREE.Vector3(0, 0, 1).applyQuaternion(sofa.quaternion);
-  const add = (obj, base) => { obj.traverse(m => { if (m.isMesh) m.userData.pillow = PIL.length; }); PIL.push({ obj, base: base.clone(), sofa: sofa.position.clone(), along, depth }); };
+  const add = (obj, base) => { obj.traverse(m => { if (m.isMesh) m.userData.pillow = PIL.length; }); PIL.push({ obj, base: base.clone(), y0: obj.position.y, sofa: sofa.position.clone(), along, depth }); };
   cush.forEach(c => { const wp = new THREE.Vector3(), wq = new THREE.Quaternion(), ws = new THREE.Vector3(); c.matrixWorld.decompose(wp, wq, ws); g.attach(c); add(c, wp); });   // lifted out of the sofa, so each can move on its own
   if (!cush.length) return;
-  velvet = velvet || new THREE.MeshPhysicalMaterial({ color: 0x0d3a1f, roughness: 0.85, sheen: 1, sheenColor: new THREE.Color(0x4f9a66), sheenRoughness: 0.45, envMap: env || null, envMapIntensity: 0.4, emissive: 0x03140a });
+  velvet = velvet || new THREE.MeshPhysicalMaterial({ color: 0x05200f, roughness: 0.88, sheen: 1, sheenColor: new THREE.Color(0x2c6a42), sheenRoughness: 0.4, envMap: env || null, envMapIntensity: 0.3, emissive: 0x010804 });   /* darker velvet */
   const h = new THREE.Mesh(heartGeo(), velvet), c0 = cush[0], mid = new THREE.Vector3();
   cush.forEach(c => mid.add(c.position)); mid.divideScalar(cush.length);
   h.position.copy(sofa.position).setY(mid.y + 0.06).addScaledVector(depth, depth.dot(new THREE.Vector3().subVectors(mid, sofa.position)) - 0.02);
@@ -177,17 +177,18 @@ export function pillowGrab(ray, level) {
   if (level !== 1 || !PIL.length) return false;
   const hit = ray.intersectObjects(PIL.map(p => p.obj), true)[0]; if (!hit || hit.distance > 5) return false;
   let o = hit.object; while (o && o.userData.pillow === undefined) o = o.parent; if (!o) return false;
-  const p = PIL[o.userData.pillow]; plane.constant = -p.obj.position.y; if (!ray.ray.intersectPlane(plane, _h)) return false;
-  pilGrab = { p, off: p.obj.position.clone().sub(_h), moved: false, sx: _h.x, sz: _h.z }; return true;
+  const p = PIL[o.userData.pillow]; plane.setFromNormalAndCoplanarPoint(p.depth, p.obj.position); if (!ray.ray.intersectPlane(plane, _h)) return false;   /* an upright plane along the sofa */
+  pilGrab = { p, off: p.obj.position.clone().sub(_h), moved: false, sx: _h.x, sy: _h.y, sz: _h.z }; return true;
 }
 export function pillowMove(ray) {
   if (!pilGrab || !ray.ray.intersectPlane(plane, _h)) return; const { p } = pilGrab;
-  if (!pilGrab.moved && Math.hypot(_h.x - pilGrab.sx, _h.z - pilGrab.sz) < 0.04) return; pilGrab.moved = true;
+  if (!pilGrab.moved && Math.hypot(_h.x - pilGrab.sx, _h.y - pilGrab.sy, _h.z - pilGrab.sz) < 0.04) return; pilGrab.moved = true;
   const want = _h.clone().add(pilGrab.off), d = want.clone().sub(p.sofa);
-  const a = Math.max(-0.95, Math.min(0.95, d.dot(p.along))), bd = p.base.clone().sub(p.sofa).dot(p.depth), b = Math.max(bd - 0.12, Math.min(bd + 0.18, d.dot(p.depth)));   // along the seat, and a little forwards or back
-  p.obj.position.set(p.sofa.x, p.obj.position.y, p.sofa.z).addScaledVector(p.along, a).addScaledVector(p.depth, b);
+  const a = Math.max(-0.95, Math.min(0.95, d.dot(p.along))), b = p.obj.position.clone().sub(p.sofa).dot(p.depth);   // along the seat …
+  const y = Math.max(p.y0 - 0.2, Math.min(p.y0 + 0.06, want.y));   // … and down into it, up to 20 cm (or a touch up)
+  p.obj.position.set(p.sofa.x, y, p.sofa.z).addScaledVector(p.along, a).addScaledVector(p.depth, b);
 }
-export function pillowDrop() { if (!pilGrab) return null; const m = pilGrab.moved; pilGrab = null; return m ? '' : 'Press and drag a cushion to move it along the sofa'; }
+export function pillowDrop() { if (!pilGrab) return null; const m = pilGrab.moved; pilGrab = null; return m ? '' : 'Press and drag a cushion to move it along the sofa, or down into it'; }
 export const pillowState = () => PIL.map(p => [+p.obj.position.x.toFixed(2), +p.obj.position.z.toFixed(2)]);
 export const featherTest = (sec, camera) => Feathers.fastForward(sec, camera);
 export const giftTest = k => Matcha.testShow(k);   // for tests
