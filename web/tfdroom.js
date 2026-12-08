@@ -11,6 +11,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Matcha from './matcha.js';
 import * as Books from './bookcases.js';
+import * as Feathers from './feathers.js';   // 8 Dec: white feathers with "A dream" sailing down
 
 export const ROOM = { x0: 10.9, x1: 18.5, z0: -2.0, z1: 5.8, y0: 3.6, h: 3.7 };
 const C = { x: 14.0, z: 1.9 };   // the middle of the sitting group
@@ -76,6 +77,7 @@ function rugTex() {
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; return tx;
 }
 export function build({ scene, env, door }) {
+  Feathers.build(scene, ROOM, (x, z) => obstacles.some(o => o.level === 1 && x > o.x0 - 0.35 && x < o.x1 + 0.35 && z > o.z0 - 0.35 && z < o.z1 + 0.35));
   if (door) buildBubbles(scene, door);
   const g = new THREE.Group(); g.name = 'TFD_Room'; scene.add(g);
   const y0 = ROOM.y0;
@@ -147,5 +149,8 @@ export function build({ scene, env, door }) {
   built = true;
   return g;
 }
-export function tick(dt) { t += dt; tickBubbles(dt); Matcha.tick(dt); }
+export const featherTest = (sec, camera) => Feathers.fastForward(sec, camera);
+export function tick(dt, camera, px, pz, level) { t += dt; tickBubbles(dt); Matcha.tick(dt);
+  const near = level === 1 && px > ROOM.x0 - 0.5 && px < ROOM.x1 + 0.5 && pz > ROOM.z0 - 0.5 && pz < ROOM.z1 + 0.5;   // feathers fall while you are in the room
+  Feathers.tick(dt, camera, near); }
 export const giftClick = ray => Matcha.handleClick(ray), giftState = () => Matcha.state();
