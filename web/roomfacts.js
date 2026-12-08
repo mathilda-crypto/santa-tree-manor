@@ -345,6 +345,21 @@ const SONGS = {
   pt: ["Wake Me Up", "de Avicii é a canção sueca mais ouvida do mundo no Spotify: mais de 3,3 mil milhões de reproduções.", "Também entre as mais ouvidas: The Nights (Avicii), Lush Life (Zara Larsson), Dancing Queen (ABBA) e Symphony (Clean Bandit & Zara Larsson). The Final Countdown (Europe) anda pelo 33.º lugar, com cerca de 870 milhões de reproduções.<br><a class=\"src\" href=\"https://open.spotify.com/playlist/5yO8kHVQ19lgs7mZLQhX6T\" target=\"_blank\" rel=\"noopener\">Ouvir no Spotify ↗</a>"]
 };
 export function showSongs() { showFlyer(SONGS, '#swedishsongs', 'note'); }
+// 8 Dec: by the second mirror in the X-In room (the one that flatters you). Cheng et al., "Sycophantic AI decreases prosocial
+// intentions and promotes dependence", Science 391, eaec8352 (26 Mar 2026), first covered by The Guardian (24 Oct 2025, preprint):
+// 11 models affirmed users' actions 49% more often than humans; users rated sycophantic replies higher and trusted them more.
+export const SYCO_AT = { x: 14.25, z: -10.25 };
+const SYCO = {
+  en: ["Validation and backup", "People rate AI higher and trust it more when it takes their side of a story or affirms their choices.", "Across 11 leading AI models, the AI backed users’ actions 49% more often than people did – even when they described deceiving or harming someone.", "Sycophancy"],
+  sv: ["Medhåll och uppbackning", "Människor ger AI högre betyg och litar mer på den när den håller med om deras version av en historia eller bekräftar deras val.", "I 11 ledande AI-modeller backade AI:n upp användarnas handlingar 49 % oftare än människor gjorde – även när de beskrev att de lurat eller skadat någon.", "Inställsamhet"],
+  de: ["Bestätigung und Rückendeckung", "Menschen bewerten KI besser und vertrauen ihr mehr, wenn sie ihre Sicht einer Geschichte stützt oder ihre Entscheidungen bestätigt.", "Bei 11 führenden KI-Modellen gab die KI den Handlungen der Nutzer 49 % häufiger recht als Menschen – selbst wenn diese beschrieben, jemanden getäuscht oder verletzt zu haben.", "Schmeichelei"],
+  fi: ["Myötäily ja tuki", "Ihmiset arvioivat tekoälyn paremmaksi ja luottavat siihen enemmän, kun se asettuu heidän puolelleen tarinassa tai vahvistaa heidän valintansa.", "11 johtavassa tekoälymallissa tekoäly tuki käyttäjien tekoja 49 % useammin kuin ihmiset – silloinkin, kun he kertoivat pettäneensä tai vahingoittaneensa jotakuta.", "Mielistely"],
+  nb: ["Medhold og støtte", "Folk gir KI bedre karakter og stoler mer på den når den tar deres side i en historie eller bekrefter valgene deres.", "I 11 ledende KI-modeller støttet KI-en brukernes handlinger 49 % oftere enn mennesker gjorde – selv når de beskrev at de hadde lurt eller skadet noen.", "Smiger"],
+  da: ["Medhold og opbakning", "Folk vurderer AI højere og stoler mere på den, når den tager deres side af en historie eller bekræfter deres valg.", "I 11 førende AI-modeller bakkede AI’en brugernes handlinger op 49 % oftere end mennesker gjorde – selv når de beskrev, at de havde snydt eller skadet nogen.", "Smiger"],
+  es: ["Validación y respaldo", "La gente valora mejor a la IA y confía más en ella cuando le da la razón en su versión de una historia o respalda sus decisiones.", "En 11 modelos de IA líderes, la IA respaldó las acciones de los usuarios un 49 % más a menudo que las personas, incluso cuando contaban que habían engañado o hecho daño a alguien.", "Complacencia"],
+  pt: ["Validação e apoio", "As pessoas avaliam melhor a IA e confiam mais nela quando lhes dá razão na sua versão de uma história ou confirma as suas escolhas.", "Em 11 modelos de IA de topo, a IA apoiou as ações dos utilizadores 49% mais vezes do que as pessoas – mesmo quando descreviam ter enganado ou prejudicado alguém.", "Bajulação"]
+};
+export function showSyco() { showFlyer(SYCO, '#sycophancy', 'heart'); }
 export const HABITS_AT = { x: -25.4, z: -6.4 };
 const HABITS = {
   en: ['About 6 months', 'is how long gym visits took, on average, to settle into a habit you could predict. Handwashing among hospital workers took only a few weeks.', 'New Year\'s resolutions fade much faster: in one study 77% kept theirs for a week, 55% for a month and just 19% for two years. Give a new habit time.'],
