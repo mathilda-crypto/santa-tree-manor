@@ -186,3 +186,141 @@ export const VIEWS = [
 const cache = new Map();
 // the picture for view i: a canvas (painted) or an image url
 export function picture(i) { const v = VIEWS[i]; if (v.src) return v.src; if (!cache.has(i)) cache.set(i, v.draw()); return cache.get(i); }
+
+// ---- 8 Dec: each light in the X-In room has its own picture on the screen (Clean white keeps the views above): an Asian spa for
+// Cosy yellow, a made-up sitcom wall with a vacuum cleaner and a dish brush for the Sitcom Lounge, Santa on his Valkyrie snow
+// scooter for the Game Lounge and a film title card of our own, SANTA in cosy red, for the Cinema. All painted here, no downloads.
+const blob = (g, x, y, rx, ry, col, a = 1) => { g.globalAlpha = a; g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); g.globalAlpha = 1; };
+const soft = (g, x, y, rad, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); };
+function spruce(g, x, y, h, col) { g.fillStyle = col; for (let i = 0; i < 5; i++) { const t = i / 5, w = h * 0.42 * (1 - t * 0.75), yy = y - h * t * 0.86; g.beginPath(); g.moveTo(x - w, yy); g.lineTo(x, yy - h * 0.34); g.lineTo(x + w, yy); g.fill(); } }
+function bamboo(g, x, top, w, col, leaf) {
+  g.fillStyle = col; g.fillRect(x - w / 2, top, w, H - top); g.fillStyle = 'rgba(0,0,0,.28)'; for (let y = top + 30 + r() * 40; y < H; y += 70 + r() * 30) g.fillRect(x - w / 2 - 2, y, w + 4, 4);
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x - w / 2 + 2, top, w * 0.25, H - top);
+  g.fillStyle = leaf; for (let i = 0; i < 9; i++) { const y = top + 10 + r() * 300, d = r() < 0.5 ? -1 : 1, L = 50 + r() * 60, a = (r() - 0.3) * 0.9; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + d * L * 0.5, y - 14 + a * 20, x + d * L, y + a * 40); g.quadraticCurveTo(x + d * L * 0.5, y + 10 + a * 20, x, y); g.fill(); }
+}
+function lotus(g, x, y, sz) { blob(g, x, y + sz * 0.25, sz * 1.5, sz * 0.38, '#2f6b4a', 0.9); for (let i = -2; i <= 2; i++) { g.fillStyle = i % 2 ? '#f7c9d6' : '#fde6ec'; g.beginPath(); g.ellipse(x + i * sz * 0.32, y - Math.abs(i) * -sz * 0.08, sz * 0.26, sz * 0.62, i * 0.42, 0, 7); g.fill(); } blob(g, x, y + sz * 0.1, sz * 0.14, sz * 0.1, '#f4c24a'); }
+function lantern(g, x, y, sz) { soft(g, x, y, sz * 4.5, 'rgba(255,196,110,.5)'); g.fillStyle = '#3a2414'; g.fillRect(x - sz * 0.55, y - sz * 0.95, sz * 1.1, sz * 0.14); g.fillRect(x - sz * 0.55, y + sz * 0.82, sz * 1.1, sz * 0.14); g.fillRect(x - 1.5, y - sz * 2.4, 3, sz * 1.5);
+  const gr = g.createLinearGradient(x - sz, 0, x + sz, 0); gr.addColorStop(0, '#f09a3a'); gr.addColorStop(0.5, '#ffe9a8'); gr.addColorStop(1, '#f09a3a'); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, sz * 0.72, sz * 0.86, 0, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(120,60,20,.45)'; g.lineWidth = 1.5; for (let i = -2; i <= 2; i++) { g.beginPath(); g.ellipse(x, y + i * sz * 0.3, sz * 0.72 * Math.sqrt(Math.max(0.05, 1 - (i * 0.34) ** 2)), 3, 0, 0, 7); g.stroke(); } }
+const spa = () => mk(g => {
+  g.fillStyle = lin(g, 0, H, [[0, '#f3d9a4'], [0.35, '#e9c98f'], [0.6, '#9fb79a'], [1, '#27463c']]); g.fillRect(0, 0, W, H);
+  sun(g, 1120, 150, 44, '#fff6d8', 'rgba(255,225,160,.5)');
+  mountains(g, 330, 210, 'rgba(120,150,140,.55)', 6); mountains(g, 360, 150, 'rgba(84,122,112,.75)', 6); for (let i = 0; i < 5; i++) blob(g, r() * W, 320 + r() * 40, 300, 26, '#f6ead0', 0.5);
+  mountains(g, 400, 90, '#3f6a5a', 6);
+  // the hot pool, set in dark stone, with the sky in it
+  g.fillStyle = '#2a2622'; g.beginPath(); g.ellipse(800, 520, 700, 150, 0, 0, 7); g.fill();
+  const wg = g.createLinearGradient(0, 400, 0, 640); wg.addColorStop(0, '#e2c98f'); wg.addColorStop(0.4, '#7fb0a0'); wg.addColorStop(1, '#2d6a62'); g.fillStyle = wg; g.beginPath(); g.ellipse(800, 524, 650, 124, 0, 0, 7); g.fill();
+  g.save(); g.beginPath(); g.ellipse(800, 524, 650, 124, 0, 0, 7); g.clip(); waves(g, 410, 640, '#fff4d0', 200); soft(g, 1120, 470, 260, 'rgba(255,236,180,.55)'); g.restore();
+  for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, x = 800 + Math.cos(a) * 690, y = 520 + Math.sin(a) * 146; blob(g, x, y, 46 + r() * 30, 20 + r() * 10, i % 2 ? '#4a443c' : '#38332d'); blob(g, x - 8, y - 6, 22, 7, '#6a6258', 0.6); }
+  lotus(g, 560, 500, 34); lotus(g, 930, 560, 44); lotus(g, 1150, 500, 26); lotus(g, 700, 580, 30);
+  for (const [x, y] of [[640, 470], [1010, 480], [840, 600]]) { soft(g, x, y - 8, 46, 'rgba(255,214,130,.8)'); blob(g, x, y, 12, 5, '#fff6dc'); blob(g, x, y - 9, 3, 7, '#ffd36a'); }
+  // a wooden deck with rolled towels, a bucket and balanced stones
+  g.fillStyle = '#6d4a2c'; g.beginPath(); g.moveTo(0, H); g.lineTo(0, 540); g.lineTo(330, 520); g.lineTo(430, H); g.fill(); g.strokeStyle = 'rgba(40,24,10,.5)'; g.lineWidth = 2; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(i * 60, 545 - i * 3); g.lineTo(i * 78, H); g.stroke(); }
+  for (let i = 0; i < 3; i++) { g.fillStyle = '#f1e4c8'; g.beginPath(); g.roundRect(70 + (i % 2) * 34 + (i === 2 ? 17 : 0), 552 - (i === 2 ? 28 : 0), 62, 28, 14); g.fill(); g.strokeStyle = '#cdb88e'; g.lineWidth = 2; g.beginPath(); g.arc(84 + (i % 2) * 34 + (i === 2 ? 17 : 0), 566 - (i === 2 ? 28 : 0), 7, 0, 7); g.stroke(); }
+  g.fillStyle = '#a57a48'; g.beginPath(); g.moveTo(232, 520); g.lineTo(312, 520); g.lineTo(302, 584); g.lineTo(242, 584); g.fill(); g.fillStyle = '#3a2414'; g.fillRect(234, 534, 76, 5); g.fillRect(240, 566, 64, 5);
+  [[1420, 566, 62, 22, '#3b3632'], [1424, 532, 46, 17, '#57504a'], [1418, 506, 32, 12, '#3f3a35'], [1422, 487, 20, 9, '#6b635b']].forEach(([x, y, a, b, c]) => { blob(g, x, y, a, b, c); blob(g, x - a * 0.25, y - b * 0.4, a * 0.4, b * 0.25, '#8a8178', 0.5); });
+  s = 11; for (const [x, t, w] of [[40, 30, 20], [96, -20, 26], [1490, 10, 24], [1560, -30, 28], [1380, 90, 14]]) bamboo(g, x, t, w, '#6f9a4e', '#4f8a3e');
+  lantern(g, 330, 210, 40); lantern(g, 1290, 250, 32);
+  for (let i = 0; i < 26; i++) blob(g, 300 + r() * 1000, 330 + r() * 150, 60 + r() * 90, 18 + r() * 22, '#fffaf0', 0.06 + r() * 0.08);   // steam
+});
+// a little figure for the made-up posters
+function person(g, x, y, h, shirt, hair, skin = '#f0c9a0') { blob(g, x, y - h * 0.86, h * 0.1, h * 0.115, skin); g.fillStyle = hair; g.beginPath(); g.ellipse(x, y - h * 0.92, h * 0.11, h * 0.075, 0, Math.PI, 0); g.fill();
+  g.fillStyle = shirt; g.beginPath(); g.roundRect(x - h * 0.15, y - h * 0.74, h * 0.3, h * 0.42, h * 0.07); g.fill(); g.fillStyle = '#2a3350'; g.fillRect(x - h * 0.13, y - h * 0.34, h * 0.11, h * 0.34); g.fillRect(x + h * 0.02, y - h * 0.34, h * 0.11, h * 0.34); }
+function vacuum(g, x, y, k) {   // an upright cleaner with a face, hose and cord
+  g.save(); g.translate(x, y); g.scale(k, k);
+  g.strokeStyle = '#2a2a30'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(40, -40); g.bezierCurveTo(150, -60, 120, 60, 200, 40); g.stroke();
+  g.fillStyle = '#23232a'; g.beginPath(); g.roundRect(-78, -10, 156, 40, 14); g.fill(); blob(g, -58, 30, 16, 16, '#111'); blob(g, 58, 30, 16, 16, '#111');
+  const gr = g.createLinearGradient(-50, 0, 50, 0); gr.addColorStop(0, '#d7352f'); gr.addColorStop(0.5, '#ff6a55'); gr.addColorStop(1, '#b7241f'); g.fillStyle = gr; g.beginPath(); g.roundRect(-48, -210, 96, 205, 34); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.roundRect(-36, -150, 72, 90, 18); g.fill(); for (let i = 0; i < 9; i++) blob(g, -22 + r() * 44, -80 - r() * 50, 7, 5, '#8d8478', 0.8);
+  g.strokeStyle = '#c9c9d0'; g.lineWidth = 12; g.beginPath(); g.moveTo(0, -205); g.lineTo(-14, -330); g.stroke(); g.strokeStyle = '#23232a'; g.lineWidth = 16; g.beginPath(); g.moveTo(-34, -338); g.lineTo(8, -326); g.stroke();
+  blob(g, -18, -178, 13, 15, '#fff'); blob(g, 18, -178, 13, 15, '#fff'); blob(g, -15, -175, 6, 7, '#1a1a1a'); blob(g, 21, -175, 6, 7, '#1a1a1a'); g.strokeStyle = '#3a0c0a'; g.lineWidth = 4; g.beginPath(); g.arc(0, -160, 14, 0.2, Math.PI - 0.2); g.stroke();
+  g.restore();
+}
+function dishBrush(g, x, y, k) {   // a long-handled washing-up brush with a face, bristles and bubbles
+  g.save(); g.translate(x, y); g.scale(k, k); g.rotate(0.1);
+  const gr = g.createLinearGradient(-16, 0, 16, 0); gr.addColorStop(0, '#2f9a8a'); gr.addColorStop(0.5, '#6fe0c8'); gr.addColorStop(1, '#23786c'); g.fillStyle = gr; g.beginPath(); g.roundRect(-15, -150, 30, 190, 15); g.fill(); blob(g, 0, 22, 6, 6, '#14443c');
+  g.fillStyle = '#6fe0c8'; g.beginPath(); g.ellipse(0, -182, 62, 40, 0, 0, 7); g.fill(); g.strokeStyle = '#fdfdf6'; g.lineWidth = 5; g.lineCap = 'round'; for (let i = 0; i < 17; i++) { const a = Math.PI + 0.15 + i * (Math.PI - 0.3) / 16; g.beginPath(); g.moveTo(Math.cos(a) * 52, -190 + Math.sin(a) * 28); g.lineTo(Math.cos(a) * 82, -196 + Math.sin(a) * 66); g.stroke(); }
+  blob(g, -20, -180, 12, 14, '#fff'); blob(g, 20, -180, 12, 14, '#fff'); blob(g, -17, -178, 5.5, 6.5, '#1a1a1a'); blob(g, 23, -178, 5.5, 6.5, '#1a1a1a'); g.strokeStyle = '#14443c'; g.lineWidth = 4; g.beginPath(); g.arc(0, -166, 12, 0.2, Math.PI - 0.2); g.stroke();
+  g.restore(); for (let i = 0; i < 9; i++) { const bx = x - 90 * k + r() * 180 * k, by = y - (250 + r() * 110) * k, br = (7 + r() * 13) * k; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; g.beginPath(); g.arc(bx, by, br, 0, 7); g.stroke(); blob(g, bx - br * 0.3, by - br * 0.3, br * 0.22, br * 0.16, '#fff', 0.9); }
+}
+const sitcom = () => mk(g => {
+  g.fillStyle = lin(g, 0, H, [[0, '#2a1410'], [1, '#12090a']]); g.fillRect(0, 0, W, H); soft(g, 380, 330, 520, 'rgba(255,150,70,.28)');
+  // the feature: a made-up sitcom starring the two of them on a striped sofa stage
+  g.save(); g.beginPath(); g.roundRect(40, 40, 700, 560, 26); g.clip(); g.fillStyle = lin(g, 40, 600, [[0, '#ffcf6a'], [0.6, '#ff9a4a'], [1, '#d9552e']]); g.fillRect(40, 40, 700, 560);
+  for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,0)'; g.beginPath(); g.moveTo(390, 330); const a = i * Math.PI / 6; g.lineTo(390 + Math.cos(a) * 900, 330 + Math.sin(a) * 900); g.lineTo(390 + Math.cos(a + 0.26) * 900, 330 + Math.sin(a + 0.26) * 900); g.fill(); }
+  g.fillStyle = '#7a2a1c'; g.fillRect(40, 520, 700, 80); s = 5; vacuum(g, 270, 540, 0.98); dishBrush(g, 560, 520, 1.05); g.restore();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = '900 84px Georgia, serif'; g.lineWidth = 14; g.strokeStyle = '#5a1810'; g.strokeText('Dusty & Bristle', 390, 110); g.fillStyle = '#fff6da'; g.fillText('Dusty & Bristle', 390, 110);
+  g.font = 'italic 600 26px Georgia, serif'; g.fillStyle = '#fff'; g.fillText('They clean up. Nobody notices.', 390, 574);
+  // the wall of other made-up shows
+  g.textAlign = 'left'; g.font = '700 27px Helvetica, Arial, sans-serif'; g.fillStyle = '#ffd9a0'; g.fillText('SITCOM LOUNGE  ·  on while you do three other things', 790, 62);
+  const shows = [['Sofa So Good', '#3a7bd5', '#f2f6ff'], ['Flat 4B', '#e0564a', '#fff1d6'], ['The Leftovers Club', '#2e9d6c', '#eafff2'], ['Remote Control', '#8a56c9', '#f6ecff'], ['Meet the Elves', '#d9a520', '#fff9df'], ['Brush Hour', '#d9668a', '#ffeef3']];
+  const shirts = ['#e0564a', '#3a7bd5', '#f2c230', '#2e9d6c', '#8a56c9', '#ffffff', '#f08a3a'], hairs = ['#3a2414', '#d9a94a', '#111', '#8a3a1c', '#c8c8c8'];
+  s = 21; shows.forEach(([name, col, bg], i) => { const x = 790 + (i % 3) * 262, y = 100 + Math.floor(i / 3) * 254, w = 240, h = 232;
+    g.save(); g.beginPath(); g.roundRect(x, y, w, h, 16); g.clip(); g.fillStyle = bg; g.fillRect(x, y, w, h); g.fillStyle = col; g.fillRect(x, y + h - 66, w, 66); blob(g, x + w / 2, y + 86, 96, 70, col, 0.2);
+    const n = 3 + (i % 3); for (let k = 0; k < n; k++) person(g, x + w / 2 + (k - (n - 1) / 2) * 44, y + h - 62 + (k % 2) * 6, 118 + ((k * 7 + i) % 3) * 8, shirts[(k + i * 2) % shirts.length], hairs[(k * 2 + i) % hairs.length], k % 3 === 1 ? '#c98f62' : k % 3 === 2 ? '#8a5a3a' : '#f0c9a0');
+    g.restore(); g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '800 ' + (name.length > 14 ? 22 : 27) + 'px Helvetica, Arial, sans-serif'; g.fillText(name, x + w / 2, y + h - 31); });
+});
+function santaSled(g) {   // Santa on the white Valkyrie, seen from the side, riding to the right
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = '#1b1d24'; g.lineWidth = 9; g.beginPath(); g.moveTo(70, 84); g.lineTo(236, 84); g.quadraticCurveTo(262, 82, 270, 58); g.stroke(); g.lineWidth = 6; g.beginPath(); g.moveTo(150, 30); g.lineTo(170, 82); g.stroke();   // the ski and its strut
+  g.fillStyle = '#17181d'; g.beginPath(); g.roundRect(-190, 38, 250, 50, 25); g.fill(); g.strokeStyle = '#3a3c46'; g.lineWidth = 4; for (let i = 0; i < 11; i++) { g.beginPath(); g.moveTo(-176 + i * 22, 40); g.lineTo(-170 + i * 22, 86); g.stroke(); }
+  for (const x of [-160, -100, -40, 26]) { blob(g, x, 63, 15, 15, '#4a4d5a'); blob(g, x, 63, 6, 6, '#17181d'); }
+  const body = g.createLinearGradient(0, -60, 0, 50); body.addColorStop(0, '#ffffff'); body.addColorStop(1, '#cfd9ea'); g.fillStyle = body;
+  g.beginPath(); g.moveTo(-200, 40); g.lineTo(-206, -6); g.quadraticCurveTo(-200, -30, -170, -30); g.lineTo(40, -34); g.quadraticCurveTo(110, -56, 176, -34); g.quadraticCurveTo(226, -16, 222, 22); g.lineTo(196, 42); g.closePath(); g.fill();
+  g.fillStyle = '#c8202a'; g.beginPath(); g.moveTo(-204, 8); g.lineTo(214, 2); g.lineTo(218, 18); g.lineTo(-202, 24); g.fill(); g.fillStyle = '#d9a84a'; g.fillRect(-204, 26, 420, 4);
+  g.fillStyle = '#23242b'; g.beginPath(); g.roundRect(-176, -46, 190, 22, 10); g.fill();                                                    // the seat
+  g.fillStyle = 'rgba(150,200,255,.55)'; g.beginPath(); g.moveTo(96, -44); g.lineTo(132, -118); g.lineTo(150, -112); g.lineTo(160, -38); g.fill(); g.strokeStyle = '#e8f2ff'; g.lineWidth = 3; g.stroke();
+  soft(g, 226, 0, 70, 'rgba(255,236,160,.95)'); blob(g, 222, 2, 11, 14, '#fff6c8');
+  g.strokeStyle = '#17181d'; g.lineWidth = 7; g.beginPath(); g.moveTo(104, -40); g.lineTo(86, -92); g.stroke(); g.lineWidth = 9; g.beginPath(); g.moveTo(74, -96); g.lineTo(98, -90); g.stroke();   // handlebar
+  // Santa
+  const red = '#c8202a', dark = '#9a141e', fur = '#fbfbf6';
+  g.strokeStyle = red; g.lineWidth = 40; g.beginPath(); g.moveTo(-84, -58); g.lineTo(6, -52); g.lineTo(34, 8); g.stroke(); g.fillStyle = '#15151a'; g.beginPath(); g.roundRect(8, 4, 76, 34, 14); g.fill(); g.fillStyle = fur; g.fillRect(12, -6, 44, 14);   // leg and boot
+  g.fillStyle = red; g.beginPath(); g.ellipse(-76, -112, 62, 76, 0.22, 0, 7); g.fill(); g.fillStyle = dark; g.beginPath(); g.ellipse(-100, -110, 30, 66, 0.22, 0, 7); g.fill();
+  g.fillStyle = '#15151a'; g.save(); g.translate(-70, -74); g.rotate(0.2); g.fillRect(-66, -10, 132, 20); g.fillStyle = '#e0b040'; g.fillRect(26, -13, 26, 26); g.restore(); g.fillStyle = fur; g.beginPath(); g.ellipse(-78, -48, 70, 13, 0.08, 0, 7); g.fill();
+  g.strokeStyle = red; g.lineWidth = 34; g.beginPath(); g.moveTo(-58, -150); g.lineTo(10, -112); g.lineTo(72, -98); g.stroke(); blob(g, 60, -100, 12, 19, fur); blob(g, 84, -96, 21, 18, '#15151a');   // arm, cuff, mitten
+  blob(g, -30, -208, 36, 38, '#f2c6a2'); blob(g, -6, -204, 9, 7, '#e89a8a'); blob(g, -12, -216, 4, 5, '#1a1a1a'); blob(g, 8, -198, 8, 7, '#f0a898');
+  g.fillStyle = fur; g.beginPath(); g.moveTo(8, -190); g.quadraticCurveTo(-10, -120, -70, -128); g.quadraticCurveTo(-150, -110, -176, -150); g.quadraticCurveTo(-112, -160, -66, -196); g.quadraticCurveTo(-30, -176, 8, -190); g.fill();   // the beard, blown back
+  g.strokeStyle = fur; g.lineWidth = 9; g.beginPath(); g.moveTo(-4, -190); g.quadraticCurveTo(-30, -178, -50, -186); g.stroke();
+  g.fillStyle = red; g.beginPath(); g.moveTo(-70, -226); g.quadraticCurveTo(-40, -276, 6, -232); g.quadraticCurveTo(-60, -262, -150, -224); g.quadraticCurveTo(-190, -206, -214, -226); g.quadraticCurveTo(-150, -262, -70, -226); g.fill();
+  g.beginPath(); g.moveTo(-66, -228); g.quadraticCurveTo(-34, -280, 8, -232); g.lineTo(-66, -222); g.fill(); blob(g, -218, -224, 19, 19, fur); g.strokeStyle = fur; g.lineWidth = 20; g.beginPath(); g.moveTo(-68, -226); g.quadraticCurveTo(-28, -240, 8, -230); g.stroke();
+}
+const snowRide = () => mk(g => {
+  g.fillStyle = lin(g, 0, H, [[0, '#060b2a'], [0.5, '#12286a'], [1, '#2a4a9a']]); g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 160; i++) blob(g, r() * W, r() * H * 0.6, 0.6 + r() * 1.6, 0.6 + r() * 1.6, '#fff', 0.3 + r() * 0.7);
+  for (let i = 0; i < 3; i++) { g.globalAlpha = 0.2; const gr = g.createLinearGradient(0, 30, 0, 330); gr.addColorStop(0, 'rgba(90,255,200,0)'); gr.addColorStop(0.5, i % 2 ? '#6affd0' : '#7ab8ff'); gr.addColorStop(1, 'rgba(90,255,200,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(0, 150 + i * 30); g.bezierCurveTo(400, 20 + i * 50, 900, 300 - i * 40, W, 90 + i * 40); g.lineTo(W, 260 + i * 30); g.bezierCurveTo(900, 440 - i * 40, 400, 180 + i * 50, 0, 320 + i * 30); g.fill(); } g.globalAlpha = 1;
+  blob(g, 1340, 120, 44, 44, '#f4f6ff'); soft(g, 1340, 120, 240, 'rgba(200,215,255,.45)');
+  mountains(g, 430, 210, '#1c3270', 6, '#c9d8ff'); for (let i = 0; i < 26; i++) spruce(g, r() * W, 440 + r() * 30, 70 + r() * 60, '#0b1a3e');
+  // the slope, rising to the right
+  g.fillStyle = lin(g, 380, H, [[0, '#eef4ff'], [1, '#8fa8de']]); g.beginPath(); g.moveTo(0, 560); g.bezierCurveTo(400, 540, 900, 470, W, 380); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  for (const [x, y, h] of [[1480, 430, 210], [1560, 440, 150], [90, 590, 190]]) { spruce(g, x, y, h, '#102a4a'); for (let i = 0; i < 5; i++) blob(g, x, y - h * (0.3 + i * 0.172), h * 0.3 * (1 - i * 0.17), h * 0.035, '#eef4ff', 0.9); }
+  g.strokeStyle = 'rgba(110,140,200,.6)'; g.lineWidth = 12; g.beginPath(); g.moveTo(0, 598); g.bezierCurveTo(250, 590, 480, 566, 640, 546); g.stroke();   // the track behind
+  // the plume of snow thrown up behind, and the spray at the ski
+  s = 9; for (let i = 0; i < 520; i++) { const t = Math.pow(r(), 0.6), a = Math.PI + 0.25 + r() * 0.85, d = 40 + t * 520; blob(g, 660 + Math.cos(a) * d * 1.05, 510 + Math.sin(a) * d * 0.62 + t * t * 120, (1 - t) * 34 + 3 + r() * 8, (1 - t) * 26 + 3 + r() * 6, '#ffffff', 0.05 + (1 - t) * 0.16); }
+  for (let i = 0; i < 240; i++) { const a = Math.PI + 0.1 + r() * 1.25, d = 120 + r() * 560; blob(g, 660 + Math.cos(a) * d, 520 + Math.sin(a) * d * 0.6, 1.5 + r() * 4, 1.5 + r() * 4, '#fff', 0.5 + r() * 0.5); }
+  const beam = g.createLinearGradient(1050, 0, W, 0); beam.addColorStop(0, 'rgba(255,236,160,.5)'); beam.addColorStop(1, 'rgba(255,236,160,0)'); g.fillStyle = beam; g.beginPath(); g.moveTo(1052, 388); g.lineTo(W, 250); g.lineTo(W, 470); g.fill();
+  g.save(); g.translate(830, 418); g.rotate(-0.13); g.scale(1.02, 1.02); santaSled(g); g.restore();
+  for (let i = 0; i < 90; i++) { const a = -0.5 - r() * 1.3, d = 20 + r() * 150; blob(g, 1070 + Math.cos(a) * d * 0.7 - r() * 120, 470 + Math.sin(a) * d * 0.5, 2 + r() * 9, 2 + r() * 7, '#fff', 0.25 + r() * 0.5); }
+  for (let i = 0; i < 60; i++) blob(g, 560 + r() * 520, 500 + r() * 50, 14 + r() * 30, 8 + r() * 12, '#ffffff', 0.12 + r() * 0.2);
+  for (let i = 0; i < 420; i++) { const x = r() * W, y = r() * H, sz = 1 + r() * 3.4; g.globalAlpha = 0.35 + r() * 0.6; g.strokeStyle = '#fff'; g.lineWidth = sz; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x - sz * 5, y + sz * 1.6); g.stroke(); } g.globalAlpha = 1;   // snow flying past
+});
+// the Cinema's title card: our own design, a snowy ridge under northern lights with SANTA standing on it in cosy red
+const titleCard = () => mk(g => {
+  g.fillStyle = lin(g, 0, H, [[0, '#04040e'], [0.6, '#0c1232'], [1, '#1a2450']]); g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 260; i++) blob(g, r() * W, r() * H * 0.75, 0.5 + r() * 1.5, 0.5 + r() * 1.5, '#fff', 0.25 + r() * 0.75);
+  for (let i = 0; i < 4; i++) { g.globalAlpha = 0.16; const gr = g.createLinearGradient(0, 0, 0, 380); gr.addColorStop(0, 'rgba(80,255,190,0)'); gr.addColorStop(0.55, i % 2 ? '#5cf0c0' : '#9a7cff'); gr.addColorStop(1, 'rgba(80,255,190,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(0, 60 + i * 36); g.bezierCurveTo(500, -40 + i * 60, 1000, 260 - i * 30, W, 40 + i * 44); g.lineTo(W, 230 + i * 40); g.bezierCurveTo(1000, 420 - i * 30, 500, 150 + i * 60, 0, 250 + i * 36); g.fill(); } g.globalAlpha = 1;
+  g.strokeStyle = '#fff'; g.lineWidth = 2.5; const tr = g.createLinearGradient(1180, 60, 1420, 150); tr.addColorStop(0, 'rgba(255,255,255,0)'); tr.addColorStop(1, '#fff'); g.strokeStyle = tr; g.beginPath(); g.moveTo(1180, 60); g.lineTo(1420, 150); g.stroke(); blob(g, 1420, 150, 4, 4, '#fff');
+  soft(g, 800, 470, 620, 'rgba(255,170,90,.3)');
+  g.fillStyle = '#0a0f26'; g.beginPath(); g.moveTo(0, 500); g.quadraticCurveTo(400, 430, 800, 470); g.quadraticCurveTo(1200, 500, W, 440); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  s = 17; for (let i = 0; i < 22; i++) { const x = r() * W; if (x > 300 && x < 1300) continue; spruce(g, x, 500 - Math.abs(x - 800) * 0.03 + r() * 20, 110 + r() * 110, '#070b1c'); }
+  g.fillStyle = lin(g, 480, H, [[0, '#e6ecff'], [1, '#7f93c8']]); g.beginPath(); g.moveTo(0, 560); g.quadraticCurveTo(400, 500, 800, 520); g.quadraticCurveTo(1200, 540, W, 500); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = '900 300px Georgia, "Times New Roman", serif';
+  for (let d = 26; d > 0; d--) { g.fillStyle = d > 20 ? '#3a070b' : '#6a0d14'; g.fillText('SANTA', 800 + d * 0.9, 500 + d * 0.7); }
+  const tg = g.createLinearGradient(0, 270, 0, 500); tg.addColorStop(0, '#f0584a'); tg.addColorStop(0.5, '#c8202a'); tg.addColorStop(1, '#8e121c'); g.fillStyle = tg; g.fillText('SANTA', 800, 500);
+  g.lineWidth = 4; g.strokeStyle = '#f2c56a'; g.strokeText('SANTA', 800, 500);
+  g.save(); g.beginPath(); g.rect(0, 250, W, 60); g.clip(); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText('SANTA', 800, 500); g.restore();   // snow lying on the tops of the letters
+  blob(g, 800, 514, 560, 20, '#f4f7ff'); for (let i = 0; i < 40; i++) blob(g, 260 + r() * 1080, 506 + r() * 16, 20 + r() * 40, 8 + r() * 8, '#f4f7ff', 0.9);
+  g.font = 'italic 700 36px Georgia, serif'; g.fillStyle = '#7a1018'; g.fillText('A  NORTH  POLE  PICTURE', 800, 598);
+  for (let i = 0; i < 160; i++) blob(g, r() * W, r() * H, 1 + r() * 2.2, 1 + r() * 2.2, '#fff', 0.3 + r() * 0.6);
+});
+const LOOKS = { cosy: spa, cosytv: sitcom, bluetv: snowRide, cinema: titleCard }, lookCache = new Map();
+export function lookPicture(key) { if (!LOOKS[key]) return null; if (!lookCache.has(key)) lookCache.set(key, LOOKS[key]()); return lookCache.get(key); }

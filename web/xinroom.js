@@ -26,7 +26,7 @@ export const PRESETS = [
 const KEY = 'stm-manor-xin';
 let cur = 'cosy'; try { cur = localStorage.getItem(KEY) || 'cosy'; } catch (e) {}
 const tinted = [];   // { mat, e: base emissive, c: base colour }
-let lamps = [], coveMats = [], chandMats = [], crystalMats = [], downs = [], switchMeshes = [], screenMesh = null, view = 0, loungers = [], lpanel = null, picked = null, screenMat = null, screenLight = null, ui = null, t = 0, built = false, isOn = true;
+let shown = 'white', lamps = [], coveMats = [], chandMats = [], crystalMats = [], downs = [], switchMeshes = [], screenMesh = null, view = 0, loungers = [], lpanel = null, picked = null, screenMat = null, screenLight = null, ui = null, t = 0, built = false, isOn = true;
 
 const keep = m => { if (m && m.emissive && !tinted.find(x => x.mat === m)) tinted.push({ mat: m, e: m.emissive.clone(), c: m.color.clone() }); return m; };
 export const get = () => cur;
@@ -41,6 +41,7 @@ function apply() {
   chandMats.forEach(m => m.color.setRGB(...(on && p.chand ? [2.2, 1.9, 1.4] : [0.7, 0.68, 0.64])));
   crystalMats.forEach(m => m.emissiveIntensity = on && p.chand ? 0.35 : 0.03);
   if (screenLight) screenLight.intensity = p.screenLight;
+  if (screenMat && shown !== cur) { shown = cur; showView(view, cur); }
   props();   // 7 Dec: game controllers in the Game Lounge, popcorn in the Cinema
   const dc = new THREE.Color(p.down[0]); downs.forEach(d => { d.light.color.copy(dc); d.light.intensity = on ? p.down[1] : 0; d.glow.color.copy(dc).multiplyScalar(on && p.down[1] ? 2.2 : 0.15); });
 }
@@ -177,8 +178,8 @@ body.touchui .xin-ui{top:auto;bottom:calc(var(--navh,150px) + 12px)}`; document.
 function paintUi() { if (ui) ui.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === cur))); }
 
 // ---- the screen: click it for the next view
-function showView(i) {
-  const pic = Screens.picture(i);
+function showView(i, look) {
+  const pic = (look && Screens.lookPicture(look)) || Screens.picture(i);   /* 8 Dec: each light has its own picture; Clean white keeps the views */
   if (typeof pic === 'string') { const t = new THREE.TextureLoader().load(pic); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(0.96, 0.96); t.offset.set(0.02, 0.02); screenMat.map = t; }
   else { const t = new THREE.CanvasTexture(pic); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(0.96, 0.96); t.offset.set(0.02, 0.02); screenMat.map = t; }
   screenMat.needsUpdate = true;
@@ -225,7 +226,7 @@ export function handleClick(ray) {
   { const m = Tap.handleClick(ray); if (m) return m; }   // 7 Dec (evening): the taps
   { const h = ray.intersectObjects(padButtons, false)[0]; if (h && h.distance < 6) return press(h.object.userData.L, h.object.userData.a); }   // 7 Dec: the control pad on the lounger's side
   if (screenMesh && ray.intersectObject(screenMesh, false)[0]) {
-    view = (view + 1) % Screens.VIEWS.length; showView(view); try { localStorage.setItem(KEY + '-view', view); } catch (e) {}
+    view = (view + 1) % Screens.VIEWS.length; showView(view); shown = cur; try { localStorage.setItem(KEY + '-view', view); } catch (e) {}
     return 'On the screen: ' + Screens.VIEWS[view].name + ' (' + (view + 1) + ' of ' + Screens.VIEWS.length + ') · click for the next';
   }
   let best = null; for (const L of loungers) { const h = ray.intersectObject(L.o, true)[0]; if (h && h.distance < 8 && (!best || h.distance < best.d)) best = { L, d: h.distance }; }
