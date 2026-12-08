@@ -75,6 +75,7 @@ import * as Cottages from './cottages.js';
 import * as Kitchen from './kitchen.js';
 import * as Milkshake from './milkshake.js';
 import * as Salon from './salon.js';
+import * as Speaker from './speaker.js';
 import * as Bedroom from './bedroom.js';
 import * as Gallery from './gallery.js';
 import * as Roof from './rooftop.js';
@@ -559,7 +560,7 @@ function toGLB(json) {
   DoorGlow.build(boutique, Wings.gardenDoorSet());   // 7 Dec (night): a red glimmer under the kitchen's doors to the deck   // 7 Dec (night): the hatch in the dining room ceiling – a note falls out
   Hatch.build({ scene: boutique, env, fall: () => { busy = true; keys.clear(); held.clear(); player.x = Hatch.AT.x; player.z = Hatch.AT.z; hatchFall = { t: 0, down: true }; } });   // 7 Dec (evening): click it and fall to the aquarium
   Milkshake.build({ scene: boutique, env });   // 7 Dec: the blender and the milkshake on the island
-  Salon.build({ scene: boutique, env });
+  Salon.build({ scene: boutique, env }); Speaker.build({ scene: boutique, env, obstacles: Wings.obstacles });   /* 8 Dec: the white speaker by the salon window */
   Bedroom.build({ scene: boutique, env, door: hallDoors.find(d => d.name === 'the west balcony room') });
   Closet.build({ scene: boutique, env });   // 7 Dec: the Sleep Closet against the bedroom's windowless wall
   Xin.build({ scene: boutique, env }); Xin.setCamera(camera);   // 5 Dec: the X-In room upstairs on the right
@@ -579,7 +580,7 @@ function toGLB(json) {
     B(RoomFacts.BEAUTY_AT.x, RoomFacts.BEAUTY_AT.z, () => RoomFacts.showBeauty(), 1, 3.6); B(RoomFacts.MIRROR_AT.x, RoomFacts.MIRROR_AT.z, () => RoomFacts.showMirror(), 1, 3.6);   // 7 Dec (late evening): the X-In room: beauty spending, and body dissatisfaction by the mirror   // 7 Dec (late evening): who has never been abroad, beside the globe in the travel room   // 7 Dec (late evening): sleep problems, beside the Sleep Closet in the white bedroom   // 7 Dec (evening): Christmas Day alone, over the head of the dining table
     B(-10.25, -6.55, () => RoomFacts.show('kitchen')); B(11.55, -6.75, () => Xin.showFact(), 1, 3.6);
     FactCabinets.build({ scene: boutique, env }); B(17.95, -10.5, () => RoomFacts.show('insulin'), 1, 3.6); B(15.75, -1.05, () => RoomFacts.show('antivenom'), 1, 3.6);   /* 7 Dec: just beside the venom cabinet */
-    B(10.6, -4.7, () => RoomFacts.showRead()); B(10.7, 3.9, () => RoomFacts.showAIWomen()); }   // 7 Dec: women in AI, in the Christmas salon   // 6 Dec (evening): the reading flyer's bulb by the library bookcase
+    B(10.6, -4.7, () => RoomFacts.showRead()); B(10.7, 3.9, () => RoomFacts.showAIWomen()); B(Speaker.BULB_AT.x, Speaker.BULB_AT.z, () => RoomFacts.showSongs()); }   // 7 Dec: women in AI, in the Christmas salon   // 6 Dec (evening): the reading flyer's bulb by the library bookcase
   Curtains.hallReady(hallMeshes.filter(m => m.userData.matName === 'Curtain_Gold').map(m => m.material), Lights.refreshHall);
   Looks.register('salon', 'The Christmas salon', { floors: [{ mat: Salon.floorMats.salon, sx: 2.2, sy: 2.2 }] });
   Looks.register('library', 'The library', { floors: [{ mat: Salon.floorMats.library, sx: 2.2, sy: 2.2 }] });
@@ -1618,7 +1619,7 @@ function frame() {
   { const room = active === 'boutique' && !hall.onStair ? Wings.roomIdAt(player.x, player.z, hall.level) : null, m = hall.level === 0 && (room === 'salon' || room === 'library') ? 'salon' : hall.level === 1 && room === 'xin' ? (Xin.get() === 'white' || Xin.get() === 'cosy' ? 'xinzen' : 'xinaction') : active;   // 7 Dec: Silent Night in the salon and the library; in the X-In room a spa melody (Clean White and Cosy Yellow) or an action score
     if (active === 'boutique' && m !== musicRoom) { musicRoom = m; Music.scene(m); } else if (active !== 'boutique') musicRoom = null; }
   Houses.tick(dt, player.x, player.z, active === 'garden'); Hay.tick(dt, player.x, player.z, active === 'garden'); Travel.tick(dt, player.x, player.z, hall.level, active === 'boutique'); Portal.tick(dt, active === 'boutique');
-  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); Hatch.tick(dt); CeilHatch.tick(dt); if (active === 'boutique') DoorGlow.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); LibCab.tick(dt); Advice.tick(dt, camera); Wonder.tick(dt); Piano.tick(dt); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Closet.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Tfd.tick(dt);
+  Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); Hatch.tick(dt); CeilHatch.tick(dt); if (active === 'boutique') DoorGlow.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); Speaker.tick(t); LibCab.tick(dt); Advice.tick(dt, camera); Wonder.tick(dt); Piano.tick(dt); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Closet.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Tfd.tick(dt);
   if (active === 'aquarium') Aqua.tick(dt, player);
   if (active === 'garden') { WishWell.tick(dt); Snowballs.tick(dt); }
   SpaPool.tick(dt, player, active === 'garden' && roof.y === null);
