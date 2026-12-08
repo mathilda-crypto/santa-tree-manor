@@ -13,7 +13,7 @@ const ROOM = { x0: -18.5, x1: -10.9, z0: -11.4, z1: -2.2, y: 3.6, level: 1 };   
 const S = 0.8, AT = { x: -13.6, z: -2.22 - 0.62 * S };   // the back against the wall at z = -2.2, facing into the room
 const FOOT = { x0: AT.x - 1.66 * S, x1: AT.x + 1.66 * S, z0: AT.z - 0.62 * S, z1: AT.z + 0.62 * S };   // where you cannot walk
 const GAUGES = ['Worry', 'Stress', 'Anxiety', 'Decisions', 'Relationships', 'Money', 'Unfinished Tasks', 'Tomorrow', 'Sleep Pressure', 'Aging'];
-const LABEL = { Aging: 'Aging (getting older)' };   /* 7 Dec (late evening): a tenth gauge, an alarm clock on top of the cabinet */
+const LABEL = {};   /* 8 Dec: just "Aging" */   /* 7 Dec (late evening): a tenth gauge, an alarm clock on top of the cabinet */
 const LEVELS = ['Low', 'Medium', 'High'];
 let root = null, mixer = null, actions = new Map(), values = new Map(), anims = new Map(), lightMats = [], ready = false;
 const st = { door: false, drawers: [false, false], thread: false, off: false, gauges: Array(10).fill(0) };
@@ -32,25 +32,7 @@ export function build(c) {
         if (/light/i.test(m.name)) { m.userData.e0 = m.emissiveIntensity || 1; lightMats.push(m); }
       });
       root.add(g.scene);
-      { // 7 Dec (late evening): "Aging (getting older)": a copy of the Tomorrow alarm clock on top of the cabinet, with its own label and its own lever
-        const src = g.scene.getObjectByName('Instrument_TOMORROW'), clip = g.animations.find(a => a.name === 'Tomorrow');
-        if (src && clip) {
-          const ag = src.clone(true); ag.name = 'Instrument_AGING';
-          ag.traverse(o => { if (o.name === 'Slider_7') o.name = 'Slider_9'; else if (o.name === 'Control_7') o.name = 'Control_9'; });
-          const old = ag.getObjectByName('TOMORROW'); if (old) old.visible = false;
-          const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d');
-          x.fillStyle = '#5a3a20'; x.font = '600 62px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; if ('letterSpacing' in x) x.letterSpacing = '6px'; x.fillText('AGING', 256, 50);
-          const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
-          const label = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.094), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false }));
-          label.position.set(0, 0.609, 0.29); ag.add(label);
-          const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 0.62), new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.5 }));   /* a white stand under the clock */
-          plinth.position.set(0, 0.025, 0.12); ag.add(plinth);
-          ag.position.set(0, 3.41, -0.05); g.scene.add(ag);
-          ag.traverse(o => { if (o.isMesh) o.userData.closet = true; });
-          const a2 = clip.clone(); a2.name = 'Aging'; a2.tracks.forEach(t => { t.name = t.name.replace(/^Slider_7\b/, 'Slider_9').replace(/^Control_7\b/, 'Control_9'); });
-          g.animations.push(a2);
-        }
-      }
+      /* 8 Dec: the Aging alarm clock on top of the cabinet is gone; Aging is still a gauge in the controls */
       mixer = new THREE.AnimationMixer(g.scene);
       for (const clip of g.animations) { const a = mixer.clipAction(clip); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play(); a.paused = true; a.time = 0; actions.set(clip.name, a); values.set(clip.name, 0); }
       mixer.update(0); ready = true; paint();
@@ -107,7 +89,7 @@ function makePanel() {
   panel.innerHTML = `<button type="button" class="sc-x" aria-label="Close the controls">×</button><h2>The Sleep Closet</h2><p>How much is on your mind tonight?</p>
     <div class="sc-row"><button type="button" data-k="door">Glass door</button><button type="button" data-k="d0">Left drawer</button><button type="button" data-k="d1">Right drawer</button></div>
     <h3>Gauges</h3><div class="sc-gauges"></div>
-    <h3>Inside the drawers</h3><div class="sc-row"><button type="button" data-k="thread"></button><button type="button" data-k="switch"></button></div>
+    <!-- 8 Dec: the gold thread and the off-duty switch are reached by opening a drawer and clicking them -->
     <p class="sc-music" aria-live="polite"></p>
     <div class="sc-foot"><button type="button" data-k="reset">Reset the closet</button></div>`;
   document.body.appendChild(panel);
@@ -117,7 +99,7 @@ function makePanel() {
     const bs = [...row.querySelectorAll('button')]; bs.forEach((b, j) => b.onclick = () => setGauge(i, j)); return bs; });
   const on = (k, f) => panel.querySelector(`[data-k="${k}"]`).onclick = f;
   on('door', () => setDoor(!st.door)); on('d0', () => setDrawer(0, !st.drawers[0])); on('d1', () => setDrawer(1, !st.drawers[1]));
-  on('thread', () => setThread(!st.thread)); on('switch', () => setSwitch(!st.off)); on('reset', reset);
+  on('reset', reset);
   panel.querySelector('.sc-x').onclick = () => showPanel(false);
   panel.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') showPanel(false); });
   panel.addEventListener('keyup', e => e.stopPropagation());
@@ -128,9 +110,8 @@ function makePanel() {
 function paint() {
   if (!panel) return;
   const pr = (k, v) => panel.querySelector(`[data-k="${k}"]`).setAttribute('aria-pressed', String(v));
-  pr('door', st.door); pr('d0', st.drawers[0]); pr('d1', st.drawers[1]); pr('thread', st.thread); pr('switch', st.off);
-  panel.querySelector('[data-k="thread"]').textContent = st.thread ? 'Retangle gold thread' : 'Pull gold thread';
-  panel.querySelector('[data-k="switch"]').textContent = 'Off duty switch · ' + (st.off ? 'Off' : 'On');
+  pr('door', st.door); pr('d0', st.drawers[0]); pr('d1', st.drawers[1]);
+  /* 8 Dec: no thread and switch buttons in the panel any more */
   ui.g.forEach((bs, i) => bs.forEach((b, j) => b.setAttribute('aria-pressed', String(st.gauges[i] === j))));
   panel.querySelector('.sc-music').textContent = st.door ? '♪ Sleep Closet Party (90s eurodance) · close the glass door to stop it' : '♪ Open the glass door for a 90s party';
 }
@@ -147,7 +128,10 @@ export function handleClick(ray) {
   if (/^Instrument /.test(name)) { const i = GAUGES.findIndex(g => name.toUpperCase().endsWith(g.toUpperCase())); if (i >= 0) { setGauge(i, (st.gauges[i] + 1) % 3); msg = GAUGES[i] + ': ' + LEVELS[st.gauges[i]]; } }
   else if (/^Thread/.test(name)) { setThread(!st.thread); msg = st.thread ? 'The gold thread is untangled' : 'The gold thread is tangled again'; }
   else if (/^Switch/.test(name)) { setSwitch(!st.off); msg = 'Off duty switch · ' + (st.off ? 'Off' : 'On'); }
-  else if (name === 'Drawer_0' || name === 'Drawer_1') { const i = +name.slice(-1); setDrawer(i, !st.drawers[i]); msg = (i ? 'Right' : 'Left') + ' drawer ' + (st.drawers[i] ? 'open' : 'closed'); }
+  else if (name === 'Drawer_0' || name === 'Drawer_1') { const i = +name.slice(-1);   /* 8 Dec: click a closed drawer to open it; click the open drawer to use what is inside (the panel's drawer buttons close it) */
+    if (!st.drawers[i]) { setDrawer(i, true); msg = (i ? 'Right drawer open · click it again for the off-duty switch' : 'Left drawer open · click it again to pull the gold thread'); }
+    else if (i === 0) { setThread(!st.thread); msg = st.thread ? 'The gold thread is untangled' : 'The gold thread is tangled again'; }
+    else { setSwitch(!st.off); msg = 'Off duty switch · ' + (st.off ? 'Off' : 'On'); } }
   else if (/^(Door|Glass)/.test(name)) { setDoor(!st.door); msg = st.door ? '♪ The glass door opens · 90s party!' : 'The glass door closes'; }
   showPanel(true);
   return msg;
@@ -158,5 +142,5 @@ export function blocks(x, z, level) { return level === ROOM.level && x > FOOT.x0
 const _p = new THREE.Vector3();
 export function spots(out, px, pz, level) {
   if (!ready || level !== ROOM.level || Math.hypot(px - AT.x, pz - AT.z) > 4.5) return;
-  out.push({ key: 'sleepCloset', text: 'The Sleep Closet · click to open', x: AT.x, y: ROOM.y + (3.41 + 0.78) * S + 0.12, z: AT.z, range: 4.5 });   /* above the Aging clock */
+  out.push({ key: 'sleepCloset', text: 'The Sleep Closet · click to open', x: AT.x, y: ROOM.y + 3.41 * S + 0.25, z: AT.z, range: 4.5 });   /* above the cabinet */
 }

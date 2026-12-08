@@ -973,7 +973,7 @@ function doAction() {
   else if (k === 'lift-in-up') glide = { x: 0, z: -11.3 + Lift.UP.dz, yaw: Math.PI };
   else if (k === 'stone') Stones.pick();
   else if (k === 'card') Cards.openMaker();
-  else if (k === 'bedIn' || k === 'bedOut') { glide = Bedroom.glideFor(k === 'bedIn' ? 'in' : 'out'); hint.textContent = k === 'bedIn' ? 'Bounce gently… walk about on the bed' : ''; }
+  else if (k === 'bedIn' || k === 'bedOut') { glide = Bedroom.glideFor(k === 'bedIn' ? 'in' : 'out'); hint.textContent = k === 'bedIn' ? 'Bounce gently… walk about on the bed' : 'The Sleep Closet is ahead · the door out is right behind you'; }
   else if (k === 'aqua-up') { aquaSide = Aqua.doorAt(player.x, player.z) || aquaSide; leaveAquarium(); }
   else if (k === 'aqua-lift') { Lift.showPanel('aqua'); setTimeout(() => SpaceLift.prepare(), 60); }
   else if (k === 'ride') { Lift.showPanel(hall.level); setTimeout(() => SpaceLift.prepare(), 60); }   // 6 Dec: space gets ready while you choose

@@ -28,7 +28,7 @@ export function action(x, z, level) {
 export function glideFor(kind) {
   climb = 0;
   return kind === 'in' ? { x: BED.x + GAP.x * 0.5, z: BED.z + GAP.z * 0.5, yaw: Math.atan2(-GAP.x, GAP.z) }
-                       : { x: BED.x + GAP.x * 3.5, z: BED.z + GAP.z * 3.5, yaw: Math.atan2(GAP.x, -GAP.z) };
+                       : { x: -11.9, z: -8.8, yaw: -2.6 };   /* 8 Dec: just inside the door, facing the Sleep Closet: the way out is right behind you */
 }
 let climb = -1, t = 0, roomK = 0, bedK = 0, rimK = 0, moving = 0;
 
