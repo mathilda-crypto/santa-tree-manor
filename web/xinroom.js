@@ -322,6 +322,30 @@ function phone() {
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.152, 0.071), phoneMat.screen); scr.rotation.x = -Math.PI / 2; scr.position.y = 0.0048; G.add(scr);
   return G;
 }
+/* 8 Dec: three plain face creams (no brand) for Wellness Care: a standing tube, an open jar and a small pump bottle */
+let creamMat = null;
+function creams() {
+  if (!creamMat) { const lab = (txt, sub) => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fbfaf5'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#3f3b34'; g.textAlign = 'center';
+      g.font = '600 30px Georgia, serif'; g.fillText(txt, 128, 58); g.font = '500 15px Helvetica, Arial, sans-serif'; g.fillText(sub, 128, 86); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+    const M = (o) => new THREE.MeshStandardMaterial({ roughness: 0.4, emissive: 0x24231f, ...o });
+    creamMat = { white: M({ color: 0xe3ebf2 }), ivory: M({ color: 0xece0c6 }), pearl: M({ color: 0xa9a59c, metalness: 0.5, roughness: 0.3 }), cream: M({ color: 0xfffdf6, roughness: 0.6 }), glass: new THREE.MeshPhysicalMaterial({ color: 0xf6f3ea, roughness: 0.1, transparent: true, opacity: 0.75, emissive: 0x1c1b18 }),
+      l1: M({ map: lab('Face Cream', 'DAY · 50 ML') }), l2: M({ map: lab('Rich Cream', 'NIGHT · 50 ML') }), l3: M({ map: lab('Serum', 'CALMING · 30 ML') }) }; }
+  const G = new THREE.Group(), add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); G.add(o); return o; };
+  // the tube, standing on its cap
+  add(new THREE.CylinderGeometry(0.03, 0.03, 0.035, 20), creamMat.pearl, 0, 0.0175, -0.13);
+  const tube = add(new THREE.CylinderGeometry(0.036, 0.03, 0.15, 20, 1, false), creamMat.white, 0, 0.11, -0.13); tube.scale.z = 0.62; const seal = add(new THREE.BoxGeometry(0.076, 0.012, 0.006), creamMat.white, 0, 0.189, -0.13);
+  const tl = add(new THREE.PlaneGeometry(0.06, 0.03), creamMat.l1, 0.0235, 0.115, -0.13); tl.rotation.y = Math.PI / 2; tl.rotation.z = 0; tl.scale.set(1, 2, 1);
+  // the jar, its lid beside it and the cream showing
+  add(new THREE.CylinderGeometry(0.05, 0.05, 0.055, 28), creamMat.glass, 0, 0.0275, 0); add(new THREE.CylinderGeometry(0.044, 0.044, 0.05, 28), creamMat.cream, 0, 0.032, 0);
+  const sw = add(new THREE.SphereGeometry(0.03, 16, 10), creamMat.cream, 0.006, 0.054, 0.004); sw.scale.set(1, 0.4, 0.8);
+  const jl = add(new THREE.PlaneGeometry(0.07, 0.035), creamMat.l2, 0.0505, 0.028, 0); jl.rotation.y = Math.PI / 2;
+  add(new THREE.CylinderGeometry(0.053, 0.053, 0.022, 28), creamMat.ivory, -0.02, 0.011, 0.105);
+  // the pump bottle
+  add(new THREE.CylinderGeometry(0.03, 0.03, 0.11, 24), creamMat.ivory, 0, 0.055, 0.14); add(new THREE.CylinderGeometry(0.017, 0.026, 0.02, 20), creamMat.pearl, 0, 0.12, 0.14);
+  add(new THREE.CylinderGeometry(0.007, 0.007, 0.03, 10), creamMat.pearl, 0, 0.145, 0.14); add(new THREE.BoxGeometry(0.045, 0.012, 0.022), creamMat.pearl, 0.012, 0.163, 0.14);
+  const pl = add(new THREE.PlaneGeometry(0.045, 0.045), creamMat.l3, 0.0305, 0.055, 0.14); pl.rotation.y = Math.PI / 2;
+  return G;
+}
 function dress(L) {
   // the control pad, set into the lounger's right side
   if (!padMat) padMat = new THREE.MeshStandardMaterial({ color: 0xf3ead8, roughness: 0.4, emissive: 0x3a3428 });
@@ -332,9 +356,10 @@ function dress(L) {
     b.position.set(-0.12 + i * 0.08, 0, 0.0075); b.userData = { L, a }; pad.add(b); padButtons.push(b); });
   L.ctl = controller(); L.ctl.scale.setScalar(1.6); L.ctl.position.set(0.18, 0.71, 0.05); L.ctl.rotation.y = Math.PI / 2 - 0.2; L.o.add(L.ctl);
   L.pop = popcornBox(); L.pop.position.set(0.25, 0.68, -0.14); L.o.add(L.pop);
+  L.creams = creams(); L.creams.scale.setScalar(1.5); L.creams.position.set(0.2, 0.685, 0); L.o.add(L.creams);
   L.towel = towel(); L.towel.position.set(0.2, 0.685, 0); L.towel.rotation.y = 0.12; L.o.add(L.towel);
   L.phone = phone(); L.phone.scale.setScalar(2); L.phone.position.set(0.2, 0.725, 0.0); L.phone.rotation.set(0.4, Math.PI / 2, 0, 'YXZ'); L.o.add(L.phone);
   props();
 }
-function props() { for (const L of loungers) { if (L.ctl) L.ctl.visible = cur === 'bluetv';   /* 7 Dec (evening): the Game Lounge is Dark blue TV now, Dark cosy the Sitcom Lounge */ if (L.pop) L.pop.visible = cur === 'cinema'; if (L.towel) L.towel.visible = cur === 'cosy'; if (L.phone) L.phone.visible = cur === 'cosytv'; } }
+function props() { for (const L of loungers) { if (L.ctl) L.ctl.visible = cur === 'bluetv';   /* 7 Dec (evening): the Game Lounge is Dark blue TV now, Dark cosy the Sitcom Lounge */ if (L.pop) L.pop.visible = cur === 'cinema'; if (L.creams) L.creams.visible = cur === 'white'; if (L.towel) L.towel.visible = cur === 'cosy'; if (L.phone) L.phone.visible = cur === 'cosytv'; } }
 export const TapCtl = Tap;   // 7 Dec (evening): for tests (window.__manor.Xin.TapCtl)
