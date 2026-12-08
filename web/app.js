@@ -861,7 +861,7 @@ const HALL_DOORS = [
   { x: 9.375, z: -7.97, axis: 'z', w: 2.14, h: 2.72, y0: 0, out: [1, 0], level: 0, name: 'the room under the east stairs', wing: true },
   // 5 Dec: upstairs the doors stand in the side galleries' walls (gallery.js): the balcony rooms at the back, and new doors over the wing doors
   { x: -10.8, z: -9.3, axis: 'z', w: 2.38, h: 2.72, y0: 3.6, out: [-1, 0], level: 1, name: 'the west balcony room', wing: true, flat: true },
-  { x: 10.8, z: -9.3, axis: 'z', w: 2.38, h: 2.72, y0: 3.6, out: [1, 0], level: 1, name: 'the east balcony room', wing: true },
+  { x: 10.8, z: -9.3, axis: 'z', w: 2.38, h: 2.72, y0: 3.6, out: [1, 0], level: 1, name: 'the east balcony room', wing: true, flat: 1 },   /* 8 Dec: the leaf by the loungers folds flat to the wall, clear of them (the other has the back wall behind it) */
   { x: -10.8, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 3.6, out: [-1, 0], level: 1, name: 'the west upstairs room', wing: true },   // 5 Dec: in the straight gallery wall   // right above the wing door
   { x: 10.8, z: 0.38, axis: 'z', w: 2.4, h: 2.77, y0: 3.6, out: [1, 0], level: 1, name: 'the east upstairs room', wing: true },
   { x: 0, z: -12.555, axis: 'x', w: 2.36, h: 2.72, y0: 3.6, out: [0, -1], level: 1, name: 'the lift upstairs', lift2: true, swingToHall: true }   // 5 Dec: the lift stops here too
@@ -877,7 +877,7 @@ function buildLeaf(d, side) {    // side -1 = hinge at the low end, +1 = hinge a
   g.position.copy(hinge); boutique.add(g);
   // angle that swings this leaf away from the hall
   const o = (d.axis === 'x' ? d.out[1] : d.out[0]) * (d.swingToHall ? -1 : 1);
-  const swing = d.flat ? 2.95 : 1.5;   /* 7 Dec (night): d.flat – the leaves fold right back against the inside wall (the white bedroom: the closet stays in view) */
+  const swing = (d.flat === true || d.flat === side) ? 2.95 : 1.5;   /* 8 Dec: flat may name one leaf (side) only */   /* 7 Dec (night): d.flat – the leaves fold right back against the inside wall (the white bedroom: the closet stays in view) */
   g.userData.openAngle = d.axis === 'x' ? (side < 0 ? -o : o) * swing : (side < 0 ? o : -o) * swing;
   return g;
 }
