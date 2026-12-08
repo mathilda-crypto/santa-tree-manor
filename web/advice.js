@@ -79,7 +79,7 @@ export function build(g, env) {
     x.fillStyle = '#7a1e2c'; x.beginPath(); x.roundRect(6, 6, 500, 128, 64); x.fill(); x.strokeStyle = 'rgba(255,240,220,0.8)'; x.lineWidth = 4; x.stroke();
     x.fillStyle = '#fff8f0'; x.font = '700 58px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('✕  Close laptop', 256, 74);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    S.closeBtn = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, toneMapped: false })); S.closeBtn.scale.set(0.3, 0.082, 1); S.closeBtn.position.set(0, 0.42, -0.02); S.closeBtn.renderOrder = 6; root.add(S.closeBtn); }
+    S.closeBtn = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: true, toneMapped: false })   /* 8 Dec: hidden behind floors and walls – it showed through the ceiling in the room above */); S.closeBtn.scale.set(0.3, 0.082, 1); S.closeBtn.position.set(0, 0.42, -0.02); S.closeBtn.renderOrder = 6; root.add(S.closeBtn); }
   // the floating advice, beside the laptop on its right
   const cv = document.createElement('canvas'); cv.width = PCW; cv.height = PCH; S.ctx = cv.getContext('2d'); layout(S.ctx);
   S.tex = new THREE.CanvasTexture(cv); S.tex.colorSpace = THREE.SRGBColorSpace; S.tex.anisotropy = 16; S.tex.generateMipmaps = true; S.tex.minFilter = THREE.LinearMipmapLinearFilter;

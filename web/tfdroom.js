@@ -113,8 +113,8 @@ export function build({ scene, env, door }) {
     const block = (x0, x1, z0, z1) => obstacles.push({ x0, x1, z0, z1, level: 1 });
     // the sitting group: sofas facing each other across the marble table
     /* 8 Dec: the sofas stand 40 cm further from the table, so you can walk between sofa and table */
-    put('TFD_Sofa', C.x, C.z - 1.85, 0); block(C.x - 1.15, C.x + 1.15, C.z - 2.35, C.z - 1.37);
-    put('TFD_Sofa', C.x, C.z + 1.85, Math.PI); block(C.x - 1.15, C.x + 1.15, C.z + 1.37, C.z + 2.35);
+    const sofaA = put('TFD_Sofa', C.x, C.z - 1.85, 0); block(C.x - 1.15, C.x + 1.15, C.z - 2.35, C.z - 1.37);
+    const sofaB = put('TFD_Sofa', C.x, C.z + 1.85, Math.PI); block(C.x - 1.15, C.x + 1.15, C.z + 1.37, C.z + 2.35);
     put('TFD_Table', C.x, C.z); block(C.x - 0.75, C.x + 0.75, C.z - 0.48, C.z + 0.48);
     Matcha.build({ scene, env, x: C.x - 0.36, y: y0 + 0.47, z: C.z, ry: -Math.PI / 2 + 0.1 });   /* 8 Dec: the new present (matcha.js) in place of the lime box; its front towards the doorway */
     /* 8 Dec: the roses are replaced by a flower place like the balcony's (flowers.js): click it to choose the flowers */
@@ -133,12 +133,13 @@ export function build({ scene, env, door }) {
     };
     fill('TFD_Niche', { x: ROOM.x1 - 0.03, z: C.z, r: -Math.PI / 2 }, /^(NGift|NVase)/, 3); block(ROOM.x1 - 0.55, ROOM.x1, C.z - 0.85, C.z + 0.85);
     put('TFD_Desk', 16.95, -0.15, -Math.PI / 2); put('TFD_Chair', 17.65, -0.15, -Math.PI / 2); block(16.55, 18.0, -0.85, 0.55);
-    fill('TFD_Vitrine', { x: ROOM.x1 - 0.03, z: 4.85, r: -Math.PI / 2 }, /^(VBox|Candle)/, 3); block(ROOM.x1 - 0.55, ROOM.x1, 4.0, 5.7);
+    fill('TFD_Vitrine', { x: ROOM.x0 + 0.03, z: VIT_Z, r: Math.PI / 2 }, /^(VBox|Candle)/, 3); block(ROOM.x0, ROOM.x0 + 0.55, VIT_Z - 0.85, VIT_Z + 0.85);   /* 8 Dec: moved from the corner to the empty wall by the door (Mathilda) */
     fill('TFD_Shelves', { x: 12.1, z: ROOM.z0 + 0.03, r: 0 }, /^(SGift(?!Top)|SJar)/, 4); block(11.25, 12.95, ROOM.z0, ROOM.z0 + 0.55);
     // garlands on top of the three bookcases, the chandelier, candles on the sills
     put('TFD_Garland', 12.1, ROOM.z0 + 0.28, 0, y0 + 2.64, 0.5);
     put('TFD_Garland', ROOM.x1 - 0.28, C.z, Math.PI / 2, y0 + 2.64, 0.5);
-    put('TFD_Garland', ROOM.x1 - 0.28, 4.85, Math.PI / 2, y0 + 2.64, 0.5);
+    put('TFD_Garland', ROOM.x0 + 0.28, VIT_Z, -Math.PI / 2, y0 + 2.64, 0.5);
+    [sofaA, sofaB].forEach(sf => sf && pillows(g, sf, env));   // 8 Dec: the cushions can be moved about, and a green velvet heart on each sofa
     put('TFD_Chandelier', C.x, C.z, 0, y0 + ROOM.h);
     for (const x of [11.3, 14.0, 16.7]) put('TFD_Hurricane', x, ROOM.z1 - 0.1, 0, y0 + 0.78);
     for (const z of [-0.05, 3.85]) put('TFD_Hurricane', ROOM.x1 - 0.1, z, 0, y0 + 0.78);
@@ -149,6 +150,45 @@ export function build({ scene, env, door }) {
   built = true;
   return g;
 }
+// ---- 8 Dec: the sofa cushions can be picked up and moved along the sofa (press and drag), and each sofa has a big heart
+// cushion in dark green velvet (Mathilda). A cushion stays on its own sofa: it slides along the seat and a little forwards or back.
+const VIT_Z = 4.2, PIL = [], plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _h = new THREE.Vector3();
+let pilGrab = null, velvet = null;
+function heartGeo() {
+  const sh = new THREE.Shape(), k = 0.0125;   // a heart about half a metre across
+  sh.moveTo(0, -18 * k); sh.bezierCurveTo(-4 * k, -14 * k, -20 * k, -6 * k, -20 * k, 5 * k); sh.bezierCurveTo(-20 * k, 14 * k, -12 * k, 19 * k, -6 * k, 19 * k);
+  sh.bezierCurveTo(-2 * k, 19 * k, 0, 16 * k, 0, 13 * k); sh.bezierCurveTo(0, 16 * k, 2 * k, 19 * k, 6 * k, 19 * k); sh.bezierCurveTo(12 * k, 19 * k, 20 * k, 14 * k, 20 * k, 5 * k); sh.bezierCurveTo(20 * k, -6 * k, 4 * k, -14 * k, 0, -18 * k);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 6, curveSegments: 28 }); g.center(); return g;
+}
+function pillows(g, sofa, env) {
+  sofa.updateMatrixWorld(true);
+  const cush = []; sofa.traverse(o => { if (o.isMesh && /^Cushion/.test(o.name)) cush.push(o); });
+  const along = new THREE.Vector3(1, 0, 0).applyQuaternion(sofa.quaternion), depth = new THREE.Vector3(0, 0, 1).applyQuaternion(sofa.quaternion);
+  const add = (obj, base) => { obj.traverse(m => { if (m.isMesh) m.userData.pillow = PIL.length; }); PIL.push({ obj, base: base.clone(), sofa: sofa.position.clone(), along, depth }); };
+  cush.forEach(c => { const wp = new THREE.Vector3(), wq = new THREE.Quaternion(), ws = new THREE.Vector3(); c.matrixWorld.decompose(wp, wq, ws); g.attach(c); add(c, wp); });   // lifted out of the sofa, so each can move on its own
+  if (!cush.length) return;
+  velvet = velvet || new THREE.MeshPhysicalMaterial({ color: 0x0d3a1f, roughness: 0.85, sheen: 1, sheenColor: new THREE.Color(0x4f9a66), sheenRoughness: 0.45, envMap: env || null, envMapIntensity: 0.4, emissive: 0x03140a });
+  const h = new THREE.Mesh(heartGeo(), velvet), c0 = cush[0], mid = new THREE.Vector3();
+  cush.forEach(c => mid.add(c.position)); mid.divideScalar(cush.length);
+  h.position.copy(sofa.position).setY(mid.y + 0.06).addScaledVector(depth, depth.dot(new THREE.Vector3().subVectors(mid, sofa.position)) - 0.02);
+  h.quaternion.copy(sofa.quaternion); h.rotateX(-0.28); g.add(h); add(h, h.position);
+}
+export function pillowGrab(ray, level) {
+  if (level !== 1 || !PIL.length) return false;
+  const hit = ray.intersectObjects(PIL.map(p => p.obj), true)[0]; if (!hit || hit.distance > 5) return false;
+  let o = hit.object; while (o && o.userData.pillow === undefined) o = o.parent; if (!o) return false;
+  const p = PIL[o.userData.pillow]; plane.constant = -p.obj.position.y; if (!ray.ray.intersectPlane(plane, _h)) return false;
+  pilGrab = { p, off: p.obj.position.clone().sub(_h), moved: false, sx: _h.x, sz: _h.z }; return true;
+}
+export function pillowMove(ray) {
+  if (!pilGrab || !ray.ray.intersectPlane(plane, _h)) return; const { p } = pilGrab;
+  if (!pilGrab.moved && Math.hypot(_h.x - pilGrab.sx, _h.z - pilGrab.sz) < 0.04) return; pilGrab.moved = true;
+  const want = _h.clone().add(pilGrab.off), d = want.clone().sub(p.sofa);
+  const a = Math.max(-0.95, Math.min(0.95, d.dot(p.along))), bd = p.base.clone().sub(p.sofa).dot(p.depth), b = Math.max(bd - 0.12, Math.min(bd + 0.18, d.dot(p.depth)));   // along the seat, and a little forwards or back
+  p.obj.position.set(p.sofa.x, p.obj.position.y, p.sofa.z).addScaledVector(p.along, a).addScaledVector(p.depth, b);
+}
+export function pillowDrop() { if (!pilGrab) return null; const m = pilGrab.moved; pilGrab = null; return m ? '' : 'Press and drag a cushion to move it along the sofa'; }
+export const pillowState = () => PIL.map(p => [+p.obj.position.x.toFixed(2), +p.obj.position.z.toFixed(2)]);
 export const featherTest = (sec, camera) => Feathers.fastForward(sec, camera);
 export const giftTest = k => Matcha.testShow(k);   // for tests
 export function tick(dt, camera, px, pz, level) { t += dt; tickBubbles(dt); Matcha.tick(dt);
