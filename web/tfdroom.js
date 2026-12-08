@@ -9,6 +9,7 @@ import { obstacles } from './siderooms.js';
 import * as Lights from './lights.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
+import * as Matcha from './matcha.js';
 
 export const ROOM = { x0: 10.9, x1: 18.5, z0: -2.0, z1: 5.8, y0: 3.6, h: 3.7 };
 const C = { x: 14.0, z: 1.9 };   // the middle of the sitting group
@@ -111,7 +112,8 @@ export function build({ scene, env, door }) {
     put('TFD_Sofa', C.x, C.z - 1.45, 0); block(C.x - 1.15, C.x + 1.15, C.z - 1.95, C.z - 0.97);
     put('TFD_Sofa', C.x, C.z + 1.45, Math.PI); block(C.x - 1.15, C.x + 1.15, C.z + 0.97, C.z + 1.95);
     put('TFD_Table', C.x, C.z); block(C.x - 0.75, C.x + 0.75, C.z - 0.48, C.z + 0.48);
-    put('TFD_Gift', C.x - 0.25, C.z, 0.12, y0 + 0.47); put('TFD_Roses', C.x + 0.42, C.z + 0.1, 0, y0 + 0.47);
+    Matcha.build({ scene, env, x: C.x - 0.36, y: y0 + 0.47, z: C.z, ry: -Math.PI / 2 + 0.1 });   /* 8 Dec: the new present (matcha.js) in place of the lime box; its front towards the doorway */
+    put('TFD_Roses', C.x + 0.42, C.z + 0.1, 0, y0 + 0.47);
     // the lit niche between the windows, the desk by the window, the vitrine in the corner, the shelves by the doorway
     put('TFD_Niche', ROOM.x1 - 0.17, C.z, -Math.PI / 2);
     put('TFD_Desk', 16.95, -0.15, -Math.PI / 2); put('TFD_Chair', 17.65, -0.15, -Math.PI / 2); block(16.55, 18.0, -0.85, 0.55);
@@ -131,4 +133,5 @@ export function build({ scene, env, door }) {
   built = true;
   return g;
 }
-export function tick(dt) { t += dt; tickBubbles(dt); }
+export function tick(dt) { t += dt; tickBubbles(dt); Matcha.tick(dt); }
+export const giftClick = ray => Matcha.handleClick(ray), giftState = () => Matcha.state();

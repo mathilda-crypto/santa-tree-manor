@@ -575,7 +575,7 @@ function toGLB(json) {
     B(RoomFacts.ALONE_AT.x, RoomFacts.ALONE_AT.z, () => RoomFacts.show('alone'));
     B(RoomFacts.SLEEP_AT.x, RoomFacts.SLEEP_AT.z, () => RoomFacts.showSleep(), 1, 3.6);
     B(RoomFacts.TRAVEL_AT.x, RoomFacts.TRAVEL_AT.z, () => RoomFacts.showTravel(), 1, 3.6);
-    Bulbs.add(boutique, { x: RoomFacts.WISH_AT.x, z: RoomFacts.WISH_AT.z, y0: 3.4, where: 'boutique', level: 1, open: () => RoomFacts.showWish() });   // 7 Dec (late evening): what people wish for, above the green gift on the table in the Think, Feel & Dream room
+    Bulbs.add(boutique, { x: RoomFacts.WISH_AT.x, z: RoomFacts.WISH_AT.z, y0: 3.72, where: 'boutique', level: 1, open: () => RoomFacts.showWish() });   // 7 Dec (late evening): what people wish for, above the green gift on the table in the Think, Feel & Dream room
     B(RoomFacts.BEAUTY_AT.x, RoomFacts.BEAUTY_AT.z, () => RoomFacts.showBeauty(), 1, 3.6); B(RoomFacts.MIRROR_AT.x, RoomFacts.MIRROR_AT.z, () => RoomFacts.showMirror(), 1, 3.6);   // 7 Dec (late evening): the X-In room: beauty spending, and body dissatisfaction by the mirror   // 7 Dec (late evening): who has never been abroad, beside the globe in the travel room   // 7 Dec (late evening): sleep problems, beside the Sleep Closet in the white bedroom   // 7 Dec (evening): Christmas Day alone, over the head of the dining table
     B(-10.25, -6.55, () => RoomFacts.show('kitchen')); B(11.55, -6.75, () => Xin.showFact(), 1, 3.6);
     FactCabinets.build({ scene: boutique, env }); B(17.95, -10.5, () => RoomFacts.show('insulin'), 1, 3.6); B(15.75, -1.05, () => RoomFacts.show('antivenom'), 1, 3.6);   /* 7 Dec: just beside the venom cabinet */
@@ -1138,6 +1138,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'boutique' && hall.level === 0) { const msg = LibCab.handleClick(ray); if (msg) { hint.textContent = msg; const v = LibCab.takeView(); if (v === 'wonder') glide = Wonder.view(); else if (v) glide = v; return; } }   // 7 Dec: the library cupboards
   if (active === 'boutique' && hall.level === 0) { const msg = Kitchen.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 6 Dec: Drawer 01 in the kitchen   // 5 Dec: the box under the seat in the lift
   if (active === 'boutique') { const msg = Xin.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.startsWith('The lounger') ? 'xin-lounger' : 'xin-screen'); return; } }   // 5 Dec: the X-In screen and loungers
+  if (active === 'boutique' && hall.level === 1) { const msg = Tfd.giftClick(ray); if (msg) { hint.textContent = msg; return; } }   // 8 Dec: the present on the table opens
   if (active === 'boutique' && hall.level === 1) { const msg = Portal.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec (night): the portal in the travel room
   if (active === 'boutique') { const msg = Travel.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.includes('globe') ? 'tr-globe' : 'tr-pic'); return; } }   // 5 Dec: the globe and the travel pictures
   if (active === 'garden') { const msg = Hay.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the hay snorts, Peace snorts back

@@ -231,7 +231,7 @@ export function showMirror() { showFlyer(MIRROR, '#mirror', 'heart'); }
 // (Prosper Insights & Analytics; nrf.com, Oct 2026): 47% of holiday shoppers would like gift cards, clothing 44%, books and
 // other media 25%, personal care or beauty 24%; 27% plan to give an experience, up from 19% five years ago. Left out (not
 // confirmed): the SHEIN figures (55% choose their own, cash 28%, vouchers 27%), "50% give experiences (Deloitte)", Listopia's barometer.
-export const WISH_AT = { x: 13.75, z: 1.9 };
+export const WISH_AT = { x: 13.64, z: 1.9 };
 const WISH = {
   en: ['Gift cards', 'top the Christmas wish lists: 47% of holiday shoppers in the US would like one this year.', 'Next come clothing (44%), books and other media (25%) and beauty (24%). More people give experiences too: 27% plan to, up from 19% five years ago.'],
   sv: ['Presentkort', 'toppar önskelistorna till jul: 47 % av julhandlarna i USA vill ha ett i år.', 'Sedan kommer kläder (44 %), böcker och annan media (25 %) och skönhet (24 %). Fler ger också upplevelser: 27 % planerar att göra det, mot 19 % för fem år sedan.'],
