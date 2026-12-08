@@ -17,7 +17,7 @@ const LABEL = {};   /* 8 Dec: just "Aging" */   /* 7 Dec (late evening): a tenth
 const LEVELS = ['Low', 'Medium', 'High'];
 let root = null, mixer = null, actions = new Map(), values = new Map(), anims = new Map(), lightMats = [], ready = false;
 const st = { door: false, drawers: [false, false], thread: false, off: false, gauges: Array(10).fill(0) };
-let inRoom = false, party = false, panel = null, ui = {}, ctx = null;
+let inRoom = false, party = false, panel = null, ui = {}, ctx = null; const leaves = [];
 
 export function build(c) {
   ctx = c;
@@ -33,6 +33,21 @@ export function build(c) {
       });
       root.add(g.scene);
       /* 8 Dec: the Aging alarm clock on top of the cabinet is gone; Aging is still a gauge in the controls */
+      { // 8 Dec: the glass door is two leaves now, parted in the middle: they glide out to the sides (the old hinged door's parts are taken away)
+        const old = g.scene.getObjectByName('Door'); let white = null, glass = null, brass = null;
+        g.scene.traverse(o => { if (!o.isMesh) return; const n = o.material.name || ''; if (!white && /white painted oak/i.test(n)) white = o.material; if (!glass && /glass/i.test(n)) glass = o.material; if (!brass && /polished.*brass/i.test(n)) brass = o.material; });
+        if (old && white && glass) { old.clear();
+          const W = 1.502, H = 2.616, mk = (geo, m, x, y, z, grp) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.userData.closet = true; grp.add(me); return me; };
+          for (const side of [-1, 1]) {
+            const L = new THREE.Group(); L.name = side < 0 ? 'Door leaf L' : 'Door leaf R'; L.position.set(side * W / 2, 0.616 + H / 2, 0.575); L.userData.side = side; g.scene.add(L); leaves.push(L);
+            for (const sx of [-1, 1]) mk(new THREE.BoxGeometry(0.09, H, 0.05), white, sx * (W / 2 - 0.045), 0, 0, L);          // stiles
+            for (const sy of [-1, 1]) mk(new THREE.BoxGeometry(W - 0.18, 0.11, 0.05), white, 0, sy * (H / 2 - 0.055), 0, L);   // rails
+            const pane = mk(new THREE.PlaneGeometry(W - 0.18, H - 0.22), glass, 0, 0, 0, L); pane.renderOrder = 2;
+            const back = mk(new THREE.PlaneGeometry(W - 0.18, H - 0.22), glass, 0, 0, 0, L); back.rotation.y = Math.PI; back.renderOrder = 2;
+            mk(new THREE.CylinderGeometry(0.018, 0.018, 0.34, 12), brass || white, -side * (W / 2 - 0.045), -0.05, 0.06, L);   // a brass pull by the middle
+          }
+        }
+      }
       mixer = new THREE.AnimationMixer(g.scene);
       for (const clip of g.animations) { const a = mixer.clipAction(clip); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play(); a.paused = true; a.time = 0; actions.set(clip.name, a); values.set(clip.name, 0); }
       mixer.update(0); ready = true; paint();
@@ -55,12 +70,13 @@ export function tick(dt, px, pz, level, here) {
     if (k >= 1) anims.delete(name);
   }
   mixer.update(0);
+  { const k = (values.get('Glass Door') || 0) / 0.85, e = k * k * (3 - 2 * k); for (const L of leaves) L.position.x = L.userData.side * (0.751 + e * 1.44); }   // 8 Dec: the two glass leaves glide apart
   const lit = 1 - 0.94 * (values.get('Off Duty Until Morning') || 0) / 0.42;   // the shelf lights go down with the off-duty switch
   for (const m of lightMats) m.emissiveIntensity = m.userData.e0 * lit;
 }
 
 // ---------------------------------------------------------------- the controls (as in Mathilda's page)
-export function setDoor(v) { st.door = v; animate('Glass Door', v ? 0.85 : 0, 700); paint(); }
+export function setDoor(v) { st.door = v; animate('Glass Door', v ? 0.85 : 0, 900); paint(); }
 export function setDrawer(i, v) { st.drawers[i] = v; animate('Drawer ' + (i + 1), v ? 0.62 : 0, 565); paint(); }
 export function setThread(v) { st.thread = v; if (v && !st.drawers[0]) setDrawer(0, true); animate('Untangle Gold Thread', v ? 1.55 : 0, 1580); paint(); }
 export function setSwitch(v) { st.off = v; if (!st.drawers[1]) setDrawer(1, true); animate('Off Duty Until Morning', v ? 0.42 : 0, 420); paint(); }
@@ -77,16 +93,21 @@ const CSS = `.sc-panel{position:fixed;right:14px;top:70px;z-index:9;width:min(34
 .sc-panel button:hover{border-color:#b88a2e;background:#fbf1dc}.sc-panel button:focus-visible{outline:2px solid #b88a2e;outline-offset:2px}
 .sc-panel button[aria-pressed=true]{background:linear-gradient(180deg,#e9c977,#c99a3c);color:#2e2010;border-color:#b88a2e;box-shadow:inset 0 1px 0 #fff3c9}   /* 7 Dec (late evening): white with gold controls */
 .sc-row{display:flex;flex-wrap:wrap;gap:6px}.sc-row button{font-size:13px}
-.sc-g{display:grid;grid-template-columns:minmax(98px,1fr) repeat(3,minmax(46px,1fr));align-items:center;gap:4px;padding:3px 0;border-bottom:1px solid #efe3c8}
-.sc-g span{font-size:12.5px}.sc-g button{font-size:11.5px;padding:4px 2px;min-height:32px}
+.sc-g{display:grid;grid-template-columns:minmax(98px,1fr) repeat(3,46px);align-items:center;gap:2px;padding:2px 0;border-bottom:1px solid #efe3c8}
+.sc-g span{font-size:12.5px}.sc-head{border-bottom:0;padding:0 0 1px}.sc-head i{font:600 10.5px system-ui,sans-serif;color:#9a7428;text-align:center;font-style:normal}
+.sc-panel .sc-g button.sc-dot{justify-self:center;width:20px;height:20px;min-height:0;padding:0;border-radius:50%;border:2px solid #c99a3c;opacity:.3;box-shadow:none}   /* 8 Dec: small gold-framed dots, green · yellow · red */
+.sc-panel .sc-g button.sc-dot[data-l="0"]{background:#4caf50}.sc-panel .sc-g button.sc-dot[data-l="1"]{background:#f2c230}.sc-panel .sc-g button.sc-dot[data-l="2"]{background:#d94a3a}
+.sc-panel .sc-g button.sc-dot:hover{opacity:.7}.sc-panel .sc-g button.sc-dot[aria-pressed=true]{opacity:1;border-color:#a87a22;box-shadow:0 0 0 2px #fffdf8,0 0 0 3.5px #c99a3c}
+.sc-min{position:absolute;top:10px;right:52px;width:34px;height:34px;border-radius:50%!important;padding:0!important;font-size:20px!important;line-height:1}
+.sc-panel.min{overflow:hidden;padding-bottom:12px}.sc-panel.min>*:not(h2):not(.sc-x):not(.sc-min){display:none}.sc-panel.min h2{margin:0;padding-right:84px}
 .sc-x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%!important;padding:0!important;font-size:18px!important}
 .sc-music{margin-top:10px;font-size:12.5px;color:#9a7428}
 .sc-foot{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
-@media(max-width:600px){.sc-panel{left:8px;right:8px;top:62px;width:auto;max-height:38vh;padding:12px 12px 10px;border-radius:10px}.sc-panel h2{font-size:19px}.sc-panel>p:first-of-type{display:none}.sc-panel h3{margin:10px 0 5px;font-size:15px}.sc-g{grid-template-columns:minmax(84px,1fr) repeat(3,minmax(40px,1fr))}.sc-x{top:6px;right:6px}}   /* 7 Dec (evening): on a phone a compact panel at the top, so the cabinet can be seen moving */`;
+@media(max-width:600px){.sc-panel{left:8px;right:8px;top:62px;width:auto;max-height:38vh;padding:12px 12px 10px;border-radius:10px}.sc-panel h2{font-size:19px}.sc-panel>p:first-of-type{display:none}.sc-panel h3{margin:10px 0 5px;font-size:15px}.sc-g{grid-template-columns:minmax(84px,1fr) repeat(3,44px)}.sc-x{top:6px;right:6px}.sc-min{top:6px;right:46px}}   /* 7 Dec (evening): on a phone a compact panel at the top, so the cabinet can be seen moving */`;
 function makePanel() {
   const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
   panel = document.createElement('section'); panel.className = 'sc-panel'; panel.hidden = true; panel.setAttribute('aria-label', 'The Sleep Closet controls');
-  panel.innerHTML = `<button type="button" class="sc-x" aria-label="Close the controls">×</button><h2>The Sleep Closet</h2><p>How much is on your mind tonight?</p>
+  panel.innerHTML = `<button type="button" class="sc-x" aria-label="Close the controls">×</button><button type="button" class="sc-min" aria-label="Minimise the controls" aria-expanded="true">–</button><h2>The Sleep Closet</h2><p>How much is on your mind tonight?</p>
     <div class="sc-row"><button type="button" data-k="door">Glass door</button><button type="button" data-k="d0">Left drawer</button><button type="button" data-k="d1">Right drawer</button></div>
     <h3>Gauges</h3><div class="sc-gauges"></div>
     <!-- 8 Dec: the gold thread and the off-duty switch are reached by opening a drawer and clicking them -->
@@ -94,13 +115,15 @@ function makePanel() {
     <div class="sc-foot"><button type="button" data-k="reset">Reset the closet</button></div>`;
   document.body.appendChild(panel);
   const gw = panel.querySelector('.sc-gauges');
+  gw.insertAdjacentHTML('beforeend', '<div class="sc-g sc-head" aria-hidden="true"><span></span><i>Low</i><i>Medium</i><i>High</i></div>');   /* 8 Dec: the three words once, then a row of dots for each gauge */
   ui.g = GAUGES.map((name, i) => { const row = document.createElement('div'); row.className = 'sc-g'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', name);
-    row.innerHTML = `<span>${LABEL[name] || name}</span>` + LEVELS.map((l, j) => `<button type="button" data-l="${j}">${l}</button>`).join(''); gw.appendChild(row);
+    row.innerHTML = `<span>${LABEL[name] || name}</span>` + LEVELS.map((l, j) => `<button type="button" class="sc-dot" data-l="${j}" aria-label="${name}: ${l}" title="${l}"></button>`).join(''); gw.appendChild(row);
     const bs = [...row.querySelectorAll('button')]; bs.forEach((b, j) => b.onclick = () => setGauge(i, j)); return bs; });
   const on = (k, f) => panel.querySelector(`[data-k="${k}"]`).onclick = f;
   on('door', () => setDoor(!st.door)); on('d0', () => setDrawer(0, !st.drawers[0])); on('d1', () => setDrawer(1, !st.drawers[1]));
   on('reset', reset);
   panel.querySelector('.sc-x').onclick = () => showPanel(false);
+  { const mb = panel.querySelector('.sc-min'); mb.onclick = () => { const m = panel.classList.toggle('min'); mb.textContent = m ? '+' : '–'; mb.setAttribute('aria-expanded', String(!m)); mb.setAttribute('aria-label', m ? 'Show the controls' : 'Minimise the controls'); }; }
   panel.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') showPanel(false); });
   panel.addEventListener('keyup', e => e.stopPropagation());
   panel.addEventListener('pointerdown', e => e.stopPropagation());
