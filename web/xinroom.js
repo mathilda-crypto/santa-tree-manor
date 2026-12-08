@@ -253,7 +253,7 @@ function aiTextures() {
   AI.lang = L;
 }
 function aiMirror(g, x, y, z) {
-  AI.btn = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.11), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false })); AI.btn.position.set(x, y + 0.6, z + 0.012); AI.btn.renderOrder = 11; AI.btn.material.depthTest = false; g.add(AI.btn);   /* at the top of the mirror, clear of the light panel on phones */
+  AI.btn = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.11), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false })); AI.btn.position.set(x, y - 0.55, z + 0.012); AI.btn.renderOrder = 11; AI.btn.material.depthTest = false; g.add(AI.btn);   /* 8 Dec: low on the mirror (Mathilda) */
   AI.words = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 1.41), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); AI.words.position.set(x, y - 0.04, z + 0.008); AI.words.visible = false; AI.words.renderOrder = 10; AI.words.material.depthTest = false; g.add(AI.words);   /* drawn over the reflected lights */
   aiTextures();
 }
