@@ -9,11 +9,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Screens from './screens.js';
 import { obstacles } from './siderooms.js';
+import * as Dots from './globedots.js';   // 8 Dec: planes in the air and where people live, on the globe
 
 const ROOM = { x0: -18.5, x1: -10.9, z0: -2.0, z1: 5.8, y0: 3.6, h: 3.7 }, C = { x: -14.0, z: 1.9 };
 const PICS = [0, 1, 2, 4, 5, 6, 8, 9, 10, 11, 12, 13];   // which of the painted views hang here (7 Dec: + Stockholm, Santa Monica, Zermatt, Bondi Beach)
 const KEY = 'stm-manor-trips';
-let wasIn = false, globe = null, spin = 0.12, pics = [], hitGlobe = [], panel = null, trips = [], t = 0, built = false;
+let consoleObj = null, wasIn = false, globe = null, spin = 0.12, pics = [], hitGlobe = [], panel = null, trips = [], t = 0, built = false;
 try { trips = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(trips)); } catch (e) {} };
 
@@ -23,15 +24,17 @@ function showPanel(on) {
     const st = document.createElement('style');
     st.textContent = `.trip-ui{position:fixed;right:12px;top:64px;z-index:4;width:min(250px,60vw);background:rgba(250,244,232,.94);border:1px solid #c9b48f;border-radius:12px;padding:12px 14px;font:14px Georgia,serif;color:#33281f;box-shadow:0 8px 24px #0004}
 .trip-ui h3{margin:0 0 6px;font:italic 600 18px Georgia,serif}.trip-ui p{margin:0 0 8px;font-size:12.5px;opacity:.8}.trip-ui ol{margin:0;padding-left:20px}.trip-ui li{margin:3px 0}
+.trip-ui .gm{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}.trip-ui .gm button{margin:0;min-height:32px;padding:0 8px;font-size:12px}.trip-ui .gm button[aria-pressed=true]{background:#c99a3e;color:#fff;border-color:#a07a2a}.trip-ui .gl{font-size:12px;margin:-4px 0 8px}
 .trip-ui button{margin-top:8px;min-height:34px;border-radius:7px;border:1px solid #a79c8e;background:#e9dfcf;padding:0 10px;font:13px system-ui,sans-serif;cursor:pointer}`;
     document.head.appendChild(st); document.body.appendChild(panel);
-    panel.addEventListener('click', e => { if (e.target.dataset.clear !== undefined) { trips = []; save(); draw(); } });
+    panel.addEventListener('click', e => { if (e.target.dataset.clear !== undefined) { trips = []; save(); draw(); } if (e.target.dataset.gmode) { setMode(e.target.dataset.gmode); } });
   }
   panel.hidden = !on; if (on) draw();
 }
 function draw() {
   if (!panel) return;
-  panel.innerHTML = `<h3>✈ Santa travel plan</h3><p>Click a picture to add it · click the globe to spin it</p>${trips.length ? `<ol>${trips.map(n => `<li>${n}</li>`).join('')}</ol><button data-clear>Clear the list</button>` : '<p><em>No trips planned yet.</em></p>'}`;
+  const gm = Dots.get(), ml = Dots.MODES.find(m => m.key === gm);
+  panel.innerHTML = `<h3>✈ Santa travel plan</h3><div class="gm" role="group" aria-label="The globe">${Dots.MODES.map(m => `<button type="button" data-gmode="${m.key}" aria-pressed="${m.key === gm}">${m.key === 'planes' ? '🔴 ' : m.key === 'people' ? '🔵 ' : '🌍 '}${m.name}</button>`).join('')}</div>${gm !== 'globe' ? `<p class="gl">${ml.line}</p>` : ''}<p>Click a picture to add it · click the globe to spin it</p>${trips.length ? `<ol>${trips.map(n => `<li>${n}</li>`).join('')}</ol><button data-clear>Clear the list</button>` : '<p><em>No trips planned yet.</em></p>'}`;
 }
 
 export function build({ scene, env }) {
@@ -77,10 +80,11 @@ export function build({ scene, env }) {
     const put = (name, x, z, ry = 0, y = y0) => { const src = set.getObjectByName(name); if (!src) return null; const o = src.clone(true); o.position.set(x, y, z); o.rotation.y = ry; o.traverse(m => { if (m.isMesh) m.material = own(m.material); }); g.add(o); return o; };
     const gObj = put('TR_Globe', C.x, C.z); obstacles.push({ x0: C.x - 1.0, x1: C.x + 1.0, z0: C.z - 1.0, z1: C.z + 1.0, level: 1 });
     globe = gObj.getObjectByName('Globe');
+    consoleObj = Dots.console3d({ parent: g, x: C.x + 1.35, y: y0, z: C.z, ry: Math.PI / 2, env }); obstacles.push({ x0: C.x + 1.05, x1: C.x + 1.7, z0: C.z - 0.45, z1: C.z + 0.45, level: 1 });   /* 8 Dec: the three buttons, facing the door */
     { // its picture mapping (equirectangular, north up, east going round anticlockwise seen from above), rebuilt here
       const geo = globe.geometry, pos = geo.attributes.position, uv = new Float32Array(pos.count * 2), v = new THREE.Vector3();
       for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).normalize(); uv[2 * i] = 0.5 + Math.atan2(-v.z, v.x) / (2 * Math.PI); uv[2 * i + 1] = 0.5 - Math.asin(Math.max(-1, Math.min(1, v.y))) / Math.PI; }
-      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); } gObj.traverse(m => { if (m.isMesh) hitGlobe.push(m); });
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); } gObj.traverse(m => { if (m.isMesh) hitGlobe.push(m); }); Dots.attach(globe);
     const cz = ROOM.z0 + 0.33; put('TR_Case', C.x, cz); obstacles.push({ x0: C.x - 2.45, x1: C.x + 2.45, z0: ROOM.z0, z1: ROOM.z0 + 0.7, level: 1 });
     // 5 Dec (later): the models bigger, a little forward and lit inside the case, against a darker back so the white and gold show
     const M15 = (o, k) => { if (o) o.scale.setScalar(k); return o; };
@@ -97,13 +101,15 @@ export function build({ scene, env }) {
 const _sp = new THREE.Vector3(), _bb = new THREE.Box3();
 export function spots(out, px, pz) {
   if (!built || !wasIn) return;
+  if (consoleObj) { consoleObj.group.getWorldPosition(_sp); out.push({ key: 'tr-gbtn', text: 'Press a button: planes in the air, or where people live', x: _sp.x, y: _sp.y + 1.25, z: _sp.z, range: 4 }); }
   if (globe) { _bb.setFromObject(globe); out.push({ key: 'tr-globe', text: 'Click the globe to spin it', x: (_bb.min.x + _bb.max.x) / 2, y: _bb.max.y, z: (_bb.min.z + _bb.max.z) / 2, range: 5 }); }
   for (const p of pics) { if (!p.userData.top) { _bb.setFromObject(p); p.userData.top = { x: (_bb.min.x + _bb.max.x) / 2, y: _bb.max.y, z: (_bb.min.z + _bb.max.z) / 2 }; }
     out.push({ key: 'tr-pic', text: 'Click a picture to put it on your travel plan', ...p.userData.top, range: 5.5 }); }
 }
 export function handleClick(ray) {
   if (!built || !panel || panel.hidden) return null;
-  const hits = ray.intersectObjects([...pics, ...hitGlobe], false); const h = hits[0]; if (!h || h.distance > 9) return null;
+  const hits = ray.intersectObjects([...pics, ...hitGlobe, ...(consoleObj ? consoleObj.hits : [])], false); const h = hits[0]; if (!h || h.distance > 9) return null;
+  if (h.object.userData.globeMode) return setMode(h.object.userData.globeMode);
   if (pics.includes(h.object)) {
     const n = h.object.userData.place, i = trips.indexOf(n);
     if (i >= 0) trips.splice(i, 1); else trips.push(n); save(); draw();
@@ -113,11 +119,13 @@ export function handleClick(ray) {
   const names = PICS.map(v => Screens.VIEWS[v].name), pick = names[Math.floor(Math.random() * names.length)];
   return `The globe spins… and stops at: ${pick}. Click its picture to put it on your plan.`;
 }
+function setMode(k) { const line = Dots.set(k); if (consoleObj) consoleObj.paint(); draw(); return line; }
+export const globeMode = k => setMode(k);   // for tests
 export function tick(dt, x, z, level, active) {
   if (!built) return; t += dt;
   const inside = active && level === 1 && x < ROOM.x1 - 0.1 && z > ROOM.z0 && z < ROOM.z1;
   if (inside !== wasIn) { wasIn = inside; showPanel(inside); }
   if (!globe || !active) return;
   spin += (0.12 - spin) * Math.min(1, dt * 0.6);
-  globe.rotation.y += spin * dt;
+  globe.rotation.y += spin * dt; Dots.tick(dt);
 }
