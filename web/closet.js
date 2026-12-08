@@ -107,7 +107,7 @@ const CSS = `.sc-panel{position:fixed;right:14px;top:70px;z-index:9;width:min(34
 function makePanel() {
   const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
   panel = document.createElement('section'); panel.className = 'sc-panel'; panel.hidden = true; panel.setAttribute('aria-label', 'The Sleep Closet controls');
-  panel.innerHTML = `<button type="button" class="sc-x" aria-label="Close the controls">×</button><button type="button" class="sc-min" aria-label="Minimise the controls" aria-expanded="true">–</button><h2>The Sleep Closet</h2><p>How much is on your mind tonight?</p>
+  panel.innerHTML = `<button type="button" class="sc-x" aria-label="Close the controls">×</button><button type="button" class="sc-min" aria-label="Minimise the controls" aria-expanded="true">–</button><h2>The Sleep Closet</h2><p>How will you sleep tonight?</p>
     <div class="sc-row"><button type="button" data-k="door">Glass door</button><button type="button" data-k="d0">Left drawer</button><button type="button" data-k="d1">Right drawer</button></div>
     <h3>Gauges</h3><div class="sc-gauges"></div>
     <!-- 8 Dec: the gold thread and the off-duty switch are reached by opening a drawer and clicking them -->

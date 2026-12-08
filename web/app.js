@@ -293,7 +293,7 @@ deco.forEach(([x, z, h]) => circ(x, z, h * 0.36));
 Bulbs.add(garden, { x: RoomFacts.FOREST_AT.x, z: RoomFacts.FOREST_AT.z, where: 'garden', open: () => RoomFacts.showForest(), pooled: true });
 Bulbs.add(garden, { x: RoomFacts.CONFLICT_AT.x, z: RoomFacts.CONFLICT_AT.z, where: 'garden', open: () => RoomFacts.showConflict(), pooled: true }); circ(RoomFacts.CONFLICT_AT.x, RoomFacts.CONFLICT_AT.z, 0.25);   // 7 Dec: children in conflict, by the stable
 Bulbs.add(garden, { x: RoomFacts.HABITS_AT.x, z: RoomFacts.HABITS_AT.z, y0: 0.5, where: 'garden', open: () => RoomFacts.showHabits(), pooled: true }); circ(RoomFacts.HABITS_AT.x, RoomFacts.HABITS_AT.z, 0.25);   // 7 Dec: habits, in the gym
-Bulbs.add(garden, { x: 0.8, z: 23.5, where: 'garden', open: () => Mailbox.showFact(), pooled: true }); circ(0.8, 23.5, 0.25);   /* 8 Dec: on the path up to the house */   // 7 Dec: the mailbox's flyer in a bulb
+Bulbs.add(garden, { x: 0.8, z: 23.5, where: 'garden', open: () => Mailbox.showFact(), pooled: true });   /* 8 Dec: on the path up to the house – and you walk straight through it, nothing on the path stops you */   // 7 Dec: the mailbox's flyer in a bulb
 Bulbs.add(garden, { x: Pump.AT.x + 1.1, z: Pump.AT.z + 0.5, where: 'garden', open: () => Pump.showFact(), pooled: true }); circ(Pump.AT.x + 1.1, Pump.AT.z + 0.5, 0.25);   // and the water pump's
 for (const f of GardenFacts.LIST) { Bulbs.add(garden, { x: f.x, z: f.z, where: 'garden', open: f.show, pooled: true }); circ(f.x, f.z, 0.25); }   // click the bulb for the fact
 circ(RoomFacts.FOREST_AT.x, RoomFacts.FOREST_AT.z, 0.25);   // 6 Dec (evening): the forest flyer's bulb
@@ -1300,8 +1300,11 @@ function tryMove(dx, dz) {
   if (active === 'garden') {
     const ok = (x, z) => (Math.hypot(x, z + 6) <= FOREST_R + 5 || inGlade(x, z) || onRoad(x, z) || Math.hypot(x - Heli.PAD.x, z - Heli.PAD.z) < Heli.PAD.r + 10 || Jet.walkable(x, z) || Jet.fringe(x, z)) && !blocked(x, z, colliders) && !Jet.doorShut(x, z);   // 6 Dec: the fringe round the hangar leads off into the dark woods
     if (ok(player.x + dx, player.z + dz)) { player.x += dx; player.z += dz; }
-    else if (ok(player.x + dx, player.z)) player.x += dx;
-    else if (ok(player.x, player.z + dz)) player.z += dz;
+    else if (Math.abs(dx) > Math.abs(dz) * 0.25 && ok(player.x + dx, player.z)) player.x += dx;   /* 8 Dec: only a real slide counts; a step of nearly nothing left you standing still */
+    else if (Math.abs(dz) > Math.abs(dx) * 0.25 && ok(player.x, player.z + dz)) player.z += dz;
+    else {   // 8 Dec: walked straight into a lantern, the mailbox or the steps' side wall: slip round it sideways (towards the middle of the path first)
+      const m = Math.hypot(dx, dz); if (m > 1e-5) { let px = -dz, pz = dx; if (px * player.x > 0) { px = -px; pz = -pz; }
+        if (ok(player.x + px, player.z + pz)) { player.x += px; player.z += pz; } else if (ok(player.x - px, player.z - pz)) { player.x -= px; player.z -= pz; } } }
     return;
   }
   for (const [nx, nz] of [[player.x + dx, player.z + dz], [player.x + dx, player.z], [player.x, player.z + dz]]) {
@@ -1479,7 +1482,7 @@ function frame() {
     else if (nearFront && doorOpen < 0.5 && !doorTarget) { kind = 'open-garden'; label = 'Open the doors (E)'; }
     else if (nearFront) { kind = 'enter'; label = boutiqueReady ? 'Step inside (E)' : `The hall is being decorated… ${Math.round(boutiqueProgress * 100)}%`; }
     // walking through the open doorway also takes you in
-    if (roof.y === null && !busy && boutiqueReady && doorOpen > 0.7 && player.z < 1.15 && Math.abs(player.x) < 1.7) enterBoutique();
+    if (roof.y === null && !busy && boutiqueReady && doorOpen > 0.7 && player.z < 1.7 && Math.abs(player.x) < 2.3) enterBoutique();   /* 8 Dec: a wider doorway to walk in through (was z < 1.15, |x| < 1.7) */
     if (roof.y !== null) { kind = ''; label = ''; if (!roof.air && !glide && Roof.byDoor(player.x, player.z)) { kind = 'roofLift'; label = 'Take the lift back down (E)'; } }
   } else if (active === 'giftroom') {
     if (!busy && Lift.headInHatch()) { kind = 'hatch'; label = 'Come back down (E)'; }
