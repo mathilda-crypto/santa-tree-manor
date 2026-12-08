@@ -150,6 +150,7 @@ export function build({ scene, env, door }) {
   return g;
 }
 export const featherTest = (sec, camera) => Feathers.fastForward(sec, camera);
+export const giftTest = k => Matcha.testShow(k);   // for tests
 export function tick(dt, camera, px, pz, level) { t += dt; tickBubbles(dt); Matcha.tick(dt);
   const near = level === 1 && px > ROOM.x0 - 0.5 && px < ROOM.x1 + 0.5 && pz > ROOM.z0 - 0.5 && pz < ROOM.z1 + 0.5;   // feathers fall while you are in the room
   Feathers.tick(dt, camera, near); }
