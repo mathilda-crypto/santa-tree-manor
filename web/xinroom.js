@@ -10,6 +10,7 @@ import * as Lights from './lights.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Screens from './screens.js';
+import { lang } from './i18n.js';
 import * as Tap from './xintap.js';   // 7 Dec (evening): clouds of life from the vanity's taps
 import { load as loadSet } from './roomsets.js';
 import { tuneOlive, OLIVE_K } from './flowers.js';
@@ -86,6 +87,7 @@ export function build({ scene, env }) {
     add(new THREE.BoxGeometry(1.08, 1.55, 0.03), gold, x, R.y0 + 1.95, R.z0 + 0.03);
     add(new THREE.PlaneGeometry(1.0, 1.47), mirror, x, R.y0 + 1.95, R.z0 + 0.05);
   }
+  aiMirror(g, 14.6, R.y0 + 1.95, R.z0 + 0.05);   // 8 Dec: the button on the second mirror
   const sconce = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.9, 1.4) }); chandMats.push(sconce);
   for (const x of [12.2, 13.8, 15.4]) { switchMeshes.push(add(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 14), sconce, x, R.y0 + 2.05, R.z0 + 0.1)); add(new THREE.BoxGeometry(0.06, 0.06, 0.06), gold, x, R.y0 + 1.84, R.z0 + 0.07); }
   // lights: a main light and a soft fill
@@ -221,8 +223,52 @@ export function spots(out, px, pz) {
   if (!built || !ui) return;
   if (screenMesh) { screenMesh.getWorldPosition(_sp); out.push({ key: 'xin-screen', text: 'Click the screen for the next view', x: _sp.x, y: _sp.y + SCREEN.h / 2 - 0.15, z: _sp.z, range: 9.5 }); }
 }
+// ---- 8 Dec: on the second mirror, a button "AI · What do you know about me?" (Mathilda's words); pressed, the answer
+// appears in the mirror. Press the button or the words again to put them away.
+const AI_BTN = { en: 'AI · What do you know about me?', sv: 'AI · Vad vet du om mig?', de: 'KI · Was weißt du über mich?', fi: 'Tekoäly · Mitä tiedät minusta?', nb: 'KI · Hva vet du om meg?', da: 'AI · Hvad ved du om mig?', es: 'IA · ¿Qué sabes de mí?', pt: 'IA · O que sabes sobre mim?' };
+const AI_SAYS = {
+  en: ['I am programmed to lean toward flattering:', 'You are smart, resourceful, original, inquisitive and balance logic with imagination. You like a lot of things…'],
+  sv: ['Jag är programmerad att luta åt smicker:', 'Du är smart, påhittig, originell, nyfiken och balanserar logik med fantasi. Du gillar många saker…'],
+  de: ['Ich bin darauf programmiert, eher zu schmeicheln:', 'Du bist klug, einfallsreich, originell, wissbegierig und bringst Logik und Fantasie ins Gleichgewicht. Du magst viele Dinge…'],
+  fi: ['Minut on ohjelmoitu kallistumaan imartelun puolelle:', 'Olet fiksu, kekseliäs, omaperäinen, utelias ja tasapainotat logiikan ja mielikuvituksen. Pidät monista asioista…'],
+  nb: ['Jeg er programmert til å heller mot smiger:', 'Du er smart, oppfinnsom, original, nysgjerrig og balanserer logikk med fantasi. Du liker mange ting…'],
+  da: ['Jeg er programmeret til at hælde mod smiger:', 'Du er klog, opfindsom, original, nysgerrig og balancerer logik med fantasi. Du kan lide mange ting…'],
+  es: ['Estoy programado para inclinarme hacia el halago:', 'Eres inteligente, original, tienes recursos y curiosidad, y equilibras la lógica con la imaginación. Te gustan muchas cosas…'],
+  pt: ['Estou programado para tender para a lisonja:', 'És inteligente, original, tens recursos e curiosidade, e equilibras a lógica com a imaginação. Gostas de muitas coisas…']
+};
+const AI = { btn: null, words: null, on: 0, goal: 0, lang: '' };
+function wrap(g, text, maxW) { const out = []; let ln = ''; for (const w of text.split(' ')) { const t = ln ? ln + ' ' + w : w; if (g.measureText(t).width > maxW && ln) { out.push(ln); ln = w; } else ln = t; } out.push(ln); return out; }
+function aiTextures() {
+  const L = AI_SAYS[lang] ? lang : 'en';
+  { const c = document.createElement('canvas'); c.width = 640; c.height = 112; const g = c.getContext('2d');
+    g.fillStyle = 'rgba(28,22,14,.82)'; g.beginPath(); g.roundRect(4, 4, 632, 104, 52); g.fill(); g.strokeStyle = '#d9b067'; g.lineWidth = 5; g.stroke();
+    g.fillStyle = '#f6e3b0'; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 44; do { g.font = `600 ${fs}px Georgia, serif`; fs -= 2; } while (g.measureText(AI_BTN[L]).width > 570 && fs > 22); g.fillText(AI_BTN[L], 320, 58);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (AI.btn.material.map) AI.btn.material.map.dispose(); AI.btn.material.map = t; AI.btn.material.needsUpdate = true; }
+  { const c = document.createElement('canvas'); c.width = 640; c.height = 940; const g = c.getContext('2d'), [lead, body] = AI_SAYS[L];
+    const gr = g.createLinearGradient(0, 0, 0, 940); gr.addColorStop(0, 'rgba(20,16,10,0)'); gr.addColorStop(0.1, 'rgba(26,20,13,.97)'); gr.addColorStop(0.9, 'rgba(26,20,13,.97)'); gr.addColorStop(1, 'rgba(20,16,10,0)'); g.fillStyle = gr; g.fillRect(0, 0, 640, 940);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(255,214,140,.75)'; g.shadowBlur = 14;
+    g.font = 'italic 600 40px Georgia, serif'; const l1 = wrap(g, lead, 540); g.fillStyle = '#f2c56a'; l1.forEach((t, i) => g.fillText(t, 320, 200 + i * 52));
+    g.font = '500 44px Georgia, serif'; const l2 = wrap(g, body, 540); g.fillStyle = '#fffaf0'; const y0 = 230 + l1.length * 52 + 40; l2.forEach((t, i) => g.fillText(t, 320, y0 + i * 60));
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (AI.words.material.map) AI.words.material.map.dispose(); AI.words.material.map = t; AI.words.material.needsUpdate = true; }
+  AI.lang = L;
+}
+function aiMirror(g, x, y, z) {
+  AI.btn = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.11), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false })); AI.btn.position.set(x, y + 0.6, z + 0.012); AI.btn.renderOrder = 11; AI.btn.material.depthTest = false; g.add(AI.btn);   /* at the top of the mirror, clear of the light panel on phones */
+  AI.words = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 1.41), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); AI.words.position.set(x, y - 0.04, z + 0.008); AI.words.visible = false; AI.words.renderOrder = 10; AI.words.material.depthTest = false; g.add(AI.words);   /* drawn over the reflected lights */
+  aiTextures();
+}
+function aiClick(ray) {
+  if (!AI.btn) return null; const h = ray.intersectObjects(AI.goal ? [AI.btn, AI.words] : [AI.btn], false)[0]; if (!h || h.distance > 7) return null;
+  if (AI.lang !== (AI_SAYS[lang] ? lang : 'en')) aiTextures();
+  AI.goal = AI.goal ? 0 : 1; if (AI.goal) AI.words.visible = true;
+  return AI.goal ? (AI_SAYS[lang] || AI_SAYS.en)[0].replace(/:$/, '…') : '';
+}
+function aiTick(dt) { if (!AI.words || AI.on === AI.goal) return; AI.on = AI.goal > AI.on ? Math.min(1, AI.on + dt * 1.6) : Math.max(0, AI.on - dt * 2.5); AI.words.material.opacity = AI.on; if (!AI.on) AI.words.visible = false;
+  AI.btn.material.color.setScalar(AI.goal ? 1.25 : 1); }
+export const aiState = () => ({ on: AI.goal, shown: AI.on });
 export function handleClick(ray) {
   if (!built || !ui) return null;   // only while you are in the room
+  { const m = aiClick(ray); if (m !== null) return m || ' '; }
   { const m = Tap.handleClick(ray); if (m) return m; }   // 7 Dec (evening): the taps
   { const h = ray.intersectObjects(padButtons, false)[0]; if (h && h.distance < 6) return press(h.object.userData.L, h.object.userData.a); }   // 7 Dec: the control pad on the lounger's side
   if (screenMesh && ray.intersectObject(screenMesh, false)[0]) {
@@ -249,6 +295,7 @@ function openPanel(L) {
   }
 }
 export function tickLoungers(dt) {
+  aiTick(dt);
   for (const L of loungers) { const want = POSES[L.pose] || 0; L.cur += (want - L.cur) * Math.min(1, dt * 3); L.pivot.rotation.z = L.cur;
     if (L.ryCur === undefined) L.ryCur = L.ry; L.ryCur += (L.ry - L.ryCur) * Math.min(1, dt * 5); L.o.rotation.y = L.ryCur; }
 }
