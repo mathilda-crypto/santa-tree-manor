@@ -295,6 +295,32 @@ function controller() {
   const light = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.003, 0.006), ctlMat.blue); light.position.set(0, 0.016, -0.03); G.add(light);
   return G;
 }
+/* 8 Dec: a folded light beige towel for the Spa, and a phone (no brand) for the Sitcom Lounge whose screen says Multitasking */
+let towelMat = null, phoneMat = null;
+function towel() {
+  if (!towelMat) { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#eadcc0'; g.fillRect(0, 0, 64, 64);
+    for (let i = 0; i < 64; i += 4) { g.fillStyle = 'rgba(160,135,95,0.16)'; g.fillRect(0, i, 64, 1); g.fillRect(i, 0, 1, 64); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 3);
+    towelMat = { cloth: new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, emissive: 0x4a4130 }), band: new THREE.MeshStandardMaterial({ color: 0xd9c49a, roughness: 0.9, emissive: 0x40361f }) }; }
+  const G = new THREE.Group();
+  for (let i = 0; i < 3; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.4 - i * 0.012, 0.032, 0.27 - i * 0.01), towelMat.cloth); f.position.set(0, 0.016 + i * 0.033, 0); G.add(f);
+    const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.27 - i * 0.01, 10), towelMat.cloth); roll.rotation.x = Math.PI / 2; roll.position.set(0.2 - i * 0.006, 0.016 + i * 0.033, 0); G.add(roll); }
+  for (const z of [-0.085, 0.085]) { const band = new THREE.Mesh(new THREE.BoxGeometry(0.378, 0.002, 0.022), towelMat.band); band.position.set(0, 0.099, z); G.add(band); }
+  return G;
+}
+function phone() {
+  if (!phoneMat) { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');   /* held sideways, so the word can be big */
+    const gr = g.createLinearGradient(0, 0, 1024, 512); gr.addColorStop(0, '#1b2a5a'); gr.addColorStop(0.55, '#5a2a6a'); gr.addColorStop(1, '#c2552e'); g.fillStyle = gr; g.fillRect(0, 0, 1024, 512);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 150px Helvetica, Arial, sans-serif'; g.fillText('Multitasking', 512, 170);
+    [['Mail', '12'], ['Chat', '5'], ['News', '9'], ['Shop', '3']].forEach(([name, n], i) => { const x = 46 + i * 238, y = 300; g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.roundRect(x, y, 218, 160, 26); g.fill();
+      g.fillStyle = '#fff'; g.font = '700 52px Helvetica, Arial, sans-serif'; g.fillText(name, x + 100, y + 86); g.fillStyle = '#e8413a'; g.beginPath(); g.arc(x + 186, y + 30, 28, 0, 6.3); g.fill(); g.fillStyle = '#fff'; g.font = '700 32px Helvetica, Arial, sans-serif'; g.fillText(n, x + 186, y + 32); });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    phoneMat = { body: new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.3, metalness: 0.6 }), screen: new THREE.MeshBasicMaterial({ map: t, toneMapped: false }) }; }
+  const G = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.009, 0.078), phoneMat.body); G.add(body);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.152, 0.071), phoneMat.screen); scr.rotation.x = -Math.PI / 2; scr.position.y = 0.0048; G.add(scr);
+  return G;
+}
 function dress(L) {
   // the control pad, set into the lounger's right side
   if (!padMat) padMat = new THREE.MeshStandardMaterial({ color: 0xf3ead8, roughness: 0.4, emissive: 0x3a3428 });
@@ -305,7 +331,9 @@ function dress(L) {
     b.position.set(-0.12 + i * 0.08, 0, 0.0075); b.userData = { L, a }; pad.add(b); padButtons.push(b); });
   L.ctl = controller(); L.ctl.scale.setScalar(1.6); L.ctl.position.set(0.18, 0.71, 0.05); L.ctl.rotation.y = Math.PI / 2 - 0.2; L.o.add(L.ctl);
   L.pop = popcornBox(); L.pop.position.set(0.25, 0.68, -0.14); L.o.add(L.pop);
+  L.towel = towel(); L.towel.position.set(0.2, 0.685, 0); L.towel.rotation.y = 0.12; L.o.add(L.towel);
+  L.phone = phone(); L.phone.scale.setScalar(2); L.phone.position.set(0.2, 0.725, 0.0); L.phone.rotation.set(0.4, Math.PI / 2, 0, 'YXZ'); L.o.add(L.phone);
   props();
 }
-function props() { for (const L of loungers) { if (L.ctl) L.ctl.visible = cur === 'bluetv';   /* 7 Dec (evening): the Game Lounge is Dark blue TV now, Dark cosy the Sitcom Lounge */ if (L.pop) L.pop.visible = cur === 'cinema'; } }
+function props() { for (const L of loungers) { if (L.ctl) L.ctl.visible = cur === 'bluetv';   /* 7 Dec (evening): the Game Lounge is Dark blue TV now, Dark cosy the Sitcom Lounge */ if (L.pop) L.pop.visible = cur === 'cinema'; if (L.towel) L.towel.visible = cur === 'cosy'; if (L.phone) L.phone.visible = cur === 'cosytv'; } }
 export const TapCtl = Tap;   // 7 Dec (evening): for tests (window.__manor.Xin.TapCtl)
