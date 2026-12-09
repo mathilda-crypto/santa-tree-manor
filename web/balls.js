@@ -2,7 +2,8 @@
 // garden only). With a ball in hand, click the hoop to shoot: click right on the rim and it drops through the net; the
 // further off you click, the further off it flies – off the board, the rim or past it. Every ball ends up in the snow again.
 import * as THREE from 'three';
-const G = 9.8, R = 0.12;
+const G = 9.8, R = 0.12, KEY = 'stm-manor-balls';
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S.balls.map(b => [+b.p.x.toFixed(2), +b.p.z.toFixed(2)]))); } catch (e) {} }
 const S = { scene: null, balls: [], held: null, hoop: null, rim: new THREE.Vector3(), board: null, ground: () => 0, lastPos: new THREE.Vector3(), net: null, netT: -1 };
 function ballTex() { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
   const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#e2762a'); gr.addColorStop(1, '#c85a18'); g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
@@ -14,6 +15,8 @@ export function build({ scene, hoop, rim, board, spots, ground }) {
   S.scene = scene; S.hoop = hoop; S.rim.copy(rim); S.board = board; S.ground = ground || S.ground;
   hoop.traverse(o => { if (o.isLineSegments) S.net = o; });
   const mat = new THREE.MeshStandardMaterial({ map: ballTex(), roughness: 0.75, emissive: 0x2a1204 });
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}   // 9 Dec: where you left them (Reset puts them back by the lantern)
+  spots = spots.map((p, i) => saved && saved[i] && isFinite(saved[i][0]) ? saved[i] : p);
   for (const [x, z] of spots) {
     const m = new THREE.Mesh(new THREE.SphereGeometry(R, 24, 16), mat); m.name = 'Basketball'; scene.add(m);
     const b = { m, p: new THREE.Vector3(x, S.ground(x, z) + R, z), v: new THREE.Vector3(), mode: 'rest', fly: null, spin: new THREE.Vector3() };
@@ -75,7 +78,7 @@ export function tick(dt, camera, inGarden, player) {
       if (b.p.y < gy) { b.p.y = gy; if (Math.abs(b.v.y) > 0.6) { b.v.y = -b.v.y * 0.55; b.v.x *= 0.8; b.v.z *= 0.8; } else { b.v.y = 0; b.v.x *= Math.pow(0.15, dt); b.v.z *= Math.pow(0.15, dt); } }
       if (b.p.z < 0.75 && Math.abs(b.p.x) < 31 && !(b.p.x > -16.9 && b.p.x < -14.0)) { b.p.z = 0.75; b.v.z = Math.abs(b.v.z) * 0.4; }   // the house fronts: back into the garden
       if (b.p.z < -9) { b.p.z = -9; b.v.z = Math.abs(b.v.z) * 0.4; }
-      if (b.p.y <= gy + 0.001 && Math.hypot(b.v.x, b.v.z) < 0.05) { b.mode = 'rest'; b.v.set(0, 0, 0); }
+      if (b.p.y <= gy + 0.001 && Math.hypot(b.v.x, b.v.z) < 0.05) { b.mode = 'rest'; b.v.set(0, 0, 0); save(); }
       b.m.rotation.x += b.v.z * dt / R; b.m.rotation.z -= b.v.x * dt / R;
     }
     if (b.mode !== 'held') b.m.position.copy(b.p);
