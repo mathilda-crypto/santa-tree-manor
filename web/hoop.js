@@ -22,6 +22,23 @@ export function build({ scene, colliders, env }) {
   sq(1.8, 0.04, 0, 3.655); sq(1.8, 0.04, 0, 2.645); sq(0.04, 1.05, -0.88, 3.15); sq(0.04, 1.05, 0.88, 3.15);
   sq(0.59, 0.035, 0, 3.27); sq(0.59, 0.035, 0, 2.86); sq(0.035, 0.45, -0.28, 3.065); sq(0.035, 0.45, 0.28, 3.065);
   add(new THREE.BoxGeometry(1.84, 0.05, 0.1), snow, 0, 3.695, bz);
+  // 9 Dec (later): "Santa Bulls" big in red across the top of the board
+  { const c = document.createElement('canvas'); c.width = 1024; c.height = 192; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '900 150px "Arial Black", Impact, system-ui, sans-serif'; g.lineJoin = 'round'; g.lineWidth = 10; g.strokeStyle = '#ffffff'; g.strokeText('SANTA BULLS', 512, 100); g.fillStyle = '#c8202a'; g.fillText('SANTA BULLS', 512, 100);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.32), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); w.position.set(0, 3.46, bz + 0.024); G.add(w); }
+  // and Christmas on the pole: a spiral of greenery with little lights, red and gold baubles and a red bow
+  { const green = new THREE.MeshLambertMaterial({ color: 0x2f5a34, emissive: 0x0e2412 }), light = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.6, 0.8) });
+    const redB = new THREE.MeshStandardMaterial({ color: 0xc0202c, roughness: 0.3, metalness: 0.4, emissive: 0x3a0408 }), goldB = new THREE.MeshStandardMaterial({ color: 0xd8b04a, roughness: 0.3, metalness: 0.7, emissive: 0x3a2a08 });
+    const leaf = new THREE.IcosahedronGeometry(0.05, 0), dot = new THREE.SphereGeometry(0.014, 6, 4), ball = new THREE.SphereGeometry(0.045, 12, 8);
+    for (let i = 0; i < 70; i++) { const k = i / 70, y = 0.35 + k * 2.6, a = k * Math.PI * 2 * 4.5, r = 0.085;
+      const l = new THREE.Mesh(leaf, green); l.position.set(Math.cos(a) * r, y, Math.sin(a) * r); l.rotation.set(i, i * 2, 0); l.scale.set(1.2, 0.8, 1); G.add(l);
+      if (i % 3 === 0) { const d = new THREE.Mesh(dot, light); d.position.set(Math.cos(a + 0.4) * (r + 0.035), y + 0.02, Math.sin(a + 0.4) * (r + 0.035)); G.add(d); }
+      if (i % 9 === 4) { const b = new THREE.Mesh(ball, i % 18 === 4 ? redB : goldB); b.position.set(Math.cos(a) * (r + 0.05), y - 0.06, Math.sin(a) * (r + 0.05)); G.add(b); } }
+    const bow = new THREE.MeshLambertMaterial({ color: 0xc0202c, emissive: 0x400408 });   // a bow at the top, facing the garden
+    for (const s of [-1, 1]) { const loop = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.022, 8, 16), bow); loop.position.set(s * 0.075, 2.95, 0.09); loop.rotation.y = s * 0.4; loop.scale.y = 0.7; G.add(loop);
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.2, 0.012), bow); tail.position.set(s * 0.04, 2.83, 0.09); tail.rotation.z = s * 0.35; G.add(tail); }
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), bow); knot.position.set(0, 2.95, 0.1); G.add(knot); }
   // the rim and its net
   add(new THREE.BoxGeometry(0.16, 0.03, 0.12), orange, 0, 3.05, bz + 0.08);
   const rim = add(new THREE.TorusGeometry(0.23, 0.011, 10, 40), orange, 0, 3.05, bz + 0.37); rim.rotation.x = Math.PI / 2;
