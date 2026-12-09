@@ -3,6 +3,7 @@
 // a white and gold crystal chandelier, white walls and white sheer curtains (siderooms.js). Made in Blender
 // (st/bedroom/Bedroom_Set.json). As you walk into the room you start to float a little, and on the bed you bounce softly.
 import * as THREE from 'three';
+import * as Curtains from './bedcurtains.js';   // 9 Dec: the drapes can be drawn aside
 import { load } from './roomsets.js';
 import * as Lights from './lights.js';
 
@@ -10,7 +11,7 @@ export const BED = { x: -14.7, z: -7.8, y: 3.6, mat: 2.2, rim: 2.68 };   // 7 De
 const ROOM = { x0: -18.5, x1: -10.9, z0: -11.4, z1: -2.2, level: 1 };
 // the opening in the drapes: turned towards the door from the gallery (Blender +x -> three (cos, -sin))
 const GAP_RY = 0.56, GAP = { x: Math.cos(GAP_RY), z: -Math.sin(GAP_RY) }, DRAPE_R = 2.8, GAP_COS = Math.cos(0.5);
-const inOpening = (x, z) => { const dx = x - BED.x, dz = z - BED.z, d = Math.hypot(dx, dz) || 1; return (dx * GAP.x + dz * GAP.z) / d > GAP_COS; };
+const inOpening = (x, z) => { const o = Curtains.opening(); let a = Math.atan2(-(z - BED.z), x - BED.x) - GAP_RY; a = Math.atan2(Math.sin(a), Math.cos(a)); return a < o[0] && a > o[1]; };   // 9 Dec: wider when the drapes are drawn aside
 // may you step from (x0, z0) to (x1, z1): through the drapes only at the opening
 export function canStep(x0, z0, x1, z1, level) {
   if (level !== ROOM.level || x1 > ROOM.x1 + 0.5) return true;
@@ -133,9 +134,9 @@ export function build({ scene, env, door }) {
   const light = new THREE.PointLight(0xffe4bd, 3.4, 11, 1.6); light.position.set(BED.x, BED.y + 2.6, BED.z); g.add(light);
   const bulbOff = new THREE.Color(0xd9d2c4), bulbOn = new THREE.Color(0xffe2b0);
   load('Bedroom_Set', 'bedroom').then(set => {
-    const put = (name, x, z, ry = 0) => { const src = set.getObjectByName(name); if (!src) return; const o = src.clone(true); o.position.set(x, BED.y, z); o.rotation.y = ry;
-      o.traverse(m => { if (m.isMesh) { m.material = M[m.material.name] || m.material; if (m.material === M.BR_Sheer) m.renderOrder = 2; } }); g.add(o); };
-    put('Bed', BED.x, BED.z); put('Canopy', BED.x, BED.z, GAP_RY); put('Chandelier', BED.x, BED.z);   // the opening in the drapes faces the door
+    const put = (name, x, z, ry = 0) => { const src = set.getObjectByName(name); if (!src) return null; const o = src.clone(true); o.position.set(x, BED.y, z); o.rotation.y = ry;
+      o.traverse(m => { if (m.isMesh) { m.material = M[m.material.name] || m.material; if (m.material === M.BR_Sheer) m.renderOrder = 2; } }); g.add(o); return o; };
+    put('Bed', BED.x, BED.z); { const c = put('Canopy', BED.x, BED.z, GAP_RY); if (c) Curtains.setup(c, g); } put('Chandelier', BED.x, BED.z);   // the opening in the drapes faces the door
     put('Pouf', -11.9, -3.1); put('Pouf', -17.6, -3.0);   // 5 Dec: the first pouf was half through the wall, out on the gallery; now inside
   });
   Lights.register({ id: 'bChand', name: 'the chandelier in the white bedroom', scene: 'boutique', meshes: Lights.hits(g, [[BED.x, BED.y + 2.85, BED.z, 0.75]]),
