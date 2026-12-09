@@ -3,7 +3,7 @@
 //  * click the dumbbells: a red cloud bursts out with "OMG Heavy!" in it, swells, and glitters away.
 import * as THREE from 'three';
 const KEY = 'stm-manor-gymladder';
-const L = { g: null, col: null, drag: null, area: null, scene: null, down: new THREE.Raycaster(), plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5) };
+const L = { g: null, colliders: null, matDone: false, yoga: null, drag: null, area: null, scene: null, down: new THREE.Raycaster(), plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5) };
 const FX = { scene: null, dbs: null, t: -1, puffs: [], word: null, glit: null, gp: [], at: new THREE.Vector3() };
 
 // ----------------------------------------------------------------- the ladder (after the oak step ladder in her picture)
@@ -20,38 +20,66 @@ function ladder() {   // local +z is the front you climb; about 1.62 m tall, 0.4
   bar(0.38, 0.028, 0.03, 0, 0.15, foot + (pz - foot) * 0.15 / py);                                         // and the bar between them
   return g;
 }
-export function build({ scene, colliders, room, at }) {
-  L.scene = FX.scene = scene; L.area = room;
-  const g = L.g = ladder(); let p = { x: at.x, z: at.z, r: at.r || 0 };
-  try { const q = JSON.parse(localStorage.getItem(KEY) || 'null'); if (q && isFinite(q.x) && inRoom(q.x, q.z)) p = q; } catch (e) {}
-  g.position.set(p.x, 0.5, p.z); g.rotation.y = p.r; scene.add(g);
-  L.col = { x: p.x, z: p.z, r: 0.34 }; colliders.push(L.col);
-  setTimeout(settle, 4000); setTimeout(settle, 15000); setTimeout(settle, 30000);   // stand it on the mat once the gym has loaded
+// 9 Dec (later): more things in the gym that can be moved: the yoga mat (with its block and its words) and the two plants
+const items = [];   // { g, key, col, settle }
+function addItem(g, key, r, settleIt) {
+  const it = { g, key, settle: settleIt, col: { x: g.position.x, z: g.position.z, r } }; items.push(it); L.colliders.push(it.col);
+  try { const q = JSON.parse(localStorage.getItem(key) || 'null'); if (q && isFinite(q.x) && inRoom(q.x, q.z)) { g.position.x = it.col.x = q.x; g.position.z = it.col.z = q.z; g.rotation.y = q.r || 0; } } catch (e) {}
+  if (settleIt) settle(it); return it;
+}
+export function build({ scene, colliders, room, at, plants, yoga }) {
+  L.scene = FX.scene = scene; L.area = room; L.colliders = colliders; L.yoga = yoga;
+  const g = L.g = ladder(); g.position.set(at.x, 0.5, at.z); g.rotation.y = at.r || 0; scene.add(g);
+  addItem(g, KEY, 0.34, true);
+  L.plants = plants || [];
+  for (const t of [4000, 15000, 30000]) setTimeout(() => items.forEach(it => it.settle && settle(it)), t);   // once the gym has loaded
+}
+// cut the yoga mat and its block out of the gym's merged meshes, so they can be moved as one
+function cutMat() {
+  if (L.matDone || !L.yoga || L.yoga.x1 === 0) return; const build = L.scene.getObjectByName('SpaGymBuild'); if (!build) return; L.matDone = true;
+  const Y = L.yoga, cx = (Y.x0 + Y.x1) / 2, cz = (Y.z0 + Y.z1) / 2, grp = new THREE.Group(); grp.name = 'Gym_Yoga_Mat'; grp.position.set(cx, 0, cz); L.scene.add(grp);
+  build.updateMatrixWorld(true); const v = new THREE.Vector3(), inside = (x, y, z) => x > Y.x0 && x < Y.x1 && z > Y.z0 && z < Y.z1 && y < 0.95;
+  const meshes = []; build.traverse(o => { if (o.isMesh && /^GY_(ClimbMat|Bench_Base)/.test(o.name)) meshes.push(o); });
+  for (const m of meshes) {
+    let geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); const src = geo.attributes.position, nrm = geo.attributes.normal, n = src.count;
+    const P = new Float32Array(n * 3), N = nrm ? new Float32Array(n * 3) : null, nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld);
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(src, i).applyMatrix4(m.matrixWorld); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; if (N) { v.fromBufferAttribute(nrm, i).applyMatrix3(nm).normalize(); N[i * 3] = v.x; N[i * 3 + 1] = v.y; N[i * 3 + 2] = v.z; } }
+    const keep = [], take = []; for (let t = 0; t < n / 3; t++) { let all = true; for (let k = 0; k < 3; k++) { const i = t * 3 + k; if (!inside(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])) all = false; } (all ? take : keep).push(t); }
+    if (!take.length) continue;
+    const mk = (tris, ox, oz) => { const p = new Float32Array(tris.length * 9), q = N ? new Float32Array(tris.length * 9) : null; tris.forEach((t, j) => { for (let k = 0; k < 9; k++) { p[j * 9 + k] = P[t * 9 + k] - (k % 3 === 0 ? ox : k % 3 === 2 ? oz : 0); if (q) q[j * 9 + k] = N[t * 9 + k]; } });
+      const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(p, 3)); if (q) gg.setAttribute('normal', new THREE.BufferAttribute(q, 3)); else gg.computeVertexNormals(); return gg; };
+    const rest = new THREE.Mesh(mk(keep, 0, 0), m.material); rest.name = m.name; m.parent.add(rest); rest.matrixAutoUpdate = false; rest.matrix.copy(m.parent.matrixWorld).invert(); m.parent.remove(m);   // the rest stays where it was
+    const part = new THREE.Mesh(mk(take, cx, cz), m.material); part.name = m.name + '_Yoga'; grp.add(part);
+  }
+  const words = L.scene.getObjectByName('GY_MatWords'); if (words) grp.attach(words);
+  addItem(grp, 'stm-manor-gymmat', 0.5, false);
 }
 function inRoom(x, z) { const a = L.area; return a && x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1; }
 const _o = new THREE.Vector3(), _d = new THREE.Vector3(0, -1, 0);
 let floorMeshes = null;
-function settle() {   // stand on whatever is under it: the floor or the mat
-  if (!L.g) return;
+function settle(it) {   // stand on whatever is under it: the floor or the mat
   if (!floorMeshes || !floorMeshes.length) { floorMeshes = []; L.scene.traverse(o => { if (o.isMesh && /^GY_(Floor|ClimbMat)/.test(o.name)) floorMeshes.push(o); }); }
-  _o.set(L.g.position.x, 2.5, L.g.position.z); L.down.set(_o, _d); const h = L.down.intersectObjects(floorMeshes, false)[0]; if (h) L.g.position.y = h.point.y;
+  _o.set(it.g.position.x, 2.5, it.g.position.z); L.down.set(_o, _d); const h = L.down.intersectObjects(floorMeshes, false)[0]; if (h) it.g.position.y = h.point.y;
 }
 export function grab(ray) {
-  if (!L.g) return false; const h = ray.intersectObject(L.g, true)[0]; if (!h || h.distance > 6) return false;
-  L.plane.constant = -L.g.position.y; const p = new THREE.Vector3(); if (!ray.ray.intersectPlane(L.plane, p)) return false;
-  L.drag = { dx: L.g.position.x - p.x, dz: L.g.position.z - p.z, moved: false }; return true;
+  if (!items.length) return false; let best = null;
+  for (const it of items) { const h = ray.intersectObject(it.g, true)[0]; if (h && h.distance < 6 && (!best || h.distance < best.h.distance)) best = { it, h }; }
+  if (!best) return false; const it = best.it;
+  L.plane.constant = -best.h.point.y; const p = new THREE.Vector3(); if (!ray.ray.intersectPlane(L.plane, p)) return false;
+  L.drag = { it, dx: it.g.position.x - p.x, dz: it.g.position.z - p.z, moved: false }; return true;
 }
 const _p = new THREE.Vector3();
 export function move(ray) {
-  if (!L.drag || !ray.ray.intersectPlane(L.plane, _p)) return; const x = _p.x + L.drag.dx, z = _p.z + L.drag.dz;
+  if (!L.drag || !ray.ray.intersectPlane(L.plane, _p)) return; const it = L.drag.it, x = _p.x + L.drag.dx, z = _p.z + L.drag.dz;
   if (!inRoom(x, z)) return;
-  L.g.position.x = L.col.x = x; L.g.position.z = L.col.z = z; L.drag.moved = true; settle();
+  it.g.position.x = it.col.x = x; it.g.position.z = it.col.z = z; L.drag.moved = true; if (it.settle) settle(it);
 }
 export function drop() {
-  if (!L.drag) return null; const m = L.drag.moved; L.drag = null;
-  if (!m) L.g.rotation.y += Math.PI / 4;   // a click: turn it
-  try { localStorage.setItem(KEY, JSON.stringify({ x: L.g.position.x, z: L.g.position.z, r: L.g.rotation.y })); } catch (e) {}
-  return m ? 'The ladder stands here now · click it to turn it' : 'Drag the ladder to move it · click to turn it';
+  if (!L.drag) return null; const { it, moved } = L.drag; L.drag = null;
+  if (!moved) it.g.rotation.y += Math.PI / 4;   // a click: turn it
+  try { localStorage.setItem(it.key, JSON.stringify({ x: it.g.position.x, z: it.g.position.z, r: it.g.rotation.y })); } catch (e) {}
+  const what = it.key === KEY ? 'ladder' : it.key === 'stm-manor-gymmat' ? 'yoga mat' : 'plant';
+  return moved ? `The ${what} stays here · click it to turn it` : `Drag the ${what} to move it · click to turn it`;
 }
 
 // ----------------------------------------------------------------- the red cloud bomb
@@ -83,6 +111,8 @@ export function click(ray) {
   return 'OMG Heavy!';
 }
 export function tick(dt) {
+  if (L.scene && (L.tk = (L.tk || 0) + dt) > 1) { L.tk = 0; if (!L.matDone) cutMat();
+    (L.plants || []).forEach((p, i) => { if (p && !p.userData.moverAdded) { p.userData.moverAdded = true; addItem(p, 'stm-manor-gymplant' + i, 0.3, false); } }); }
   if (FX.t < 0) return; FX.t += dt; const t = FX.t;
   const grow = Math.min(1, t / 0.45), boom = 1 - Math.pow(1 - grow, 3), fade = t < 1.7 ? 1 : Math.max(0, 1 - (t - 1.7) / 0.6);
   FX.puffs.forEach(q => { q.s.position.copy(FX.at).addScaledVector(q.v, boom * 1.1 + t * 0.08); const sc = q.r * (0.4 + 1.8 * boom) * (t > 1.7 ? 1 + (t - 1.7) * 0.6 : 1); q.s.scale.set(sc, sc, 1); q.s.material.opacity = 0.92 * fade; q.s.visible = fade > 0; });
@@ -94,3 +124,4 @@ export function tick(dt) {
   }
   if (t > 3.8) { FX.t = -1; FX.puffs.forEach(q => q.s.visible = false); FX.word.visible = false; FX.glit.visible = false; }
 }
+export const dbg = () => ({ yoga: L.yoga, done: L.matDone, items: items.length, tk: L.tk });

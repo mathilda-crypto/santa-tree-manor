@@ -78,6 +78,7 @@ function tickGlow(G, dt, open) {
   G.geo.attributes.position.needsUpdate = true;
 }
 
+export const GYM_PLANTS = [], YOGA = { x0: 0, x1: 0, z0: 0, z1: 0 };   // 9 Dec: for gymfun.js (the plants and the yoga mat can be moved)
 export const POOL = { x0: 0, x1: 0, z0: 0, z1: 0, y: 0, ready: false, scene: null };   // 7 Dec: the spa pool, for spapool.js
 export function build({ scene, wings, colliders, env }) {
   const gym = wings.find(w => w.s < 0), stab = wings.find(w => w.s > 0);
@@ -129,7 +130,7 @@ export function build({ scene, wings, colliders, env }) {
       const mat = words('', 1.36, 0.136, '', (q, c) => { q.fillStyle = 'rgba(232,240,226,.88)'; q.textBaseline = 'middle'; q.font = '600 120px "Avenir Next","Helvetica Neue",Arial,sans-serif';
         const a = 'SLOW INHALE EXHALE', b = 'NAMASTE', sp = 46, gap = 260; const wid = s => [...s].reduce((n, ch) => n + q.measureText(ch).width + sp, -sp);
         const tot = wid(a) + gap + wid(b), k = Math.min(1, 1900 / tot); q.setTransform(k, 0, 0, 1, 1024 * (1 - k), 0); let x = (2048 - tot) / 2; for (const ch of a) { q.fillText(ch, x, c.height / 2 + 6); x += q.measureText(ch).width + sp; } x += gap - sp; for (const ch of b) { q.fillText(ch, x, c.height / 2 + 6); x += q.measureText(ch).width + sp; } });
-      mat.rotation.order = 'YXZ'; mat.rotation.set(-Math.PI / 2, Math.PI / 2, 0); mat.position.set((wx(5.045) + wx(5.765)) / 2 + 0.13, Y + 0.03, (wz(5.755) + wz(7.75)) / 2 - 0.2); gG.add(mat); }
+      mat.rotation.order = 'YXZ'; mat.rotation.set(-Math.PI / 2, Math.PI / 2, 0); mat.position.set((wx(5.045) + wx(5.765)) / 2 + 0.13, Y + 0.03, (wz(5.755) + wz(7.75)) / 2 - 0.2); gG.add(mat); mat.name = 'GY_MatWords'; YOGA.x0 = Math.min(wx(5.045), wx(5.765)) - 0.12; YOGA.x1 = Math.max(wx(5.045), wx(5.765)) + 0.12; YOGA.z0 = Math.min(wz(5.755), wz(7.75)) - 0.12; YOGA.z1 = Math.max(wz(5.755), wz(7.75)) + 0.12; }
     Later.ready().then(() => fetch('st/final/Spa_Gym.json')).then(r => r.json()).then(j => new Promise((ok, no) => {
       const u8 = j.u8 || (() => { const bin = atob(j.glb), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; })();
       new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', g => ok(g.scene), no);
@@ -170,7 +171,7 @@ export function build({ scene, wings, colliders, env }) {
     // the gym (west: u < 0 is the outer end)
     // 6 Dec (evening): the gym and the spa are Mathilda's new layout (Spa Gym blockout), built and textured in Blender
     // (rooms/spa_gym/build_spa_gym.py → st/final/Spa_Gym.json); loaded below by loadSpaGym. Only the plants stay from before.
-    put('GY_Plant', gym, -5.5, -0.75); put('GY_Plant', gym, 0.45, -1.2, 0.5);
+    GYM_PLANTS.push(put('GY_Plant', gym, -5.5, -0.75), put('GY_Plant', gym, 0.45, -1.2, 0.5));   // 9 Dec: they can be moved (gymfun.js)
     // the stable (east: u > 0 is the outer end)
     put('ST_Stall', stab, -4.4, INs.z0 + 1.5); put('ST_StallOpen', stab, -1.4, INs.z0 + 1.5); put('ST_Stall', stab, 1.6, INs.z0 + 1.5);
     block(stab, -5.9, 3.15, INs.z0, INs.z0 + 3.05);
