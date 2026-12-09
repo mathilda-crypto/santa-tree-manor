@@ -66,6 +66,7 @@ import * as WishWell from './wishwell.js';
 import * as Snowballs from './snowballs.js';
 import * as Tickle from './tickle.js';
 import * as BedCurtains from './bedcurtains.js';
+import * as GymFun from './gymfun.js';
 import * as SpaPool from './spapool.js';
 import * as Lights from './lights.js';
 import * as Remote from './remote.js';
@@ -223,7 +224,7 @@ const { doors, spots: facadeSpots } = buildFacade(garden, { std, glow, rect, cir
 Cafe.gates(facadeSpots.parasol).forEach(c => colliders.push(c));
 Fear.sign(garden); for (const sx of [-1.65, 1.65]) circ(Fear.SIGN.x + sx, Fear.SIGN.z, 0.14);   // 7 Dec: the sign to the Wood of Fear, behind the house   // 5 Dec: the café chairs and table move about
 Cottages.build(garden, facadeSpots.wings);
-Houses.build({ scene: garden, wings: facadeSpots.wings, colliders }); Hoop.build({ scene: garden, colliders });   // 9 Dec: a basketball hoop between the main house and the gym   // 5 Dec: the gym & spa (west) and the stable (east)
+Houses.build({ scene: garden, wings: facadeSpots.wings, colliders }); Hoop.build({ scene: garden, colliders }); GymFun.build({ scene: garden, colliders, room: { x0: -28.7, x1: -21.2, z0: -9.45, z1: -0.6 }, at: { x: -27.1, z: -8.75, r: 0 } });   // 9 Dec: the gym's step ladder and the dumbbells' red cloud   // 9 Dec: a basketball hoop between the main house and the gym   // 5 Dec: the gym & spa (west) and the stable (east)
 Hay.build(garden, colliders);   // 7 Dec: the snorting hay pile, front-left in the stable
 // everything of the manor except the front steps; hidden when the garden is drawn behind the hall's open front doors
 const manorParts = garden.children.slice(manorStart).filter(o => !o.userData.keep && new THREE.Box3().setFromObject(o).max.z < 1.35);
@@ -765,7 +766,7 @@ function enterFear() {   // 7 Dec: under the sign, or from the Jump menu
     Fear.enter(() => { if (busy) return; fadeTo(() => { setScene('garden', Fear.SIGN.x, Fear.SIGN.z + 1.6, Math.PI); }, '', 300); }); }, 'The Wood of Fear', 900);
 }
 // go to a named place (from the Jump menu or the floor plan); j = [x, z, yaw, level, door to open]
-let pendingJump = null, musicRoom = null, wonderDrag = false, speakerDrag = false, pillowDrag = false, bowlDrag = false, curtainDrag = false;   // musicRoom: 7 Dec, which song the hall plays (the salon's or the hall's)
+let pendingJump = null, musicRoom = null, wonderDrag = false, speakerDrag = false, pillowDrag = false, bowlDrag = false, curtainDrag = false, ladderDrag = false;   // musicRoom: 7 Dec, which song the hall plays (the salon's or the hall's)
 function jumpTo(sc, name, opt) {
   const j = sc && SCENES[sc] && SCENES[sc].jumps[name]; if (!j) return;
   if (busy) { pendingJump = [sc, name]; return; }   // in the middle of a fade or a door: go as soon as it is done
@@ -1095,6 +1096,7 @@ canvas.addEventListener('pointerdown', e => {
   // sofa and table: drag them over the floor instead of turning the view
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !hall.onStair && hall.level === 0 && Wonder.grab(rayAt(e))) { wonderDrag = true; drag = null; return; }   // 7 Dec: the Alice screen: drag to move, click to read
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !hall.onStair && Speaker.grab(rayAt(e), hall.level)) { speakerDrag = true; drag = null; return; }
+  if (active === 'garden' && !busy && !modal && !inVoid && GymFun.grab(rayAt(e))) { ladderDrag = true; drag = null; return; }   // 9 Dec: the gym's ladder
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !hall.onStair && hall.level === 1 && BedCurtains.grab(rayAt(e))) { curtainDrag = true; drag = null; return; }   // 9 Dec: the bed's drapes
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !hall.onStair && hall.level === 0 && Kitchen.bowlGrab(rayAt(e))) { bowlDrag = true; drag = null; return; }   // 9 Dec: the clementines
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !hall.onStair && Cushions.grab(rayAt(e), hall.level)) { pillowDrag = true; drag = null; return; }   // 8 Dec: the sofa cushions in the Think, Feel & Dream room   // 8 Dec: the white speaker: drag to move, click the middle for music
@@ -1109,6 +1111,7 @@ canvas.addEventListener('dblclick', e => { if (active === 'boutique' && !modal &
 canvas.addEventListener('pointermove', e => {
   if (wonderDrag) { Wonder.move(rayAt(e)); return; }
   if (speakerDrag) { Speaker.move(rayAt(e)); return; }
+  if (ladderDrag) { GymFun.move(rayAt(e)); return; }
   if (curtainDrag) { BedCurtains.move(rayAt(e)); return; }
   if (bowlDrag) { Kitchen.bowlMove(rayAt(e)); return; }
   if (pillowDrag) { Cushions.move(rayAt(e)); return; }
@@ -1127,6 +1130,7 @@ let downAt = null;
 canvas.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; goChip.hidden = true; });
 canvas.addEventListener('pointerup', e => {
   if (wonderDrag) { wonderDrag = false; const moved = Wonder.drop(); if (!moved && !busy && !modal) hint.textContent = Wonder.openNow(); else if (moved) hint.textContent = 'The Alice screen stays here'; downAt = null; return; }
+  if (ladderDrag) { ladderDrag = false; const m = GymFun.drop(); if (m) hint.textContent = m; downAt = null; return; }
   if (curtainDrag) { curtainDrag = false; const m = BedCurtains.drop(); if (m) hint.textContent = m; downAt = null; return; }
   if (bowlDrag) { bowlDrag = false; const m = Kitchen.bowlDrop(); if (m) hint.textContent = m; downAt = null; return; }
   if (pillowDrag) { pillowDrag = false; const m = Cushions.drop(); if (m) hint.textContent = m; downAt = null; return; }
@@ -1159,6 +1163,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'boutique' && hall.level === 1) { const msg = Tfd.giftClick(ray); if (msg) { hint.textContent = msg; return; } }   // 8 Dec: the present on the table opens
   if (active === 'boutique' && hall.level === 1) { const msg = Portal.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec (night): the portal in the travel room
   if (active === 'boutique') { const msg = Travel.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.includes('globe') ? 'tr-globe' : 'tr-pic'); return; } }   // 5 Dec: the globe and the travel pictures
+  if (active === 'garden') { const msg = GymFun.click(ray); if (msg) { hint.textContent = msg; return; } }   // 9 Dec: the dumbbells: OMG Heavy!
   if (active === 'garden') { const msg = Hay.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the hay snorts, Peace snorts back
   if (active === 'garden' && !glide) { const t = Tickle.click(ray, player); if (t) { hint.textContent = t.text; if (standOk(player.x, player.z, t.x, t.z)) glide = { x: t.x, z: t.z, yaw: player.yaw, speed: 7 }; return; } }   // 9 Dec: the tickle plant: it folds, you jump back
   if (active === 'garden') { const msg = Snowballs.handleClick(ray); if (msg) { hint.textContent = msg; if (Math.hypot(player.x + 9.5, player.z - 25.5) > 0.5) glide = { x: -9.5, z: 25.5, yaw: -2.05, pitch: -0.1 }; return; } }   // 7 Dec: the snowballs before the spruce's lights behind them
@@ -1654,7 +1659,7 @@ function frame() {
   Houses.tick(dt, player.x, player.z, active === 'garden'); Hay.tick(dt, player.x, player.z, active === 'garden'); Travel.tick(dt, player.x, player.z, hall.level, active === 'boutique'); Portal.tick(dt, active === 'boutique');
   Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); Hatch.tick(dt); CeilHatch.tick(dt); if (active === 'boutique') DoorGlow.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); Speaker.tick(dt); LibCab.tick(dt); Advice.tick(dt, camera); Wonder.tick(dt); Piano.tick(dt); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Closet.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Tfd.tick(dt, camera, player.x, player.z, hall.level);
   if (active === 'aquarium') Aqua.tick(dt, player);
-  if (active === 'garden') { WishWell.tick(dt); Snowballs.tick(dt); Tickle.tick(dt); }
+  if (active === 'garden') { WishWell.tick(dt); Snowballs.tick(dt); Tickle.tick(dt); GymFun.tick(dt); }
   SpaPool.tick(dt, player, active === 'garden' && roof.y === null);
   if (active === 'fear') Fear.tick(dt, player, camera);
   if (active === 'boutique') tickCellarGlow(t);
