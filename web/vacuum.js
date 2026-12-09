@@ -22,8 +22,23 @@ function topTex() {   // 9 Dec (later): the words on its lid: LOVE / YOU in fat 
   g.save(); g.translate(400, 120); g.rotate(0.35); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, 30); g.bezierCurveTo(-60, -20, -30, -70, 0, -38); g.bezierCurveTo(30, -70, 60, -20, 0, 30); g.fill(); g.restore();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
+// 9 Dec (later): a click sends up a little cloud of red hearts as it spins
+const hearts = []; let heartMat = null, sceneRef = null;
+function heartTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#e8001f'; g.strokeStyle = '#8a0010'; g.lineWidth = 2; g.beginPath(); g.moveTo(32, 54); g.bezierCurveTo(-6, 28, 12, 0, 32, 18); g.bezierCurveTo(52, 0, 70, 28, 32, 54); g.fill(); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function burst() {
+  if (!heartMat) heartMat = new THREE.SpriteMaterial({ map: heartTex(), transparent: true, depthWrite: false, toneMapped: false });
+  for (let i = 0; i < 14; i++) {
+    const m = new THREE.Sprite(heartMat.clone()), a = Math.random() * 6.28, sp = 0.25 + Math.random() * 0.45;
+    m.position.set(V.x + Math.cos(a) * 0.1, 0.15, V.z + Math.sin(a) * 0.1); const sz = 0.07 + Math.random() * 0.07; m.scale.set(sz, sz, 1); sceneRef.add(m);
+    hearts.push({ m, vx: Math.cos(a) * sp * 0.6, vz: Math.sin(a) * sp * 0.6, vy: 0.7 + Math.random() * 0.6, t: 0, life: 1.6 + Math.random() * 0.9, ph: Math.random() * 6, sz });
+  }
+}
 export function build(scene) {
-  if (V.g) return;
+  if (V.g) return; sceneRef = scene;
   const g = V.g = new THREE.Group(); g.name = 'Red_Robot_Vacuum'; scene.add(g);
   const red = new THREE.MeshPhysicalMaterial({ color: 0xe0111c, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1, emissive: 0x3a0004 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.5 }), chrome = new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 0.9, roughness: 0.2 });
@@ -41,11 +56,15 @@ export function build(scene) {
 }
 export function click(ray) {
   if (!V.hit) return null; const h = ray.intersectObject(V.hit, false)[0]; if (!h || h.distance > 7) return null;
-  V.spin = 1.4; return 'The little red vacuum does a happy spin – Love You!';
+  V.spin = 1.4; burst(); return 'The little red vacuum does a happy spin – Love You!';
 }
 export function tick(dt, here) {
   if (!V.g) return; V.t += dt;
   V.brush.rotation.y += dt * 18;
+  for (let i = hearts.length - 1; i >= 0; i--) { const h = hearts[i]; h.t += dt; const k = h.t / h.life;   /* they float up, wobble and fade */
+    h.m.position.x += (h.vx + Math.sin(h.t * 6 + h.ph) * 0.15) * dt; h.m.position.z += h.vz * dt; h.m.position.y += h.vy * dt; h.vy *= 1 - dt * 0.6;
+    const pop = Math.min(1, h.t * 6), s = h.sz * pop * (1 + 0.15 * Math.sin(h.t * 10)); h.m.scale.set(s, s, 1); h.m.material.opacity = k < 0.6 ? 1 : Math.max(0, 1 - (k - 0.6) / 0.4);
+    if (k >= 1) { sceneRef.remove(h.m); h.m.material.dispose(); hearts.splice(i, 1); } }
   if (!here) return;
   if (V.spin > 0) { V.spin -= dt; V.dir += dt * 9; }
   else if (V.turn !== 0) { const st = Math.sign(V.turn) * Math.min(Math.abs(V.turn), dt * 2.2); V.dir += st; V.turn -= st; }
