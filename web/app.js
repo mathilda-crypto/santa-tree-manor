@@ -1238,6 +1238,7 @@ function offerGo(ray, cx, cy) {
     if (!h.face || !h.object.visible || h.object.isSprite || (h.object.material && h.object.material.visible === false) || (h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5)) continue;
     _gn.copy(h.face.normal).applyMatrix3(_gm.getNormalMatrix(h.object.matrixWorld)).normalize();
     const p = h.point, fy = active === 'boutique' ? hallFloor() : gardenHeight(p.x, p.z);
+    if (active === 'boutique' && !hall.onStair && !hall.basement && hall.level === 0 && p.z < -10.8 && Math.abs(p.x + 14) < 1.1 && p.y < 3.2) { chip('walk', -14, 0, -10.3); goChip.dataset.view = JSON.stringify({ yaw: 0, pitch: -0.03 }); return; }   /* 9 Dec: the kitchen's glass doors to the deck: right up in front of them */
     if (active === 'garden' && roof.y === null && h.distance < 90 && Math.abs(p.x) < 14.3 && p.z < 1.0 && p.z > -19.6 && p.y > 0.7 && !(Math.abs(player.x) < 14.4 && player.z < 0.5)) { chip('house', 0, 0, 0); return; }   // 9 Dec: the house: in, up to the balcony
     if (active === 'boutique' && !hall.onStair && hall.level === 1 && h.distance < 1.8 && ray.ray.direction.y < -0.25 && p.y > HALL.gallery + 0.3 && p.y < HALL.gallery + 1.4) continue;   // 9 Dec: looking down over the balustrade: past it
     if (active === 'boutique' && !hall.onStair && !hall.basement && hall.level === 1 && _gn.y > 0.75 && p.y < 0.6 && Math.abs(p.x) < 8.4 && p.z < HALL.front - 0.4 && p.z > HALL.back + 0.4 && !inStairBand(p.x, p.z) && !Furn.blocks(p.x, p.z, 0)) { chip('down', p.x, p.y, p.z); return; }   // 9 Dec: from the balcony, down to the hall floor
@@ -1528,7 +1529,7 @@ function frame() {
   // 7 Dec: the kitchen's garden doors: out onto the deck behind the house, and in again the same way
   if (!busy && boutiqueReady && roof.y === null && !inVoid) {
     const kd = facadeSpots.kitchenDoor;
-    if (active === 'boutique' && Wings.pastGardenDoor(player.x, player.z, hall.level)) fadeTo(() => { setScene('garden', kd.x, kd.z - 1.9, player.yaw, true); kitchenArmed = false; }, 'The deck behind the house');
+    if (active === 'boutique' && Wings.pastGardenDoor(player.x, player.z, hall.level)) fadeTo(() => { setScene('garden', kd.x, kd.z - 1.9, Math.atan2(Fear.SIGN.x - kd.x, -(Fear.SIGN.z - (kd.z - 1.9))), true); player.pitch = -0.04; kitchenArmed = false; }, 'The deck behind the house');   /* 9 Dec: out on the deck, looking straight at the Wood of Fear sign */
     else if (active === 'garden' && kd) {
       if (player.z < kd.z - 1.4 || Math.abs(player.x - kd.x) > 1.2) kitchenArmed = true;   // stepped away from the doors
       else if (kitchenArmed && Math.abs(player.x - kd.x) < 0.8 && player.z > kd.z - 1.05 && player.z < kd.z + 0.5) { kitchenArmed = false; const g = Wings.gardenDoorAt();   // only right at the doors (7 Dec: this line had been swallowed by its own comment, so the doors never let you in)

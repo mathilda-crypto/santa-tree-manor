@@ -197,7 +197,7 @@ function buildRoom(B, M, room) {
         B.add(M.glass, glass);
         onFace(B, M.brass, w.axis, w.at, w.inward, c.c + 0.06, c.c + 0.1, (c.b + c.t) / 2 - 0.08, (c.b + c.t) / 2 + 0.08, 0.04, gz + 0.03); }
         // gold curtains, pleated, hanging from a brass pole, and a pleated valance
-        const cb = room.sill ? c.b + 0.02 : y0 + 0.05, ch = top - 0.42 - cb;   // over a worktop the curtains stop at the sill
+        const cb = y0 + 0.05, ch = top - 0.42 - cb;   // 9 Dec: down to the floor everywhere now, the kitchen's side windows too (Mathilda); the worktop under them went on 5 Dec
         for (const side of [-1, 1]) {
           const cw = 0.55, cu = side < 0 ? o0 - 0.22 : o1 + 0.22;
           const cg = new THREE.PlaneGeometry(cw, ch, 18, 1), p = cg.attributes.position;

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 export const AT = { x: -12.3, z: -0.6 };   // near the floor hatch (x -13.2, z -0.85), clear of the pendant lamp over the table
 const CEIL = 3.45, W = 1.0, D = 0.8;
-let pivot = null, lid = null, hit = null, open = 0, want = 0, paper = null, fallT = -1, noteEl = null, shutT = 0, t = 0;
+let cord = null, rimGlow = null, pivot = null, lid = null, hit = null, open = 0, want = 0, paper = null, fallT = -1, noteEl = null, shutT = 0, t = 0;
 
 function lidTex() {
   const c = document.createElement('canvas'); c.width = 640; c.height = 512; const g = c.getContext('2d');
@@ -52,8 +52,21 @@ export function build({ scene, env }) {
   lid = new THREE.Mesh(new THREE.BoxGeometry(W - 0.03, 0.035, D - 0.03), [0, 0, 0, mat, 0, 0].map(m => m || new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.7 })));
   lid.position.set(0, -0.018, D / 2); lid.material[3] = mat; pivot.add(lid);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 8, 24), brass); ring.rotation.x = Math.PI / 2; ring.position.set(0, -0.045, D - 0.12); pivot.add(ring);   // a brass pull ring
+  // 9 Dec: easier to spot from across the room: a red cord with a gold-capped tassel hangs from the ring and sways a little,
+  // and a warm glow lines the brass rim
+  cord = new THREE.Group(); cord.position.set(0, -0.05, D - 0.12); pivot.add(cord);
+  const velvet = new THREE.MeshStandardMaterial({ color: 0xb3121e, roughness: 0.55, emissive: 0x3a0306 });
+  { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.55, 8), velvet); c.position.y = -0.275; cord.add(c);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.03, 14, 10), brass); cap.position.y = -0.56; cord.add(cap);
+    const tas = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.16, 16, 1, true), velvet); tas.position.y = -0.65; cord.add(tas);
+    const end = new THREE.Mesh(new THREE.CircleGeometry(0.045, 16), velvet); end.rotation.x = Math.PI / 2; end.position.y = -0.73; cord.add(end); }
+  { const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d');
+    x.strokeStyle = 'rgba(255,205,120,.9)'; x.shadowColor = 'rgba(255,190,90,1)'; x.shadowBlur = 26; x.lineWidth = 10; x.strokeRect(34, 46, 188, 164); x.strokeRect(34, 46, 188, 164);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+    rimGlow = new THREE.Mesh(new THREE.PlaneGeometry(W * 1.36, D * 1.56), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, opacity: 0.8 }));
+    rimGlow.rotation.x = Math.PI / 2; rimGlow.position.y = -0.03; g.add(rimGlow); }
   // a soft light over the lid so the words can be read from below
-  const spot = new THREE.PointLight(0xffe0b0, 0.9, 3.2, 1.6); spot.position.set(0, -0.9, 0); g.add(spot);
+  const spot = new THREE.PointLight(0xffe0b0, 1.4, 3.6, 1.5); spot.position.set(0, -0.9, 0); g.add(spot);
   // the note that falls out
   paper = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.15), new THREE.MeshStandardMaterial({ map: paperTex(), side: THREE.DoubleSide, roughness: 0.8, emissive: 0x403a2a }));
   paper.visible = false; scene.add(paper);
@@ -85,6 +98,8 @@ export function tick(dt) {
   t += dt;
   open += (want - open) * Math.min(1, dt * 4);
   pivot.rotation.x = -open * 1.75;   // swings down into the room
+  if (cord) { cord.rotation.x = Math.sin(t * 1.3) * 0.06 + open * 1.75; cord.rotation.z = Math.sin(t * 0.9 + 1) * 0.05; }   /* the cord keeps hanging down, swaying */
+  if (rimGlow) rimGlow.material.opacity = (0.6 + 0.25 * Math.sin(t * 2)) * (1 - open);
   if (fallT >= 0) {   // the note flutters down to just above the table height, then opens on screen
     fallT += dt; const k = Math.min(1, fallT / 2.2);
     paper.position.y = CEIL - 0.1 - k * 2.0;
