@@ -31,10 +31,10 @@ export function click(ray, camera) {
     const hit = ray.intersectObjects(S.balls.filter(b => b.mode === 'rest').map(b => b.m), false)[0];
     if (!hit || hit.distance > 4.5) return hit ? 'Walk up to the ball to pick it up' : null;
     S.held = S.balls.find(b => b.m === hit.object); S.held.mode = 'held';
-    return 'You have the ball · click the hoop to shoot';
+    return 'You have the ball · click the hoop to shoot, or anywhere to throw it';
   }
   const h = ray.intersectObject(S.hoop, true)[0];
-  if (!h) return null;
+  if (!h) return toss(ray);   // 9 Dec (later): click anywhere else and the ball is thrown that way
   const d = S.rim.distanceTo(ray.ray.origin);
   if (d > 16) return 'Get a little closer to the hoop';
   return shoot(ray, camera);
@@ -48,6 +48,11 @@ function shoot(ray, camera) {
   const v0 = target.clone().sub(start).addScaledVector(new THREE.Vector3(0, -G, 0), -0.5 * T * T).multiplyScalar(1 / T);
   b.fly = { start, v0, T, t: 0, score, target }; b.v.copy(v0); b.spin.set(-6, 0, 0);
   return score ? 'Swish!' : miss < 0.4 ? 'So close! Pick it up and try again' : 'Missed · pick it up and try again';
+}
+function toss(ray) {   // a free throw: along where you clicked, up a little; it lands and rolls in the snow
+  const b = S.held; S.held = null; b.mode = 'roll'; const d = ray.ray.direction;
+  b.v.set(d.x, 0, d.z).normalize().multiplyScalar(7.5); b.v.y = 3.2 + Math.max(-2, d.y * 6);
+  return 'Thrown! Pick it up again wherever it lands';
 }
 export function onSay(f) { S.say = f; }
 const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3();
