@@ -68,6 +68,7 @@ import * as Tickle from './tickle.js';
 import * as BedCurtains from './bedcurtains.js';
 import * as GymFun from './gymfun.js';
 import * as Balls from './balls.js';
+import * as Share from './share.js';
 import * as SpaPool from './spapool.js';
 import * as Lights from './lights.js';
 import * as Remote from './remote.js';
@@ -1723,6 +1724,7 @@ function lookRoomHere() {
   return 'hall';
 }
 Remote.setup({ quotes: () => { if (boutiqueReady) Deco.showQuoteBook(); }, book: { BOOKS: Furn.BOOKS, get: Furn.getBook, set: Furn.setBook }, plan: { here: () => ({ scene: active, x: player.x, z: player.z, yaw: player.yaw, level: hall.level }), go: jumpTo }, setNight, isNight: () => night.on, comfort: Comfort, flowers: Flowers, doors: Doors, weather: Weather, curtains: { COLOURS: Curtains.COLOURS, get: Curtains.get, set: Curtains.set }, carpets: { STAIRS: Runner.STAIRS, COLOURS: Runner.COLOURS, get: Runner.get, set: Runner.set }, looks: { here: () => { const id = lookRoomHere(); return id && Looks.room(id); }, set: (id, k, v) => Looks.set(id, k, v), WALLS: Looks.WALLS, FLOORS: Looks.FLOORS } }); Remote.scene(active);
+Share.setup();   // 9 Dec: the share button next to the remote
 Remote.quickLinks(document.querySelector('nav.panel'));   // 6 Dec: map, lights, rooms and sound at the bottom
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
