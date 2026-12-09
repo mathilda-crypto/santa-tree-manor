@@ -36,19 +36,29 @@ function start() {
   filter.connect(master); master.connect(ctx.destination);
   play(want, true);
 }
+// 9 Dec: every track that has been started is kept in a list, so a quick change of rooms (or a change back before the new track
+// has loaded) can never leave an old track playing on underneath: starting one fades out all the others, and going back to a
+// track that is still fading out brings that same one back up instead of starting it a second time.
+const live = [];
+function fadeAway(e) { if (e.dying) return; e.dying = true; e.g.gain.cancelScheduledValues(ctx.currentTime); e.g.gain.setTargetAtTime(0, ctx.currentTime, 0.6);
+  e.timer = setTimeout(() => { try { e.src.stop(); } catch (er) {} const i = live.indexOf(e); if (i >= 0) live.splice(i, 1); }, 4000); }
+function bringBack(e, now) { e.dying = false; clearTimeout(e.timer); e.g.gain.cancelScheduledValues(ctx.currentTime); e.g.gain.setTargetAtTime(1, ctx.currentTime, now ? 0.3 : 0.8); }
 async function play(scene, now) {
   want = scene; if (!ctx) return;
   const k = over || (scene in FOR && FOR[scene] === null ? 'none' : FOR[scene] || 'waltz');
-  if (k === 'none') { if (cur && cur.g) { const o = cur; o.g.gain.setTargetAtTime(0, ctx.currentTime, 0.6); setTimeout(() => { try { o.src.stop(); } catch (e) {} }, 4000); } cur = { k }; return; }
   filter.frequency.setTargetAtTime(20000, ctx.currentTime, 0.4);   // 6 Dec: the aquarium has its own disco loop now, played clear (it was the waltz, muffled as under water)
   if (cur && cur.k === k) return;
-  const old = cur; cur = { k };
-  const buf = await buffer(k); if (cur.k !== k) return;
+  cur = { k };
+  if (k === 'none') { live.forEach(fadeAway); return; }
+  const back = live.find(e => e.k === k);
+  if (back) { bringBack(back, now); live.forEach(e => { if (e !== back) fadeAway(e); }); cur.src = back.src; cur.g = back.g; return; }
+  const buf = await buffer(k); if (!cur || cur.k !== k) return;
+  if (live.some(e => e.k === k && !e.dying)) return;   // started meanwhile
   const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = 0; src.loopEnd = Math.min(buf.duration, TRACKS[k].len);
   const g = ctx.createGain(); g.gain.value = 0; src.connect(g); g.connect(filter); src.start();
   g.gain.setTargetAtTime(1, ctx.currentTime, now ? 0.3 : 0.8);
+  const e = { k, src, g, dying: false }; live.forEach(fadeAway); live.push(e);
   cur.src = src; cur.g = g;
-  if (old && old.g) { old.g.gain.setTargetAtTime(0, ctx.currentTime, 0.6); const s = old.src; setTimeout(() => { try { s.stop(); } catch (e) {} }, 4000); }
 }
 export function scene(name) { play(name); }
 export function nowPlaying() { if (over) return TRACKS[over].n; return FOR[want] === null ? '–' : TRACKS[FOR[want] || 'waltz'].n; }
@@ -70,3 +80,4 @@ export function bus() { start(); if (!ctx) return null; const out = ctx.createGa
 // the first click or key press starts the sound (browsers require it)
 const kick = () => { start(); removeEventListener('pointerdown', kick); removeEventListener('keydown', kick); };
 addEventListener('pointerdown', kick); addEventListener('keydown', kick);
+export const _live = () => live.map(e => e.k + (e.dying ? '(fading)' : ''));
