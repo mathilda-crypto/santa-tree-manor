@@ -79,6 +79,7 @@ import * as GardenModels from './gardenmodels.js';
 import * as Cafe from './cafe.js';
 import * as Cottages from './cottages.js';
 import * as Kitchen from './kitchen.js';
+import * as Fortune from './fortune.js';   /* 9 Dec: fortune cookies on the dining table */
 import * as Milkshake from './milkshake.js';
 import * as Salon from './salon.js';
 import * as Speaker from './speaker.js';
@@ -565,7 +566,7 @@ function toGLB(json) {
   Runner.cellarReady({ scene: boutique, env });
   Wings.hallReady({ scene: boutique, hallDoors });
   Gallery.build({ scene: boutique, hallMeshes, mats: Wings.shared });   // 5 Dec: the side galleries upstairs
-  Kitchen.build({ scene: boutique, env });
+  Kitchen.build({ scene: boutique, env }); Fortune.build(boutique);
   CeilHatch.build({ scene: boutique, env });
   DoorGlow.build(boutique, Wings.gardenDoorSet());   // 7 Dec (night): a red glimmer under the kitchen's doors to the deck   // 7 Dec (night): the hatch in the dining room ceiling – a note falls out
   Hatch.build({ scene: boutique, env, fall: () => { busy = true; keys.clear(); held.clear(); player.x = Hatch.AT.x; player.z = Hatch.AT.z; hatchFall = { t: 0, down: true }; } });   // 7 Dec (evening): click it and fall to the aquarium
@@ -1153,7 +1154,7 @@ canvas.addEventListener('pointerup', e => {
   const r = canvas.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  if (active === 'giftroom') { const bm = Bulbs.handleClick(ray, active); if (bm) { hint.textContent = bm; return; } Lift.giftClick(ray); return; }   // 7 Dec (evening): its bulb first
+  if (active === 'giftroom') { const bm = Bulbs.handleClick(ray, active); if (bm) { hint.textContent = bm; return; } if (Lift.giftLiftHit(ray) && !Lift.giftBusy()) { if (Lift.nearLiftDown(player.x, player.z)) Lift.goUp(); else { glide = { x: 0, z: 2.9, yaw: Math.PI }; hint.textContent = 'The lift doors open – click them again (or press E) to ride up'; } return; } Lift.giftClick(ray); return; }   // 7 Dec (evening): its bulb first
   { const msg = Bulbs.handleClick(ray, active); if (msg) { hint.textContent = msg; return; } }
   { const msg = FactCabinets.handleClick(ray, active, hall.onStair ? -1 : hall.level); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the medicine cabinet's door   // 6 Dec: a flyer's bulb
   if (active === 'fear') { const msg = Fear.handleClick(ray); if (msg) hint.textContent = msg; return; }   // 7 Dec: the glass flowers in the Wood of Fear
@@ -1167,6 +1168,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'boutique' && hall.level === 0) { const msg = Wonder.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: Alice's page wall
   if (active === 'boutique' && hall.level === 0) { const msg = Advice.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: open/close the laptop, scroll its advice
   if (active === 'boutique' && hall.level === 0) { const msg = LibCab.handleClick(ray); if (msg) { hint.textContent = msg; const v = LibCab.takeView(); if (v === 'wonder') glide = Wonder.view(); else if (v) glide = v; return; } }   // 7 Dec: the library cupboards
+  if (active === 'boutique' && hall.level === 0 && !hall.onStair) { const msg = Fortune.click(ray); if (msg) { hint.textContent = msg; return; } }
   if (active === 'boutique' && hall.level === 0) { const msg = Kitchen.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 6 Dec: Drawer 01 in the kitchen   // 5 Dec: the box under the seat in the lift
   if (active === 'boutique') { const msg = Xin.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.startsWith('The lounger') ? 'xin-lounger' : 'xin-screen'); return; } }   // 5 Dec: the X-In screen and loungers
   if (active === 'boutique' && hall.level === 1) { const msg = Tfd.giftClick(ray); if (msg) { hint.textContent = msg; return; } }   // 8 Dec: the present on the table opens
@@ -1548,6 +1550,7 @@ function frame() {
     if (roof.y === null && !busy && boutiqueReady && doorOpen > 0.5 && player.z < 1.7 && Math.abs(player.x) < 2.3) enterBoutique();   /* 8 Dec: a wider doorway to walk in through (was z < 1.15, |x| < 1.7) */
     if (roof.y !== null) { kind = ''; label = ''; if (!roof.air && !glide && Roof.byDoor(player.x, player.z)) { kind = 'roofLift'; label = 'Take the lift back down (E)'; } }
   } else if (active === 'giftroom') {
+    Lift.giftDoorsNear(Lift.nearLiftDown(player.x, player.z) || (glide && glide.z === 2.9 && glide.x === 0));
     if (!busy && Lift.headInHatch()) { kind = 'hatch'; label = 'Come back down (E)'; }
     else if (!busy && Lift.underHatch(player.x, player.z)) { kind = 'hatch'; label = 'Stick your head into the hatch (E)'; }
     else if (!busy && Lift.nearLiftDown(player.x, player.z)) { kind = 'lift-up'; label = 'Take the lift back up (E)'; }
@@ -1690,6 +1693,7 @@ function frame() {
   Houses.tick(dt, player.x, player.z, active === 'garden'); Hay.tick(dt, player.x, player.z, active === 'garden'); Travel.tick(dt, player.x, player.z, hall.level, active === 'boutique'); Portal.tick(dt, active === 'boutique');
   Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); Hatch.tick(dt); CeilHatch.tick(dt); if (active === 'boutique') DoorGlow.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); Speaker.tick(dt); LibCab.tick(dt); Advice.tick(dt, camera); Wonder.tick(dt); Piano.tick(dt); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Closet.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Tfd.tick(dt, camera, player.x, player.z, hall.level);
   if (active === 'aquarium') Aqua.tick(dt, player);
+  if (active === 'boutique') Fortune.tick(dt);
   if (active === 'garden') { WishWell.tick(dt); Snowballs.tick(dt); Tickle.tick(dt); GymFun.tick(dt); }
   Balls.tick(dt, camera, active === 'garden', player);
   SpaPool.tick(dt, player, active === 'garden' && roof.y === null);

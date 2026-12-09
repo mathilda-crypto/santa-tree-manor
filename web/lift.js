@@ -286,6 +286,9 @@ export function giftClick(ray) {
   openThing(h.object.userData.open); return true;
 }
 export const giftBusy = () => !!giftUI;
+// 9 Dec: the lift in the gift room opens when you click it or walk up to it (it used to stay shut until you pressed E)
+export function giftLiftHit(ray) { if (!gift) return null; const h = ray.intersectObjects(gift.children, true)[0]; return h && Math.abs(h.point.x) < 1.0 && h.point.y < 2.7 && h.point.z > GR.s - 0.3 ? h : null; }   /* anything you click on the lift wall round the doors */
+export function giftDoorsNear(on) { if (state === 'gift') giftOpenTarget = on ? 1 : 0; }
 function openThing(kind) {
   if (!document.getElementById('grgCss')) { const st = document.createElement('style'); st.id = 'grgCss'; st.textContent = `
     .grg{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,12,8,.72);opacity:0;transition:opacity .4s;cursor:pointer;padding:16px}
