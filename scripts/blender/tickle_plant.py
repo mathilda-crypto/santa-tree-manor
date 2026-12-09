@@ -11,7 +11,7 @@ for o in list(bpy.data.objects):
 for o in bpy.data.objects:
     if o.type != 'MESH' or (o.data.shape_keys is not None): continue
     n = len(o.data.vertices)
-    r = 0.5 if o.name.startswith('Snow on foliage') else 1   # only the snow on the leaves is thinned (the planter and its rim keep their shape)
+    r = 0.5 if o.name.startswith('Snow on foliage') else 0.3 if o.name.startswith('Snow on rim') else 1   # the snow is thinned (the planter keeps its shape); 9 Dec: the rim's snow to 30 % (compression check)
     if r < 1: m = o.modifiers.new('dec', 'DECIMATE'); m.ratio = r
 for a in list(bpy.data.actions):
     print('action', a.name)

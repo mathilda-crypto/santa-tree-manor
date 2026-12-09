@@ -17,7 +17,7 @@ console.log('clips', root.listAnimations().map(a => a.getName()).join(' | '));
 console.log('nodes', root.listNodes().length, 'meshes', root.listMeshes().length, 'materials', root.listMaterials().map(m => m.getName()).join(', '));
 for (const mesh of root.listMeshes()) for (const prim of mesh.listPrimitives())
   for (const sem of prim.listSemantics()) if ((process.env.KEEP_COLOR ? /^(TANGENT|TEXCOORD_)/ : /^(TANGENT|COLOR_|TEXCOORD_)/).test(sem))   /* 9 Dec: KEEP_COLOR=1 keeps vertex colours (the tickle plant) */ prim.setAttribute(sem, null);
-await doc.transform(dedup(), weld(), prune({ keepLeaves: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+await doc.transform(dedup(), weld(), prune({ keepLeaves: true }), meshopt({ encoder: MeshoptEncoder, level: process.env.MO_LEVEL || 'medium' }));
 const glb = await io.writeBinary(doc);
 const gz = zlib.gzipSync(Buffer.from(glb), { level: 9 });
 fs.writeFileSync(out, '{"gz":"' + gz.toString('base64') + '"}');
