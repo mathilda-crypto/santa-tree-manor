@@ -8,6 +8,7 @@ import * as KDoors from './kitchendoors.js';
 import { obstacles } from './siderooms.js';
 import { placer, load as loadSet } from './roomsets.js';
 import * as Lights from './lights.js';
+import * as Dine from './diningtable.js';   /* 9 Dec: the things on the dining table, the candles and the sideboard */
 
 const S = -1, X = x => S * x;   // the west side: |x| from the hall wall (9.5) to the outer wall (18.5)
 let flames = [], fireLight = null, fireGlow = null, stoveOn = true;
@@ -44,6 +45,17 @@ const shelfTex = () => tex(128, 256, (g, w, h) => {   // a lit glass cabinet: wa
   for (const y of [80, 160, 240]) for (let i = 0; i < 4; i++) { g.fillStyle = '#fbf6ec'; if (i % 2) { g.beginPath(); g.ellipse(18 + i * 30, y - 22, 12, 20, 0, 0, 7); g.fill(); } else { g.fillRect(8 + i * 30, y - 34, 22, 34); g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(8 + i * 30, y - 34, 4, 34); } }
 });
 
+const MOOD_KEY = 'stm-dining-mood', BULB0 = new THREE.Color(1.6, 1.05, 0.5);
+const MOODS = [
+  { light: 4.5, col: 0xffc27a, glow: 1, warm: 0, exp: 1, cand: 0, say: 'The dining room is bright · click the lamps again for a softer light' },
+  { light: 2.6, col: 0xffb062, glow: 0.8, warm: 0.25, exp: 0.76, cand: 0.45, say: 'Softer now · click again for cosy' },
+  { light: 1.3, col: 0xff9a48, glow: 0.6, warm: 0.55, exp: 0.56, cand: 0.9, say: 'Cosy · the candles are lit · click again for a fine dinner' },
+  { light: 0.5, col: 0xff8434, glow: 0.4, warm: 0.85, exp: 0.38, cand: 1.5, say: 'A fine candle-lit dinner · click again to turn the lamps off' },
+  { light: 0, col: 0xff8434, glow: 0, warm: 1, exp: 0.24, cand: 1.2, say: 'The lamps are off · click them to turn them back on' },
+];
+let mood = 0; try { const v = +localStorage.getItem(MOOD_KEY); if (v >= 0 && v < MOODS.length) mood = v; } catch (e) {}
+export const moodExposure = () => MOODS[mood].exp;   // app.js dims the whole dining room with it
+export const moodIndex = () => mood;
 export function build({ scene, env }) {
   const g = new THREE.Group(); g.name = 'Kitchen_Dining'; scene.add(g);
   const L = (color, emissive, extra = {}) => new THREE.MeshLambertMaterial({ color, emissive, ...extra });
@@ -96,15 +108,14 @@ export function build({ scene, env }) {
   const chair = (x, z, face) => { const c = { name: 'dining chair ' + (chairs.length + 1), def: { x, z, r: face }, hx: 0.27, hz: 0.27, o: null }; chairs.push(c); dfit('Boucle_Chair', x, 0, z, face).then(o => c.o = o); };   // 7 Dec: each chair can be moved
   for (const dx of [-1.08, -0.36, 0.36, 1.08]) { chair(TX + dx, TZ - 0.88, 0); chair(TX + dx, TZ + 0.88, Math.PI); }   // 6 Dec: turned round, so every chair faces the table
   // on the table: a linen runner, plates and bowls, glass candle holders, a stoneware vase with greenery and red berries
-  box(M.linen, 2.9, 0.006, 0.36, TX, 0.803, TZ);
-  for (const dx of [-1.08, -0.36, 0.36, 1.08]) for (const sz of [-1, 1]) { cyl(M.plate, 0.13, 0.11, 0.015, TX + dx, 0.808, TZ + sz * 0.34, 28); cyl(M.stoneware, 0.08, 0.05, 0.05, TX + dx, 0.84, TZ + sz * 0.34, 20); }
-  for (const dx of [-0.95, -0.45, 0.45, 0.95]) { cyl(M.glass, 0.045, 0.045, 0.09, TX + dx, 0.85, TZ); cyl(M.candle, 0.018, 0.018, 0.03, TX + dx, 0.84, TZ); }
+  Dine.materials({ linen: M.linen, plate: M.plate, stoneware: M.stoneware, brass: M.brass, white: M.white, candle: M.candle });   /* 9 Dec: the runner, plates, bowls and candles are built (movable) in diningtable.js */
   put('Greenery_Vase', 0, 0, 0).then(o => { if (o) { o.removeFromParent(); greeneryDone(o); } });   // 7 Dec: the greenery pot, for the flower places (flowers.js)
   // 7 Dec: the flowers on the table are an arrangement you can change (flowers.js)
   // two woven pendants over the table
+  const dGlow = M.glow.clone();   /* 9 Dec: their own glow, so the dining moods can warm it */
   for (const dx of [-0.8, 0.8]) {
     put('Woven_Pendant', TX + dx, 0, TZ);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10), M.glow); dBulbs.push(bulb); bulb.position.set(TX + dx, 2.28, TZ); g.add(bulb);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10), dGlow); dBulbs.push(bulb); bulb.position.set(TX + dx, 2.28, TZ); g.add(bulb);
   }
   const tableLight = new THREE.PointLight(0xffc27a, 4.5, 7, 1.6); tableLight.position.set(TX, 2.0, TZ); g.add(tableLight);
   // a seven-candle advent candlestick on the middle front window sill
@@ -192,10 +203,14 @@ export function build({ scene, env }) {
     try { const q = JSON.parse(localStorage.getItem(BOWL_KEY) || 'null'); if (q && bowlOk(q.x, q.z)) { bg.position.x = q.x; bg.position.z = q.z; } } catch (e) {} }
   // the light switches (click a lamp, the stove or the candles; or the remote / night for all)
   const candleOn = M.candle.color.clone(), candleOff = new THREE.Color(0.85, 0.82, 0.76);
-  Lights.register({ id: 'kDining', name: 'the lamps over the dining table', scene: 'boutique', meshes: Lights.hits(g, [[TX - 0.8, 2.15, TZ, 0.42], [TX + 0.8, 2.15, TZ, 0.42]]), set: on => { dBulbs.forEach(b => b.visible = on); tableLight.intensity = on ? 4.5 : 0; } });
+  // 9 Dec: click the lamps over the table and the dining room goes from bright, to soft, to cosy, to a candle-lit dinner, then dark
+  const applyMood = () => { const m = MOODS[mood]; dBulbs.forEach(b => b.visible = m.light > 0); tableLight.intensity = m.light; tableLight.color.setHex(m.col); dGlow.color.copy(BULB0).multiplyScalar(m.glow).lerp(new THREE.Color(1.6, 0.6, 0.2), m.warm); Dine.mood(m.cand); try { localStorage.setItem(MOOD_KEY, String(mood)); } catch (e) {} };
+  Lights.register({ id: 'kDining', name: 'the lamps over the dining table', scene: 'boutique', meshes: Lights.hits(g, [[TX - 0.8, 2.15, TZ, 0.42], [TX + 0.8, 2.15, TZ, 0.42]]),
+    set: on => { if (!on) mood = MOODS.length - 1; else if (mood === MOODS.length - 1) mood = 0; applyMood(); },
+    cycle: () => { mood = (mood + 1) % MOODS.length; applyMood(); return MOODS[mood].say; }, isOn: () => mood !== MOODS.length - 1 });
   Lights.register({ id: 'kIsland', name: 'the lamps over the island', scene: 'boutique', meshes: Lights.hits(g, [-0.9, 0, 0.9].map(dx => [IX + dx, 2.25, IZ + 0.1, 0.2])), set: on => { iBulbs.forEach(b => b.visible = on); islandLight.intensity = on ? 3.5 : 0; } });
   Lights.register({ id: 'kStove', name: 'the fire in the wood stove', scene: 'boutique', meshes: Lights.hits(g, [[X(17.45), 1.0, -0.9, 0.5]]), set: on => { stoveOn = on; flames.forEach(f => f.visible = on); if (fireGlow) fireGlow.visible = on; if (fireLight) fireLight.intensity = on ? 3 : 0; } });
-  Lights.register({ id: 'kCandles', name: 'the candles', scene: 'boutique', meshes: Lights.hits(g, [[TX, 0.86, TZ, 0.6], [X(14), 1.0, 5.68, 0.35], [IX + 0.72, CT + 0.1, IZ + 0.15, 0.2]]), set: on => M.candle.color.copy(on ? candleOn : candleOff) });
+  Lights.register({ id: 'kCandles', name: 'the candles', scene: 'boutique', meshes: (Dine.candleHits.push(...Lights.hits(g, [[X(14), 1.0, 5.68, 0.35], [IX + 0.72, CT + 0.1, IZ + 0.15, 0.2]])), Dine.candleHits),   /* 9 Dec: the table candles' own hit spots move with them (diningtable.js) */ set: on => { M.candle.color.copy(on ? candleOn : candleOff); Dine.candles(on); } });
   return g;
 }
 // 6 Dec: Drawer 01 opens and closes when you click it (it slides 0.40 m into the room, as tested in Blender)

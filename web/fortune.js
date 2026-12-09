@@ -25,7 +25,7 @@ const FORTUNES = [
 ];
 let bag = [];
 const next = () => { if (!bag.length) { bag = FORTUNES.map((_, i) => i); for (let i = bag.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; } } return FORTUNES[bag.pop()]; };
-const cookies = [], hits = [];
+const cookies = [], hits = [], glasses = [];
 const TX = -14.3, TZ = 2.0, TOP = 0.81;
 function half(mat, dir) {   // one wing of the cookie: a folded, bent half-disc
   const geo = new THREE.SphereGeometry(0.05, 20, 10, 0, Math.PI, 0, Math.PI / 2); geo.scale(0.8, 0.9, 1.5);
@@ -58,7 +58,7 @@ export function build(scene) {
     const dot = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.012), red); dot.rotation.x = -Math.PI / 2; dot.position.set(0.06, 0.001, 0); slip.add(dot);   // a little red seal on the slip
     const hit = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.12, 0.17), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 0.02; g.add(hit); hits.push(hit);
     const c = { g, a, b, slip, open: 0, want: 0, t: 0 }; hit.userData.cookie = c; cookies.push(c);
-    const cg = coupe(); cg.name = 'Coupe_Glass_' + n; cg.position.set(TX + dx - 0.2, TOP, TZ + sz * 0.16); scene.add(cg);
+    const cg = coupe(); cg.name = 'Coupe_Glass_' + n; cg.position.set(TX + dx - 0.2, TOP, TZ + sz * 0.16); scene.add(cg); glasses.push(cg);
   }
 }
 let card = null, cardT = null;
@@ -89,3 +89,5 @@ export function tick(dt) {
   }
 }
 export const count = () => cookies.length;
+// 9 Dec: for diningtable.js, which lets you move them about the table (or off it, onto the sideboard)
+export const items = () => [...cookies.map((c, i) => ({ id: 'cookie' + (i + 1), g: c.g, name: 'fortune cookie' })), ...glasses.map((g, i) => ({ id: 'glass' + (i + 1), g, name: 'glass' }))];

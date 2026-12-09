@@ -92,6 +92,7 @@ export function handleClick(ray, scene) {
   if (!hit || hit.distance > 9) return null;
   const o = hit.object;
   if (o.userData.light) { const h = o.userData.light; state[h.id] = state[h.id] === false; save(); applyHall(); return (state[h.id] ? 'You lit ' : 'You put out ') + h.name + '.'; }
+  if (o.userData.sw && o.userData.sw.cycle) { const sw = o.userData.sw, msg = sw.cycle(); state[sw.id] = sw.isOn(); save(); return msg; }   // 9 Dec: the dining lamps step through moods
   if (o.userData.sw) { const sw = o.userData.sw; state[sw.id] = state[sw.id] === false; save(); sw.set(state[sw.id]); return (state[sw.id] ? 'You turned on ' : 'You turned off ') + sw.name + '.'; }
   state.lanterns = state.lanterns === false; save(); applyGarden(); return state.lanterns ? 'The lanterns are lit.' : 'The lanterns are out.';
 }

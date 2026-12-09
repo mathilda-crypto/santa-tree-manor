@@ -72,6 +72,11 @@ function buildCorridor(std, add, glow) {
   }
   { const sign = tx((g, W, H) => { g.fillStyle = '#1b2038'; g.fillRect(0, 0, W, H); g.strokeStyle = '#c5a15a'; g.lineWidth = 4; g.strokeRect(4, 4, W - 8, H - 8); g.fillStyle = '#f6dc9a'; g.font = 'italic 600 34px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('The lift', W / 2, H / 2); }, 256, 72);
     add(new THREE.PlaneGeometry(1.4, 0.4), new THREE.MeshBasicMaterial({ map: sign }), 0, Y0 + CH + 0.5, LEN0 + 0.08); }
+  { const words = 'The ceiling is someone else’s floor';   // 9 Dec: gold words over the lift doors, like the ones in the hall
+    const ins = tx((g, W, H) => { let fs = 150; do { g.font = `italic ${fs}px "Snell Roundhand","Brush Script MT","Segoe Script",cursive`; fs -= 6; } while (g.measureText(words).width > W - 80 && fs > 60);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; const gr = g.createLinearGradient(0, H / 2 - 60, 0, H / 2 + 60); gr.addColorStop(0, '#6a4508'); gr.addColorStop(0.5, '#2e1a02'); gr.addColorStop(1, '#704a0c');   /* engraved into the brass */
+      g.fillStyle = 'rgba(255,240,200,.75)'; g.fillText(words, W / 2, H / 2 + 5); g.fillStyle = gr; g.fillText(words, W / 2, H / 2); }, 2048, 192);
+    ins.anisotropy = 8; const m = add(new THREE.PlaneGeometry(2.3, 0.215), new THREE.MeshBasicMaterial({ map: ins, transparent: true, depthWrite: false, toneMapped: false }), 0, Y0 + CH - 0.125, LIFTZ + 0.106); m.name = 'Lift_Inscription'; }   /* on the brass band over the doors */
 }
 
 export function build() {

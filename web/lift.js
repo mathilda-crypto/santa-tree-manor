@@ -251,6 +251,11 @@ function buildGiftRoom() {   // 5 Dec (later): a real room you can walk round, b
   // the lift doors in the south wall: a brass frame and the two olive leaves (they fold back when the lift opens)
   const south = new THREE.Group(); south.position.set(0, 0, G.s - 0.01); south.rotation.y = Math.PI; gift.add(south);
   const lw = 0.8, lh = 2.4; add(new THREE.PlaneGeometry(1.9, 2.75), B(0x3a2f12), 0, 2.75 / 2, -0.002, 0, 0, south);
+  { const lines = ['If anyone asks,', 'you were looking for the bathroom'];   // 9 Dec: gold words over the lift, like the ones in the hall
+    const t = tex(2048, 384, (g, W, H) => { let fs = 170; do { g.font = `italic ${fs}px "Snell Roundhand","Brush Script MT","Segoe Script",cursive`; fs -= 6; } while (Math.max(...lines.map(l => g.measureText(l).width)) > W - 100 && fs > 60);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => { const y = 100 + i * 184, gr = g.createLinearGradient(0, y - 70, 0, y + 70); gr.addColorStop(0, '#ffe7a0'); gr.addColorStop(0.5, '#cf9a3c'); gr.addColorStop(1, '#fff0b8');
+        g.lineWidth = 8; g.strokeStyle = 'rgba(30,18,0,.85)'; g.strokeText(l, W / 2, y); g.fillStyle = gr; g.fillText(l, W / 2, y); }); });
+    t.repeat.set(1, 1); const m = add(new THREE.PlaneGeometry(1.9, 0.356), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }), 0, 2.98, 0.004, 0, 0, south); m.name = 'Lift_Inscription'; }
   for (const [w, h, x, y] of [[1.84, 0.08, 0, lh + 0.04], [0.08, lh, -lw - 0.04, lh / 2], [0.08, lh, lw + 0.04, lh / 2]]) add(new THREE.BoxGeometry(w, h, 0.05), brass, x, y, 0.02, 0, 0, south);
   add(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 1.8, 1.4), toneMapped: false }), 0, lh + 0.2, 0.03, 0, 0, south);
   const leafTex = olivePanel(256, 512);
