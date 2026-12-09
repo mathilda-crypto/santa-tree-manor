@@ -81,8 +81,8 @@ function rebuild() {
 // the original bouquet is a flat picture: keep it turned to the visitor
 // 9 Dec: an arrangement standing on a side table that can be moved goes with it (until you lift the flowers off yourself)
 const follows = [];
-export function follow(x, z, obj) {
-  const i = spots.findIndex(s => Math.abs(s.x - x) < 0.15 && Math.abs(s.z - z) < 0.15); if (i < 0) return;
+export function follow(x, z, obj, r = 0.15) {
+  const i = spots.findIndex(s => Math.abs(s.x - x) < r && Math.abs(s.z - z) < r); if (i < 0) return;
   follows.push({ i, obj, ox: spots[i].x - x, oz: spots[i].z - z, px: x, pz: z });
 }
 const _fw = new THREE.Vector3();
@@ -102,6 +102,7 @@ export function tick(camera, eye = 1.65) {
 // ---- press on an arrangement: a drag moves it (on the balcony), a click opens the choice for that place
 let grabbed = null;
 const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -3.6), hit = new THREE.Vector3();
+export function hitDist(ray) { if (!group) return Infinity; const h = ray.intersectObject(group, true).find(x => x.object.userData.flowerSpot !== undefined); return h ? h.distance : Infinity; }   // 9 Dec (later)
 export function grab(ray, level) {
   if (!group) return false;
   const h = ray.intersectObject(group, true).find(x => x.object.userData.flowerSpot !== undefined);

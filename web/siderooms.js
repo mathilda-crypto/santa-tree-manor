@@ -443,6 +443,7 @@ export function allows(x, z, level, skipObs = false) {
   return z > lo && z < hi;
 }
 // 7 Dec: where a moved chair may stand: on the room's floor, clear of the walls and the fixed furniture
+export function roomFloor(x, z) { return allows(x, z, 0, true) === true; }   // 9 Dec (later): the plaid may lie on a sofa too
 export function chairFloor(x, z) { return allows(x, z, 0, true) === true && !obstacles.some(o => o.level === 0 && x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1); }
 export function planData() { return rooms.map(r => ({ name: r.name, level: r.level, label: roomLabel(r), ...r.plan })); }   // 6 Dec: room outlines and openings for the floor plans
 export function matsOf(name) { const r = rooms.find(q => q.name === name); return r ? r.M : null; }   // 5 Dec: a room's own wall and floor (the salon's lights dim them)

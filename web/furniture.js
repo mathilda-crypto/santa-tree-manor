@@ -448,6 +448,7 @@ function pick(ray) {
   const h = ray.intersectObjects(all, false)[0];
   return h && h.distance < 12 ? h : null;
 }
+export function pickDist(ray) { const h = pick(ray); return h ? h.distance : Infinity; }   // 9 Dec (later): flowers in front of a table win
 // pointer down: start dragging a piece of furniture (not the book, which is clicked)
 export function grab(ray, level) {
   if (!ctx || level !== 0) return false;

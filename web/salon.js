@@ -22,7 +22,8 @@ import * as Wings from './siderooms.js';
 
 let sfp = null, fire = [], fireLight = null, glowMat = null, fireOn = true, ember = null;
 export const floorMats = {};
-export const chairs = [], tables = [];   // 9 Dec: the four Chesterfields, moved by furniture.js
+export const chairs = [], tables = [], bigTables = [];   // 9 Dec (later): the two coffee tables too
+export let blanket = null, floorLampG = null, laptop = null;   // 9 Dec (later): the library plaid and the brass floor lamp can be moved   // 9 Dec: the four Chesterfields, moved by furniture.js
 function tex(w, h, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t;
@@ -108,7 +109,9 @@ export function build({ scene, env }) {
   const sofa = (x, z, ry, w, mat = M.linen, pillows = []) => put(w > 2.55 ? 'Linen_Sofa_Long' : 'Linen_Sofa', x, 0, z, ry, 1, { cover: mat, pillowA: pillows[0] && pillows[0][1], pillowB: pillows[1] && pillows[1][1] })
     .then(o => { if (o) { const pm = pillows.map(p => p[1]), ms = []; o.traverse(m => { if (m.isMesh && pm.includes(m.material)) ms.push(m); }); Cushions.lift(g, o, ms, 0, w / 2 - 0.3); } return o; });   // 9 Dec: the cushions can be moved (cushions.js)
   const armchair = (x, z, ry, mat, name) => { const c = chesterfield(mat === M.green ? 0x2c5a3a : 0x9a2a22, env); c.position.set(x, 0, z); c.rotation.y = ry; c.scale.setScalar(0.92); g.add(c); chairs.push({ o: c, name, def: { x, z, r: ry } }); return c; };   // 9 Dec: they can be moved like the hall furniture (drag; double-click turns)   // 7 Dec: cosy leather Chesterfields instead of the wooden armchairs
-  const coffeeTable = (x, z, w, d) => { put(w > 1.6 ? 'Coffee_Table' : 'Coffee_Table_Small', x, 0, z); ob(x - w / 2, x + w / 2, z - d / 2, z + d / 2); };
+  const coffeeTable = (x, z, w, d, name) => { const t = new THREE.Group(); t.position.set(x, 0, z); g.add(t); put(w > 1.6 ? 'Coffee_Table' : 'Coffee_Table_Small', x, 0, z).then(o => { if (o) t.attach(o); });
+    bigTables.push({ o: t, name, def: { x, z, r: 0 }, hx: w / 2, hz: d / 2 }); return t; };   // 9 Dec (later): movable (furniture.js), with what stands on it
+  const onTop = (t, from) => { for (const o of g.children.slice(from)) if (o !== t) t.attach(o); };
   const candle = (x, y, z, h = 0.22, brass = true) => { if (brass) { cyl(M.brass, 0.035, 0.045, 0.02, x, y + 0.01, z, 14); cyl(M.brass, 0.012, 0.012, 0.12, x, y + 0.08, z, 8); cyl(M.brass, 0.025, 0.02, 0.02, x, y + 0.15, z, 12); y += 0.16; }
     cyl(M.white, 0.012, 0.012, h, x, y + h / 2, z, 10); const f = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), M.candle); f.scale.y = 1.8; f.position.set(x, y + h + 0.02, z); g.add(f); };
   const votive = (x, y, z) => { cyl(M.glass, 0.04, 0.04, 0.08, x, y + 0.04, z, 14); cyl(M.candle, 0.018, 0.018, 0.02, x, y + 0.03, z, 10); };
@@ -136,15 +139,16 @@ export function build({ scene, env }) {
   // two linen sofas facing each other over the coffee table, two red armchairs facing the fire
   sofa(15.3, 3.65, Math.PI, 2.5, M.linen, [[-0.8, M.red], [0.8, M.green]]); ob(14.0, 16.6, 3.15, 4.15);
   sofa(15.3, 0.15, 0, 2.5, M.linen, [[-0.8, M.plaid], [0.8, M.red]]); ob(14.0, 16.6, -0.35, 0.65);
-  coffeeTable(15.3, 1.9, 1.7, 0.95);
+  const salonTable = coffeeTable(15.3, 1.9, 1.7, 0.95, 'salon coffee table');
   const fireChair = armchair(12.9, 2.75, Math.PI / 2 + 0.25, M.red, 'red armchair by the window');
   armchair(12.9, 1.05, Math.PI / 2 - 0.25, M.red, 'red armchair by the fire');
   { const th = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.6, 0.03), M.plaid); th.position.set(12.62, 0.72, 2.85); th.rotation.set(0, Math.PI / 2 + 0.25, -0.2); g.add(th); fireChair.attach(th); }   // the throw moves with its chair
+  const sT0 = g.children.length;
   // on the coffee table: a bowl of nuts, a vase of red amaryllis, candles, books
   cyl(M.walnutD, 0.16, 0.1, 0.07, 15.0, 0.5, 1.8, 20); for (let i = 0; i < 9; i++) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), L(0x8a5a30, 0x3a2410)); n.position.set(15.0 + Math.cos(i) * 0.07, 0.54, 1.8 + Math.sin(i) * 0.07); g.add(n); }
   candle(15.85, 0.465, 1.75); candle(15.95, 0.465, 1.85); votive(15.4, 0.465, 1.6);
   box(M.red, 0.26, 0.04, 0.2, 14.75, 0.485, 2.15); box(M.linen, 0.24, 0.04, 0.18, 14.75, 0.525, 2.15);
-  Advice.build(g, env); Wonder.build(g);   // 7 Dec: and the Wonderland screen in the library   // 7 Dec: Mathilda's laptop on the coffee table, her poster on the wall
+  onTop(salonTable, sT0); { const n0 = g.children.length; Advice.build(g, env); laptop = { o: g.children[n0], t: salonTable, dx: 15.2 - 15.3, dz: 2.18 - 1.9, ry: g.children[n0] && g.children[n0].rotation.y }; } Wonder.build(g);   // 7 Dec: and the Wonderland screen in the library   // 7 Dec: Mathilda's laptop on the coffee table, her poster on the wall
   // the Christmas tree in the corner by the windows, with baubles, lights, a star and presents
   { const tx = 17.2, tz = 4.6, th = 2.75;
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -183,18 +187,18 @@ export function build({ scene, env }) {
   }
   // the linen sofa under the back windows, a coffee table, a red and a green armchair, lamps either side
   sofa(14, -10.45, 0, 2.6, M.linen, [[-0.85, L(0xffffff, 0x3a2a2a, { map: knit('#5a4a3a') })], [0.85, M.red]]); ob(12.65, 15.35, -10.95, -9.95);
-  { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.9), M.plaid); pl.position.set(14.9, 0.47, -10.3); pl.rotation.set(-0.08, 0.15, 0.04); g.add(pl); }   // 7 Dec: the plaid lies on the seat, no longer floating
-  coffeeTable(14, -8.6, 1.5, 0.75);
+  { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.9), M.plaid); pl.position.set(0, 0.47, 0); pl.rotation.set(-0.08, 0.15, 0.04); const bg = new THREE.Group(); bg.position.set(14.9, 0, -10.3); bg.add(pl); g.add(bg); blanket = { o: bg, pl, name: 'plaid blanket', def: { x: 14.9, z: -10.3, r: 0 } }; }   // 9 Dec (later): it can be moved; on a sofa it lies on the seat, elsewhere on the floor   // 7 Dec: the plaid lies on the seat, no longer floating
+  const libTable = coffeeTable(14, -8.6, 1.5, 0.75, 'library coffee table');
   armchair(12.5, -7.85, Math.PI / 2 + 0.35, M.red, 'red library armchair');   // 7 Dec: a step away from the piano bench
   armchair(15.8, -8.4, -Math.PI / 2 - 0.35, M.green, 'green library armchair');
   // 7 Dec: the plant on the coffee table gave way to a flower arrangement you can change (flowers.js)
-  candle(14.15, 0.465, -8.65, 0.22); candle(14.28, 0.465, -8.55, 0.2); votive(14.0, 0.465, -8.45);
-  box(M.red, 0.24, 0.04, 0.17, 14.45, 0.485, -8.6); box(M.green, 0.22, 0.04, 0.16, 14.45, 0.525, -8.6);
+  const lT0 = g.children.length; candle(14.15, 0.465, -8.65, 0.22); candle(14.28, 0.465, -8.55, 0.2); votive(14.0, 0.465, -8.45);
+  box(M.red, 0.24, 0.04, 0.17, 14.45, 0.485, -8.6); box(M.green, 0.22, 0.04, 0.16, 14.45, 0.525, -8.6); onTop(libTable, lT0);
   const libLamp = tableLamp(12.3, 0.62, -10.55, sideTable(12.3, -10.55, 'library side table with the lamp'));
   sideTable(15.75, -10.55, 'library side table with the flowers'); amaryllis(15.75, 0.62, -10.55, true);   // the arrangement on it follows it (flowers.js follow)
   // a brass floor lamp by the red armchair
-  { const lx = 16.95, lz = -9.25; put('Floor_Lamp', lx, 0, lz);   // 7 Dec: moved to the green chair, the corner is the piano's now
-    const bb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), M.glow); floorBulb = bb; bb.position.set(lx + 0.36, 1.36, lz); g.add(bb); ob(lx - 0.2, lx + 0.2, lz - 0.2, lz + 0.2); }
+  { const lx = 16.95, lz = -9.25, fg = new THREE.Group(); fg.position.set(lx, 0, lz); g.add(fg); put('Floor_Lamp', lx, 0, lz).then(o => { if (o) fg.attach(o); });   // 7 Dec: moved to the green chair, the corner is the piano's now
+    const bb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), M.glow); floorBulb = bb; bb.position.set(0.36, 1.36, 0); fg.add(bb); floorLampG = { o: fg, name: 'floor lamp', def: { x: lx, z: lz, r: 0 } }; }   // 9 Dec (later): it can be moved
   // white amaryllis and votives on the library sills
   for (const dx of [-2.7, 2.7]) { amaryllis(14 + dx, 0.8, -11.4 + 0.12, false); votive(14 + dx - 0.35, 0.8, -11.4 + 0.12); votive(14 + dx + 0.35, 0.8, -11.4 + 0.12); }
   // 7 Dec: a black grand piano in the corner by the hall door, lid open, in a warm orange glow
@@ -202,7 +206,8 @@ export function build({ scene, env }) {
   ob(9.6, 12.1, -10.9, -9.0);
   const libLight = new THREE.PointLight(0xffd2a0, 3.2, 7, 1.6); libLight.position.set(14, 2.2, -8.4); g.add(libLight);
   const salonLight = new THREE.PointLight(0xffd2a0, 2.6, 7, 1.6); salonLight.position.set(14.5, 2.4, 1.9); g.add(salonLight);
-  // the light switches
+  // the light switches (9 Dec: their click spots ride on the tables)
+  const follow = (ms, name) => { const t = tables.find(c => c.name === name); if (t) ms.forEach(m => t.o.attach(m)); return ms; };
   const candleOn = M.candle.color.clone(), candleOff = new THREE.Color(0.85, 0.82, 0.76), starOn = M.star.color.clone();
   Lights.register({ id: 'sFire', name: 'the fire', scene: 'boutique', meshes: Lights.hits(g, [[18.2, 0.55, 1.9, 0.6]]), set: on => { fireOn = on; fire.forEach(f => f.visible = on); if (sfp) Fire.flicker(sfp, 0, on); if (ember) ember.visible = on; if (fireLight) fireLight.intensity = on ? 3.2 : 0; } });
   // 5 Dec: the salon's lights: the lamp by the window (or the switch by the door) dims the whole room – walls, floor, furniture
@@ -210,12 +215,15 @@ export function build({ scene, env }) {
   const dim = on => { const rm = Wings.matsOf('salon'); [rm && rm.wall, rm && rm.floor, ...Object.values(M)].forEach(m => { if (m && m.emissive && !seen.has(m)) { seen.add(m); dimmed.push({ m, e: m.emissive.clone() }); } });
     dimmed.forEach(d => d.m.emissive.copy(d.e).multiplyScalar(on ? 1 : 0.32)); };
   const sw = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, 0.09), L(0xf4efe4, 0x7a766e)); sw.position.set(9.52, 1.25, 1.85); g.add(sw);
-  Lights.register({ id: 'sLamp', name: 'the lights in the salon', scene: 'boutique', meshes: [...Lights.hits(g, [[17.6, 1.1, 0.15, 0.3]]), sw], set: on => { salonLamp.visible = on; salonLight.intensity = on ? 2.6 : 0.25; dim(on); } });
+  Lights.register({ id: 'sLamp', name: 'the lights in the salon', scene: 'boutique', meshes: [...follow(Lights.hits(g, [[17.6, 1.1, 0.15, 0.3]]), 'side table with the lamp'), sw], set: on => { salonLamp.visible = on; salonLight.intensity = on ? 2.6 : 0.25; dim(on); } });
   Lights.register({ id: 'sTree', name: 'the candles and the lights on the tree', scene: 'boutique', meshes: Lights.hits(g, [[17.2, 1.7, 4.6, 1.0], [18.2, 1.75, 1.9, 0.35]]), set: on => { M.candle.color.copy(on ? candleOn : candleOff); M.star.color.copy(on ? starOn : new THREE.Color(0.75, 0.7, 0.62)); } });
-  Lights.register({ id: 'lLamps', name: 'the lamps in the library', scene: 'boutique', meshes: Lights.hits(g, [[12.3, 1.1, -10.55, 0.3], [17.31, 1.38, -9.25, 0.3]]), set: on => { libLamp.visible = on; floorBulb.visible = on; libLight.intensity = on ? 3.2 : 0.5; } });
+  Lights.register({ id: 'lLamps', name: 'the lamps in the library', scene: 'boutique', meshes: [...follow(Lights.hits(g, [[12.3, 1.1, -10.55, 0.3]]), 'library side table with the lamp'), ...Lights.hits(floorLampG.o, [[0.36, 1.38, 0, 0.3]])], set: on => { libLamp.visible = on; floorBulb.visible = on; libLight.intensity = on ? 3.2 : 0.5; } });
   return g;
 }
+const SOFAS = [[12.65, 15.35, -10.95, -9.95], [14.0, 16.6, -0.35, 0.65], [14.0, 16.6, 3.15, 4.15]];
 export function tick(t) {
+  if (laptop && laptop.o) { const T = laptop.t, c = Math.cos(T.rotation.y), s = Math.sin(T.rotation.y); laptop.o.position.x = T.position.x + laptop.dx * c + laptop.dz * s; laptop.o.position.z = T.position.z - laptop.dx * s + laptop.dz * c; laptop.o.rotation.y = laptop.ry + T.rotation.y; }   // 9 Dec (later): the laptop rides on its coffee table
+  if (blanket) { const p = blanket.o.position, on = SOFAS.some(q => p.x > q[0] && p.x < q[1] && p.z > q[2] && p.z < q[3]); p.y = on ? 0 : -0.415; blanket.pl.rotation.x = on ? -0.08 : 0; blanket.pl.rotation.z = on ? 0.04 : 0; }
   if (!fireOn) return;
   if (sfp) Fire.flicker(sfp, t);
   for (let i = 0; i < fire.length; i++) { const f = fire[i], k = 0.7 + 0.4 * Math.sin(t * (5.5 + i * 0.8) + i * 1.9) + 0.15 * Math.sin(t * 13 + i); f.scale.set(1, k, 1); f.position.y = 0.16 + 0.2 * k; }

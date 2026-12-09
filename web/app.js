@@ -780,7 +780,7 @@ function jumpTo(sc, name, opt) {
   }, (opt && opt.caption) || (sc === 'boutique' ? 'The Santa Tree Hall' : sc === 'giftroom' ? 'Santa’s private gift room' : sc === 'aquarium' ? 'The aquarium ball pit' : ''), 0, (opt && opt.color) || '#000');   /* 7 Dec (night): opt – a caption and colour of its own (the portal's white flash) */
 }
 
-let santaBulb = null, santaAdded = false, chairsAdded = false, salonChairs = false, salonTables = false;   // 7 Dec: the Santa and his teddy can be moved like the furniture
+let santaBulb = null, santaAdded = false, chairsAdded = false, salonChairs = false, salonTables = false, salonBig = false, salonBits = false;   // 7 Dec: the Santa and his teddy can be moved like the furniture
 let busy = false, glide = null; const joyS = { x: 0, y: 0 };
 const soonEl = document.createElement('div'); soonEl.setAttribute('aria-live', 'polite'); soonEl.innerHTML = '<span>Coming soon</span><small>This little house is being made ready</small>';
 Object.assign(soonEl.style, { position: 'fixed', left: '50%', top: '38%', transform: 'translate(-50%,-50%)', zIndex: '3', pointerEvents: 'none', opacity: '0', transition: 'opacity .6s', textAlign: 'center', color: '#fff8e8', textShadow: '0 2px 18px #000a', font: 'italic 600 clamp(34px,6vw,64px) Georgia,serif', display: 'flex', flexDirection: 'column', gap: '6px' });
@@ -1093,7 +1093,7 @@ canvas.addEventListener('pointerdown', e => {
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !hall.onStair && hall.level === 0 && Wonder.grab(rayAt(e))) { wonderDrag = true; drag = null; return; }   // 7 Dec: the Alice screen: drag to move, click to read
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !hall.onStair && Speaker.grab(rayAt(e), hall.level)) { speakerDrag = true; drag = null; return; }
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !hall.onStair && Cushions.grab(rayAt(e), hall.level)) { pillowDrag = true; drag = null; return; }   // 8 Dec: the sofa cushions in the Think, Feel & Dream room   // 8 Dec: the white speaker: drag to move, click the middle for music
-  if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !Advice.hits(rayAt(e)) && Furn.grab(rayAt(e), hall.onStair ? -1 : hall.level)) { furnDrag = true; drag = null; return; }
+  if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !Advice.hits(rayAt(e)) && !(Flowers.hitDist(rayAt(e)) < Furn.pickDist(rayAt(e))) && Furn.grab(rayAt(e), hall.onStair ? -1 : hall.level)) { furnDrag = true; drag = null; return; }
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !Advice.hits(rayAt(e)) && Flowers.grab(rayAt(e), hall.onStair ? -1 : hall.level)) { flowerDrag = true; drag = null; return; }
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && Deco.grab(rayAt(e))) { drag = null; return; }   // 5 Dec: a decoration on the tree: drag it about
   if (active === 'garden' && !busy && !modal && !Heli.busy()) { const m = Cafe.grab(rayAt(e)); if (m) { cafeDrag = true; drag = null; hint.textContent = m; return; } }
@@ -1122,7 +1122,7 @@ canvas.addEventListener('pointerup', e => {
   if (wonderDrag) { wonderDrag = false; const moved = Wonder.drop(); if (!moved && !busy && !modal) hint.textContent = Wonder.openNow(); else if (moved) hint.textContent = 'The Alice screen stays here'; downAt = null; return; }
   if (pillowDrag) { pillowDrag = false; const m = Cushions.drop(); if (m) hint.textContent = m; downAt = null; return; }
   if (speakerDrag) { speakerDrag = false; const m = Speaker.drop(camera); if (m) hint.textContent = m; downAt = null; return; }
-  if (furnDrag) { furnDrag = false; Furn.drop(); downAt = null; return; }
+  if (furnDrag) { furnDrag = false; if (Furn.drop()) { downAt = null; return; } }   /* 9 Dec (later): not moved, so it was a click (the lamps on the tables still switch) */
   if (flowerDrag) { flowerDrag = false; Flowers.drop(); downAt = null; return; }
   if (Deco.moving() && Deco.release()) { downAt = null; return; }   // dragged: not a click
   if (cafeDrag) { cafeDrag = false; Cafe.drop(); downAt = null; return; }
@@ -1622,6 +1622,8 @@ function frame() {
   if (!chairsAdded && Kitchen.chairs.length === Kitchen.CHAIRS && Kitchen.chairs.every(c => c.o)) { chairsAdded = Kitchen.chairs.every(c => Furn.addMovable(c.o, c.name, c.def, c.hx, c.hz, 0, Wings.chairFloor)); }   // 7 Dec: the kitchen stools and dining chairs can be moved
   if (!salonChairs && Salon.chairs.length === 4) salonChairs = Salon.chairs.every(c => Furn.addMovable(c.o, c.name, c.def, 0.46, 0.42, 0, Wings.chairFloor));
   if (!salonTables && Salon.tables.length === 3) { salonTables = Salon.tables.every(c => Furn.addMovable(c.o, c.name, c.def, 0.3, 0.3, 0, Wings.chairFloor)); if (salonTables) Salon.tables.forEach(c => Flowers.follow(c.def.x, c.def.z, c.o)); }   // 9 Dec: the side tables, with their lamps and flowers   // 9 Dec: the Chesterfields in the salon and the library
+  if (!salonBig && Salon.bigTables.length === 2) { salonBig = Salon.bigTables.every(c => Furn.addMovable(c.o, c.name, c.def, c.hx, c.hz, 0, Wings.chairFloor)); if (salonBig) Flowers.follow(14, -8.6, Salon.bigTables[1].o, 0.4); }   // 9 Dec (later): the coffee tables, with candles, books, flowers and the laptop
+  if (!salonBits && Salon.blanket && Salon.floorLampG) salonBits = Furn.addMovable(Salon.blanket.o, Salon.blanket.name, Salon.blanket.def, 0.3, 0.3, 0, Wings.roomFloor) && Furn.addMovable(Salon.floorLampG.o, Salon.floorLampG.name, Salon.floorLampG.def, 0.2, 0.2, 0, Wings.chairFloor);   // and the plaid and the floor lamp
   if (!santaAdded && HallFire.santaRef.g && Furn.addMovable(HallFire.santaRef.g, 'Santa and his teddy', { x: HallFire.SANTA.x, z: HallFire.SANTA.z, r: HallFire.SANTA.ry }, 0.42, 0.3)) santaAdded = true;
   if (santaBulb && HallFire.santaRef.g) { santaBulb.position.x = HallFire.santaRef.g.position.x; santaBulb.position.z = HallFire.santaRef.g.position.z; }
   if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); Flowers.tick(camera); }
