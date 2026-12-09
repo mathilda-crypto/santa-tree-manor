@@ -77,6 +77,7 @@ import * as Milkshake from './milkshake.js';
 import * as Salon from './salon.js';
 import * as Speaker from './speaker.js';
 import * as Cushions from './cushions.js';
+import * as Hoop from './hoop.js';
 import * as Bedroom from './bedroom.js';
 import * as Gallery from './gallery.js';
 import * as Roof from './rooftop.js';
@@ -220,7 +221,7 @@ const { doors, spots: facadeSpots } = buildFacade(garden, { std, glow, rect, cir
 Cafe.gates(facadeSpots.parasol).forEach(c => colliders.push(c));
 Fear.sign(garden); for (const sx of [-1.65, 1.65]) circ(Fear.SIGN.x + sx, Fear.SIGN.z, 0.14);   // 7 Dec: the sign to the Wood of Fear, behind the house   // 5 Dec: the café chairs and table move about
 Cottages.build(garden, facadeSpots.wings);
-Houses.build({ scene: garden, wings: facadeSpots.wings, colliders });   // 5 Dec: the gym & spa (west) and the stable (east)
+Houses.build({ scene: garden, wings: facadeSpots.wings, colliders }); Hoop.build({ scene: garden, colliders });   // 9 Dec: a basketball hoop between the main house and the gym   // 5 Dec: the gym & spa (west) and the stable (east)
 Hay.build(garden, colliders);   // 7 Dec: the snorting hay pile, front-left in the stable
 // everything of the manor except the front steps; hidden when the garden is drawn behind the hall's open front doors
 const manorParts = garden.children.slice(manorStart).filter(o => !o.userData.keep && new THREE.Box3().setFromObject(o).max.z < 1.35);
