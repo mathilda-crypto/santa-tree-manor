@@ -837,6 +837,7 @@ function fadeTo(fn, caption = '', hold = 0, color = '#000') {
   }, 750);
 }
 let doorOpen = 0, doorTarget = 0;
+const hallWarm = { n: 0, busy: false };   // 9 Dec: the hall's shaders, compiled ahead
 let kitchenArmed = true, fearArmed = true;   // 7 Dec: you have to step away from the kitchen's garden doors before walking in again
 // ---------------------------------------------------------------- garden front doors
 function enterBoutique() {
@@ -1518,7 +1519,7 @@ function frame() {
     else if (nearFront && doorOpen < 0.5 && !doorTarget) { kind = 'open-garden'; label = 'Open the doors (E)'; }
     else if (nearFront) { kind = 'enter'; label = boutiqueReady ? 'Step inside (E)' : `The hall is being decorated… ${Math.round(boutiqueProgress * 100)}%`; }
     // walking through the open doorway also takes you in
-    if (roof.y === null && !busy && boutiqueReady && doorOpen > 0.7 && player.z < 1.7 && Math.abs(player.x) < 2.3) enterBoutique();   /* 8 Dec: a wider doorway to walk in through (was z < 1.15, |x| < 1.7) */
+    if (roof.y === null && !busy && boutiqueReady && doorOpen > 0.5 && player.z < 1.7 && Math.abs(player.x) < 2.3) enterBoutique();   /* 8 Dec: a wider doorway to walk in through (was z < 1.15, |x| < 1.7) */
     if (roof.y !== null) { kind = ''; label = ''; if (!roof.air && !glide && Roof.byDoor(player.x, player.z)) { kind = 'roofLift'; label = 'Take the lift back down (E)'; } }
   } else if (active === 'giftroom') {
     if (!busy && Lift.headInHatch()) { kind = 'hatch'; label = 'Come back down (E)'; }
@@ -1569,7 +1570,9 @@ function frame() {
     if (here && wallDist(d) < 1.9 && alongDist(d) < d.w / 2 + 0.25) d.target = 1;
     else if (d.target && dist > 4.2 && !(d.lift && Lift.inCabin(player.x, player.z)) && !(d.lift2 && Lift.inCabinUp(player.x, player.z))) d.target = 0;
   }
-  if (active === 'garden' && !Heli.busy() && Math.hypot(player.x, player.z - 2.2) < 5 && player.z > 0.6 && !doorTarget) doorTarget = 1;   // the front doors too
+  if (active === 'garden' && !Heli.busy() && Math.hypot(player.x, player.z - 2.2) < 6.5 && player.z > 0.6 && !doorTarget) doorTarget = 1;   // the front doors too (9 Dec: they open a little earlier, so you never walk into them)
+  if (active === 'garden' && boutiqueReady && !hallWarm.busy && hallWarm.n < 2 && renderer.compileAsync && Math.hypot(player.x, player.z - 2.2) < (hallWarm.n ? 12 : 40)) {   // 9 Dec: get the hall's shaders ready before the doors open,
+    hallWarm.busy = true; renderer.compileAsync(boutique, hallCam).catch(() => {}).finally(() => { hallWarm.busy = false; hallWarm.n++; }); }   // so the first look through them is not a stall
   if (kind === 'tree' && Deco.trayOpen()) kind = '';
   if (active === 'giftroom' && Lift.giftBusy()) kind = '';
   actionBtn.classList.toggle('corner', active === 'giftroom');   // 5 Dec: down in the bottom corner in the gift room, out of the way

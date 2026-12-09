@@ -204,7 +204,7 @@ function buildHud() {
   const st = document.createElement('style'); st.textContent = 'body.car-on header.panel{display:none}.car-hud{left:50%;transform:translateX(-50%);top:14px;padding:10px 14px 9px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100vw - 20px)}.car-hud[hidden]{display:none}.car-hud button{min-height:44px}.car-hud small{font-size:11.5px}@media(max-width:650px){.car-hud{top:auto;bottom:calc(var(--navh,150px) + 160px)}}'; document.head.appendChild(st);
   hud.addEventListener('pointerdown', e => e.stopPropagation());
   const fb = hud.querySelector('.hh-fast'); fb.onclick = () => { fastOn = !fastOn; fb.setAttribute('aria-pressed', fastOn); fb.textContent = fastOn ? '⏩ Faster: on' : '⏩ Faster'; };
-  hud.querySelector('.hh-turn').onclick = () => { if (Math.abs(C.v) > 6) { say('Slow down first'); return; } C.v = 0; C.turn = { left: Math.PI, t: 0, dir: 0 }; };
+  hud.querySelector('.hh-turn').onclick = () => { if (Math.abs(C.v) > 6) { say('Slow down first'); return; } C.v = 0; C.turn = { left: Math.PI / 2, t: 0, dir: 0 };   /* 9 Dec: a quarter turn at a time (Mathilda) */ };
   hud.querySelector('.hh-land').onclick = () => home(true);   // 8 Dec: the button takes you to the garden gate
   mini = document.createElement('button'); mini.type = 'button'; mini.className = 'panel hh-mini'; mini.hidden = true; mini.textContent = '🚗 Car panel'; document.body.appendChild(mini);
   hud.querySelector('.hh-x').onclick = () => { hud.hidden = true; if (C.mode !== 'parked') mini.hidden = false; };
