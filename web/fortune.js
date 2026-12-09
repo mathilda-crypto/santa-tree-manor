@@ -61,27 +61,40 @@ export function build(scene) {
     const cg = coupe(); cg.name = 'Coupe_Glass_' + n; cg.position.set(TX + dx - 0.2, TOP, TZ + sz * 0.16); scene.add(cg); glasses.push(cg);
   }
 }
-let card = null, cardT = null;
-function show(text) {
+let card = null, cardT = null, cardClose = null;
+function show(text, done) {
   if (!document.getElementById('fcCss')) { const st = document.createElement('style'); st.id = 'fcCss'; st.textContent = `
     .fc{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-1.5deg) scale(.9);z-index:9;max-width:min(86vw,520px);padding:18px 26px 16px;background:#fffaf0;color:#3a2a1a;
       border-radius:4px;box-shadow:0 10px 30px #0008;font:italic 20px/1.45 Georgia,serif;text-align:center;opacity:0;transition:opacity .4s,transform .4s;cursor:pointer}
     .fc.on{opacity:1;transform:translate(-50%,-50%) rotate(-1.5deg) scale(1)}
     .fc small{display:block;margin-top:10px;font:600 11px/1 system-ui,sans-serif;letter-spacing:.14em;color:#b3202a;font-style:normal;text-transform:uppercase}
     .fc:before,.fc:after{content:'';position:absolute;top:50%;width:10px;height:10px;border-radius:50%;background:#b3202a;transform:translateY(-50%)}.fc:before{left:9px}.fc:after{right:9px}`; document.head.appendChild(st); }
-  if (card) card.remove(); clearTimeout(cardT);
+  if (cardClose) cardClose(); clearTimeout(cardT);
   card = document.createElement('div'); card.className = 'fc'; card.setAttribute('role', 'status');
   card.innerHTML = `${text}<small>✦ Your Christmas fortune ✦</small>`; document.body.appendChild(card);
   requestAnimationFrame(() => card && card.classList.add('on'));
-  const c = card, close = () => { c.classList.remove('on'); setTimeout(() => c.remove(), 450); if (card === c) card = null; };
+  const c = card; let closed = false; const close = () => { if (closed) return; closed = true; c.classList.remove('on'); setTimeout(() => c.remove(), 450); if (card === c) { card = null; cardClose = null; } if (done) done(); }; cardClose = close;
   c.addEventListener('click', close); cardT = setTimeout(close, Math.min(11000, 4500 + text.length * 70));
 }
 export function click(ray) {
   const h = ray.intersectObjects(hits, false)[0]; if (!h || h.distance > 4.5) return h ? 'Walk up to the table to open a fortune cookie' : null;
-  const c = h.object.userData.cookie; c.want = 1; c.t = 0; const f = next(); show(f); return 'You crack open a fortune cookie…';
+  const c = h.object.userData.cookie; if (c.gone) return null; c.want = 1; c.t = 0; const f = next(); show(f, () => eat(c)); return 'You crack open a fortune cookie…';
 }
+// 9 Dec (later): once you have read your fortune the cookie is gone (eaten); five minutes later a fresh one is back in its place
+const BACK_MS = 5 * 60 * 1000, GONE_KEY = 'stm-cookies-gone';
+let goneAt = {}; try { goneAt = JSON.parse(localStorage.getItem(GONE_KEY) || '{}') || {}; } catch (e) {}
+const saveGone = () => { try { localStorage.setItem(GONE_KEY, JSON.stringify(goneAt)); } catch (e) {} };
+function eat(c) { c.gone = 1; c.fade = 1; goneAt[c.g.name] = Date.now(); saveGone(); }
 export function tick(dt) {
+  const now = Date.now();
   for (const c of cookies) {
+    if (!c.gone && goneAt[c.g.name] && now - goneAt[c.g.name] < BACK_MS) { c.gone = 1; c.fade = 0; c.g.visible = false; }   // still eaten after a reload
+    if (c.gone) {
+      if (c.fade > 0) { c.fade = Math.max(0, c.fade - dt * 2.5); c.g.scale.setScalar(Math.max(0.001, c.fade)); if (!c.fade) c.g.visible = false; }   // it shrinks away
+      else if (now - (goneAt[c.g.name] || 0) >= BACK_MS) { c.gone = 0; c.want = 0; c.open = 0; c.pop = 0.001; c.g.visible = true; delete goneAt[c.g.name]; saveGone(); }
+      continue;
+    }
+    if (c.pop) { c.pop = Math.min(1, c.pop + dt * 2.5); c.g.scale.setScalar(c.pop + 0.25 * Math.sin(c.pop * Math.PI)); if (c.pop >= 1) { c.pop = 0; c.g.scale.setScalar(1); } }   // a fresh cookie pops in
     if (c.want) { c.t += dt; if (c.t > 9) c.want = 0; }   // it puts itself back together for the next guest
     c.open += (c.want - c.open) * Math.min(1, dt * 5);
     c.a.rotation.z = c.open * 0.9; c.b.rotation.z = -c.open * 0.9; c.a.position.x = -c.open * 0.05; c.b.position.x = c.open * 0.05;

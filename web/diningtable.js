@@ -131,6 +131,7 @@ export function build(sc, extra, context) {
 // ------------------------------------------------------------------ the × (clear away) and ↩ (put back) button
 let xBtn = null, sel = null, selT = 0;
 function select(it) { if (it && it.homeOn === 's' && it.on === 's') it = null;   /* the drinks at home on the sideboard need no button */
+  if (it && it.id.startsWith('cookie') && it.on === 't') it = null;   /* 9 Dec (later): no × for the cookies – they go once their fortune is read */
   sel = it; selT = it ? 6 : 0; if (!xBtn) return; xBtn.classList.toggle('on', !!it); if (!it) return;
   const back = it.on !== it.homeOn, where = it.homeOn === 's' ? 'on the sideboard' : 'on the table';
   xBtn.innerHTML = back ? `↩<small>back ${where}</small>` : `×<small>clear the ${it.name}</small>`; xBtn.setAttribute('aria-label', back ? `Put the ${it.name} back ${where}` : `Clear the ${it.name} away`); }
