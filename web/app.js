@@ -762,7 +762,7 @@ function enterFear() {   // 7 Dec: under the sign, or from the Jump menu
     Fear.enter(() => { if (busy) return; fadeTo(() => { setScene('garden', Fear.SIGN.x, Fear.SIGN.z + 1.6, Math.PI); }, '', 300); }); }, 'The Wood of Fear', 900);
 }
 // go to a named place (from the Jump menu or the floor plan); j = [x, z, yaw, level, door to open]
-let pendingJump = null, musicRoom = null, wonderDrag = false, speakerDrag = false, pillowDrag = false;   // musicRoom: 7 Dec, which song the hall plays (the salon's or the hall's)
+let pendingJump = null, musicRoom = null, wonderDrag = false, speakerDrag = false, pillowDrag = false, bowlDrag = false;   // musicRoom: 7 Dec, which song the hall plays (the salon's or the hall's)
 function jumpTo(sc, name, opt) {
   const j = sc && SCENES[sc] && SCENES[sc].jumps[name]; if (!j) return;
   if (busy) { pendingJump = [sc, name]; return; }   // in the middle of a fade or a door: go as soon as it is done
@@ -1092,6 +1092,7 @@ canvas.addEventListener('pointerdown', e => {
   // sofa and table: drag them over the floor instead of turning the view
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !hall.onStair && hall.level === 0 && Wonder.grab(rayAt(e))) { wonderDrag = true; drag = null; return; }   // 7 Dec: the Alice screen: drag to move, click to read
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !hall.onStair && Speaker.grab(rayAt(e), hall.level)) { speakerDrag = true; drag = null; return; }
+  if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !hall.onStair && hall.level === 0 && Kitchen.bowlGrab(rayAt(e))) { bowlDrag = true; drag = null; return; }   // 9 Dec: the clementines
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !hall.onStair && Cushions.grab(rayAt(e), hall.level)) { pillowDrag = true; drag = null; return; }   // 8 Dec: the sofa cushions in the Think, Feel & Dream room   // 8 Dec: the white speaker: drag to move, click the middle for music
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !Advice.hits(rayAt(e)) && !(Flowers.hitDist(rayAt(e)) < Furn.pickDist(rayAt(e))) && Furn.grab(rayAt(e), hall.onStair ? -1 : hall.level)) { furnDrag = true; drag = null; return; }
   if (active === 'boutique' && boutiqueReady && !busy && !modal && !inVoid && !Advice.hits(rayAt(e)) && Flowers.grab(rayAt(e), hall.onStair ? -1 : hall.level)) { flowerDrag = true; drag = null; return; }
@@ -1104,6 +1105,7 @@ canvas.addEventListener('dblclick', e => { if (active === 'boutique' && !modal &
 canvas.addEventListener('pointermove', e => {
   if (wonderDrag) { Wonder.move(rayAt(e)); return; }
   if (speakerDrag) { Speaker.move(rayAt(e)); return; }
+  if (bowlDrag) { Kitchen.bowlMove(rayAt(e)); return; }
   if (pillowDrag) { Cushions.move(rayAt(e)); return; }
   if (furnDrag) { Furn.move(rayAt(e)); return; }
   if (flowerDrag) { Flowers.move(rayAt(e)); return; }
@@ -1120,6 +1122,7 @@ let downAt = null;
 canvas.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; goChip.hidden = true; });
 canvas.addEventListener('pointerup', e => {
   if (wonderDrag) { wonderDrag = false; const moved = Wonder.drop(); if (!moved && !busy && !modal) hint.textContent = Wonder.openNow(); else if (moved) hint.textContent = 'The Alice screen stays here'; downAt = null; return; }
+  if (bowlDrag) { bowlDrag = false; const m = Kitchen.bowlDrop(); if (m) hint.textContent = m; downAt = null; return; }
   if (pillowDrag) { pillowDrag = false; const m = Cushions.drop(); if (m) hint.textContent = m; downAt = null; return; }
   if (speakerDrag) { speakerDrag = false; const m = Speaker.drop(camera); if (m) hint.textContent = m; downAt = null; return; }
   if (furnDrag) { furnDrag = false; if (Furn.drop()) { downAt = null; return; } }   /* 9 Dec (later): not moved, so it was a click (the lamps on the tables still switch) */

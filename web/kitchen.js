@@ -13,7 +13,9 @@ const S = -1, X = x => S * x;   // the west side: |x| from the hall wall (9.5) t
 let flames = [], fireLight = null, fireGlow = null, stoveOn = true;
 export const chairs = [], CHAIRS = 11;   // 7 Dec: the eight dining chairs and three island stools you can move
 let greeneryDone; export const greeneryReady = new Promise(r => greeneryDone = r);
-const oven = { hit: null, smoke: null, ps: [], t: -1, at: null };
+const oven = { hit: null, smoke: null, ps: [], t: -1, at: null, src: null };   // 9 Dec: src = where this puff comes from (the oven, a hob zone, the wood stove)
+const hob = { hit: null, zones: [] }, sdoor = { piv: null, hit: null, k: 0, want: 0, at: null };   // 9 Dec: the hob's four zones and the wood stove's door
+const bowl = { g: null, drag: null, areas: [], y: 0 }; const BOWL_KEY = 'stm-manor-bowl';   // 9 Dec: the bowl of clementines can be moved along the worktops
 const tap = { oAt: null, hit: null, water: null, on: false, n: 0, spray: null, ps: [], ooops: null, oT: -1, spout: null, g: null };   // 7 Dec: the eight dining chairs and three island stools you can move
 let drawer = null, drawerX0 = 0, drawerK = 0, drawerWant = 0;   // 6 Dec: Drawer 01, the drawer you can open (Blender: rooms/kitchen_dining.blend)
 export const DRAWER_STROKE = 0.40;
@@ -118,7 +120,13 @@ export function build({ scene, env }) {
     const win = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.06, 0.03, 0.02) })); win.position.set(0, 1.0, 0.405); face.add(win);
     fireGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.18), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.8, 0.15) })); fireGlow.position.set(0, 0.84, 0.41); face.add(fireGlow);
     for (let i = 0; i < 5; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.28, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 0.32 + i * 0.04, 0.03), transparent: true, opacity: 0.9 })); f.position.set(-0.16 + i * 0.08, 0.95, 0.41); face.add(f); flames.push(f); }
-    const glassF = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.52), M.glass); glassF.position.set(0, 1.0, 0.412); face.add(glassF);
+    const glassF = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.52), M.glass); glassF.position.set(0.27, 0, 0.012);
+    { const piv = new THREE.Group(); piv.position.set(-0.27, 1.0, 0.415); face.add(piv); piv.add(glassF); sdoor.piv = piv;   // 9 Dec: the door opens on its left hinge
+      const fm = new THREE.MeshStandardMaterial({ color: 0x2a1a12, metalness: 0.6, roughness: 0.45 });
+      for (const [w, h, x, y] of [[0.56, 0.04, 0.27, 0.28], [0.56, 0.04, 0.27, -0.28], [0.04, 0.6, 0.01, 0], [0.04, 0.6, 0.53, 0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.025), fm); b.position.set(x, y, 0.012); piv.add(b); }
+      const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.18, 10), new THREE.MeshStandardMaterial({ color: 0xd8d8d4, metalness: 0.8, roughness: 0.3 })); hd.position.set(0.5, 0, 0.05); piv.add(hd);
+      sdoor.hit = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.64, 0.12), new THREE.MeshBasicMaterial({ visible: false })); sdoor.hit.position.set(0.27, 0, 0.04); piv.add(sdoor.hit);
+      sdoor.at = new THREE.Vector3(sx - S * 0.5, 1.0, sz); }
     const store = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.42), new THREE.MeshBasicMaterial({ color: 0x141210 })); store.position.set(0, 0.3, 0.402); face.add(store);
     fireLight = new THREE.PointLight(0xff8a3a, 3, 5, 1.8); fireLight.position.set(sx + S * -0.7, 1.0, sz); g.add(fireLight);
     ob(sx - 0.7, sx + 0.7, sz - 0.7, sz + 0.7);
@@ -133,6 +141,8 @@ export function build({ scene, env }) {
   // 6 Dec: the base cabinets, worktops, splashback and glazed uppers are the fitted kitchen (Kitchen_Fit, loaded above)
   // the range and its brass hood
   put('Kitchen_Range', OW, 0, rangeZ, -S * Math.PI / 2);
+  { const hm = new THREE.MeshBasicMaterial({ visible: false }); hob.hit = new THREE.Group(); g.add(hob.hit);   // 9 Dec: click a heating zone: smoke and Ooops!
+    for (const dx of [-0.17, 0.17]) for (const dz of [-0.2, 0.2]) { const zc = new THREE.Vector3(xb + dx, CT + 0.04, rangeZ + dz); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 16), hm); m.position.copy(zc); hob.hit.add(m); hob.zones.push(zc); } }
   oven.hit = box(new THREE.MeshBasicMaterial({ visible: false }), 0.12, 0.62, 0.86, OW - S * (RUN_D + 0.04), 0.45, rangeZ); oven.at = new THREE.Vector3(OW - S * (RUN_D + 0.1), 0.5, rangeZ);   // 7 Dec: the oven door
   ob(OW, OW - S * (RUN_D + 0.06), runZ0, runZ1);
   // 7 Dec: a double sink in the worktop between the corner and the range: a white fireclay rim, two deep basins, a brass bridge tap
@@ -173,8 +183,13 @@ export function build({ scene, env }) {
   const islandLight = new THREE.PointLight(0xffd59a, 3.5, 7, 1.6); islandLight.position.set(IX, 2.1, IZ + 0.3); g.add(islandLight);
   // a cutting board and a bowl of clementines on the worktop by the range
   box(M.wood, 0.36, 0.025, 0.5, xb - S * 0.02, CT + 0.055, rangeZ + 1.1);
-  cyl(M.stoneware, 0.14, 0.09, 0.08, xb - S * 0.02, CT + 0.08, rangeZ - 1.2, 20);
-  for (let i = 0; i < 6; i++) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), L(0xe07a1a, 0x5a2a04)); o.position.set(xb - S * 0.02 + Math.cos(i) * 0.06, CT + 0.13 + (i > 3 ? 0.04 : 0), rangeZ - 1.2 + Math.sin(i) * 0.06); g.add(o); }
+  { const bg = new THREE.Group(), bx = xb - S * 0.02, bz = rangeZ - 1.2; bg.position.set(bx, 0, bz); g.add(bg); bowl.g = bg; bowl.y = CT;   // 9 Dec: the bowl can be dragged along the worktops and the island
+    const n0 = g.children.length; cyl(M.stoneware, 0.14, 0.09, 0.08, bx, CT + 0.08, bz, 20);
+    for (let i = 0; i < 6; i++) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), L(0xe07a1a, 0x5a2a04)); o.position.set(bx + Math.cos(i) * 0.06, CT + 0.13 + (i > 3 ? 0.04 : 0), bz + Math.sin(i) * 0.06); g.add(o); }
+    for (const o of g.children.slice(n0)) bg.attach(o);
+    const x0 = Math.min(OW, OW - S * RUN_D) + 0.15, x1 = Math.max(OW, OW - S * RUN_D) - 0.15;
+    bowl.areas = [[x0, x1, runZ0 + 0.2, rangeZ - 0.62], [x0, x1, rangeZ + 0.62, runZ1 - 0.2], [IX - 1.5, IX + 1.5, IZ - 0.5, IZ + 0.45]];
+    try { const q = JSON.parse(localStorage.getItem(BOWL_KEY) || 'null'); if (q && bowlOk(q.x, q.z)) { bg.position.x = q.x; bg.position.z = q.z; } } catch (e) {} }
   // the light switches (click a lamp, the stove or the candles; or the remote / night for all)
   const candleOn = M.candle.color.clone(), candleOff = new THREE.Color(0.85, 0.82, 0.76);
   Lights.register({ id: 'kDining', name: 'the lamps over the dining table', scene: 'boutique', meshes: Lights.hits(g, [[TX - 0.8, 2.15, TZ, 0.42], [TX + 0.8, 2.15, TZ, 0.42]]), set: on => { dBulbs.forEach(b => b.visible = on); tableLight.intensity = on ? 4.5 : 0; } });
@@ -216,14 +231,47 @@ function ovenClick(ray) {   // 7 Dec: open the oven and a cloud of black smoke r
   if (!oven.smoke) { const N = 500, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
     oven.smoke = new THREE.Points(geo, new THREE.PointsMaterial({ map: smokeTex(), size: 0.9, transparent: true, depthWrite: false, opacity: 0.9 })); oven.smoke.frustumCulled = false; tap.g.add(oven.smoke);
     oven.ps = Array.from({ length: N }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, life: 0 })); }
-  oven.t = 0; oven.i = 0; oven.smoke.visible = true; oven.smoke.material.opacity = 0.9;
-  tap.oT = 0; tap.oAt = oven.at.clone().add(new THREE.Vector3(-S * 0.7, 1.0, 0));
+  puff({ at: oven.at, ox: -S, oz: 0, up: 0.5, word: oven.at.clone().add(new THREE.Vector3(-S * 0.7, 1.0, 0)) });
   return 'Ooops!';
 }
+function puff(src) {   // 9 Dec: the same black cloud and Ooops! from the oven, a hob zone or the wood stove
+  if (!oven.smoke) { const N = 500, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    oven.smoke = new THREE.Points(geo, new THREE.PointsMaterial({ map: smokeTex(), size: 0.9, transparent: true, depthWrite: false, opacity: 0.9 })); oven.smoke.frustumCulled = false; tap.g.add(oven.smoke);
+    oven.ps = Array.from({ length: N }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, life: 0 })); }
+  oven.src = src; oven.t = 0; oven.i = 0; oven.smoke.visible = true; oven.smoke.material.opacity = 0.9;
+  tap.oT = 0; tap.oAt = src.word.clone();
+}
+function hobClick(ray) {
+  if (!hob.hit) return null; const h = ray.intersectObject(hob.hit, true)[0]; if (!h || h.distance > 4) return null;
+  if (oven.t >= 0) return 'Ooops!';
+  const zc = h.object.position; puff({ at: zc.clone().add(new THREE.Vector3(0, 0.05, 0)), ox: -S * 0.35, oz: 0, up: 1.1, spread: 0.18, word: zc.clone().add(new THREE.Vector3(-S * 0.6, 0.9, 0)) });
+  return 'Ooops!';
+}
+function stoveClick(ray) {
+  if (!sdoor.hit) return null; const h = ray.intersectObject(sdoor.hit, false)[0]; if (!h || h.distance > 4.5) return null;
+  if (sdoor.want) { sdoor.want = 0; return 'The stove door closes'; }
+  sdoor.want = 1; setTimeout(() => puff({ at: sdoor.at, ox: -S, oz: 0, up: 0.6, word: sdoor.at.clone().add(new THREE.Vector3(-S * 0.6, 0.9, 0)) }), 350);
+  return 'Ooops!';
+}
+function bowlOk(x, z) { return bowl.areas.some(a => x > a[0] && x < a[1] && z > a[2] && z < a[3]); }
+const _bp = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _bh = new THREE.Vector3();
+export function bowlGrab(ray) {
+  if (!bowl.g) return false; const h = ray.intersectObject(bowl.g, true)[0]; if (!h || h.distance > 4) return false;
+  _bp.constant = -(bowl.y + 0.08); if (!ray.ray.intersectPlane(_bp, _bh)) return false;
+  bowl.drag = { dx: bowl.g.position.x - _bh.x, dz: bowl.g.position.z - _bh.z, moved: false }; return true;
+}
+export function bowlMove(ray) {
+  if (!bowl.drag || !ray.ray.intersectPlane(_bp, _bh)) return; const x = _bh.x + bowl.drag.dx, z = _bh.z + bowl.drag.dz, p = bowl.g.position;
+  if (bowlOk(x, z)) { p.x = x; p.z = z; bowl.drag.moved = true; } else if (bowlOk(x, p.z)) { p.x = x; bowl.drag.moved = true; } else if (bowlOk(p.x, z)) { p.z = z; bowl.drag.moved = true; }
+}
+export function bowlDrop() { if (!bowl.drag) return null; const m = bowl.drag.moved; bowl.drag = null;
+  if (m) { try { localStorage.setItem(BOWL_KEY, JSON.stringify({ x: bowl.g.position.x, z: bowl.g.position.z })); } catch (e) {} return 'The clementines stay here'; } return 'Drag the bowl along the worktop or onto the island'; }
 export function handleClick(ray) {
   { const m = tapClick(ray); if (m) return m; }
   { const m = KDoors.click(ray); if (m) return m; }
   { const m = ovenClick(ray); if (m) return m; }
+  { const m = hobClick(ray); if (m) return m; }
+  { const m = stoveClick(ray); if (m) return m; }
   if (!drawer) return null;
   const h = ray.intersectObject(drawer, true)[0]; if (!h || h.distance > 4) return null;
   drawerWant = drawerWant ? 0 : 1; return drawerWant ? 'The drawer slides open' : 'The drawer slides shut';
@@ -236,9 +284,11 @@ export function tick(t) {
     if (tap.spray && tap.spray.visible) { const pos = tap.spray.geometry.attributes.position; let live = 0;
       tap.ps.forEach((q, i) => { if (q.live) { if (q.d > 0) { q.d -= dt; pos.setXYZ(i, q.x, -99, q.z); live++; return; } q.vy -= 9.8 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.y < 0.02) q.live = false; else live++; } pos.setXYZ(i, q.x, q.live ? q.y : -99, q.z); });
       pos.needsUpdate = true; if (!live) tap.spray.visible = false; }
+    if (sdoor.piv) { sdoor.k += Math.sign(sdoor.want - sdoor.k) * Math.min(Math.abs(sdoor.want - sdoor.k), dt * 1.6); const e = sdoor.k * sdoor.k * (3 - 2 * sdoor.k); sdoor.piv.rotation.y = -1.75 * e; }
     if (oven.t >= 0) { oven.t += dt; const pos = oven.smoke.geometry.attributes.position;
+      const sc = oven.src, sp = sc.spread || 0.5;
       if (oven.t < 2.6) for (let i = 0, n = Math.ceil(dt * 190); i < n; i++) { const q = oven.ps[oven.i = (oven.i + 1) % oven.ps.length];   // billowing out of the door, rolling up
-        Object.assign(q, { x: oven.at.x, y: oven.at.y + (Math.random() - 0.5) * 0.4, z: oven.at.z + (Math.random() - 0.5) * 0.6, vx: -S * (0.9 + Math.random() * 0.9), vy: 0.5 + Math.random() * 0.9, vz: (Math.random() - 0.5) * 0.9, life: 2.4 + Math.random() * 1.6 }); }
+        const out = 0.9 + Math.random() * 0.9; Object.assign(q, { x: sc.at.x + (Math.random() - 0.5) * sp * 0.6, y: sc.at.y + (Math.random() - 0.5) * sp * 0.8, z: sc.at.z + (Math.random() - 0.5) * sp * 1.2, vx: sc.ox * out, vy: sc.up + Math.random() * 0.9, vz: sc.oz * out + (Math.random() - 0.5) * 0.9, life: 2.4 + Math.random() * 1.6 }); }
       oven.ps.forEach((q, i) => { if (q.life > 0) { q.life -= dt; q.x += q.vx * dt; q.y = Math.min(2.9, q.y + q.vy * dt); q.z += q.vz * dt; q.vx *= 0.975; q.vz *= 0.985; } else q.y = -99; pos.setXYZ(i, q.x, q.y, q.z); });
       pos.needsUpdate = true; oven.smoke.material.opacity = 0.9 * Math.min(1, Math.max(0, (6.5 - oven.t) / 2));   // and then it clears
       if (oven.t > 6.5) { oven.t = -1; oven.smoke.visible = false; oven.ps.forEach(q => q.life = 0); } }
