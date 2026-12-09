@@ -35,8 +35,30 @@ export function build({ scene, colliders, room, at, plants, yoga }) {
   for (const t of [4000, 15000, 30000]) setTimeout(() => items.forEach(it => it.settle && settle(it)), t);   // once the gym has loaded
 }
 // cut the yoga mat and its block out of the gym's merged meshes, so they can be moved as one
+function cutOut(build, nameRe, inside, cx, cz, gname) {   // take the triangles inside a box out of the gym's merged meshes, into their own group (at cx, cz)
+  const grp = new THREE.Group(); grp.name = gname; grp.position.set(cx, 0, cz); L.scene.add(grp); build.updateMatrixWorld(true); const v = new THREE.Vector3();
+  const meshes = []; build.traverse(o => { if (o.isMesh && nameRe.test(o.name)) meshes.push(o); });
+  for (const m of meshes) {
+    const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), src = geo.attributes.position, nrm = geo.attributes.normal, n = src.count;
+    const P = new Float32Array(n * 3), N = nrm ? new Float32Array(n * 3) : null, nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld);
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(src, i).applyMatrix4(m.matrixWorld); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; if (N) { v.fromBufferAttribute(nrm, i).applyMatrix3(nm).normalize(); N[i * 3] = v.x; N[i * 3 + 1] = v.y; N[i * 3 + 2] = v.z; } }
+    const keep = [], take = []; for (let t = 0; t < n / 3; t++) { let all = true; for (let k = 0; k < 3; k++) { const i = t * 3 + k; if (!inside(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])) all = false; } (all ? take : keep).push(t); }
+    if (!take.length) continue;
+    const mk = (tris, ox, oz) => { const p = new Float32Array(tris.length * 9), q = N ? new Float32Array(tris.length * 9) : null; tris.forEach((t, j) => { for (let k = 0; k < 9; k++) { p[j * 9 + k] = P[t * 9 + k] - (k % 3 === 0 ? ox : k % 3 === 2 ? oz : 0); if (q) q[j * 9 + k] = N[t * 9 + k]; } });
+      const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(p, 3)); if (q) gg.setAttribute('normal', new THREE.BufferAttribute(q, 3)); else gg.computeVertexNormals(); return gg; };
+    const rest = new THREE.Mesh(mk(keep, 0, 0), m.material); rest.name = m.name; m.parent.add(rest); rest.matrixAutoUpdate = false; rest.matrix.copy(m.parent.matrixWorld).invert(); m.parent.remove(m);
+    const part = new THREE.Mesh(mk(take, cx, cz), m.material); part.name = m.name + '_' + gname; grp.add(part);
+  }
+  return grp;
+}
+// 9 Dec (later): the water rower rows by itself, gently: the seat slides along its rail and the water in the tank swirls
+const ROW = { seat: null, water: null, t: 0 };
+function cutRower(build) {
+  ROW.seat = cutOut(build, /^GY_Bike_Seat/, (x, y, z) => x > -26.9 && x < -26.34 && z > -1.9 && z < -1.5 && y > 0.74 && y < 0.9, -26.62, -1.7, 'Rower_Seat');
+  ROW.water = cutOut(build, /^GY_Row_TankWater/, (x, y, z) => x > -26.95 && x < -26.3 && z > -2.95 && z < -2.3 && y < 0.75, -26.625, -2.63, 'Rower_Water');
+}
 function cutMat() {
-  if (L.matDone || !L.yoga || L.yoga.x1 === 0) return; const build = L.scene.getObjectByName('SpaGymBuild'); if (!build) return; L.matDone = true;
+  if (L.matDone || !L.yoga || L.yoga.x1 === 0) return; const build = L.scene.getObjectByName('SpaGymBuild'); if (!build) return; L.matDone = true; cutRower(build);
   const Y = L.yoga, cx = (Y.x0 + Y.x1) / 2, cz = (Y.z0 + Y.z1) / 2, grp = new THREE.Group(); grp.name = 'Gym_Yoga_Mat'; grp.position.set(cx, 0, cz); L.scene.add(grp);
   build.updateMatrixWorld(true); const v = new THREE.Vector3(), inside = (x, y, z) => x > Y.x0 && x < Y.x1 && z > Y.z0 && z < Y.z1 && y < 0.95;
   const meshes = []; build.traverse(o => { if (o.isMesh && /^GY_(ClimbMat|Bench_Base)/.test(o.name)) meshes.push(o); });
@@ -129,6 +151,8 @@ export function click(ray) {
   return 'OMG Heavy!';
 }
 export function tick(dt) {
+  if (ROW.seat) { ROW.t += dt; const c = (1 - Math.cos(ROW.t * 2.4)) / 2; ROW.seat.position.z = -1.7 + 0.32 * Math.pow(c, 1.4);   // the drive back, the slower recovery
+    if (ROW.water) { ROW.water.rotation.y += dt * (0.6 + 2.2 * Math.max(0, Math.sin(ROW.t * 2.4))); ROW.water.position.y = 0.006 * Math.sin(ROW.t * 4.8); } }
   if (TM.belt) { TM.k += ((TM.on ? 1 : 0) - TM.k) * Math.min(1, dt * 1.5); TM.belt.material.map.offset.y -= TM.k * dt * 0.9; if (!TM.on && TM.k < 0.01) TM.belt.visible = false; }
   if (L.scene && (L.tk = (L.tk || 0) + dt) > 1) { L.tk = 0; if (!L.matDone) cutMat();
     (L.plants || []).forEach((p, i) => { if (p && !p.userData.moverAdded) { p.userData.moverAdded = true; addItem(p, 'stm-manor-gymplant' + i, 0.3, false); } }); }
