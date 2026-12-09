@@ -142,12 +142,17 @@ body.in-studio header.panel{display:none}
   window.__gunzip = async function (b64) { const bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
     return new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); };
   var F = window.__fetchRetry;   // 7 Dec (evening): with the slot queue and retries above
+  var memo = {};   /* 9 Dec: a model asked for twice at about the same time (the wreath, the hero spruce) is fetched and unpacked once */
   window.fetch = function (u, o) {
     if (typeof u !== 'string' || !/^(\.\/)?st\/.*\.json(\?|$)/.test(u)) return F(u, o);
+    if (memo[u]) return memo[u];
+    var p = memo[u] = load(u, o); setTimeout(function () { delete memo[u]; }, 60000); p.catch(function () { delete memo[u]; }); return p;
+  };
+  function load(u, o) {
     return F(u, o).then(function (r) { if (!r.ok) return r; return r.text().then(function (t) {
       if (t.slice(0, 7) === '{"gz":"') return window.__gunzip(t.slice(7, t.lastIndexOf('"'))).then(function (u8) { return { ok: true, status: 200, json: function () { return Promise.resolve({ u8: u8 }); }, text: function () { return Promise.resolve(t); } }; });
-      return new Response(t, { status: r.status, headers: r.headers }); }); });
-  };
+      return { ok: r.ok, status: r.status, headers: r.headers, json: function () { return Promise.resolve(JSON.parse(t)); }, text: function () { return Promise.resolve(t); } }; }); });
+  }
 })();
 </script>
 <script>
@@ -155,7 +160,7 @@ body.in-studio header.panel{display:none}
 // after a short, growing wait. manor.js is all the manor's code in one file (scripts/tools/build.mjs); app.js and the other
 // modules are its source.
 (function () {
-  var V = '20261209-1610';   /* 7 Dec (night): the build stamp (scripts/tools/build.mjs writes it), so a new upload is never served from an old cache */
+  var V = '20261209-1633';   /* 7 Dec (night): the build stamp (scripts/tools/build.mjs writes it), so a new upload is never served from an old cache */
   /* 7 Dec (night): the manor starts first; the decoration pictures and the quotes (~0.7 MB) follow right after, and the tree's
      decorations go on when they arrive (decorate.js waits for 'stm-deco-ready') */
   var list = ['st/config.js', 'manor.js', 'st/deco-img.js', 'st/deco-premium.js', 'st/deco-photo.js', 'st/deco.js', 'st/deco-names.js', 'st/quotes.js'];
@@ -163,10 +168,13 @@ body.in-studio header.panel{display:none}
     if (i >= list.length) { try { window.dispatchEvent(new Event('stm-deco-ready')); } catch (e) {} return; }
     var s = document.createElement('script'); if (list[i] === 'manor.js') s.type = 'module';
     s.src = list[i] + '?v=' + V + (n ? '&retry=' + n : '');
-    s.onload = function () { load(i + 1, 0); };
+    s.onload = function () { if (list[i] === 'manor.js') afterFirst(function () { load(i + 1, 0); }); else load(i + 1, 0); };
     s.onerror = function () { s.remove(); if (n < 7) setTimeout(function () { load(i, n + 1); }, Math.min(8000, 500 * Math.pow(2, n)) * (0.75 + Math.random() * 0.5)); else if (i > 1) { load(i + 1, 0); /* 7 Dec (night): a decoration script that won't come does not stop the manor */ } else { var e = document.getElementById('err'); if (e) { e.textContent = 'The page could not be loaded – please try again in a minute.'; e.hidden = false; } } };
     document.body.appendChild(s);
   }
+  /* 9 Dec: the decoration pictures and quotes (~1 MB of script) wait until the garden's first picture is on screen, so they
+     don't compete with the garden while it loads */
+  function afterFirst(f) { var done = false; function go() { if (!done) { done = true; f(); } } window.addEventListener('stm-later', go, { once: true }); setTimeout(go, 9000); }
   load(0, 0);
 })();
 </script>
