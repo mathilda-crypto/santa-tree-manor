@@ -24,6 +24,6 @@ export function click(ray, player) {
   if (!P.hit) return null; const h = ray.intersectObject(P.hit, false)[0]; if (!h || h.distance > 7) return null;
   if (P.act && P.busy <= 0) { P.act.reset(); P.act.play(); P.busy = P.dur || 4; }
   const dx = player.x - AT.x, dz = player.z - AT.z, L = Math.hypot(dx, dz) || 1;
-  return { x: player.x + dx / L * 2, z: player.z + dz / L * 2, text: 'Tickle! The leaves fold up and drop · and you jump back' };
+  return { x: player.x + dx / L * 4, z: player.z + dz / L * 4,   /* 9 Dec: four metres, a real jump */ text: 'Tickle! The leaves fold up and drop · and you jump back' };
 }
 export function tick(dt) { if (P.mixer && P.busy > 0) { P.mixer.update(dt); P.busy -= dt; } }

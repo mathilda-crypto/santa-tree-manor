@@ -1169,7 +1169,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'garden') { const msg = Balls.click(ray, camera); if (msg) { hint.textContent = msg; return; } }   // 9 Dec: the basketballs
   if (active === 'garden') { const msg = GymFun.click(ray); if (msg) { hint.textContent = msg; return; } }   // 9 Dec: the dumbbells: OMG Heavy!
   if (active === 'garden') { const msg = Hay.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the hay snorts, Peace snorts back
-  if (active === 'garden' && !glide) { const t = Tickle.click(ray, player); if (t) { hint.textContent = t.text; if (standOk(player.x, player.z, t.x, t.z)) glide = { x: t.x, z: t.z, yaw: player.yaw, speed: 7 }; return; } }   // 9 Dec: the tickle plant: it folds, you jump back
+  if (active === 'garden' && !glide) { const t = Tickle.click(ray, player); if (t) { hint.textContent = t.text; for (const f of [1, 0.75, 0.5]) { const gx = player.x + (t.x - player.x) * f, gz = player.z + (t.z - player.z) * f; if (standOk(player.x, player.z, gx, gz)) { glide = { x: gx, z: gz, yaw: player.yaw, speed: 7, hop: { x: player.x, z: player.z, d: Math.hypot(gx - player.x, gz - player.z) || 1 } }; break; } } return; } }   // 9 Dec: the tickle plant: it folds, you jump back
   if (active === 'garden') { const msg = Snowballs.handleClick(ray); if (msg) { hint.textContent = msg; if (Math.hypot(player.x + 9.5, player.z - 25.5) > 0.5) glide = { x: -9.5, z: 25.5, yaw: -2.05, pitch: -0.1 }; return; } }   // 7 Dec: the snowballs before the spruce's lights behind them
   { const msg = Lights.handleClick(ray, active); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, 'lamp'); return; } }
   if (active === 'boutique') { const msg = Wings.gardenDoorClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the kitchen's garden doors
@@ -1446,7 +1446,7 @@ function frame() {
     }
   }
   const eyeY = fallDy + bedroomFlow.dy + S.eye + (active === 'garden' ? (roof.y !== null ? roof.y + (roof.air ? 0.06 * Math.sin(roof.t * 2.2) : 0) : gardenHeight(player.x, player.z)) : active === 'giftroom' ? Lift.giftEye(dt) : active === 'aquarium' ? Aqua.floorY(player.z) : active === 'fear' ? 0 : hallFloor() + Lift.dY());
-  camera.position.set(player.x, eyeY, player.z);
+  camera.position.set(player.x, eyeY + (glide && glide.hop ? Math.sin(Math.PI * Math.min(1, Math.hypot(player.x - glide.hop.x, player.z - glide.hop.z) / glide.hop.d)) * 0.7 : 0), player.z);   // 9 Dec: the tickle plant's jump back goes up and down
   // while the dove flies, the view follows it gently
   const w = active === 'boutique' && Deco.watchPoint();
   if (w) {
