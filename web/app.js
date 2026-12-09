@@ -64,6 +64,7 @@ import * as Fear from './fearwood.js';
 import * as LibCab from './libcab.js';
 import * as WishWell from './wishwell.js';
 import * as Snowballs from './snowballs.js';
+import * as Tickle from './tickle.js';
 import * as SpaPool from './spapool.js';
 import * as Lights from './lights.js';
 import * as Remote from './remote.js';
@@ -239,6 +240,7 @@ function inGlade(x, z, pad = 0) {
   return Math.hypot(x - GLADE_A.x - ax * t, z - GLADE_A.z - az * t) < 6.5 + pad || Math.hypot(x - WELL.x, z - WELL.z) < 9 + pad;
 }
 WishWell.build(garden, WELL.x, WELL.z, Math.atan2(GLADE_A.x - WELL.x, GLADE_A.z - WELL.z)); circ(WELL.x, WELL.z, 1.55);   // 7 Dec: the wishing well, facing the way you come
+{ const c = Tickle.build(garden); circ(c.x, c.z, c.r); }   // 9 Dec: the tickle plant by the path
 Snowballs.build(garden, -12.4, 26.2, 0.4, WELL); circ(-12.4, 26.2, 0.75);   // 7 Dec: a pile of snowballs to throw into the well
 for (const t of [0.3, 0.55, 0.8]) for (const sd of [-1, 1]) { const ax = WELL.x - GLADE_A.x, az = WELL.z - GLADE_A.z, L = Math.hypot(ax, az); lantern(GLADE_A.x + ax * t - az / L * sd * 3.2, GLADE_A.z + az * t + ax / L * sd * 3.2); }
 for (const z of [44, 51]) for (const sd of [-1, 1]) lantern(roadX(z) + sd * 2.45, z);
@@ -1154,6 +1156,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'boutique' && hall.level === 1) { const msg = Portal.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec (night): the portal in the travel room
   if (active === 'boutique') { const msg = Travel.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.includes('globe') ? 'tr-globe' : 'tr-pic'); return; } }   // 5 Dec: the globe and the travel pictures
   if (active === 'garden') { const msg = Hay.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the hay snorts, Peace snorts back
+  if (active === 'garden' && !glide) { const t = Tickle.click(ray, player); if (t) { hint.textContent = t.text; if (standOk(player.x, player.z, t.x, t.z)) glide = { x: t.x, z: t.z, yaw: player.yaw, speed: 7 }; return; } }   // 9 Dec: the tickle plant: it folds, you jump back
   if (active === 'garden') { const msg = Snowballs.handleClick(ray); if (msg) { hint.textContent = msg; if (Math.hypot(player.x + 9.5, player.z - 25.5) > 0.5) glide = { x: -9.5, z: 25.5, yaw: -2.05, pitch: -0.1 }; return; } }   // 7 Dec: the snowballs before the spruce's lights behind them
   { const msg = Lights.handleClick(ray, active); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, 'lamp'); return; } }
   if (active === 'boutique') { const msg = Wings.gardenDoorClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the kitchen's garden doors
@@ -1364,11 +1367,12 @@ function frame() {
   const flying = active === 'garden' && (Heli.busy() || Car.busy() || Jet.busy() || Sled.busy());   // (the Porsche counts as flying: the same camera, the far view)
   // gliding into the lift
   if (glide) {
-    const dx = glide.x - player.x, dz = glide.z - player.z, dd = Math.hypot(dx, dz), st = Math.min(dd, 2.2 * dt);
+    const dx = glide.x - player.x, dz = glide.z - player.z, dd = Math.hypot(dx, dz), st = Math.min(dd, (glide.speed || 2.2) * dt);
     if (dd > 0.02) { player.x += dx / dd * st; player.z += dz / dd * st; }
     let dyw = glide.yaw - player.yaw; dyw = Math.atan2(Math.sin(dyw), Math.cos(dyw)); player.yaw += dyw * Math.min(1, dt * 3);
     if (glide.pitch !== undefined) player.pitch += (glide.pitch - player.pitch) * Math.min(1, dt * 3);
     if (dd < 0.03 && Math.abs(dyw) < 0.03) glide = null;
+    else if (glide.speed && dd < 0.03) glide = null;
   }
   if (Lift.riding()) busy = true;
   // movement
@@ -1636,7 +1640,7 @@ function frame() {
   Houses.tick(dt, player.x, player.z, active === 'garden'); Hay.tick(dt, player.x, player.z, active === 'garden'); Travel.tick(dt, player.x, player.z, hall.level, active === 'boutique'); Portal.tick(dt, active === 'boutique');
   Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); Hatch.tick(dt); CeilHatch.tick(dt); if (active === 'boutique') DoorGlow.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); Speaker.tick(dt); LibCab.tick(dt); Advice.tick(dt, camera); Wonder.tick(dt); Piano.tick(dt); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Closet.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Tfd.tick(dt, camera, player.x, player.z, hall.level);
   if (active === 'aquarium') Aqua.tick(dt, player);
-  if (active === 'garden') { WishWell.tick(dt); Snowballs.tick(dt); }
+  if (active === 'garden') { WishWell.tick(dt); Snowballs.tick(dt); Tickle.tick(dt); }
   SpaPool.tick(dt, player, active === 'garden' && roof.y === null);
   if (active === 'fear') Fear.tick(dt, player, camera);
   if (active === 'boutique') tickCellarGlow(t);
