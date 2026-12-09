@@ -1165,6 +1165,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'boutique' && hall.level === 1) { const msg = Tfd.giftClick(ray); if (msg) { hint.textContent = msg; return; } }   // 8 Dec: the present on the table opens
   if (active === 'boutique' && hall.level === 1) { const msg = Portal.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec (night): the portal in the travel room
   if (active === 'boutique') { const msg = Travel.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.includes('globe') ? 'tr-globe' : 'tr-pic'); return; } }   // 5 Dec: the globe and the travel pictures
+  if (active === 'garden') { const msg = Houses.hammockClick(ray); if (msg) { hint.textContent = msg; return; } }   // 9 Dec: the hammock swings, with a laugh
   if (active === 'garden') { const msg = Balls.click(ray, camera); if (msg) { hint.textContent = msg; return; } }   // 9 Dec: the basketballs
   if (active === 'garden') { const msg = GymFun.click(ray); if (msg) { hint.textContent = msg; return; } }   // 9 Dec: the dumbbells: OMG Heavy!
   if (active === 'garden') { const msg = Hay.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the hay snorts, Peace snorts back
@@ -1660,7 +1661,9 @@ function frame() {
   if (active === 'boutique') { Furn.tick(camera); Books.tick(dt); Flowers.tick(camera); }
   Kitten.tick(dt, player, camera, active === 'garden' && !Heli.busy() && roof.y === null);
   { const room = active === 'boutique' && !hall.onStair ? Wings.roomIdAt(player.x, player.z, hall.level) : null, m = hall.level === 0 && (room === 'salon' || room === 'library') ? 'salon' : hall.level === 1 && room === 'xin' ? (Xin.get() === 'white' || Xin.get() === 'cosy' ? 'xinzen' : 'xinaction') : active;   // 7 Dec: Silent Night in the salon and the library; in the X-In room a spa melody (Clean White and Cosy Yellow) or an action score
-    if (active === 'boutique' && m !== musicRoom) { musicRoom = m; Music.scene(m); } else if (active !== 'boutique') musicRoom = null; }
+    if (active === 'boutique' && m !== musicRoom) { musicRoom = m; Music.scene(m); }
+    else if (active === 'garden') { const gm = roof.y === null && player.x < -16.9 && player.x > -29.3 && player.z < 0 && player.z > -10 ? 'xinzen' : 'garden'; if (gm !== musicRoom) { if (musicRoom !== null || gm !== 'garden') Music.scene(gm); musicRoom = gm; } }   // 9 Dec: in the gym & spa, the X-In room's spa melody
+    else musicRoom = null; }
   Houses.tick(dt, player.x, player.z, active === 'garden'); Hay.tick(dt, player.x, player.z, active === 'garden'); Travel.tick(dt, player.x, player.z, hall.level, active === 'boutique'); Portal.tick(dt, active === 'boutique');
   Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); Hatch.tick(dt); CeilHatch.tick(dt); if (active === 'boutique') DoorGlow.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); Speaker.tick(dt); LibCab.tick(dt); Advice.tick(dt, camera); Wonder.tick(dt); Piano.tick(dt); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Closet.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Tfd.tick(dt, camera, player.x, player.z, hall.level);
   if (active === 'aquarium') Aqua.tick(dt, player);

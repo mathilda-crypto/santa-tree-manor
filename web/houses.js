@@ -7,7 +7,8 @@
 //    a chestnut mare with her foal and a dapple-grey horse looking out over his door, lanterns, a tartan blanket, hay.
 //    Warm brown light shines out of it.
 // Furniture made in Blender (scripts/final_a.py → st/final/Houses_Set.json). Inside, the floor is 0.5 m up.
-import * as Later from './later.js';   // 7 Dec (night): loads after the first picture
+import * as Later from './later.js';
+import { laugh } from './laugh.js';   // 9 Dec: the hammock's laugh   // 7 Dec (night): loads after the first picture
 import * as THREE from 'three';
 import * as Names from './nameplates.js';
 import * as GymRuler from './gymruler.js';
@@ -20,6 +21,13 @@ const cuts = [];           // the picture horses
 const REAL_HORSES = true;  // 5 Dec (evening): the 3D horses from Mathilda's model (Blender: horses3d/horses.blend → st/horses3d/Horses_3D.glb)
 const real3d = [];
 const TOY_HORSES = false, STILL_CHESTNUT = false;   // 5 Dec (evening): Mathilda: remove all horses, only the moving chestnut
+const swing = { k: 0, t0: 0, t: 0 };   // 9 Dec: touch the hammock and it swings
+function swingAngle(t) { if (swing.k <= 0.001) return 0; const e = t - swing.t0; swing.k = 0.36 * Math.exp(-e * 0.35); return swing.k * Math.sin(e * 1.98); }
+export function hammockClick(ray) {
+  if (!spaGym || !spaGym.hammock) return null; const bb = new THREE.Box3().setFromObject(spaGym.hammock); bb.min.y = Math.max(bb.min.y, bb.min.y - 0.1); bb.max.y = bb.min.y + 1.6; bb.expandByScalar(0.12);   // the cloth and the ropes just above it
+  const p = ray.ray.intersectBox(bb, new THREE.Vector3()); if (!p || p.distanceTo(ray.ray.origin) > 6) return null;
+  swing.t0 = t; swing.k = 0.36; laugh(); return 'Wheee! The hammock swings';
+}
 let mixer = null, spaGym = null, STAB = null, react = 0;   // 7 Dec: STAB for hay.js; react = Peace losing patience with the snorting hay   // 6 Dec (evening): the hammock and the punch bag sway a little
 const HORSE_AT = { u: -1.4, z: 2.15, ry: 0 };   // in the middle stall, looking out over her half door (7 Dec: 0.3 forward, so her neck clears the door)
 function setPose(c, p) { const d = c.poses[p], tx = c.tex[p]; if (!d || !tx) return false;
@@ -257,7 +265,7 @@ let reactDur = 1.8;
 export function horsePose(who, p) { const c = cuts.find(k => k.who === who); if (c && setPose(c, p)) { c.timer = 30; c.fade = 1; c.next = ''; return true; } return false; }
 export function tick(dt, px, pz, active) {
   if (!H) return; t += dt;
-  if (spaGym) { if (spaGym.hammock) spaGym.hammock.rotation.x = 0.035 * Math.sin(t * 0.8); if (spaGym.bag) { spaGym.bag.rotation.z = 0.02 * Math.sin(t * 1.3); spaGym.bag.rotation.x = 0.012 * Math.sin(t * 0.9 + 1); } }
+  if (spaGym) { if (spaGym.hammock) spaGym.hammock.rotation.x = 0.035 * Math.sin(t * 0.8) + swingAngle(t); if (spaGym.bag) { spaGym.bag.rotation.z = 0.02 * Math.sin(t * 1.3); spaGym.bag.rotation.x = 0.012 * Math.sin(t * 0.9 + 1); } }
   const near = active && pz < 9 && (Math.abs(px - H.gym.cx) < 13 || Math.abs(px - H.stab.cx) < 13);
   for (const g of H.groups) g.visible = !!active;
   for (const { G, W } of H.glows) tickGlow(G, dt, W.door.open);
