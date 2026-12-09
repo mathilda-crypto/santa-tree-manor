@@ -1415,7 +1415,7 @@ function frame() {
   // the moon's phase (redrawn about twice a second) and night mode (everything dark)
   { const ph = Math.round((0.5 - 0.5 * Math.cos(2 * Math.PI * t / 300)) * 0.9 * 120) / 120; if (active === 'garden' && ph !== moonPhase) { moonPhase = ph; drawMoon(ph * Math.PI); } }
   { const now = performance.now(), rd = Math.min(1, (now - (night.t || now)) / 1000); night.t = now; night.cur += (night.target - night.cur) * (1 - Math.exp(-rd * 3)); }
-  { const inDining = active === 'boutique' && hall.level === 0 && !hall.onStair && player.x < -9.5 && player.x > -18.5 && player.z > -2.0 && player.z < 5.8;   /* 9 Dec: the dining lamp moods dim the whole room */
+  { const inDining = active === 'boutique' && hall.level === 0 && !hall.onStair && player.x < -9.5 && player.x > -18.5 && player.z > -11.4 && player.z < 5.8;   /* the kitchen too */   /* 9 Dec: the dining lamp moods dim the whole room */
     dineExp += ((inDining ? Kitchen.moodExposure() : 1) - dineExp) * Math.min(1, dt * 4); }
   renderer.toneMappingExposure = SCENES[active].exposure * night.cur * (0.55 + 0.45 * dineExp);
   { const o = Math.round((1 - dineExp) * 85) / 100; if (o !== dineShade.o) { dineShade.o = o; dineShade.el.style.opacity = o; } }   /* most of the hall is unlit material, so a warm dusk over the view does the dimming */
