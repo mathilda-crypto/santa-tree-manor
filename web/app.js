@@ -301,6 +301,7 @@ garden.add(imG, imS);
 deco.forEach(([x, z, h]) => circ(x, z, h * 0.36));
 Bulbs.add(garden, { x: RoomFacts.FOREST_AT.x, z: RoomFacts.FOREST_AT.z, where: 'garden', open: () => RoomFacts.showForest(), pooled: true });
 Bulbs.add(garden, { x: RoomFacts.CONFLICT_AT.x, z: RoomFacts.CONFLICT_AT.z, where: 'garden', open: () => RoomFacts.showConflict(), pooled: true }); circ(RoomFacts.CONFLICT_AT.x, RoomFacts.CONFLICT_AT.z, 0.25);   // 7 Dec: children in conflict, by the stable
+Bulbs.add(garden, { x: RoomFacts.BALL_AT.x, z: RoomFacts.BALL_AT.z, where: 'garden', open: () => RoomFacts.showBall(), pooled: true }); circ(RoomFacts.BALL_AT.x, RoomFacts.BALL_AT.z, 0.25);   // 9 Dec: why grown-ups play ball, by the hoop
 Bulbs.add(garden, { x: RoomFacts.HABITS_AT.x, z: RoomFacts.HABITS_AT.z, y0: 0.5, where: 'garden', open: () => RoomFacts.showHabits(), pooled: true }); circ(RoomFacts.HABITS_AT.x, RoomFacts.HABITS_AT.z, 0.25);   // 7 Dec: habits, in the gym
 Bulbs.add(garden, { x: 0.8, z: 23.5, where: 'garden', open: () => Mailbox.showFact(), pooled: true });   /* 8 Dec: on the path up to the house – and you walk straight through it, nothing on the path stops you */   // 7 Dec: the mailbox's flyer in a bulb
 Bulbs.add(garden, { x: Pump.AT.x + 1.1, z: Pump.AT.z + 0.5, where: 'garden', open: () => Pump.showFact(), pooled: true }); circ(Pump.AT.x + 1.1, Pump.AT.z + 0.5, 0.25);   // and the water pump's
