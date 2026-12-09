@@ -29,7 +29,21 @@ const cookies = [], hits = [];
 const TX = -14.3, TZ = 2.0, TOP = 0.81;
 function half(mat, dir) {   // one wing of the cookie: a folded, bent half-disc
   const geo = new THREE.SphereGeometry(0.05, 20, 10, 0, Math.PI, 0, Math.PI / 2); geo.scale(0.8, 0.9, 1.5);
-  const m = new THREE.Mesh(geo, mat); m.position.x = dir * 0.012; m.rotation.set(0, dir > 0 ? 0 : Math.PI, dir * 0.85); return m;   /* two tilted wings meet in a crease, like a folded cookie */
+  const m = new THREE.Mesh(geo, mat); m.position.x = dir * 0.006; m.rotation.set(0, dir > 0 ? 0 : Math.PI, dir * 0.45); return m;   /* two tilted wings meet in a crease, like a folded cookie */
+}
+// 9 Dec: a coupe glass at every place (Mathilda's photo): a clear ribbed bowl on an amber stem and foot
+function coupe() {
+  const g = new THREE.Group();
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, roughness: 0.04, metalness: 0, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false });
+  const amber = new THREE.MeshPhysicalMaterial({ color: 0xe0a02c, transparent: true, opacity: 0.88, roughness: 0.08, clearcoat: 1, emissive: 0x3a2000 });
+  const bp = []; for (let i = 0; i <= 12; i++) { const k = i / 12; bp.push(new THREE.Vector2(0.004 + 0.052 * Math.sin(k * Math.PI / 2) ** 0.8, 0.118 + 0.05 * k * k * 0.6 + k * 0.022)); }
+  const bowl = new THREE.LatheGeometry(bp, 48), pos = bowl.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), r = Math.hypot(x, z); if (r < 0.01) continue; const a = Math.atan2(z, x), f = 1 + 0.035 * Math.cos(a * 24); pos.setX(i, x * f); pos.setZ(i, z * f); }   // the ribs
+  bowl.computeVertexNormals(); const bm = new THREE.Mesh(bowl, glass); bm.renderOrder = 2; g.add(bm);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.0015, 4, 48), glass); rim.rotation.x = Math.PI / 2; rim.position.y = bp[12].y; g.add(rim);
+  const sp = [[0.032, 0], [0.033, 0.004], [0.008, 0.012], [0.0045, 0.02], [0.0042, 0.1], [0.007, 0.112], [0.006, 0.12], [0, 0.121]].map(([x, y]) => new THREE.Vector2(x, y));
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(sp, 24), amber));
+  return g;
 }
 export function build(scene) {
   if (cookies.length) return;
@@ -44,6 +58,7 @@ export function build(scene) {
     const dot = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.012), red); dot.rotation.x = -Math.PI / 2; dot.position.set(0.06, 0.001, 0); slip.add(dot);   // a little red seal on the slip
     const hit = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.12, 0.17), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 0.02; g.add(hit); hits.push(hit);
     const c = { g, a, b, slip, open: 0, want: 0, t: 0 }; hit.userData.cookie = c; cookies.push(c);
+    const cg = coupe(); cg.name = 'Coupe_Glass_' + n; cg.position.set(TX + dx - 0.2, TOP, TZ + sz * 0.16); scene.add(cg);
   }
 }
 let card = null, cardT = null;

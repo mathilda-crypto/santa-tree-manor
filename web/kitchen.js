@@ -104,7 +104,7 @@ export function build({ scene, env }) {
   // two woven pendants over the table
   for (const dx of [-0.8, 0.8]) {
     put('Woven_Pendant', TX + dx, 0, TZ);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), M.glow); dBulbs.push(bulb); bulb.position.set(TX + dx, 2.14, TZ); g.add(bulb);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10), M.glow); dBulbs.push(bulb); bulb.position.set(TX + dx, 2.28, TZ); g.add(bulb);
   }
   const tableLight = new THREE.PointLight(0xffc27a, 4.5, 7, 1.6); tableLight.position.set(TX, 2.0, TZ); g.add(tableLight);
   // a seven-candle advent candlestick on the middle front window sill
