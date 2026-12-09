@@ -91,10 +91,28 @@ function wordTex() { const c = document.createElement('canvas'); c.width = 1024;
   g.fillStyle = '#fff3d8'; g.fillText('OMG', 512, 120); g.fillText('Heavy!', 512, 290); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 function glitTex() { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
   r.addColorStop(0, 'rgba(255,255,240,1)'); r.addColorStop(0.3, 'rgba(255,215,120,.9)'); r.addColorStop(1, 'rgba(255,180,80,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+// 9 Dec (later): the walnut treadmill: click it and the black belt runs, with blue words running along with it
+const TM = { box: new THREE.Box3(new THREE.Vector3(-28.28, 0.5, -3.56), new THREE.Vector3(-27.15, 1.97, -1.58)), belt: null, on: false, k: 0 };
+function beltTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 1024; const g = c.getContext('2d');
+  g.fillStyle = '#1e1f24'; g.fillRect(0, 0, 256, 1024); g.fillStyle = 'rgba(255,255,255,.035)'; for (let y = 0; y < 1024; y += 16) g.fillRect(0, y, 256, 2);   // the belt's ribs
+  g.save(); g.translate(128, 512); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3d8bff'; g.font = '600 46px "Avenir Next","Helvetica Neue",Arial,sans-serif';
+  g.fillText('Put on your running shoes.', 0, -38); g.fillText('Do you know where they are?', 0, 38); g.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+}
+function treadmill(ray) {
+  if (!ray.ray.intersectBox(TM.box, _tp) || _tp.distanceTo(ray.ray.origin) > 6) return null;
+  if (!TM.belt) { TM.belt = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 1.58), new THREE.MeshBasicMaterial({ map: beltTex(), toneMapped: false }));
+    TM.belt.rotation.x = -Math.PI / 2; TM.belt.position.set(-27.72, 0.795, -2.545); TM.belt.visible = false; FX.scene.add(TM.belt); }
+  TM.on = !TM.on; TM.belt.visible = true;
+  return TM.on ? 'The treadmill is running · put on your running shoes!' : 'The treadmill slows down and stops';
+}
+const _tp = new THREE.Vector3();
 export function click(ray) {
   if (!FX.scene) return null;
+  { const m = treadmill(ray); if (m) return m; }
   if (!FX.dbs || !FX.dbs.length) { FX.dbs = []; FX.scene.traverse(o => { if (o.isMesh && /^GY_DB/.test(o.name)) FX.dbs.push(o); }); }
-  const h = ray.intersectObjects(FX.dbs, false)[0]; if (!h || h.distance > 7) return null;
+  const h = ray.intersectObjects(FX.dbs, false)[0]; if (!h || h.distance > 7 || TM.box.containsPoint(h.point)) return null;   // (the treadmill's black belt is the same mesh)
   if (FX.t >= 0 && FX.t < 1.2) return 'OMG Heavy!';
   FX.at.copy(h.point); const d = ray.ray.direction; FX.at.x -= d.x * 0.3; FX.at.z -= d.z * 0.3;
   if (!FX.word) {
@@ -111,6 +129,7 @@ export function click(ray) {
   return 'OMG Heavy!';
 }
 export function tick(dt) {
+  if (TM.belt) { TM.k += ((TM.on ? 1 : 0) - TM.k) * Math.min(1, dt * 1.5); TM.belt.material.map.offset.y -= TM.k * dt * 0.9; if (!TM.on && TM.k < 0.01) TM.belt.visible = false; }
   if (L.scene && (L.tk = (L.tk || 0) + dt) > 1) { L.tk = 0; if (!L.matDone) cutMat();
     (L.plants || []).forEach((p, i) => { if (p && !p.userData.moverAdded) { p.userData.moverAdded = true; addItem(p, 'stm-manor-gymplant' + i, 0.3, false); } }); }
   if (FX.t < 0) return; FX.t += dt; const t = FX.t;
