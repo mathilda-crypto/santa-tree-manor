@@ -2,9 +2,9 @@
 // to the main house's west wall, its backboard turned towards the gap, so you can still walk between the houses under it.
 // Only the pole is in the way. Built here in code (no download).
 import * as THREE from 'three';
-export const AT = { x: -14.62, z: -3.2 };
+export const AT = { x: -15.45, z: 1.0 };   // 9 Dec (later): Mathilda: in front of the houses, in the middle of the gap, the board facing the garden
 export function build({ scene, colliders, env }) {
-  const G = new THREE.Group(); G.name = 'Basketball_Hoop'; G.position.set(AT.x, 0, AT.z); G.rotation.y = -Math.PI / 2; scene.add(G);   // local +z faces west, into the gap
+  const G = new THREE.Group(); G.name = 'Basketball_Hoop'; G.position.set(AT.x, 0, AT.z); G.rotation.y = 0; scene.add(G);   // local +z faces the garden
   const steel = new THREE.MeshStandardMaterial({ color: 0x1c1d21, metalness: 0.6, roughness: 0.4, envMap: env || null });
   const white = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.35, envMap: env || null, emissive: 0x2a2a28 });
   const red = new THREE.MeshBasicMaterial({ color: 0xc8322c });
