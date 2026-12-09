@@ -1188,6 +1188,7 @@ canvas.addEventListener('pointerup', e => {
   if (!hit) { offerGo(ray, e.clientX, e.clientY); return; }
   const d = hit.object.userData.door;
   if (d.level === hall.level && hit.distance > 9) { offerGo(ray, e.clientX, e.clientY); return; }   // 6 Dec (evening): far off: offer to walk there
+  if (d.level !== hall.level && !hall.onStair && !hall.basement) { offerGo(ray, e.clientX, e.clientY); return; }   // 9 Dec: a door on the other floor: offer the short cut there
   if (hit.distance > 9 || d.level !== hall.level) { hint.textContent = 'Walk a little closer to open that door'; return; }
   if (d.lift || d.lift2) { d.target = 1; return; }   // 5 Dec: the lift doors just open; you step in (no old 'coming soon' note)
   if (d.open > 0.6 && wallDist(d) < 2.2 && !d.stones && !d.cards && !d.wing) intoVoid(d); else toggleDoor(d);
@@ -1212,6 +1213,12 @@ function offerGo(ray, cx, cy) {
     if (!h.face || !h.object.visible || h.object.isSprite || (h.object.material && h.object.material.visible === false) || (h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5)) continue;
     _gn.copy(h.face.normal).applyMatrix3(_gm.getNormalMatrix(h.object.matrixWorld)).normalize();
     const p = h.point, fy = active === 'boutique' ? hallFloor() : gardenHeight(p.x, p.z);
+    if (active === 'garden' && roof.y === null && h.distance < 90 && Math.abs(p.x) < 14.3 && p.z < 1.0 && p.z > -19.6 && p.y > 0.7 && !(Math.abs(player.x) < 14.4 && player.z < 0.5)) { chip('house', 0, 0, 0); return; }   // 9 Dec: the house: in, up to the balcony
+    if (active === 'boutique' && !hall.onStair && hall.level === 1 && h.distance < 1.8 && ray.ray.direction.y < -0.25 && p.y > HALL.gallery + 0.3 && p.y < HALL.gallery + 1.4) continue;   // 9 Dec: looking down over the balustrade: past it
+    if (active === 'boutique' && !hall.onStair && !hall.basement && hall.level === 1 && _gn.y > 0.75 && p.y < 0.6 && Math.abs(p.x) < 8.4 && p.z < HALL.front - 0.4 && p.z > HALL.back + 0.4 && !inStairBand(p.x, p.z) && !Furn.blocks(p.x, p.z, 0)) { chip('down', p.x, p.y, p.z); return; }   // 9 Dec: from the balcony, down to the hall floor
+    if (active === 'boutique' && !hall.onStair && !hall.basement && hall.level === 0 && p.y > 2.9 && p.y < 7 && Math.abs(p.x) < 8.6 && p.z < balcEdge(p.x) + 0.45 && p.z > HALL.upBack - 0.6) {   // 9 Dec: from the hall floor, up onto the balcony
+      const x = Math.max(-8.3, Math.min(8.3, p.x)), z = Math.max(HALL.upBack + 0.5, Math.min(balcEdge(x) - 0.6, p.z));
+      for (let k = 0; k < 8; k++) { const zz = z - k * 0.3; if (zz > HALL.upBack + 0.4 && !Furn.blocks(x, zz, 1)) { chip('up', x, HALL.gallery, zz); return; } } }
     if (h.distance > 30) return;
     if (_gn.y < 0.75) {   // 6 Dec (evening): a thing or a door: walk up to just in front of it
       if (p.y < fy - 0.3 || p.y > fy + 3.2) return;   // on another floor
@@ -1231,7 +1238,10 @@ function goMarker(x, y, z) {
 }
 function stopGo(msg) { goTo = null; if (goMark) goMark.visible = false; if (msg) hint.textContent = msg; }
 goChip.addEventListener('pointerdown', e => e.stopPropagation());
-goChip.addEventListener('click', e => { e.stopPropagation(); goChip.hidden = true; if (goChip.dataset.mode === 'space') { goSpace(); return; } let x = +goChip.dataset.x, z = +goChip.dataset.z, view = null;
+goChip.addEventListener('click', e => { e.stopPropagation(); goChip.hidden = true; if (goChip.dataset.mode === 'space') { goSpace(); return; }
+  if (goChip.dataset.mode === 'house') { stopGo(); jumpTo('boutique', 'Balcony'); return; }   /* 9 Dec: in, straight up to the balcony */
+  if (goChip.dataset.mode === 'down' || goChip.dataset.mode === 'up') { stopGo(); const up = goChip.dataset.mode === 'up', gx = +goChip.dataset.x, gz = +goChip.dataset.z;   /* 9 Dec: a short cut between the balcony and the hall floor */
+    fadeTo(() => { player.x = gx; player.z = gz; hall.level = up ? 1 : 0; hall.onStair = false; hall.basement = false; hint.textContent = up ? 'On the balcony' : 'In the hall'; }, '', 0); return; } let x = +goChip.dataset.x, z = +goChip.dataset.z, view = null;
   if (active === 'garden' && Math.hypot(x + 12.4, z - 26.2) < 3.2) { x = -9.5; z = 25.5; view = { yaw: -2.05, pitch: -0.1 }; }   // 7 Dec: by the snowballs: to where you see the pile and the well
   const path = findPath(x, z);   // through the doors
   goTo = { x, z, view, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; goMarker(x, +goChip.dataset.y, z); canvas.focus(); });
@@ -1702,4 +1712,4 @@ Remote.setup({ quotes: () => { if (boutiqueReady) Deco.showQuoteBook(); }, book:
 Remote.quickLinks(document.querySelector('nav.panel'));   // 6 Dec: map, lights, rooms and sound at the bottom
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
-window.__manor = { BedCurtains, Salon, Cushions, Speaker, CeilHatch, Portal, Furn, Closet, Hatch, fly, startFly: d => { try { localStorage.removeItem(FLY_KEY); } catch (e) {} return startFly(d); }, Music, SpaPool, Lotus, garden, Sled, Cards, Kitchen, Deco, Jet, Mailbox, SpaceLift, findPath, standOk, lineOk, hallState: () => ({ ...hall }), goTest: (x, z) => { const path = findPath(x, z); goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; return path; }, Car, Houses, Hay, Advice, Wonder, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; }, get root() { return SCENES[active] && (SCENES[active].scene || SCENES[active]); } };
+window.__manor = { goAt: (cx, cy) => { const r = canvas.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); offerGo(ray, cx, cy); return goChip.hidden ? null : goChip.dataset.mode; }, BedCurtains, Salon, Cushions, Speaker, CeilHatch, Portal, Furn, Closet, Hatch, fly, startFly: d => { try { localStorage.removeItem(FLY_KEY); } catch (e) {} return startFly(d); }, Music, SpaPool, Lotus, garden, Sled, Cards, Kitchen, Deco, Jet, Mailbox, SpaceLift, findPath, standOk, lineOk, hallState: () => ({ ...hall }), goTest: (x, z) => { const path = findPath(x, z); goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; return path; }, Car, Houses, Hay, Advice, Wonder, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; }, get root() { return SCENES[active] && (SCENES[active].scene || SCENES[active]); } };
