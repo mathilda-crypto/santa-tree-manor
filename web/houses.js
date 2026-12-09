@@ -182,6 +182,27 @@ export function build({ scene, wings, colliders, env }) {
     put('ST_Hay', stab, 4.0, INs.z0 + 0.4); block(stab, 3.5, 5.5, INs.z0, INs.z0 + 0.8);
     put('ST_Basket', stab, 5.3, -0.95); colliders.push({ x: stab.cx + 5.3, z: -0.95, r: 0.35 });
     put('ST_Saddle', stab, 3.2, INs.z0 + 1.6, Math.PI / 2, Y + 1.3);
+    { // 9 Dec: a second saddle on an oak saddle stand, to the right as you come in (Mathilda)
+      const su = 4.2, sz = -2.0, sx = stab.cx + su, oak = new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.8, emissive: 0x1a0e06 });
+      const st = new THREE.Group(); st.position.set(sx, Y, sz); st.rotation.y = 0.35; sG.add(st);
+      const bar = (w, h, d, x, y, z, rz = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), oak); b.position.set(x, y, z); b.rotation.z = rz; st.add(b); };
+      bar(0.07, 0.07, 0.75, 0, 0.86, 0);   // the ridge the saddle sits on
+      for (const z of [-0.3, 0.3]) for (const s of [-1, 1]) bar(0.05, 0.92, 0.05, s * 0.2, 0.43, z, s * 0.22);   // splayed legs
+      for (const z of [-0.3, 0.3]) bar(0.42, 0.04, 0.04, 0, 0.18, z);   // and the rungs
+      { const lea = new THREE.MeshStandardMaterial({ color: 0x6b3a1e, roughness: 0.45, metalness: 0.05, emissive: 0x160904 }), dark = new THREE.MeshStandardMaterial({ color: 0x3a1f10, roughness: 0.5 });
+        const pad = new THREE.MeshStandardMaterial({ color: 0x9e1f24, roughness: 0.9, emissive: 0x200406 }), steel = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, metalness: 0.85, roughness: 0.3 });
+        const sd = new THREE.Group(); sd.name = 'ST_Saddle_Stand'; sd.position.y = 0.9; st.add(sd);
+        const m = (geo, mat, x, y, z, sx = 1, sy = 1, sz2 = 1, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.scale.set(sx, sy, sz2); o.rotation.x = rx; o.rotation.z = rz; sd.add(o); return o; };
+        for (const s2 of [-1, 1]) m(new THREE.BoxGeometry(0.02, 0.36, 0.62), pad, s2 * 0.18, -0.13, 0, 1, 1, 1, 0, s2 * 0.42);   // the red saddle pad, over the ridge
+        m(new THREE.BoxGeometry(0.34, 0.02, 0.62), pad, 0, 0.02, 0);
+        m(new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), lea, 0, 0.03, 0, 0.2, 0.09, 0.29);   // the seat
+        m(new THREE.SphereGeometry(1, 16, 10), lea, 0, 0.1, 0.25, 0.09, 0.07, 0.06);    // the pommel
+        m(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 20, 1, false, -Math.PI / 2, Math.PI), lea, 0, 0.11, -0.25, 1, 1, 1, Math.PI / 2 - 0.35);   // the cantle
+        for (const s2 of [-1, 1]) { m(new THREE.BoxGeometry(0.015, 0.34, 0.34), lea, s2 * 0.215, -0.15, 0.02, 1, 1, 1, 0, s2 * 0.32);   // the flaps
+          m(new THREE.BoxGeometry(0.008, 0.42, 0.03), dark, s2 * 0.22, -0.2, 0.06, 1, 1, 1, 0, s2 * 0.15);   // stirrup leathers
+          m(new THREE.TorusGeometry(0.06, 0.01, 8, 18, Math.PI * 1.2), steel, s2 * 0.25, -0.44, 0.06, 1, 1, 1, 0, Math.PI * 0.9 + s2 * 0.15);
+          m(new THREE.BoxGeometry(0.03, 0.012, 0.11), steel, s2 * 0.25, -0.5, 0.06); } }
+      colliders.push({ x: sx, z: sz, r: 0.45 }); }
     // 6 Dec: the horses are now picture cut-outs from Mathilda's pose sheet (st/horses/*.webp), like the kitten: upright cards
     // that turn towards you, breathe, and now and then change pose. The Blender horses stay in the set, hidden, in case we
     // switch to a real 3D model later (HORSES_3D = true shows them again instead of the pictures).
