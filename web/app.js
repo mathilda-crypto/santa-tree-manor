@@ -60,6 +60,7 @@ import * as Hatch from './trapdoor.js';   // 7 Dec (evening): the hatch in the d
 import * as Piano from './piano.js';   // 7 Dec: the Worst Advise AI laptop in the salon   // 7 Dec: the snorting hay in the stable
 import * as Travel from './travel.js';
 import * as Aqua from './aquarium.js';
+import * as Slide from './slide.js';   /* 9 Dec: the hatch is a water slide */
 import * as Fear from './fearwood.js';
 import * as LibCab from './libcab.js';
 import * as WishWell from './wishwell.js';
@@ -929,7 +930,7 @@ function sparkle(p) {
 let aquaSide = 1;
 function intoAquarium(side) {
   aquaSide = side;
-  fadeTo(() => { setScene('aquarium', side * Aqua.SD.x, -4.9, Math.PI); hall.basement = false; }, 'The aquarium ball pit', 300, '#050d20');   // 6 Dec: in through the door at the foot of that stair
+  fadeTo(() => { setScene('aquarium', side * Aqua.SD.x, -4.9, Math.PI); hall.basement = false; Aqua.liftDoorsNow(true); }, 'The aquarium ball pit', 300, '#050d20');   // 6 Dec: in through the door at the foot of that stair
 }
 function leaveAquarium() {
   fadeTo(() => { setScene('boutique', aquaSide * 7.9, -2.1, 0); hall.level = 0; hall.onStair = false; hall.basement = true; }, '', 0, '#050d20');
@@ -1205,7 +1206,7 @@ canvas.addEventListener('pointerup', e => {
   if (d.level === hall.level && hit.distance > 9) { offerGo(ray, e.clientX, e.clientY); return; }   // 6 Dec (evening): far off: offer to walk there
   if (d.level !== hall.level && !hall.onStair && !hall.basement) { offerGo(ray, e.clientX, e.clientY); return; }   // 9 Dec: a door on the other floor: offer the short cut there
   if (hit.distance > 9 || d.level !== hall.level) { hint.textContent = 'Walk a little closer to open that door'; return; }
-  if (d.lift || d.lift2) { d.target = 1; return; }   // 5 Dec: the lift doors just open; you step in (no old 'coming soon' note)
+  if (d.lift || d.lift2) { d.target = 1; d.hold = performance.now() + 12000; if (Math.hypot(player.x - d.x, player.z - d.z) > 1.8) glide = { x: d.x, z: d.z + 1.1, yaw: Math.PI }; hint.textContent = 'The lift is open – step in'; return; }   /* 9 Dec: clicked from afar it stays open and you walk up to it */   // 5 Dec: the lift doors just open; you step in (no old 'coming soon' note)
   if (d.open > 0.6 && wallDist(d) < 2.2 && !d.stones && !d.cards && !d.wing) intoVoid(d); else toggleDoor(d);
 });
 ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => { drag = null; if (furnDrag && t === 'pointercancel') { furnDrag = false; Furn.drop(); } }));
@@ -1457,7 +1458,9 @@ function frame() {
     if (hatchFall.down) {
       fallDy = Math.max(-1.45, -4.9 * tt * tt);   /* to just above the floor, looking into the black */
       if (tt > 0.35 && !hatchFall.faded) { hatchFall.faded = true;
-        fadeTo(() => { setScene('aquarium', 0, 6, Math.PI); Hatch.close(); hatchFall = { t: -1.9, land: true }; fallDy = 3.2; busy = true; }   /* the drop starts as the fade clears */, 'Rather be alone on Christmas…', 300); }
+        fadeTo(() => { setScene('aquarium', 0, 6, Math.PI); Hatch.close(); Aqua.liftDoorsNow(true); Slide.build(Aqua.build()); if (Slide.ride()) { hatchFall = { slide: true }; fallDy = 0; } else { hatchFall = { t: -1.9, land: true }; fallDy = 3.2; } busy = true; }   /* 9 Dec: down the water slide (the old straight drop if it cannot build) */, 'Wheee – down the water slide!', 300); }
+    } else if (hatchFall.slide) {
+      if (active !== 'aquarium') { hatchFall = null; busy = false; fallDy = 0; } else if (!Slide.active()) { const e = Slide.end(); player.x = e.x; player.z = e.z; player.yaw = 0; player.pitch = -0.1; hatchFall = { t: Math.sqrt(3.2 / 4.9), land: true }; }   /* out of the tube: the splash */
     } else if (hatchFall.land) {
       const drop = 3.2 - 4.9 * Math.max(0, tt) ** 2;
       if (drop > 0) fallDy = drop; else { const b = tt - Math.sqrt(3.2 / 4.9); fallDy = Math.max(0, 0.35 * Math.sin(b * 7) * Math.exp(-b * 4)) - (b < 0.12 ? 0.25 * Math.sin(b / 0.12 * Math.PI) : 0);   /* a splash into the balls and a little bounce */
@@ -1476,6 +1479,7 @@ function frame() {
     player.pitch += (Math.max(-1.1, Math.min(1.1, Math.atan2(dy, Math.hypot(dx, dz)))) - player.pitch) * k;
   }
   camera.rotation.set(player.pitch, -player.yaw, 0);
+  if (active === 'aquarium' && Slide.active()) Slide.camera(camera, dt);
   if (fly.t >= 0) flyFrame(dt);   // 7 Dec (late evening): the first-visit flight in to the garden gate
   { const lv = active === 'boutique' && Lotus.view();   // 7 Dec (night): the lotus falls – step back and look down so you see it crack
     if (lv) { let dx = player.x - lv.x, dz = player.z - lv.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
@@ -1590,7 +1594,7 @@ function frame() {
     const here = d.level === hall.level && !hall.onStair, dist = Math.hypot(player.x - d.x, player.z - d.z);
     if ((d.lift && Lift.inCabin(player.x, player.z)) || (d.lift2 && Lift.inCabinUp(player.x, player.z))) continue;   // in the lift, the lift decides
     if (here && wallDist(d) < 1.9 && alongDist(d) < d.w / 2 + 0.25) d.target = 1;
-    else if (d.target && dist > 4.2 && !(d.lift && Lift.inCabin(player.x, player.z)) && !(d.lift2 && Lift.inCabinUp(player.x, player.z))) d.target = 0;
+    else if (d.target && dist > 4.2 && !(d.hold && performance.now() < d.hold) && !(d.lift && Lift.inCabin(player.x, player.z)) && !(d.lift2 && Lift.inCabinUp(player.x, player.z))) d.target = 0;
   }
   if (active === 'garden' && !Heli.busy() && Math.hypot(player.x, player.z - 2.2) < 6.5 && player.z > 0.6 && !doorTarget) doorTarget = 1;   // the front doors too (9 Dec: they open a little earlier, so you never walk into them)
   if (active === 'garden' && boutiqueReady && !hallWarm.busy && hallWarm.n < 2 && renderer.compileAsync && Math.hypot(player.x, player.z - 2.2) < (hallWarm.n ? 12 : 40)) {   // 9 Dec: get the hall's shaders ready before the doors open,
@@ -1746,4 +1750,4 @@ Share.setup();   // 9 Dec: the share button next to the remote
 Remote.quickLinks(document.querySelector('nav.panel'));   // 6 Dec: map, lights, rooms and sound at the bottom
 try { if (localStorage.getItem('stm-manor-night') === '1') { setNight(true); night.cur = night.target; } } catch (e) {}
 window.__lift = { away: Lift.away, leave: Lift.leave };
-window.__manor = { get hallReady() { return boutiqueReady; }, get hallPct() { return boutiqueProgress; }, goState: () => goTo && { x: goTo.x, z: goTo.z, still: goTo.still, path: goTo.path.length }, get busyNow() { return busy; }, GymFun, goAt: (cx, cy) => { const r = canvas.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); offerGo(ray, cx, cy); return goChip.hidden ? null : goChip.dataset.mode; }, BedCurtains, Salon, Cushions, Speaker, CeilHatch, Portal, Furn, Closet, Hatch, fly, startFly: d => { try { localStorage.removeItem(FLY_KEY); } catch (e) {} return startFly(d); }, Music, SpaPool, Lotus, garden, Sled, Cards, Kitchen, Deco, Jet, Mailbox, SpaceLift, findPath, standOk, lineOk, hallState: () => ({ ...hall }), goTest: (x, z) => { const path = findPath(x, z); goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; return path; }, Car, Houses, Hay, Advice, Wonder, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; }, get root() { return SCENES[active] && (SCENES[active].scene || SCENES[active]); } };
+window.__manor = { hatch: () => { busy = true; player.x = Hatch.AT.x; player.z = Hatch.AT.z; hatchFall = { t: 0, down: true }; }, get fall() { return hatchFall && Object.keys(hatchFall).join(); }, get hallReady() { return boutiqueReady; }, get hallPct() { return boutiqueProgress; }, goState: () => goTo && { x: goTo.x, z: goTo.z, still: goTo.still, path: goTo.path.length }, get busyNow() { return busy; }, GymFun, goAt: (cx, cy) => { const r = canvas.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); offerGo(ray, cx, cy); return goChip.hidden ? null : goChip.dataset.mode; }, BedCurtains, Salon, Cushions, Speaker, CeilHatch, Portal, Furn, Closet, Hatch, fly, startFly: d => { try { localStorage.removeItem(FLY_KEY); } catch (e) {} return startFly(d); }, Music, SpaPool, Lotus, garden, Sled, Cards, Kitchen, Deco, Jet, Mailbox, SpaceLift, findPath, standOk, lineOk, hallState: () => ({ ...hall }), goTest: (x, z) => { const path = findPath(x, z); goTo = { x, z, scene: active, last: { x: player.x, z: player.z }, still: 0, path: path || [{ x, z }] }; return path; }, Car, Houses, Hay, Advice, Wonder, Travel, Kitten, Tfd, Xin, Looks, Wings, Cafe, Flowers, Heli, Doors, jumpTo, colliders, Weather, Curtains, Runner, facadeSpots, Lights, Lift, THREE, boutique, player, hall, camera, doors, clickable, hallDoors, get busy() { return busy; }, get nearDoor() { return nearDoor && nearDoor.name; }, get doorTarget() { return doorTarget; }, get active() { return active; }, get root() { return SCENES[active] && (SCENES[active].scene || SCENES[active]); } };
