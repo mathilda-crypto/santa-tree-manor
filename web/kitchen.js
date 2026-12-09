@@ -4,6 +4,7 @@
 // cabinets with glass-fronted uppers lit from inside, marble worktops and splashback, a range under a brass hood, a sink
 // under the window, and an olive island with a marble top, three boucle stools and three glass pendants.
 import * as THREE from 'three';
+import * as KDoors from './kitchendoors.js';
 import { obstacles } from './siderooms.js';
 import { placer, load as loadSet } from './roomsets.js';
 import * as Lights from './lights.js';
@@ -79,7 +80,7 @@ export function build({ scene, env }) {
       blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor, toneMapped: false, fog: false });
     sc.traverse(o => { if (o.isMesh) { const m = new THREE.Mesh(o.geometry, mat); o.updateWorldMatrix(true, false); m.applyMatrix4(o.matrixWorld); m.renderOrder = 2; m.name = 'KD_Light'; g.add(m); } });
   });   // 6 Dec: the softer bouclé chairs and the trestle oak table (Blender: rooms/kitchen_dining.blend)   // 6 Dec: the fitted kitchen from Mathilda's blockout (Blender: rooms/kitchen_dining.blend): the cabinet run, glazed uppers, the dark island, Drawer 01, the oak threshold
-  fit('Kitchen_Fit', 0, 0, 0).then(o => { if (!o) return; drawer = o.getObjectByName('Drawer_01'); if (drawer) drawerX0 = drawer.position.x; });
+  fit('Kitchen_Fit', 0, 0, 0).then(o => { if (!o) return; drawer = o.getObjectByName('Drawer_01'); if (drawer) drawerX0 = drawer.position.x; KDoors.build(o, env); });   // 9 Dec: every cupboard opens (kitchendoors.js)
   const ob = (x0, x1, z0, z1) => obstacles.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), level: 0 });
 
   const dBulbs = [], iBulbs = [];
@@ -221,14 +222,16 @@ function ovenClick(ray) {   // 7 Dec: open the oven and a cloud of black smoke r
 }
 export function handleClick(ray) {
   { const m = tapClick(ray); if (m) return m; }
+  { const m = KDoors.click(ray); if (m) return m; }
   { const m = ovenClick(ray); if (m) return m; }
   if (!drawer) return null;
   const h = ray.intersectObject(drawer, true)[0]; if (!h || h.distance > 4) return null;
   drawerWant = drawerWant ? 0 : 1; return drawerWant ? 'The drawer slides open' : 'The drawer slides shut';
 }
+export const doorTest = (kind, i) => KDoors.testOpen(kind, i), doorState = () => KDoors.state(), doorDebug = () => KDoors.debug();
 export function drawerState() { return drawer ? { open: drawerK, want: drawerWant } : null; }
 export function tick(t) {
-  { const dt = Math.min(0.05, t - (tick.t || t));
+  { const dt = Math.min(0.05, t - (tick.t || t)); KDoors.tick(dt);
     if (tap.on) tap.water.scale.x = tap.water.scale.z = 1 + 0.12 * Math.sin(t * 40);
     if (tap.spray && tap.spray.visible) { const pos = tap.spray.geometry.attributes.position; let live = 0;
       tap.ps.forEach((q, i) => { if (q.live) { if (q.d > 0) { q.d -= dt; pos.setXYZ(i, q.x, -99, q.z); live++; return; } q.vy -= 9.8 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.y < 0.02) q.live = false; else live++; } pos.setXYZ(i, q.x, q.live ? q.y : -99, q.z); });
