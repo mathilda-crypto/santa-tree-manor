@@ -17,12 +17,12 @@ function build() {
   bubbleMat = new THREE.MeshStandardMaterial({ color: 0xe8fbff, depthTest: true,   /* 7 Dec (evening): hidden behind the glass frames and walls, not drawn over them */ roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.5, emissive: 0x7fd8e4, emissiveIntensity: 0.7, depthWrite: false });
   ringGeo = new THREE.RingGeometry(0.8, 1, 32); ringGeo.rotateX(-Math.PI / 2);
   // the buttons, on a brass post at the pool's corner nearest the gym
-  const r = rect(), px = r.x0 - 0.35, pz = r.z0 + 0.35, brass = new THREE.MeshStandardMaterial({ color: 0xd9b067, metalness: 0.85, roughness: 0.3, emissive: 0x4a3410 });
+  const r = rect(), px = r.x0 - 0.62, pz = r.z0 + 0.3,   /* 9 Dec: a step nearer the glass door, and turned a quarter: the buttons one behind the other as you come in */ brass = new THREE.MeshStandardMaterial({ color: 0xd9b067, metalness: 0.85, roughness: 0.3, emissive: 0x4a3410 });
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.0, 12), brass); post.position.set(px, POOL.y - 0.5 + 0.5, pz); POOL.scene.add(post);
-  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.05, 0.16), brass); plate.position.set(px, POOL.y + 0.02, pz); POOL.scene.add(plate);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.26), brass); plate.position.set(px, POOL.y + 0.02, pz); POOL.scene.add(plate);
   for (const [dx, col, on] of [[-0.06, 0x18c040, true], [0.06, 0xd01818, false]]) {
     const b = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.04, 20), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.6, roughness: 0.3 }));
-    b.position.set(px + dx, POOL.y + 0.06, pz); b.userData.poolBtn = on; POOL.scene.add(b); S.btn.push(b);
+    b.position.set(px, POOL.y + 0.06, pz + dx); b.userData.poolBtn = on; POOL.scene.add(b); S.btn.push(b);
   }
 }
 function splash(x, z, n = 70, up = 2.6) {
