@@ -8,7 +8,8 @@ import * as THREE from 'three';
 import * as LibCab from './libcab.js';
 import * as Advice from './advice.js';
 import * as Wonder from './wonderland.js';
-import { chesterfield } from './chesterfield.js';   // 7 Dec: Chesterfield club chairs
+import { chesterfield } from './chesterfield.js';
+import * as Cushions from './cushions.js';   // 7 Dec: Chesterfield club chairs
 import * as Piano from './piano.js';   // 7 Dec: the grand piano in the library   // 7 Dec: the Alice page wall in the library   // 7 Dec: the Worst Advise AI laptop and the Be Kind poster
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
@@ -21,6 +22,7 @@ import * as Wings from './siderooms.js';
 
 let sfp = null, fire = [], fireLight = null, glowMat = null, fireOn = true, ember = null;
 export const floorMats = {};
+export const chairs = [];   // 9 Dec: the four Chesterfields, moved by furniture.js
 function tex(w, h, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t;
@@ -103,8 +105,9 @@ export function build({ scene, env }) {
   })();
 
   // ---- furniture builders (local: front of the piece towards +z)
-  const sofa = (x, z, ry, w, mat = M.linen, pillows = []) => put(w > 2.55 ? 'Linen_Sofa_Long' : 'Linen_Sofa', x, 0, z, ry, 1, { cover: mat, pillowA: pillows[0] && pillows[0][1], pillowB: pillows[1] && pillows[1][1] });
-  const armchair = (x, z, ry, mat) => { const c = chesterfield(mat === M.green ? 0x2c5a3a : 0x9a2a22, env); c.position.set(x, 0, z); c.rotation.y = ry; c.scale.setScalar(0.92); g.add(c); return c; };   // 7 Dec: cosy leather Chesterfields instead of the wooden armchairs
+  const sofa = (x, z, ry, w, mat = M.linen, pillows = []) => put(w > 2.55 ? 'Linen_Sofa_Long' : 'Linen_Sofa', x, 0, z, ry, 1, { cover: mat, pillowA: pillows[0] && pillows[0][1], pillowB: pillows[1] && pillows[1][1] })
+    .then(o => { if (o) { const pm = pillows.map(p => p[1]), ms = []; o.traverse(m => { if (m.isMesh && pm.includes(m.material)) ms.push(m); }); Cushions.lift(g, o, ms, 0, w / 2 - 0.3); } return o; });   // 9 Dec: the cushions can be moved (cushions.js)
+  const armchair = (x, z, ry, mat, name) => { const c = chesterfield(mat === M.green ? 0x2c5a3a : 0x9a2a22, env); c.position.set(x, 0, z); c.rotation.y = ry; c.scale.setScalar(0.92); g.add(c); chairs.push({ o: c, name, def: { x, z, r: ry } }); return c; };   // 9 Dec: they can be moved like the hall furniture (drag; double-click turns)   // 7 Dec: cosy leather Chesterfields instead of the wooden armchairs
   const coffeeTable = (x, z, w, d) => { put(w > 1.6 ? 'Coffee_Table' : 'Coffee_Table_Small', x, 0, z); ob(x - w / 2, x + w / 2, z - d / 2, z + d / 2); };
   const candle = (x, y, z, h = 0.22, brass = true) => { if (brass) { cyl(M.brass, 0.035, 0.045, 0.02, x, y + 0.01, z, 14); cyl(M.brass, 0.012, 0.012, 0.12, x, y + 0.08, z, 8); cyl(M.brass, 0.025, 0.02, 0.02, x, y + 0.15, z, 12); y += 0.16; }
     cyl(M.white, 0.012, 0.012, h, x, y + h / 2, z, 10); const f = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), M.candle); f.scale.y = 1.8; f.position.set(x, y + h + 0.02, z); g.add(f); };
@@ -134,9 +137,9 @@ export function build({ scene, env }) {
   sofa(15.3, 3.65, Math.PI, 2.5, M.linen, [[-0.8, M.red], [0.8, M.green]]); ob(14.0, 16.6, 3.15, 4.15);
   sofa(15.3, 0.15, 0, 2.5, M.linen, [[-0.8, M.plaid], [0.8, M.red]]); ob(14.0, 16.6, -0.35, 0.65);
   coffeeTable(15.3, 1.9, 1.7, 0.95);
-  armchair(12.9, 2.75, Math.PI / 2 + 0.25, M.red); ob(12.5, 13.3, 2.35, 3.15);
-  armchair(12.9, 1.05, Math.PI / 2 - 0.25, M.red); ob(12.5, 13.3, 0.65, 1.45);
-  { const th = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.6, 0.03), M.plaid); th.position.set(12.62, 0.72, 2.85); th.rotation.set(0, Math.PI / 2 + 0.25, -0.2); g.add(th); }
+  const fireChair = armchair(12.9, 2.75, Math.PI / 2 + 0.25, M.red, 'red armchair by the window');
+  armchair(12.9, 1.05, Math.PI / 2 - 0.25, M.red, 'red armchair by the fire');
+  { const th = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.6, 0.03), M.plaid); th.position.set(12.62, 0.72, 2.85); th.rotation.set(0, Math.PI / 2 + 0.25, -0.2); g.add(th); fireChair.attach(th); }   // the throw moves with its chair
   // on the coffee table: a bowl of nuts, a vase of red amaryllis, candles, books
   cyl(M.walnutD, 0.16, 0.1, 0.07, 15.0, 0.5, 1.8, 20); for (let i = 0; i < 9; i++) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), L(0x8a5a30, 0x3a2410)); n.position.set(15.0 + Math.cos(i) * 0.07, 0.54, 1.8 + Math.sin(i) * 0.07); g.add(n); }
   candle(15.85, 0.465, 1.75); candle(15.95, 0.465, 1.85); votive(15.4, 0.465, 1.6);
@@ -182,8 +185,8 @@ export function build({ scene, env }) {
   sofa(14, -10.45, 0, 2.6, M.linen, [[-0.85, L(0xffffff, 0x3a2a2a, { map: knit('#5a4a3a') })], [0.85, M.red]]); ob(12.65, 15.35, -10.95, -9.95);
   { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.9), M.plaid); pl.position.set(14.9, 0.47, -10.3); pl.rotation.set(-0.08, 0.15, 0.04); g.add(pl); }   // 7 Dec: the plaid lies on the seat, no longer floating
   coffeeTable(14, -8.6, 1.5, 0.75);
-  armchair(12.5, -7.85, Math.PI / 2 + 0.35, M.red); ob(12.1, 12.9, -8.25, -7.45);   // 7 Dec: a step away from the piano bench
-  armchair(15.8, -8.4, -Math.PI / 2 - 0.35, M.green); ob(15.4, 16.2, -8.8, -8.0);
+  armchair(12.5, -7.85, Math.PI / 2 + 0.35, M.red, 'red library armchair');   // 7 Dec: a step away from the piano bench
+  armchair(15.8, -8.4, -Math.PI / 2 - 0.35, M.green, 'green library armchair');
   // 7 Dec: the plant on the coffee table gave way to a flower arrangement you can change (flowers.js)
   candle(14.15, 0.465, -8.65, 0.22); candle(14.28, 0.465, -8.55, 0.2); votive(14.0, 0.465, -8.45);
   box(M.red, 0.24, 0.04, 0.17, 14.45, 0.485, -8.6); box(M.green, 0.22, 0.04, 0.16, 14.45, 0.525, -8.6);
