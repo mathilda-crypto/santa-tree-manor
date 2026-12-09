@@ -22,7 +22,7 @@ import * as Wings from './siderooms.js';
 
 let sfp = null, fire = [], fireLight = null, glowMat = null, fireOn = true, ember = null;
 export const floorMats = {};
-export const chairs = [];   // 9 Dec: the four Chesterfields, moved by furniture.js
+export const chairs = [], tables = [];   // 9 Dec: the four Chesterfields, moved by furniture.js
 function tex(w, h, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t;
@@ -113,8 +113,8 @@ export function build({ scene, env }) {
     cyl(M.white, 0.012, 0.012, h, x, y + h / 2, z, 10); const f = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), M.candle); f.scale.y = 1.8; f.position.set(x, y + h + 0.02, z); g.add(f); };
   const votive = (x, y, z) => { cyl(M.glass, 0.04, 0.04, 0.08, x, y + 0.04, z, 14); cyl(M.candle, 0.018, 0.018, 0.02, x, y + 0.03, z, 10); };
   const amaryllis = () => {};   // 7 Dec: the amaryllis are gone: flowers.js puts the balcony's arrangements in their places, and you can change them
-  const tableLamp = (x, y, z) => { put('Table_Lamp', x, y, z); const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), M.glow); bulb.position.set(x, y + 0.45, z); g.add(bulb); return bulb; };
-  const sideTable = (x, z) => { put('Side_Table', x, 0, z); ob(x - 0.3, x + 0.3, z - 0.3, z + 0.3); };
+  const tableLamp = (x, y, z, on = null) => { put('Table_Lamp', x, y, z).then(o => { if (o && on) on.attach(o); }); const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), M.glow); bulb.position.set(x, y + 0.45, z); g.add(bulb); if (on) on.attach(bulb); return bulb; };   // on: the side table it stands on, so it moves with it
+  const sideTable = (x, z, name) => { const t = new THREE.Group(); t.position.set(x, 0, z); g.add(t); put('Side_Table', x, 0, z).then(o => { if (o) t.attach(o); }); tables.push({ o: t, name, def: { x, z, r: 0 } }); return t; };   // 9 Dec: the side tables can be moved (furniture.js); what stands on them goes with them
   const rug = (m, x, z, w, d) => {   // 7 Dec: a white shaggy rug with a long, thick pile: a soft base and twelve shells of fibre tips above it
     const base = new THREE.Mesh(new THREE.PlaneGeometry(w, d), shag.base); base.rotation.x = -Math.PI / 2; base.position.set(x, 0.006, z); g.add(base);
     for (let i = 1; i <= 12; i++) { const k = i / 12, sh = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.06 * k, d + 0.06 * k), shag.layer(k)); sh.rotation.x = -Math.PI / 2; sh.position.set(x + Math.sin(i) * 0.004, 0.006 + k * 0.045, z + Math.cos(i * 1.3) * 0.004); g.add(sh); }
@@ -166,7 +166,7 @@ export function build({ scene, env }) {
   }
   // amaryllis and votives on the window sills, a table lamp on a side table by the window
   for (const dx of [-2.7, 2.7]) { amaryllis(14 + dx, 0.8, 5.8 - 0.12, dx > 0); votive(14 + dx - 0.35, 0.8, 5.8 - 0.12); votive(14 + dx + 0.35, 0.8, 5.8 - 0.12); }
-  sideTable(17.6, 0.15); const salonLamp = tableLamp(17.6, 0.62, 0.15);
+  const salonLamp = tableLamp(17.6, 0.62, 0.15, sideTable(17.6, 0.15, 'side table with the lamp'));
 
   // ================================================================ the library (back room, z -11.4..-2.2)
   rug(M.rug2, 14, -7.9, 5.0, 3.6);
@@ -190,8 +190,8 @@ export function build({ scene, env }) {
   // 7 Dec: the plant on the coffee table gave way to a flower arrangement you can change (flowers.js)
   candle(14.15, 0.465, -8.65, 0.22); candle(14.28, 0.465, -8.55, 0.2); votive(14.0, 0.465, -8.45);
   box(M.red, 0.24, 0.04, 0.17, 14.45, 0.485, -8.6); box(M.green, 0.22, 0.04, 0.16, 14.45, 0.525, -8.6);
-  sideTable(12.3, -10.55); const libLamp = tableLamp(12.3, 0.62, -10.55);
-  sideTable(15.75, -10.55); amaryllis(15.75, 0.62, -10.55, true);
+  const libLamp = tableLamp(12.3, 0.62, -10.55, sideTable(12.3, -10.55, 'library side table with the lamp'));
+  sideTable(15.75, -10.55, 'library side table with the flowers'); amaryllis(15.75, 0.62, -10.55, true);   // the arrangement on it follows it (flowers.js follow)
   // a brass floor lamp by the red armchair
   { const lx = 16.95, lz = -9.25; put('Floor_Lamp', lx, 0, lz);   // 7 Dec: moved to the green chair, the corner is the piano's now
     const bb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), M.glow); floorBulb = bb; bb.position.set(lx + 0.36, 1.36, lz); g.add(bb); ob(lx - 0.2, lx + 0.2, lz - 0.2, lz + 0.2); }

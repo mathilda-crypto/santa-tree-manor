@@ -444,7 +444,7 @@ function fits(m, x, z, r) {
   return true;
 }
 function pick(ray) {
-  const all = []; movable.forEach(m => m.group.traverse(o => { if (o.isMesh) all.push(o); }));
+  const all = []; movable.forEach(m => m.group.traverse(o => { if (o.isMesh) { if (!o.userData.furniture) o.userData.furniture = m; all.push(o); } }));   /* 9 Dec: parts that arrive later (a lamp loaded after its table) belong to the piece too */
   const h = ray.intersectObjects(all, false)[0];
   return h && h.distance < 12 ? h : null;
 }

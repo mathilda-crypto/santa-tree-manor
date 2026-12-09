@@ -79,7 +79,21 @@ function rebuild() {
   });
 }
 // the original bouquet is a flat picture: keep it turned to the visitor
+// 9 Dec: an arrangement standing on a side table that can be moved goes with it (until you lift the flowers off yourself)
+const follows = [];
+export function follow(x, z, obj) {
+  const i = spots.findIndex(s => Math.abs(s.x - x) < 0.15 && Math.abs(s.z - z) < 0.15); if (i < 0) return;
+  follows.push({ i, obj, ox: spots[i].x - x, oz: spots[i].z - z, px: x, pz: z });
+}
+const _fw = new THREE.Vector3();
+function tickFollows() {
+  for (let k = follows.length - 1; k >= 0; k--) { const f = follows[k], s = spots[f.i]; f.obj.getWorldPosition(_fw);
+    if (Math.abs(_fw.x - f.px) < 1e-4 && Math.abs(_fw.z - f.pz) < 1e-4) continue;
+    if (Math.hypot(s.x - (f.px + f.ox), s.z - (f.pz + f.oz)) > 0.05) { follows.splice(k, 1); continue; }   // moved off the table by hand: it stays where it was put
+    s.x = _fw.x + f.ox; s.z = _fw.z + f.oz; f.px = _fw.x; f.pz = _fw.z; const h = group && group.children[f.i]; if (h) h.position.set(s.x, s.y, s.z); }
+}
 export function tick(camera, eye = 1.65) {
+  tickFollows();
   if (group && carrying !== null) {   // carried: just in front of you, at your feet's height
     const h = group.children[carrying], fx = -Math.sin(camera.rotation.y), fz = -Math.cos(camera.rotation.y);
     if (h) { h.position.set(camera.position.x + fx * 1.0, camera.position.y - eye + 0.35, camera.position.z + fz * 1.0); h.rotation.y = camera.rotation.y; }
