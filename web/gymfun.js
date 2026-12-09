@@ -32,6 +32,16 @@ export function build({ scene, colliders, room, at, plants, yoga }) {
   const g = L.g = ladder(); g.position.set(at.x, 0.5, at.z); g.rotation.y = at.r || 0; scene.add(g);
   addItem(g, KEY, 0.34, true);
   L.plants = plants || [];
+  { // 9 Dec (later): a poster on the wall you face as you come into the gym: "When was the last time?" (Mathilda)
+    const c = document.createElement('canvas'); c.width = 720; c.height = 1000; const g = c.getContext('2d');
+    g.fillStyle = '#f4efe6'; g.fillRect(0, 0, 720, 1000); g.strokeStyle = '#1b1b1b'; g.lineWidth = 6; g.strokeRect(36, 36, 648, 928);
+    g.fillStyle = '#1b1b1b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 128px "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+    ['WHEN', 'WAS THE', 'LAST', 'TIME?'].forEach((t, i) => { g.font = (i === 3 ? '900 150px ' : '800 128px ') + '"Arial Narrow", "Helvetica Neue", Arial, sans-serif'; if (i === 3) g.fillStyle = '#c8202a'; g.fillText(t, 360, 250 + i * 160); });
+    g.fillStyle = '#1b1b1b'; g.fillRect(300, 880, 120, 6);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const p = new THREE.Group(); p.name = 'Gym_Poster'; p.position.set(-23.1, 2.15, -9.66); scene.add(p);
+    p.add(new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.34, 0.03), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.5 })));   // a thin black frame
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.25), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); f.position.z = 0.017; f.material.color.setScalar(0.92); p.add(f); }
   for (const t of [4000, 15000, 30000]) setTimeout(() => items.forEach(it => it.settle && settle(it)), t);   // once the gym has loaded
 }
 // cut the yoga mat and its block out of the gym's merged meshes, so they can be moved as one
