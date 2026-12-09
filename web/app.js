@@ -67,6 +67,7 @@ import * as Snowballs from './snowballs.js';
 import * as Tickle from './tickle.js';
 import * as BedCurtains from './bedcurtains.js';
 import * as GymFun from './gymfun.js';
+import * as Balls from './balls.js';
 import * as SpaPool from './spapool.js';
 import * as Lights from './lights.js';
 import * as Remote from './remote.js';
@@ -224,7 +225,7 @@ const { doors, spots: facadeSpots } = buildFacade(garden, { std, glow, rect, cir
 Cafe.gates(facadeSpots.parasol).forEach(c => colliders.push(c));
 Fear.sign(garden); for (const sx of [-1.65, 1.65]) circ(Fear.SIGN.x + sx, Fear.SIGN.z, 0.14);   // 7 Dec: the sign to the Wood of Fear, behind the house   // 5 Dec: the café chairs and table move about
 Cottages.build(garden, facadeSpots.wings);
-Houses.build({ scene: garden, wings: facadeSpots.wings, colliders }); Hoop.build({ scene: garden, colliders }); GymFun.build({ scene: garden, colliders, room: { x0: -28.7, x1: -21.2, z0: -9.45, z1: -0.6 }, at: { x: -27.1, z: -8.75, r: 0 } });   // 9 Dec: the gym's step ladder and the dumbbells' red cloud   // 9 Dec: a basketball hoop between the main house and the gym   // 5 Dec: the gym & spa (west) and the stable (east)
+Houses.build({ scene: garden, wings: facadeSpots.wings, colliders }); { const hg = Hoop.build({ scene: garden, colliders }); Balls.build({ scene: garden, hoop: hg, rim: new THREE.Vector3(Hoop.AT.x, 3.05, Hoop.AT.z + 0.99), board: { x: Hoop.AT.x, w: 1.8, y0: 2.62, y1: 3.68, z: Hoop.AT.z + 0.64 }, spots: [[-4.0, 5.25], [-4.4, 4.85], [-3.85, 5.7]], ground: (x, z) => gardenHeight(x, z) }); Balls.onSay(t => { hint.textContent = t; }); }   // 9 Dec: three basketballs by the lantern GymFun.build({ scene: garden, colliders, room: { x0: -28.7, x1: -21.2, z0: -9.45, z1: -0.6 }, at: { x: -27.1, z: -8.75, r: 0 } });   // 9 Dec: the gym's step ladder and the dumbbells' red cloud   // 9 Dec: a basketball hoop between the main house and the gym   // 5 Dec: the gym & spa (west) and the stable (east)
 Hay.build(garden, colliders);   // 7 Dec: the snorting hay pile, front-left in the stable
 // everything of the manor except the front steps; hidden when the garden is drawn behind the hall's open front doors
 const manorParts = garden.children.slice(manorStart).filter(o => !o.userData.keep && new THREE.Box3().setFromObject(o).max.z < 1.35);
@@ -1164,6 +1165,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'boutique' && hall.level === 1) { const msg = Tfd.giftClick(ray); if (msg) { hint.textContent = msg; return; } }   // 8 Dec: the present on the table opens
   if (active === 'boutique' && hall.level === 1) { const msg = Portal.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec (night): the portal in the travel room
   if (active === 'boutique') { const msg = Travel.handleClick(ray); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, h.includes('globe') ? 'tr-globe' : 'tr-pic'); return; } }   // 5 Dec: the globe and the travel pictures
+  if (active === 'garden') { const msg = Balls.click(ray, camera); if (msg) { hint.textContent = msg; return; } }   // 9 Dec: the basketballs
   if (active === 'garden') { const msg = GymFun.click(ray); if (msg) { hint.textContent = msg; return; } }   // 9 Dec: the dumbbells: OMG Heavy!
   if (active === 'garden') { const msg = Hay.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the hay snorts, Peace snorts back
   if (active === 'garden' && !glide) { const t = Tickle.click(ray, player); if (t) { hint.textContent = t.text; if (standOk(player.x, player.z, t.x, t.z)) glide = { x: t.x, z: t.z, yaw: player.yaw, speed: 7 }; return; } }   // 9 Dec: the tickle plant: it folds, you jump back
@@ -1663,6 +1665,7 @@ function frame() {
   Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); Hatch.tick(dt); CeilHatch.tick(dt); if (active === 'boutique') DoorGlow.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); Speaker.tick(dt); LibCab.tick(dt); Advice.tick(dt, camera); Wonder.tick(dt); Piano.tick(dt); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Closet.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Tfd.tick(dt, camera, player.x, player.z, hall.level);
   if (active === 'aquarium') Aqua.tick(dt, player);
   if (active === 'garden') { WishWell.tick(dt); Snowballs.tick(dt); Tickle.tick(dt); GymFun.tick(dt); }
+  Balls.tick(dt, camera, active === 'garden', player);
   SpaPool.tick(dt, player, active === 'garden' && roof.y === null);
   if (active === 'fear') Fear.tick(dt, player, camera);
   if (active === 'boutique') tickCellarGlow(t);
