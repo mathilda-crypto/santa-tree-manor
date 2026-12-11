@@ -14,10 +14,10 @@ function stripes() {   // water streaks running along the tube, with white foam 
 }
 export function build(scene) {
   if (S.g) return; const g = S.g = new THREE.Group(); g.name = 'Water_Slide'; scene.add(g);
-  const pts = [], C = { x: 0, z: 9.0 }, R = 3.3, turns = 1.75, top = 6.0, low = 1.25, N = 60;
+  const pts = [], C = { x: 0, z: 9.0 }, R = 3.3, turns = 1.75, top = 6.0, low = 1.45, N = 60;
   pts.push(new THREE.Vector3(0, top + 0.9, C.z - R - 0.9));   // where you come in, from above
   for (let i = 0; i <= N; i++) { const k = i / N, a = Math.PI + k * turns * Math.PI * 2; pts.push(new THREE.Vector3(Math.sin(a) * R * -1, top - (top - low) * k, C.z + Math.cos(a) * R)); }
-  const last = pts[pts.length - 1]; pts.push(new THREE.Vector3(last.x * 0.4, 0.95, last.z + 2.2), new THREE.Vector3(0, 0.7, last.z + 4.2));
+  const last = pts[pts.length - 1]; pts.push(new THREE.Vector3(last.x * 0.4, 1.3, last.z + 2.2), new THREE.Vector3(0, 1.25, last.z + 4.2));   // 11 Dec: the mouth sits up above the balls, so you can tell it from them
   S.curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.4);
   const tube = new THREE.Mesh(new THREE.TubeGeometry(S.curve, 320, 0.62, 18, false), new THREE.MeshPhysicalMaterial({ color: 0x5fc3ff, transparent: true, opacity: 0.16, roughness: 0.1, metalness: 0, side: THREE.DoubleSide, depthWrite: false, emissive: 0x0a3a66 }));
   tube.renderOrder = 3; g.add(tube);
@@ -26,6 +26,10 @@ export function build(scene) {
   S.water.renderOrder = 4; g.add(S.water);
   for (let i = 0; i <= 12; i++) { const p = S.curve.getPointAt(i / 12), r = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.035, 6, 24), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, emissive: 0x334455 }));   // white rings round the tube
     r.position.copy(p); r.lookAt(S.curve.getPointAt(Math.min(1, i / 12 + 0.01))); g.add(r); }
+  { const e = S.curve.getPointAt(1), d = S.curve.getTangentAt(1);   // a bright rim round the mouth, so it reads as a way in
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.06, 10, 36), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, emissive: 0x6fd0ff, emissiveIntensity: 0.9 }));
+    rim.position.copy(e); rim.lookAt(e.clone().add(d)); g.add(rim);
+    for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, e.y, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })); leg.position.set(e.x + sx * 0.5, e.y / 2 - 0.3, e.z - 0.3); g.add(leg); } }   // on two white legs
   for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), new THREE.MeshStandardMaterial({ color: PAL[i % PAL.length], roughness: 0.35, emissive: new THREE.Color(PAL[i % PAL.length]).multiplyScalar(0.25) }));
     b.visible = false; g.add(b); S.balls.push({ m: b, off: 0.035 + i * 0.022, side: (i % 3 - 1) * 0.22, out: null }); }
 }
