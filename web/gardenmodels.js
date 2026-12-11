@@ -28,13 +28,24 @@ function tune(root, { glass } = {}) {
 const place = (src, parent, x, y, z, s = 1, ry = 0, sy = s) => { const g = src.clone(); g.position.set(x, y, z); g.scale.set(s, sy, s); g.rotation.y = ry; parent.add(g); return g; };
 
 // lanterns: [Vector3 of the glass]; trees: [[x, z, h]]; spots: from buildFacade
-let tallPostMat = null;
+// 11 Dec (later): a tall lantern (Mathilda): the same lamp and the same bell foot as the others, on a longer iron post with a
+// smooth swelling collar halfway up. Built from two copies of the lantern, each cut with a clipping plane (the foot from one,
+// the lamp and its arms from the other), joined by a plain post – so every part keeps the lantern's own shape and iron.
+const FOOT_TOP = 0.3;
+function tallLantern(src, garden, v, ry, onAdded) {
+  const lift = 1.48 * (v.tall - 1);
+  const cut = (g, plane, only) => g.traverse(o => { if (!o.isMesh) return; const iron = /Iron/.test(o.name);
+    if (only && !iron) { o.visible = false; return; } if (iron) { o.material = o.material.clone(); o.material.clippingPlanes = [plane]; } });
+  const foot = place(src, garden, v.x, 0, v.z, 1, ry); cut(foot, new THREE.Plane(new THREE.Vector3(0, -1, 0), FOOT_TOP + 0.005), true); onAdded(foot);   // only the bell foot
+  const top = place(src, garden, v.x, lift, v.z, 1, ry); cut(top, new THREE.Plane(new THREE.Vector3(0, 1, 0), -(lift + FOOT_TOP + 0.02))); onAdded(top);   // the lamp, without its own foot
+  let iron = null; src.traverse(o => { if (!iron && o.isMesh && /Iron/.test(o.name)) iron = o.material; });
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, lift + 0.06, 16), iron); post.position.set(v.x, FOOT_TOP - 0.02 + (lift + 0.06) / 2, v.z); garden.add(post); onAdded(post);
+  const mid = FOOT_TOP + (lift + 0.65) / 2, prof = [];   // the collar: the foot's bell, mirrored, so it swells smoothly up and down
+  for (let i = 0; i <= 24; i++) { const t = i / 24 * 2 - 1, r = 0.04 + 0.05 * Math.pow(Math.cos(t * Math.PI / 2), 2.2); prof.push(new THREE.Vector2(r, t * 0.2)); }
+  const col = new THREE.Mesh(new THREE.LatheGeometry(prof, 24), iron); col.position.set(v.x, mid, v.z); garden.add(col); onAdded(col);
+}
 export function build(garden, { lanterns, glass, trees, spots, rnd, onAdded }) {
-  load('Lantern_Post').then(src => { tune(src, { glass }); for (const v of lanterns) { const lift = v.tall > 1 ? 1.48 * (v.tall - 1) : 0; onAdded(place(src, garden, v.x, lift, v.z, 1, rnd() * 6));   /* 11 Dec (later): a tall lantern keeps the same lamp – it is lifted onto a longer post */
-      if (lift) { const pm = tallPostMat || (tallPostMat = new THREE.MeshStandardMaterial({ color: 0x141416, metalness: 0.55, roughness: 0.45 }));   /* the black iron of the posts */
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, lift + 0.15, 14), pm); post.position.set(v.x, (lift + 0.15) / 2, v.z); post.castShadow = true; garden.add(post); onAdded(post);
-        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.22, 16), pm); foot.position.set(v.x, 0.11, v.z); garden.add(foot); onAdded(foot);
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 8, 16), pm); ring.rotation.x = Math.PI / 2; ring.position.set(v.x, lift * 0.55, v.z); garden.add(ring); onAdded(ring); } } }).catch(e => console.warn('lantern', e));
+  load('Lantern_Post').then(src => { tune(src, { glass }); for (const v of lanterns) { if (v.tall > 1) { tallLantern(src, garden, v, rnd() * 6, onAdded); continue; } onAdded(place(src, garden, v.x, 0, v.z, 1, rnd() * 6)); } }).catch(e => console.warn('lantern', e));
   load('Spruce_Hero').then(src => { tune(src); for (const [x, z, h] of trees) onAdded(place(src, garden, x, 0, z, h, rnd() * 6)); }).catch(e => console.warn('spruce', e));
   load('Garden_Urn').then(src => { tune(src); for (const u of spots.urns) onAdded(place(src, garden, u.x, u.y, u.z, u.s, rnd() * 6)); }).catch(e => console.warn('urn', e));
   load('Window_Box').then(src => { tune(src); for (const b of spots.boxes) onAdded(place(src, garden, b.x, b.y, b.z, 1, b.ry || 0)); }).catch(e => console.warn('box', e));

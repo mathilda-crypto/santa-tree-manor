@@ -128,7 +128,7 @@ function fail(msg) { const e = $('#err'); e.hidden = false; e.textContent = msg;
 // ---------------------------------------------------------------- renderer
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: !Comfort.touch, powerPreference: 'high-performance' });   /* 8 Dec: no multisampled back buffer on phones – the picture goes through the composer anyway, and it saves memory */
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !Comfort.touch, powerPreference: 'high-performance' }); renderer.localClippingEnabled = true;   /* 11 Dec: the tall lanterns are cut from two copies */   /* 8 Dec: no multisampled back buffer on phones – the picture goes through the composer anyway, and it saves memory */
 } catch (e) { fail('This walkthrough needs WebGL. Try another browser or device.'); throw e; }
 let DPR = Math.min(window.devicePixelRatio || 1, 1.5);
 renderer.setPixelRatio(DPR);
