@@ -67,18 +67,19 @@ function sparkTex() { const c = document.createElement('canvas'); c.width = c.he
 function words() {
   const scene = P.g && P.g.parent; if (!scene) return;
   if (say) { scene.remove(say.g); say = null; }
-  const g = new THREE.Group(); g.position.set(AT.x, 1.25, AT.z); scene.add(g);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: wordsTex(), transparent: true, depthWrite: false, toneMapped: false })); sp.scale.set(2.9, 0.57, 1); g.add(sp);
+  const g = new THREE.Group(); g.position.set(AT.x, 0.98, AT.z); g.scale.setScalar(0.3); scene.add(g);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: wordsTex(), transparent: true, depthWrite: false, depthTest: false, toneMapped: false })); sp.scale.set(2.9, 0.57, 1); sp.renderOrder = 999;   /* in front of the leaves */ g.add(sp);
   const N = 70, pos = new Float32Array(N * 3), seeds = [];
   for (let i = 0; i < N; i++) { const x = (Math.random() - 0.5) * 2.3, y = (Math.random() - 0.5) * 0.4; pos.set([x, y, (Math.random() - 0.5) * 0.2], i * 3); seeds.push({ x, y, vx: (Math.random() - 0.5) * 0.3, vy: 0.15 + Math.random() * 0.35, ph: Math.random() * 6 }); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: sparkTex(), size: 0.09, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); g.add(pts);
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: sparkTex(), size: 0.09, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, depthTest: false })); pts.renderOrder = 1000; g.add(pts);
   say = { g, sp, pts, seeds, t: 0 };
 }
 export function tick(dt) {
   if (P.mixer && P.busy > 0) { P.mixer.update(dt); P.busy -= dt; }
   if (say) { const s = say; s.t += dt; const k = s.t / 4.6;   /* a second longer */
-    s.g.position.y = 1.25 + s.t * 0.22;   // drifting up
+    const grow = Math.min(1, Math.max(0, (s.t - 0.95) / 0.85)), ge = grow * grow * (3 - 2 * grow);   /* 11 Dec (later): small by the leaves while you are close, growing as you jump back */
+    s.g.scale.setScalar(0.3 + 0.7 * ge); s.g.position.y = 0.98 + 0.27 * ge + s.t * 0.2;   // drifting up
     s.sp.material.opacity = k < 0.08 ? k / 0.08 : Math.max(0, 1 - Math.max(0, k - 0.6) / 0.4);
     const p = s.pts.geometry.attributes.position; s.seeds.forEach((d, i) => { p.setXYZ(i, d.x + d.vx * s.t, d.y + d.vy * s.t * (0.4 + k), p.getZ(i)); }); p.needsUpdate = true;
     s.pts.material.opacity = Math.min(1, s.t * 4) * Math.max(0, 1 - k * 0.9) * (0.65 + 0.35 * Math.sin(s.t * 18));   // glittering
