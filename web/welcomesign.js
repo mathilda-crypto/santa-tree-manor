@@ -1,7 +1,7 @@
 // 11 Dec: a hanging welcome sign across the path from Santa's mailbox (Mathilda): red enamel like the mailbox, white lettering:
 // "Welcome to Santa's house" and, under it, "Stockholm, Sweden". It hangs on two chains from the arm of a red post and sways a little.
 import * as THREE from 'three';
-export const AT = { x: -2.6, z: 27.5 };   // mirrors the mailbox (2.3, 27.5) on the left of the path, between two lanterns
+export const AT = { x: -2.6, z: 30 };   // 11 Dec: where the left lantern at z 30 stood   // mirrors the mailbox (2.3, 27.5) on the left of the path, between two lanterns
 let board = null, t = 0;
 function face() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');

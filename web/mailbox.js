@@ -8,7 +8,7 @@ import { MeshoptDecoder } from './lib/meshopt_decoder_reference.js';
 import * as Music from './music.js';
 import { showFlyer } from './jet.js';
 
-export const AT = { x: 2.3, z: 27.5, ry: -1.07, s: 1 };   // 6 Dec: in the line of lanterns on the right of the path, between two of them, turned to the path and the gate   // right of the path, in front of the lantern, turned a little towards the gate
+export const AT = { x: 2.3, z: 30, ry: -1.07, s: 1 };   // 11 Dec: in the place of the lantern pair at z 30   // 6 Dec: in the line of lanterns on the right of the path, between two of them, turned to the path and the gate   // right of the path, in front of the lantern, turned a little towards the gate
 const DROP = 1.6, CLIP = 3.4, FLAG = 0.5;   // seconds: the letter floats down, slides in, the flag goes up
 const BELIEVE = {   // Ipsos Holiday Season Poll, December 2022 (US adults); five-year-olds: Woolley et al., Journal of Cognition and Development 2011
   en: ['1 in 5 adults', 'still say they believe in Santa Claus.', 'And 83% of five-year-olds say Santa is real.'],

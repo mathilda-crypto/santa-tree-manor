@@ -242,7 +242,7 @@ const lampGlass = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.55
 function lantern(x, z) {   // 5 Dec: the iron lantern itself is the Blender model (gardenmodels.js)
   colliders.push({ x, z, r: 0.25, post: true }); lanterns.push(new THREE.Vector3(x, 1.48, z));   /* 11 Dec: a slim post – the Snowcrawler may pass closer */
 }
-for (let z = 5; z <= 38; z += 5) { lantern(-2.3, z); lantern(2.3, z); }
+for (let z = 5; z <= 38; z += 5) { if (z === 30) continue; lantern(-2.3, z); lantern(2.3, z); }   /* 11 Dec: the pair at z 30 made way for the mailbox and the welcome sign (Mathilda) */
 // 7 Dec: a glade opens off the garden behind the decorated spruce, past the bulbs, to the wishing well at its end
 const WELL = { x: -31, z: 40 }, GLADE_A = { x: -12, z: 30.5 };
 function inGlade(x, z, pad = 0) {
