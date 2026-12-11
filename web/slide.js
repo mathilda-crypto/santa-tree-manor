@@ -3,7 +3,7 @@
 // the ball pit. Built in code; the camera rides the tube (ride/camera), app.js hands back the walk when it is over.
 import * as THREE from 'three';
 import * as Music from './music.js';
-const S = { g: null, curve: null, water: null, balls: [], t: -1, dur: 6.2, sound: null };
+const S = { g: null, curve: null, water: null, balls: [], t: -1, dur: 6.2, sound: null, up: false };
 const PAL = [0xff5a5a, 0xffd23f, 0x3fb6ff, 0x6ee26e, 0xff8ad8, 0xffa040];
 function stripes() {   // water streaks running along the tube, with white foam bands that rush towards you
   const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d');
@@ -31,6 +31,10 @@ export function build(scene) {
 }
 export const end = () => S.curve ? S.curve.getPointAt(1) : new THREE.Vector3(0, 0.7, 16);
 export const active = () => S.t >= 0;
+// 11 Dec: you can crawl back up it from the ball pit: about five seconds on hands and knees, up and round, and out through the hatch
+export function nearExit(x, z) { if (!S.curve) return false; const e = S.curve.getPointAt(1); return Math.hypot(x - e.x, z - e.z) < 2.2; }
+export const upProgress = () => S.up && S.t >= 0 ? S.t / 5 : (S.t < 0 ? 1 : 0);
+export function crawl() { if (!S.curve) return false; S.t = 0; S.up = true; S.balls.forEach(b => b.m.visible = false); return true; }
 export function ride() {
   if (!S.curve) return false; S.t = 0; S.balls.forEach(b => { b.m.visible = true; b.out = null; });
   const s = Music.sfx(S.dur + 1); if (s) {   // the rush of water, rising, and a splash at the end
@@ -44,7 +48,17 @@ const _p = new THREE.Vector3(), _a = new THREE.Vector3(), _u = new THREE.Vector3
 const ease = k => k < 0.12 ? 0.5 * k * k / 0.12 : 0.06 + (k - 0.12) * (0.94 / 0.88) * (0.85 + 0.15 * k);   // a slow start, then faster
 // every frame of the ride: returns false when it is over
 export function camera(cam, dt) {
-  if (S.t < 0) return false; S.t += dt; const k = Math.min(1, S.t / S.dur), u = Math.min(0.999, ease(k));
+  if (S.t < 0) return false;
+  if (S.up) {   // crawling up: slow and steady, with a bob for each hand and knee
+    S.t += dt; const k = Math.min(1, S.t / 5), u = Math.max(0.001, 1 - (k * k * (3 - 2 * k)) * 0.999);
+    S.water.material.map.offset.x += dt * 0.6;
+    S.curve.getPointAt(u, _p); S.curve.getPointAt(Math.max(0, u - 0.03), _a);
+    const bob = Math.abs(Math.sin(S.t * 7)) * 0.05;
+    cam.position.copy(_p).add(new THREE.Vector3(0, 0.08 + bob, 0)); cam.up.set(Math.sin(S.t * 3.5) * 0.05, 1, 0).normalize(); cam.lookAt(_a.x, _a.y + 0.12, _a.z); cam.up.set(0, 1, 0);
+    if (k >= 1) { S.t = -1; S.up = false; return false; }
+    return true;
+  }
+  S.t += dt; const k = Math.min(1, S.t / S.dur), u = Math.min(0.999, ease(k));
   S.water.material.map.offset.x -= dt * 3.5;
   S.curve.getPointAt(u, _p); S.curve.getPointAt(Math.min(1, u + 0.035), _a);
   const bank = Math.sin(u * 40) * 0.08;   // a little sway from side to side

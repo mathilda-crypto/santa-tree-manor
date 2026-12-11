@@ -239,7 +239,7 @@ const manorParts = garden.children.slice(manorStart).filter(o => !o.userData.kee
 const lanterns = [];
 const lampGlass = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.55, 0.06) }) /* 5 Dec: warm amber, saturated so it stays amber after tone mapping */, postMat = std(P.metal, { roughness: 0.6 });
 function lantern(x, z) {   // 5 Dec: the iron lantern itself is the Blender model (gardenmodels.js)
-  circ(x, z, 0.25); lanterns.push(new THREE.Vector3(x, 1.48, z));
+  colliders.push({ x, z, r: 0.25, post: true }); lanterns.push(new THREE.Vector3(x, 1.48, z));   /* 11 Dec: a slim post – the Snowcrawler may pass closer */
 }
 for (let z = 5; z <= 38; z += 5) { lantern(-2.3, z); lantern(2.3, z); }
 // 7 Dec: a glade opens off the garden behind the decorated spruce, past the bulbs, to the wishing well at its end
@@ -314,7 +314,7 @@ for (const f of GardenFacts.LIST) { Bulbs.add(garden, { x: f.x, z: f.z, where: '
 circ(RoomFacts.FOREST_AT.x, RoomFacts.FOREST_AT.z, 0.25);   // 6 Dec (evening): the forest flyer's bulb
 Glitter.build(garden, [...deco.map(([x, z, h]) => [x, z, h, 70]), ...forest.filter(([x, z]) => Math.hypot(x, z + 6) < 62).map(([x, z, h]) => [x, z, h, 30])]);
 Pump.build(garden, { collide: (x, z, r) => circ(x, z, r), say: m => { hint.textContent = m; } });
-Mailbox.build(garden, { collide: (x, z, r) => circ(x, z, r) }); WelcomeSign.build(garden, (x, z, r) => circ(x, z, r));   // 6 Dec: Santa's mailbox by the gate
+Mailbox.build(garden, { collide: (x, z, r) => circ(x, z, r) }); WelcomeSign.build(garden, (x, z, r) => colliders.push({ x, z, r, post: true }));   // 6 Dec: Santa's mailbox by the gate
 // 6 Dec: name plates by the Snowcrawler's carport and the Airspeeder's pad (the Falcon's is in the hangar)
 { const pg = Names.plate(garden, 'car', Car.PORT.x + 3.4, Car.PORT.z, Math.PI / 2, -0.016); const [post, foot, board, rim] = pg.children;   // 6 Dec: hangs from the carport's front edge, 1.8 times bigger
   post.visible = foot.visible = false; board.rotation.x = rim.rotation.x = 0; rim.position.set(0, 1.12, -0.02); pg.scale.setScalar(1.8);
@@ -399,7 +399,7 @@ const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ map: flake, si
 snow.frustumCulled = false; garden.add(snow);
 Valley.build(garden, { pad: Heli.PAD, clear: (x, z) => Car.routeDist(x, z) < 14 || Jet.clears(x, z, 20) });
 Jet.build(garden, { say: m => { hint.textContent = m; }, fade: fn => fadeTo(fn), flash: () => { fadeEl.style.background = '#000'; fadeEl.style.opacity = 0.85; setTimeout(() => { fadeEl.style.opacity = 0; }, 250); }, onSpace: k => { spaceK = k; }, onHome: () => atGate() });   /* 8 Dec: Take me home ends at the garden gate */
-Car.setup({ scene: garden, env: null, floor: (x, z) => gardenHeight(x, z), gardenOk: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 1.5 && !blocked(x, z, colliders, 0.95), gardenEnd: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 0.8 && !blocked(x, z, colliders, 0.45), say: m => { hint.textContent = m; },
+Car.setup({ scene: garden, env: null, floor: (x, z) => gardenHeight(x, z), gardenOk: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 1.5 && !blocked(x, z, colliders, 0.95, 0.55), gardenEnd: (x, z) => Math.hypot(x, z + 6) <= FOREST_R - 0.8 && !blocked(x, z, colliders, 0.45), say: m => { hint.textContent = m; },
   fade: (fn, msg) => fadeTo(fn, msg), onDone: btn => { if (btn) return atGate(); player.x = Car.PORT.x + 4.6; player.z = Car.PORT.z + 2.2; player.yaw = -2.0; player.pitch = -0.05; } });
 let sledCols_ = null; const sledCols = () => sledCols_ || (sledCols_ = colliders.filter(c => !(c.r !== undefined && Math.hypot(c.x - Sled.PARK.x, c.z - Sled.PARK.z) < 1.6)));   // (not the sled's own spot)
 Sled.setup({ scene: garden, groundMat, trees: allTrees, bend: [imG, imS], routeDist: (x, z) => Car.routeDist(x, z), blocked: (x, z) => (x > Car.PORT.x - 3.7 && x < Car.PORT.x + 3.7 && z > Car.PORT.z - 2.5 && z < Car.PORT.z + 2.5) || blocked(x, z, sledCols(), 0.7),   /* 6 Dec (evening): and round the carport, not through the car */ say: m => { hint.textContent = m; },   // 6 Dec: Valkyrie
@@ -712,7 +712,7 @@ function hallFloor() {
 const SCENES = {
   garden: { scene: garden, exposure: 0.95, bloom: 0.38, eye: 1.7, speed: 4.2,
     jumps: { 'The Gratitude Well': [-23.0, 36.0, -2.03], 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'The carport': [-15.7, 19.5, -1.25], 'Valkyrie': [11.2, 28.6, 0.5], 'The Gulfstream': [-60, 16, -0.28], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, -1.1, 0], 'The east side house': [23.1, -1.1, 0], 'The helipad': [17.5, 17.6, Math.PI / 2] } },
-  aquarium: { scene: Aqua.build(), exposure: 1.0, bloom: 0.55, eye: 1.6, speed: 2.6, jumps: { 'The aquarium ball pit': [0, -3.6, Math.PI] } },
+  aquarium: { scene: (() => { const sc = Aqua.build(); Slide.build(sc); return sc; })(),   /* 11 Dec: the slide is there however you come in */ exposure: 1.0, bloom: 0.55, eye: 1.6, speed: 2.6, jumps: { 'The aquarium ball pit': [0, -3.6, Math.PI] } },
   fear: { scene: Fear.build(), exposure: 1.0, bloom: 0.3, eye: 1.65, speed: 2.2, jumps: {} },   // 7 Dec: the Wood of Fear
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
     jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.3, 3.2, 1.43, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
@@ -983,6 +983,7 @@ function doAction() {
   else if (k === 'books') Furn.chooseBook();
   else if (k === 'heli') Heli.start();
   else if (k === 'car') Car.start();
+  else if (k === 'slide-up') { if (Slide.crawl()) { busy = true; hatchFall = { crawl: true }; fallDy = 0; hint.textContent = 'Up you go, round and round…'; } }   /* 11 Dec: back up to the dining room */
   else if (k === 'sled') Sled.start();
   else if (k === 'jet') Jet.board();
   else if (k === 'pump') Pump.pump();
@@ -1302,9 +1303,9 @@ function goStep(dt, sp) {
   return true;
 }
 // ---------------------------------------------------------------- movement + collision
-function blocked(x, z, list, pad = 0.3) {
+function blocked(x, z, list, pad = 0.3, postPad = pad) {   /* 11 Dec: postPad – slim posts (lanterns, the welcome sign) need less room round the car */
   for (const c of list) {
-    if (c.r !== undefined) { if (Math.hypot(x - c.x, z - c.z) < c.r + pad) return true; }
+    if (c.r !== undefined) { if (Math.hypot(x - c.x, z - c.z) < c.r + (c.post ? Math.min(pad, postPad) : pad)) return true; }
     else if (x > c.x0 - pad && x < c.x1 + pad && z > c.z0 - pad && z < c.z1 + pad) return true;
   }
   return false;
@@ -1473,6 +1474,8 @@ function frame() {
       fallDy = Math.max(-1.45, -4.9 * tt * tt);   /* to just above the floor, looking into the black */
       if (tt > 0.35 && !hatchFall.faded) { hatchFall.faded = true;
         fadeTo(() => { setScene('aquarium', 0, 6, Math.PI); Hatch.close(); Aqua.liftDoorsNow(true); Slide.build(Aqua.build()); if (Slide.ride()) { hatchFall = { slide: true }; fallDy = 0; } else { hatchFall = { t: -1.9, land: true }; fallDy = 3.2; } busy = true; }   /* 9 Dec: down the water slide (the old straight drop if it cannot build) */, 'Wheee – down the water slide!', 300); }
+    } else if (hatchFall.crawl) {
+      if (Slide.upProgress() > 0.86 && !hatchFall.out) { hatchFall.out = true; fadeTo(() => { setScene('boutique', Hatch.AT.x, Hatch.AT.z + 0.6, Math.PI); hall.level = 0; hall.onStair = false; hall.basement = false; player.pitch = 0; hatchFall = null; busy = false; }, 'Out through the hatch in the dining room', 250); }
     } else if (hatchFall.slide) {
       if (active !== 'aquarium') { hatchFall = null; busy = false; fallDy = 0; } else if (!Slide.active()) { const e = Slide.end(); player.x = e.x; player.z = e.z; player.yaw = 0; player.pitch = -0.1; hatchFall = { t: Math.sqrt(3.2 / 4.9), land: true }; }   /* out of the tube: the splash */
     } else if (hatchFall.land) {
@@ -1574,6 +1577,7 @@ function frame() {
     if (!busy && player.z < -5.45 && Aqua.doorAt(player.x, player.z)) { aquaSide = Aqua.doorAt(player.x, player.z); leaveAquarium(); }   // 6 Dec: out through either stair door
     else if (!busy && Aqua.atLift(player.x, player.z)) { kind = 'aqua-lift'; label = 'Take the lift (E)'; }
     else if (!busy && Aqua.doorAt(player.x, player.z)) { kind = 'aqua-up'; label = 'Go up the stairs to the hall (E)'; }
+    else if (!busy && Slide.nearExit(player.x, player.z)) { kind = 'slide-up'; label = 'Crawl up the slide (E)'; }   /* 11 Dec */
   } else if (hall.basement) {
     if (!busy && player.z > BASE.end) intoAquarium(player.x < 0 ? -1 : 1);
   } else if (!hall.onStair) {
