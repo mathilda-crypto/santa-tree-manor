@@ -59,7 +59,7 @@ function wordsTex() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 200; const g = c.getContext('2d');
   g.font = 'italic 700 92px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.shadowColor = 'rgba(255,215,120,.95)'; g.shadowBlur = 26; g.fillStyle = '#fff6da'; g.fillText('Tickle me, don’t hit me', 512, 100);
-  g.shadowBlur = 0; const gr = g.createLinearGradient(0, 50, 0, 150); gr.addColorStop(0, '#fff3c4'); gr.addColorStop(0.5, '#e7b84a'); gr.addColorStop(1, '#fff0b8'); g.fillStyle = gr; g.fillText('Tickle me, don’t hit me', 512, 100);
+  g.shadowBlur = 0; g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = 'rgba(70,40,5,.85)'; g.strokeText('Tickle me, don’t hit me', 512, 100);   // 11 Dec (later): a dark edge so it reads against the snow and the sky const gr = g.createLinearGradient(0, 50, 0, 150); gr.addColorStop(0, '#fff3c4'); gr.addColorStop(0.5, '#e7b84a'); gr.addColorStop(1, '#fff0b8'); g.fillStyle = gr; g.fillText('Tickle me, don’t hit me', 512, 100);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function sparkTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,240,1)'); r.addColorStop(0.25, 'rgba(255,220,140,.8)'); r.addColorStop(1, 'rgba(255,200,100,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
@@ -68,7 +68,7 @@ function words() {
   const scene = P.g && P.g.parent; if (!scene) return;
   if (say) { scene.remove(say.g); say = null; }
   const g = new THREE.Group(); g.position.set(AT.x, 1.25, AT.z); scene.add(g);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: wordsTex(), transparent: true, depthWrite: false, toneMapped: false })); sp.scale.set(2.3, 0.45, 1); g.add(sp);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: wordsTex(), transparent: true, depthWrite: false, toneMapped: false })); sp.scale.set(2.9, 0.57, 1); g.add(sp);
   const N = 70, pos = new Float32Array(N * 3), seeds = [];
   for (let i = 0; i < N; i++) { const x = (Math.random() - 0.5) * 2.3, y = (Math.random() - 0.5) * 0.4; pos.set([x, y, (Math.random() - 0.5) * 0.2], i * 3); seeds.push({ x, y, vx: (Math.random() - 0.5) * 0.3, vy: 0.15 + Math.random() * 0.35, ph: Math.random() * 6 }); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -77,9 +77,9 @@ function words() {
 }
 export function tick(dt) {
   if (P.mixer && P.busy > 0) { P.mixer.update(dt); P.busy -= dt; }
-  if (say) { const s = say; s.t += dt; const k = s.t / 3.6;
-    s.g.position.y = 1.25 + s.t * 0.28;   // drifting up
-    s.sp.material.opacity = k < 0.12 ? k / 0.12 : Math.max(0, 1 - Math.max(0, k - 0.45) / 0.55);
+  if (say) { const s = say; s.t += dt; const k = s.t / 4.6;   /* a second longer */
+    s.g.position.y = 1.25 + s.t * 0.22;   // drifting up
+    s.sp.material.opacity = k < 0.08 ? k / 0.08 : Math.max(0, 1 - Math.max(0, k - 0.6) / 0.4);
     const p = s.pts.geometry.attributes.position; s.seeds.forEach((d, i) => { p.setXYZ(i, d.x + d.vx * s.t, d.y + d.vy * s.t * (0.4 + k), p.getZ(i)); }); p.needsUpdate = true;
     s.pts.material.opacity = Math.min(1, s.t * 4) * Math.max(0, 1 - k * 0.9) * (0.65 + 0.35 * Math.sin(s.t * 18));   // glittering
     s.pts.material.size = 0.07 + 0.03 * Math.sin(s.t * 11);
