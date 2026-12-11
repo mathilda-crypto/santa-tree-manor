@@ -18,7 +18,7 @@ function face() {
 }
 export function build(scene, collide) {
   const g = new THREE.Group(); g.name = 'Welcome_Sign'; g.position.set(AT.x, 0, AT.z); g.rotation.y = 0.32;   /* 11 Dec: a little further out, so its sign stays clear of the Snowcrawler on the path */ scene.add(g);   // faces you as you come up from the gate, turned a little to the path
-  const red = new THREE.MeshStandardMaterial({ color: 0x991816, roughness: 0.28, metalness: 0.1, emissive: 0x1a0303 }), trim = new THREE.MeshStandardMaterial({ color: 0x7e140d, roughness: 0.28, metalness: 0.1, emissive: 0x1a0303 });   // 11 Dec: the mailbox's own enamel and trim
+  const red = new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.28, metalness: 0.1, emissive: 0x050505 }), trim = new THREE.MeshStandardMaterial({ color: 0x0b0b0b, roughness: 0.28, metalness: 0.1, emissive: 0x050505 });   // 11 Dec (later): black enamel, like the mailbox now   // 11 Dec: the mailbox's own enamel and trim
   const white = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.5, emissive: 0x222222 }), snow = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, emissive: 0x3a4252 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xe5c57c, metalness: 0.9, roughness: 0.3 });
   const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };

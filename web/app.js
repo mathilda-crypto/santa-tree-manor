@@ -240,7 +240,8 @@ const manorParts = garden.children.slice(manorStart).filter(o => !o.userData.kee
 const lanterns = [];
 const lampGlass = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.55, 0.06) }) /* 5 Dec: warm amber, saturated so it stays amber after tone mapping */, postMat = std(P.metal, { roughness: 0.6 });
 function lantern(x, z) {   // 5 Dec: the iron lantern itself is the Blender model (gardenmodels.js)
-  colliders.push({ x, z, r: 0.25, post: true }); lanterns.push(new THREE.Vector3(x, 1.48, z));   /* 11 Dec: a slim post – the Snowcrawler may pass closer */
+  const tall = z === 35 ? 2 : 1, v = new THREE.Vector3(x, 1.48 * tall, z); v.tall = tall;   /* 11 Dec: the two lanterns just before the mailbox and the welcome sign, at double height (Mathilda) */
+  colliders.push({ x, z, r: 0.25, post: true }); lanterns.push(v);   /* 11 Dec: a slim post – the Snowcrawler may pass closer */
 }
 for (let z = 5; z <= 38; z += 5) { if (z === 30) continue; lantern(-2.3, z); lantern(2.3, z); }   /* 11 Dec: the pair at z 30 made way for the mailbox and the welcome sign (Mathilda) */
 // 7 Dec: a glade opens off the garden behind the decorated spruce, past the bulbs, to the wishing well at its end

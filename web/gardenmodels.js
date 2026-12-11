@@ -29,7 +29,7 @@ const place = (src, parent, x, y, z, s = 1, ry = 0, sy = s) => { const g = src.c
 
 // lanterns: [Vector3 of the glass]; trees: [[x, z, h]]; spots: from buildFacade
 export function build(garden, { lanterns, glass, trees, spots, rnd, onAdded }) {
-  load('Lantern_Post').then(src => { tune(src, { glass }); for (const v of lanterns) onAdded(place(src, garden, v.x, 0, v.z, 1, rnd() * 6)); }).catch(e => console.warn('lantern', e));
+  load('Lantern_Post').then(src => { tune(src, { glass }); for (const v of lanterns) onAdded(place(src, garden, v.x, 0, v.z, 1, rnd() * 6, v.tall || 1));   /* 11 Dec: v.tall – the pair before the mailbox and the sign stands twice as tall */ }).catch(e => console.warn('lantern', e));
   load('Spruce_Hero').then(src => { tune(src); for (const [x, z, h] of trees) onAdded(place(src, garden, x, 0, z, h, rnd() * 6)); }).catch(e => console.warn('spruce', e));
   load('Garden_Urn').then(src => { tune(src); for (const u of spots.urns) onAdded(place(src, garden, u.x, u.y, u.z, u.s, rnd() * 6)); }).catch(e => console.warn('urn', e));
   load('Window_Box').then(src => { tune(src); for (const b of spots.boxes) onAdded(place(src, garden, b.x, b.y, b.z, 1, b.ry || 0)); }).catch(e => console.warn('box', e));

@@ -22,6 +22,17 @@ const BELIEVE = {   // Ipsos Holiday Season Poll, December 2022 (US adults); fiv
 };
 let M = null;
 
+// 11 Dec: the mailbox is black now: its painted front keeps the cream "Santa", the red behind it turns to black enamel
+function blacken(mat) {
+  const tex = mat.map, im = tex && tex.image; if (!im || !im.width) return;
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), a = d.data;
+  for (let i = 0; i < a.length; i += 4) { const r = a[i], g = a[i + 1], b = a[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
+    if (r > g && r > b && sat > 0.2) { const k = Math.min(1, (sat - 0.2) / 0.25), v = (0.3 * r + 0.59 * g + 0.11 * b) * 0.22; a[i] = r + (v - r) * k; a[i + 1] = g + (v - g) * k; a[i + 2] = b + (v - b) * k; } }
+  x.putImageData(d, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.flipY = tex.flipY; t.colorSpace = tex.colorSpace; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.channel = tex.channel; t.anisotropy = tex.anisotropy;
+  mat.map = t; mat.color.setHex(0xffffff); mat.needsUpdate = true;
+}
 export function build(scene, opts = {}) {
   const g = new THREE.Group(); g.name = 'SantaMailbox'; g.position.set(AT.x, 0, AT.z); g.rotation.y = AT.ry; g.scale.setScalar(AT.s); scene.add(g);
   if (opts.collide) opts.collide(AT.x, AT.z, 0.3);
@@ -31,7 +42,8 @@ export function build(scene, opts = {}) {
       const m = gl.scene; g.add(m); M.model = m;
       m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; const n = o.material && o.material.name || '';
         if (/Snow/.test(n)) o.material.emissive = new THREE.Color(0x3a4252);
-        else if (/Enamel|Trim|Painted/.test(n)) { o.material.emissive = new THREE.Color(0x1a0303); if (/Painted/.test(n)) { o.material.emissiveMap = o.material.map; o.material.emissive = new THREE.Color(0x2a2a2a); } }
+        else if (/Enamel|Trim|Painted/.test(n)) { o.material.emissive = new THREE.Color(0x1a0303); if (/Painted/.test(n)) { blacken(o.material); o.material.emissiveMap = o.material.map; o.material.emissive = new THREE.Color(0x2a2a2a); }
+          else { o.material.color.setHex(/Trim/.test(n) ? 0x0b0b0b : 0x161616); o.material.emissive = new THREE.Color(0x050505); } }   /* 11 Dec: black enamel now (Mathilda) */
         else if (/paper|Santa, Up|Fold/.test(n)) { o.material.emissiveMap = o.material.map || null; o.material.emissive = new THREE.Color(o.material.map ? 0x555555 : 0x3a3020); } });
       M.letter = m.getObjectByName('Letter_to_Santa') || m.getObjectByName('Letter to Santa'); M.flag = m.getObjectByName('Flag');
       if (M.flag) M.q0 = M.flag.quaternion.clone();
