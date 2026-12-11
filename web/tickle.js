@@ -77,7 +77,7 @@ function words() {
 }
 export function tick(dt) {
   if (P.mixer && P.busy > 0) { P.mixer.update(dt); P.busy -= dt; }
-  if (say) { const s = say; s.t += dt; const k = s.t / 4.6;   /* a second longer */
+  if (say) { const s = say; s.t += dt; const k = s.t / 5.6;   /* 11 Dec: two seconds longer than at first (Mathilda) */
     const grow = Math.min(1, Math.max(0, (s.t - 0.95) / 0.85)), ge = grow * grow * (3 - 2 * grow);   /* 11 Dec (later): small by the leaves while you are close, growing as you jump back */
     s.g.scale.setScalar(0.3 + 0.7 * ge); s.g.position.y = 0.98 + 0.27 * ge + s.t * 0.2;   // drifting up
     s.sp.material.opacity = k < 0.08 ? k / 0.08 : Math.max(0, 1 - Math.max(0, k - 0.6) / 0.4);
