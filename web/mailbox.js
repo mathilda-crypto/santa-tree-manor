@@ -43,7 +43,7 @@ export function build(scene, opts = {}) {
       m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; const n = o.material && o.material.name || '';
         if (/Snow/.test(n)) o.material.emissive = new THREE.Color(0x3a4252);
         else if (/Enamel|Trim|Painted/.test(n)) { o.material.emissive = new THREE.Color(0x1a0303); if (/Painted/.test(n)) { blacken(o.material); o.material.emissiveMap = o.material.map; o.material.emissive = new THREE.Color(0x2a2a2a); }
-          else { o.material.color.setHex(/Trim/.test(n) ? 0x0b0b0b : 0x161616); o.material.emissive = new THREE.Color(0x050505); } }   /* 11 Dec: black enamel now (Mathilda) */
+          else { o.material.color.setHex(/Trim/.test(n) ? 0x0b0b0b : 0x161616); o.material.emissive = new THREE.Color(0x141210); } }   /* 11 Dec: black enamel now (Mathilda) */
         else if (/paper|Santa, Up|Fold/.test(n)) { o.material.emissiveMap = o.material.map || null; o.material.emissive = new THREE.Color(o.material.map ? 0x555555 : 0x3a3020); } });
       M.letter = m.getObjectByName('Letter_to_Santa') || m.getObjectByName('Letter to Santa'); M.flag = m.getObjectByName('Flag');
       if (M.flag) M.q0 = M.flag.quaternion.clone();

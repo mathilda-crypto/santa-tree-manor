@@ -28,8 +28,13 @@ function tune(root, { glass } = {}) {
 const place = (src, parent, x, y, z, s = 1, ry = 0, sy = s) => { const g = src.clone(); g.position.set(x, y, z); g.scale.set(s, sy, s); g.rotation.y = ry; parent.add(g); return g; };
 
 // lanterns: [Vector3 of the glass]; trees: [[x, z, h]]; spots: from buildFacade
+let tallPostMat = null;
 export function build(garden, { lanterns, glass, trees, spots, rnd, onAdded }) {
-  load('Lantern_Post').then(src => { tune(src, { glass }); for (const v of lanterns) onAdded(place(src, garden, v.x, 0, v.z, 1, rnd() * 6, v.tall || 1));   /* 11 Dec: v.tall – the pair before the mailbox and the sign stands twice as tall */ }).catch(e => console.warn('lantern', e));
+  load('Lantern_Post').then(src => { tune(src, { glass }); for (const v of lanterns) { const lift = v.tall > 1 ? 1.48 * (v.tall - 1) : 0; onAdded(place(src, garden, v.x, lift, v.z, 1, rnd() * 6));   /* 11 Dec (later): a tall lantern keeps the same lamp – it is lifted onto a longer post */
+      if (lift) { const pm = tallPostMat || (tallPostMat = new THREE.MeshStandardMaterial({ color: 0x141416, metalness: 0.55, roughness: 0.45 }));   /* the black iron of the posts */
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, lift + 0.15, 14), pm); post.position.set(v.x, (lift + 0.15) / 2, v.z); post.castShadow = true; garden.add(post); onAdded(post);
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.22, 16), pm); foot.position.set(v.x, 0.11, v.z); garden.add(foot); onAdded(foot);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 8, 16), pm); ring.rotation.x = Math.PI / 2; ring.position.set(v.x, lift * 0.55, v.z); garden.add(ring); onAdded(ring); } } }).catch(e => console.warn('lantern', e));
   load('Spruce_Hero').then(src => { tune(src); for (const [x, z, h] of trees) onAdded(place(src, garden, x, 0, z, h, rnd() * 6)); }).catch(e => console.warn('spruce', e));
   load('Garden_Urn').then(src => { tune(src); for (const u of spots.urns) onAdded(place(src, garden, u.x, u.y, u.z, u.s, rnd() * 6)); }).catch(e => console.warn('urn', e));
   load('Window_Box').then(src => { tune(src); for (const b of spots.boxes) onAdded(place(src, garden, b.x, b.y, b.z, 1, b.ry || 0)); }).catch(e => console.warn('box', e));

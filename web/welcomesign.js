@@ -18,7 +18,7 @@ function face() {
 }
 export function build(scene, collide) {
   const g = new THREE.Group(); g.name = 'Welcome_Sign'; g.position.set(AT.x, 0, AT.z); g.rotation.y = 0.32;   /* 11 Dec: a little further out, so its sign stays clear of the Snowcrawler on the path */ scene.add(g);   // faces you as you come up from the gate, turned a little to the path
-  const red = new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.28, metalness: 0.1, emissive: 0x050505 }), trim = new THREE.MeshStandardMaterial({ color: 0x0b0b0b, roughness: 0.28, metalness: 0.1, emissive: 0x050505 });   // 11 Dec (later): black enamel, like the mailbox now   // 11 Dec: the mailbox's own enamel and trim
+  const red = new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.28, metalness: 0.1, emissive: 0x141210 }), trim = new THREE.MeshStandardMaterial({ color: 0x0b0b0b, roughness: 0.28, metalness: 0.1, emissive: 0x141210 });   // 11 Dec (later): black enamel, like the mailbox now   // 11 Dec: the mailbox's own enamel and trim
   const white = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.5, emissive: 0x222222 }), snow = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, emissive: 0x3a4252 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xe5c57c, metalness: 0.9, roughness: 0.3 });
   const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
@@ -31,7 +31,7 @@ export function build(scene, collide) {
   { const br = add(new THREE.BoxGeometry(0.42, 0.035, 0.035), trim, 0.17, 2.4, 0); br.rotation.z = Math.PI / 4.2; }   // a diagonal brace
   add(new THREE.BoxGeometry(1.15, 0.03, 0.07), snow, 0.56, 2.59, 0);   // snow on the arm
   const sw = new THREE.Group(); sw.position.set(0.62, 2.525, 0); g.add(sw); board = sw;   // the hanging part swings from the arm
-  const W = 1.0, H = 0.5, mat = new THREE.MeshPhysicalMaterial({ map: face(), roughness: 0.28, metalness: 0.1, clearcoat: 0.6, clearcoatRoughness: 0.2, emissive: 0xffffff, emissiveIntensity: 0.12, emissiveMap: null });
+  const W = 1.0, H = 0.5, mat = new THREE.MeshPhysicalMaterial({ map: face(), roughness: 0.28, metalness: 0.1, clearcoat: 0.6, clearcoatRoughness: 0.2, emissive: 0xffffff, emissiveIntensity: 0.22, emissiveMap: null });
   mat.emissiveMap = mat.map;
   const b = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.03), [trim, trim, trim, trim, mat, mat]); b.position.y = -0.28 - H / 2; b.castShadow = true; sw.add(b);   // the same words on both sides
   const cap = new THREE.Mesh(new THREE.BoxGeometry(W + 0.02, 0.035, 0.06), snow); cap.position.y = -0.28 + 0.012; sw.add(cap);   // a little snow on its top edge

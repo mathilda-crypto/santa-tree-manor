@@ -316,7 +316,9 @@ for (const f of GardenFacts.LIST) { Bulbs.add(garden, { x: f.x, z: f.z, where: '
 circ(RoomFacts.FOREST_AT.x, RoomFacts.FOREST_AT.z, 0.25);   // 6 Dec (evening): the forest flyer's bulb
 Glitter.build(garden, [...deco.map(([x, z, h]) => [x, z, h, 70]), ...forest.filter(([x, z]) => Math.hypot(x, z + 6) < 62).map(([x, z, h]) => [x, z, h, 30])]);
 Pump.build(garden, { collide: (x, z, r) => circ(x, z, r), say: m => { hint.textContent = m; } });
-Mailbox.build(garden, { collide: (x, z, r) => circ(x, z, r) }); WelcomeSign.build(garden, (x, z, r) => colliders.push({ x, z, r, post: true }));   // 6 Dec: Santa's mailbox by the gate
+Mailbox.build(garden, { collide: (x, z, r) => circ(x, z, r) }); WelcomeSign.build(garden, (x, z, r) => colliders.push({ x, z, r, post: true }));
+{ for (const [x, z] of [[Mailbox.AT.x, Mailbox.AT.z], [WelcomeSign.AT.x + 0.5, WelcomeSign.AT.z]]) for (const [dx, dz, y] of [[0.2, 1.6, 2.2], [-0.4, -1.5, 2.4]]) {   /* 11 Dec: a soft warm light on the mailbox and the welcome sign, from the front and from behind */
+    const l = new THREE.PointLight(0xffd6a0, 3.2, 4.2, 1.5); l.position.set(x + dx, y, z + dz); garden.add(l); } }   // 6 Dec: Santa's mailbox by the gate
 // 6 Dec: name plates by the Snowcrawler's carport and the Airspeeder's pad (the Falcon's is in the hangar)
 { const pg = Names.plate(garden, 'car', Car.PORT.x + 3.4, Car.PORT.z, Math.PI / 2, -0.016); const [post, foot, board, rim] = pg.children;   // 6 Dec: hangs from the carport's front edge, 1.8 times bigger
   post.visible = foot.visible = false; board.rotation.x = rim.rotation.x = 0; rim.position.set(0, 1.12, -0.02); pg.scale.setScalar(1.8);
