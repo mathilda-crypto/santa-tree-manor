@@ -46,6 +46,7 @@ import * as I18n from './i18n.js';
 import * as Labels from './labels.js';
 import * as Kitten from './kitten.js';
 import * as Mailbox from './mailbox.js';
+import * as WelcomeSign from './welcomesign.js';   /* 11 Dec: the hanging welcome sign across from the mailbox */
 import * as ChildFacts from './childfacts.js';
 import * as RoomFacts from './roomfacts.js';   // 6 Dec: fact flyers in the rooms   // 6 Dec: the flyer by the Santa Tree
 import * as SpaceLift from './spacelift.js';
@@ -313,7 +314,7 @@ for (const f of GardenFacts.LIST) { Bulbs.add(garden, { x: f.x, z: f.z, where: '
 circ(RoomFacts.FOREST_AT.x, RoomFacts.FOREST_AT.z, 0.25);   // 6 Dec (evening): the forest flyer's bulb
 Glitter.build(garden, [...deco.map(([x, z, h]) => [x, z, h, 70]), ...forest.filter(([x, z]) => Math.hypot(x, z + 6) < 62).map(([x, z, h]) => [x, z, h, 30])]);
 Pump.build(garden, { collide: (x, z, r) => circ(x, z, r), say: m => { hint.textContent = m; } });
-Mailbox.build(garden, { collide: (x, z, r) => circ(x, z, r) });   // 6 Dec: Santa's mailbox by the gate
+Mailbox.build(garden, { collide: (x, z, r) => circ(x, z, r) }); WelcomeSign.build(garden, (x, z, r) => circ(x, z, r));   // 6 Dec: Santa's mailbox by the gate
 // 6 Dec: name plates by the Snowcrawler's carport and the Airspeeder's pad (the Falcon's is in the hangar)
 { const pg = Names.plate(garden, 'car', Car.PORT.x + 3.4, Car.PORT.z, Math.PI / 2, -0.016); const [post, foot, board, rim] = pg.children;   // 6 Dec: hangs from the carport's front edge, 1.8 times bigger
   post.visible = foot.visible = false; board.rotation.x = rim.rotation.x = 0; rim.position.set(0, 1.12, -0.02); pg.scale.setScalar(1.8);
@@ -1506,7 +1507,7 @@ function frame() {
     Heli.update(dt, new Set([...keys, ...held]), Comfort.joy, !!drag);
     Car.update(dt, new Set([...keys, ...held]), Comfort.joy, !!drag);
     Sled.update(dt, new Set([...keys, ...held]), Comfort.joy); Glitter.tick(dt);
-    Jet.update(dt, new Set([...keys, ...held])); Pump.update(dt); Mailbox.update(dt, active === 'garden' ? player : null);
+    Jet.update(dt, new Set([...keys, ...held])); Pump.update(dt); Mailbox.update(dt, active === 'garden' ? player : null); if (active === 'garden') WelcomeSign.update(dt);
     if (Jet.busy()) { Jet.camera(camera, heliLook, !!drag); heliLook.dyaw = heliLook.dpitch = 0; player.x = Jet.state.x; player.z = Jet.state.z; }
     if (Sled.busy()) { Sled.camera(camera, heliLook); heliLook.dyaw = heliLook.dpitch = 0; player.x = Sled.state.x; player.z = Sled.state.z; }
     if (Car.busy()) { Car.camera(camera, heliLook); heliLook.dyaw = heliLook.dpitch = 0; player.x = Car.state.x; player.z = Car.state.z; }
