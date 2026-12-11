@@ -61,7 +61,8 @@ import * as Hatch from './trapdoor.js';   // 7 Dec (evening): the hatch in the d
 import * as Piano from './piano.js';   // 7 Dec: the Worst Advise AI laptop in the salon   // 7 Dec: the snorting hay in the stable
 import * as Travel from './travel.js';
 import * as Aqua from './aquarium.js';
-import * as Slide from './slide.js';   /* 9 Dec: the hatch is a water slide */
+import * as Slide from './slide.js';
+import * as Giant from './giantshark.js';   /* 11 Dec: the giant shark in the aquarium */   /* 9 Dec: the hatch is a water slide */
 import * as Fear from './fearwood.js';
 import * as LibCab from './libcab.js';
 import * as WishWell from './wishwell.js';
@@ -712,7 +713,7 @@ function hallFloor() {
 const SCENES = {
   garden: { scene: garden, exposure: 0.95, bloom: 0.38, eye: 1.7, speed: 4.2,
     jumps: { 'The Gratitude Well': [-23.0, 36.0, -2.03], 'The road into the woods': [0, 41, Math.PI], 'Garden gate': [0, 34, 0], 'The carport': [-15.7, 19.5, -1.25], 'Valkyrie': [11.2, 28.6, 0.5], 'The Gulfstream': [-60, 16, -0.28], 'Main path': [0, 18, 0], 'Front steps': [0, 4.5, 0], 'Left garden': [-14, 14, -0.6], 'Right garden': [14, 14, 0.6], 'The west side house': [-23.1, -1.1, 0], 'The east side house': [23.1, -1.1, 0], 'The helipad': [17.5, 17.6, Math.PI / 2] } },
-  aquarium: { scene: (() => { const sc = Aqua.build(); Slide.build(sc); return sc; })(),   /* 11 Dec: the slide is there however you come in */ exposure: 1.0, bloom: 0.55, eye: 1.6, speed: 2.6, jumps: { 'The aquarium ball pit': [0, -3.6, Math.PI] } },
+  aquarium: { scene: (() => { const sc = Aqua.build(); Slide.build(sc); Giant.build(sc); return sc; })(),   /* 11 Dec: the slide is there however you come in */ exposure: 1.0, bloom: 0.55, eye: 1.6, speed: 2.6, jumps: { 'The aquarium ball pit': [0, -3.6, Math.PI] } },
   fear: { scene: Fear.build(), exposure: 1.0, bloom: 0.3, eye: 1.65, speed: 2.2, jumps: {} },   // 7 Dec: the Wood of Fear
   boutique: { scene: boutique, exposure: 0.92, bloom: 0.22, eye: 1.65, speed: 2.6,
     jumps: { 'Entrance': [0, 4.6, 0, 0], 'Centre pedestal': [0, 1.2, 0, 0], 'The Santa Tree': [2.3, 3.2, 1.43, 0], 'Under the balcony': [0, -6.4, 0, 0], 'Balcony': [0, -10.2, Math.PI, 1], 'Rear shelves': [-2.35, -7.2, 0, 0] } }
@@ -1708,7 +1709,7 @@ function frame() {
     else musicRoom = null; }
   Houses.tick(dt, player.x, player.z, active === 'garden'); Hay.tick(dt, player.x, player.z, active === 'garden'); Travel.tick(dt, player.x, player.z, hall.level, active === 'boutique'); Portal.tick(dt, active === 'boutique');
   Lift.tick(dt); Stones.tick(dt); Cards.tick(dt); Hatch.tick(dt); CeilHatch.tick(dt); if (active === 'boutique') DoorGlow.tick(dt); if (active === 'boutique') { Kitchen.tick(t); Salon.tick(t); Speaker.tick(dt); LibCab.tick(dt); Advice.tick(dt, camera); Wonder.tick(dt); Piano.tick(dt); HallFire.tick(t); Wings.tick(dt); } Xin.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Bedroom.tick(dt); Closet.tick(dt, player.x, player.z, hall.level, active === 'boutique' && !hall.onStair); Tfd.tick(dt, camera, player.x, player.z, hall.level);
-  if (active === 'aquarium') Aqua.tick(dt, player);
+  if (active === 'aquarium') { Aqua.tick(dt, player); Giant.update(dt, player); }
   if (active === 'boutique') Fortune.tick(dt);
   Dine.tick(dt, camera, active === 'boutique' && hall.level === 0 && !hall.onStair);
   Vacuum.tick(dt, active === 'boutique');
