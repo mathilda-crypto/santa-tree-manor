@@ -165,7 +165,8 @@ export function setup(o) {
   loadJSON('st/garden/Valkyrie.json').then(m => {
     m.rotation.y = -Math.PI / 2;   // the model's nose is -x: turn it to -z (heading 0)
     m.position.x = 0.17;            // its middle over the place it stands
-    m.traverse(c => { if (c.isMesh) { c.castShadow = false; c.receiveShadow = false; } });
+    m.traverse(c => { if (c.isMesh) { c.castShadow = false; c.receiveShadow = false;
+      if (c.material && /Pearl enamel/.test(c.material.name)) { const w = new THREE.Color(0xfcfeff); c.material.color.copy(w); c.material.metalness = 0.25; c.material.roughness = 0.28; c.material.emissive = w.clone().multiplyScalar(0.12); } } });   /* 11 Dec: the same white as the Snowcrawler and the helicopter (Mathilda) */
     model.add(m); place();
   }).catch(e => console.warn('Valkyrie', e));
   // the panel
