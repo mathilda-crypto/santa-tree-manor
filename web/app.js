@@ -808,7 +808,7 @@ soonEl.querySelector('small').style.cssText = 'font:italic 400 clamp(15px,2vw,20
 document.body.appendChild(soonEl); let soonOn = false;
 const captionEl = document.getElementById('caption');
 const LIGHT = '#fffaf0';
-let hatchFall = null, fallDy = 0, dineExp = 1;
+let hatchFall = null, fallDy = 0, dineExp = 1, tickleZoom = null;
 const dineShade = { o: 0, el: (() => { const d = document.createElement('div'); d.setAttribute('aria-hidden', 'true'); d.style.cssText = 'position:fixed;inset:0;pointer-events:none;mix-blend-mode:multiply;background:radial-gradient(ellipse at 50% 55%,#8a5426 0%,#4a2a10 75%);opacity:0;transition:opacity .2s'; canvas.after(d); return d; })() };   /* 9 Dec: the dining moods */
 const _lp = new THREE.Vector3(), _lt = new THREE.Vector3(), _lq = new THREE.Quaternion(), _lq2 = new THREE.Quaternion(), _lm = new THREE.Matrix4(); let lotusHold = false;   // 7 Dec (night): the view while the lotus falls
 // 7 Dec (late evening): the first time someone opens the site, the camera comes in from high above for 3 seconds – over the
@@ -1191,7 +1191,7 @@ canvas.addEventListener('pointerup', e => {
   if (active === 'garden') { const msg = Balls.click(ray, camera); if (msg) { hint.textContent = msg; return; } }   // 9 Dec: the basketballs
   if (active === 'garden') { const msg = GymFun.click(ray); if (msg) { hint.textContent = msg; return; } }   // 9 Dec: the dumbbells: OMG Heavy!
   if (active === 'garden') { const msg = Hay.handleClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the hay snorts, Peace snorts back
-  if (active === 'garden' && !glide) { const t = Tickle.click(ray, player); if (t) { hint.textContent = t.text; for (const f of [1, 0.75, 0.5]) { const gx = player.x + (t.x - player.x) * f, gz = player.z + (t.z - player.z) * f; if (standOk(player.x, player.z, gx, gz)) { glide = { x: gx, z: gz, yaw: player.yaw, speed: 7, hop: { x: player.x, z: player.z, d: Math.hypot(gx - player.x, gz - player.z) || 1 } }; break; } } return; } }   // 9 Dec: the tickle plant: it folds, you jump back
+  if (active === 'garden' && !glide) { const t = Tickle.click(ray, player); if (t) { hint.textContent = t.text; for (const f of [1, 0.75, 0.5]) { const gx = player.x + (t.x - player.x) * f, gz = player.z + (t.z - player.z) * f; if (standOk(player.x, player.z, gx, gz)) { tickleZoom = { t: 0, k: 0, go: { x: gx, z: gz, yaw: player.yaw, speed: 7, hop: { x: player.x, z: player.z, d: Math.hypot(gx - player.x, gz - player.z) || 1 } } }; busy = true; break; } } return; } }   /* 11 Dec: first the view zooms in to the plant, then the jump back */   // 9 Dec: the tickle plant: it folds, you jump back
   if (active === 'garden') { const msg = Snowballs.handleClick(ray); if (msg) { hint.textContent = msg; if (Math.hypot(player.x + 9.5, player.z - 25.5) > 0.5) glide = { x: -9.5, z: 25.5, yaw: -2.05, pitch: -0.1 }; return; } }   // 7 Dec: the snowballs before the spruce's lights behind them
   { const msg = Lights.handleClick(ray, active); if (msg) { hint.textContent = msg; const h = msg; Labels.sayAt(msg, e.clientX, e.clientY, 'lamp'); return; } }
   if (active === 'boutique') { const msg = Wings.gardenDoorClick(ray); if (msg) { hint.textContent = msg; return; } }   // 7 Dec: the kitchen's garden doors
@@ -1501,6 +1501,14 @@ function frame() {
   }
   camera.rotation.set(player.pitch, -player.yaw, 0);
   if (active === 'aquarium' && Slide.active()) Slide.camera(camera, dt);
+  if (tickleZoom) {   /* 11 Dec: the tickle plant: the view glides in close to the leaves as they fold, then you jump back and it eases out */
+    const z = tickleZoom; z.t += dt;
+    if (!z.started) { z.k = Math.min(1, z.t / 0.65); if (z.t > 1.0) { z.started = true; z.t0 = z.t; busy = false; glide = z.go; } }
+    else { z.k = Math.max(0, 1 - (z.t - z.t0) / 0.5); if (z.k <= 0 || active !== 'garden') tickleZoom = null; }
+    if (tickleZoom) { const e = z.k * z.k * (3 - 2 * z.k), P = new THREE.Vector3(Tickle.AT.x, gardenHeight(Tickle.AT.x, Tickle.AT.z) + 0.7, Tickle.AT.z);
+      const away = camera.position.clone().sub(P); away.y = 0; away.setLength(1.15); const close = P.clone().add(away); close.y = P.y + 0.35;
+      camera.position.lerp(close, e); const q0 = camera.quaternion.clone(), q1 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(camera.position, P, camera.up)); camera.quaternion.copy(q0.slerp(q1, e)); }
+  }
   if (fly.t >= 0) flyFrame(dt);   // 7 Dec (late evening): the first-visit flight in to the garden gate
   { const lv = active === 'boutique' && Lotus.view();   // 7 Dec (night): the lotus falls – step back and look down so you see it crack
     if (lv) { let dx = player.x - lv.x, dz = player.z - lv.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
