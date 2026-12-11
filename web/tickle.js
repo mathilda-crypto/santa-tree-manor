@@ -49,7 +49,39 @@ export function build(scene) {
 export function click(ray, player) {
   if (!P.hit) return null; const h = ray.intersectObject(P.hit, false)[0]; if (!h || h.distance > 7) return null;
   if (P.act && P.busy <= 0) { P.act.reset(); P.act.play(); P.busy = P.dur || 4; }
+  words();   // 11 Dec: and the plant says something
   const dx = player.x - AT.x, dz = player.z - AT.z, L = Math.hypot(dx, dz) || 1;
   return { x: player.x + dx / L * 4, z: player.z + dz / L * 4,   /* 9 Dec: four metres, a real jump */ text: 'Tickle! The leaves fold up and drop · and you jump back' };
 }
-export function tick(dt) { if (P.mixer && P.busy > 0) { P.mixer.update(dt); P.busy -= dt; } }
+// 11 Dec: "Tickle me, don't hit me" rises from the plant in glittering gold letters and melts away into the air (Mathilda)
+let say = null;
+function wordsTex() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 200; const g = c.getContext('2d');
+  g.font = 'italic 700 92px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = 'rgba(255,215,120,.95)'; g.shadowBlur = 26; g.fillStyle = '#fff6da'; g.fillText('Tickle me, don’t hit me', 512, 100);
+  g.shadowBlur = 0; const gr = g.createLinearGradient(0, 50, 0, 150); gr.addColorStop(0, '#fff3c4'); gr.addColorStop(0.5, '#e7b84a'); gr.addColorStop(1, '#fff0b8'); g.fillStyle = gr; g.fillText('Tickle me, don’t hit me', 512, 100);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function sparkTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,240,1)'); r.addColorStop(0.25, 'rgba(255,220,140,.8)'); r.addColorStop(1, 'rgba(255,200,100,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(32, 4); g.lineTo(32, 60); g.moveTo(4, 32); g.lineTo(60, 32); g.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function words() {
+  const scene = P.g && P.g.parent; if (!scene) return;
+  if (say) { scene.remove(say.g); say = null; }
+  const g = new THREE.Group(); g.position.set(AT.x, 1.25, AT.z); scene.add(g);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: wordsTex(), transparent: true, depthWrite: false, toneMapped: false })); sp.scale.set(2.3, 0.45, 1); g.add(sp);
+  const N = 70, pos = new Float32Array(N * 3), seeds = [];
+  for (let i = 0; i < N; i++) { const x = (Math.random() - 0.5) * 2.3, y = (Math.random() - 0.5) * 0.4; pos.set([x, y, (Math.random() - 0.5) * 0.2], i * 3); seeds.push({ x, y, vx: (Math.random() - 0.5) * 0.3, vy: 0.15 + Math.random() * 0.35, ph: Math.random() * 6 }); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: sparkTex(), size: 0.09, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); g.add(pts);
+  say = { g, sp, pts, seeds, t: 0 };
+}
+export function tick(dt) {
+  if (P.mixer && P.busy > 0) { P.mixer.update(dt); P.busy -= dt; }
+  if (say) { const s = say; s.t += dt; const k = s.t / 3.6;
+    s.g.position.y = 1.25 + s.t * 0.28;   // drifting up
+    s.sp.material.opacity = k < 0.12 ? k / 0.12 : Math.max(0, 1 - Math.max(0, k - 0.45) / 0.55);
+    const p = s.pts.geometry.attributes.position; s.seeds.forEach((d, i) => { p.setXYZ(i, d.x + d.vx * s.t, d.y + d.vy * s.t * (0.4 + k), p.getZ(i)); }); p.needsUpdate = true;
+    s.pts.material.opacity = Math.min(1, s.t * 4) * Math.max(0, 1 - k * 0.9) * (0.65 + 0.35 * Math.sin(s.t * 18));   // glittering
+    s.pts.material.size = 0.07 + 0.03 * Math.sin(s.t * 11);
+    if (k >= 1) { s.g.parent && s.g.parent.remove(s.g); s.sp.material.map.dispose(); s.sp.material.dispose(); s.pts.geometry.dispose(); s.pts.material.dispose(); say = null; } }
+}

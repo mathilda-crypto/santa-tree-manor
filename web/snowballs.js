@@ -30,7 +30,7 @@ export function handleClick(ray) {
   const to = new THREE.Vector3(K.target.x + Math.cos(a) * r, 0.95, K.target.z + Math.sin(a) * r);   // into the well
   K.scene.attach(s.b);
   K.flying.push({ s, from, to, t: 0, T: 1.2 + from.distanceTo(to) * 0.035, H: 5 + Math.random() * 2, spin: new THREE.Vector3(Math.random() * 8, Math.random() * 8, Math.random() * 8) });
-  return K.left ? 'Splash! Into the wishing well' : 'All the snowballs are in the well · a new pile in two minutes';
+  return K.left ? 'Splash! Into the Gratitude Well' : 'All the snowballs are in the well · a new pile in two minutes';
 }
 // 7 Dec: "Thank you" rises out of the well in a neon colour, a new colour, size and direction for every snowball
 const NEON = ['#ff2bd6', '#00f0ff', '#39ff14', '#ffe600', '#ff6a00', '#b026ff', '#ff3864', '#00ffa3'];
@@ -89,5 +89,5 @@ export function tick(dt) {
   if (K.away >= 0) { K.away += dt; if (K.away > 120) {   // a new pile
     K.away = -1; for (const s of K.balls) { K.root.add(s.b); s.b.position.copy(s.pos); s.b.quaternion.copy(s.quat); s.b.visible = true; s.thrown = false; } K.left = K.balls.length; K.root.visible = true; } }
 }
-export function hintSpots(out, px, pz) { if (K.root && K.root.visible && Math.hypot(px - K.at.x, pz - K.at.z) < 5) out.push({ key: 'snowballs', text: 'Click a snowball to throw it into the wishing well', x: K.at.x, y: 1.0, z: K.at.z, range: 5 }); }
+export function hintSpots(out, px, pz) { if (K.root && K.root.visible && Math.hypot(px - K.at.x, pz - K.at.z) < 5) out.push({ key: 'snowballs', text: 'Click a snowball to throw it into the Gratitude Well', x: K.at.x, y: 1.0, z: K.at.z, range: 5 }); }
 export const _state = () => ({ left: K.left, flying: K.flying.length, away: K.away });
